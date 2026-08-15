@@ -1,0 +1,3532 @@
+{
+  "version": 1,
+  "source": "Synthetic scheduler import test data; generated without production input.",
+  "jobs": [
+    {
+      "id": "fixture-job-001",
+      "name": "Synthetic scheduler case 001",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 0 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 001 in the test log.",
+        "timeoutSeconds": 60,
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-1"
+      },
+      "sessionTarget": "main",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946684800000,
+        "runningAtMs": 946684740000
+      },
+      "agentId": "fixture-agent-1",
+      "sessionKey": "synthetic-session-001",
+      "timeoutMs": 90000
+    },
+    {
+      "id": "fixture-job-002",
+      "name": "Synthetic scheduler case 002",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "1 1 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 002 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-2"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946684860000
+      },
+      "agentId": "fixture-agent-2",
+      "sessionKey": "synthetic-session-002"
+    },
+    {
+      "id": "fixture-job-003",
+      "name": "Synthetic scheduler case 003",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "2 2 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 003 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-3"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946684920000
+      },
+      "agentId": "fixture-agent-3",
+      "sessionKey": "synthetic-session-003"
+    },
+    {
+      "id": "fixture-job-004",
+      "name": "Synthetic scheduler case 004",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "3 3 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 004 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-4"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946684980000
+      },
+      "agentId": "fixture-agent-4",
+      "sessionKey": "synthetic-session-004"
+    },
+    {
+      "id": "fixture-job-005",
+      "name": "Synthetic scheduler case 005",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "4 4 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 005 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-5"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946685040000
+      },
+      "agentId": "fixture-agent-1",
+      "sessionKey": "synthetic-session-005"
+    },
+    {
+      "id": "fixture-job-006",
+      "name": "Synthetic scheduler case 006",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "5 5 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 006 in the test log.",
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-1"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946685100000
+      },
+      "agentId": "fixture-agent-2",
+      "sessionKey": "synthetic-session-006"
+    },
+    {
+      "id": "fixture-job-007",
+      "name": "Synthetic scheduler case 007",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "6 6 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 007 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-2"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946685160000
+      },
+      "agentId": "fixture-agent-3",
+      "sessionKey": "synthetic-session-007"
+    },
+    {
+      "id": "fixture-job-008",
+      "name": "Synthetic scheduler case 008",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "7 7 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 008 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-3"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946685220000
+      },
+      "agentId": "fixture-agent-4",
+      "timeoutMs": 90000
+    },
+    {
+      "id": "fixture-job-009",
+      "name": "Synthetic scheduler case 009",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "8 8 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 009 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-4"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946685280000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-010",
+      "name": "Synthetic scheduler case 010",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "9 9 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 010 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-5"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946685340000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-011",
+      "name": "Synthetic scheduler case 011",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "10 10 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 011 in the test log.",
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-1"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946685400000,
+        "runningAtMs": 946684740000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-012",
+      "name": "Synthetic scheduler case 012",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "11 11 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 012 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-2"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946685460000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-013",
+      "name": "Synthetic scheduler case 013",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "12 12 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 013 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-3"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946685520000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-014",
+      "name": "Synthetic scheduler case 014",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "13 13 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 014 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-4"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946685580000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-015",
+      "name": "Synthetic scheduler case 015",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "14 14 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 015 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-5"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946685640000
+      },
+      "agentId": "fixture-agent-3",
+      "timeoutMs": 90000
+    },
+    {
+      "id": "fixture-job-016",
+      "name": "Synthetic scheduler case 016",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "15 15 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 016 in the test log.",
+        "timeoutSeconds": 60,
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-1"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946685700000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-017",
+      "name": "Synthetic scheduler case 017",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "16 16 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 017 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-2"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946685760000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-018",
+      "name": "Synthetic scheduler case 018",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "17 17 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 018 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-3"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946685820000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-019",
+      "name": "Synthetic scheduler case 019",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "18 18 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 019 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-4"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946685880000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-020",
+      "name": "Synthetic scheduler case 020",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "19 19 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 020 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-5"
+      },
+      "sessionTarget": "main",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946685940000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-021",
+      "name": "Synthetic scheduler case 021",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "20 20 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 021 in the test log.",
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-1"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946686000000,
+        "runningAtMs": 946684740000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-022",
+      "name": "Synthetic scheduler case 022",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "21 21 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 022 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-2"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946686060000
+      },
+      "agentId": "fixture-agent-2",
+      "timeoutMs": 90000
+    },
+    {
+      "id": "fixture-job-023",
+      "name": "Synthetic scheduler case 023",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "22 22 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 023 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-3"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946686120000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-024",
+      "name": "Synthetic scheduler case 024",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "23 23 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 024 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-4"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946686180000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-025",
+      "name": "Synthetic scheduler case 025",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "24 0 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 025 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-5"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946686240000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-026",
+      "name": "Synthetic scheduler case 026",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "25 1 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 026 in the test log.",
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-1"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946686300000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-027",
+      "name": "Synthetic scheduler case 027",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "26 2 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 027 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-2"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946686360000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-028",
+      "name": "Synthetic scheduler case 028",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "27 3 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 028 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-3"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946686420000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-029",
+      "name": "Synthetic scheduler case 029",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "28 4 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 029 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-4"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946686480000
+      },
+      "agentId": "fixture-agent-1",
+      "timeoutMs": 90000
+    },
+    {
+      "id": "fixture-job-030",
+      "name": "Synthetic scheduler case 030",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "29 5 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 030 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-5"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946686540000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-031",
+      "name": "Synthetic scheduler case 031",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "30 6 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 031 in the test log.",
+        "timeoutSeconds": 60,
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-1"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946686600000,
+        "runningAtMs": 946684740000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-032",
+      "name": "Synthetic scheduler case 032",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "31 7 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 032 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-2"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946686660000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-033",
+      "name": "Synthetic scheduler case 033",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "32 8 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 033 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-3"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946686720000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-034",
+      "name": "Synthetic scheduler case 034",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "33 9 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 034 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-4"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946686780000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-035",
+      "name": "Synthetic scheduler case 035",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "34 10 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 035 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-5"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946686840000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-036",
+      "name": "Synthetic scheduler case 036",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "35 11 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 036 in the test log.",
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-1"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946686900000
+      },
+      "agentId": "fixture-agent-4",
+      "timeoutMs": 90000
+    },
+    {
+      "id": "fixture-job-037",
+      "name": "Synthetic scheduler case 037",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "36 12 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 037 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-2"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946686960000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-038",
+      "name": "Synthetic scheduler case 038",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "37 13 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 038 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-3"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946687020000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-039",
+      "name": "Synthetic scheduler case 039",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "38 14 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 039 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-4"
+      },
+      "sessionTarget": "main",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946687080000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-040",
+      "name": "Synthetic scheduler case 040",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "39 15 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 040 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-5"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946687140000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-041",
+      "name": "Synthetic scheduler case 041",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "40 16 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 041 in the test log.",
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-1"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946687200000,
+        "runningAtMs": 946684740000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-042",
+      "name": "Synthetic scheduler case 042",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "41 17 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 042 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-2"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946687260000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-043",
+      "name": "Synthetic scheduler case 043",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "42 18 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 043 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-3"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946687320000
+      },
+      "agentId": "fixture-agent-3",
+      "timeoutMs": 90000
+    },
+    {
+      "id": "fixture-job-044",
+      "name": "Synthetic scheduler case 044",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "43 19 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 044 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-4"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946687380000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-045",
+      "name": "Synthetic scheduler case 045",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "44 20 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 045 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-5"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946687440000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-046",
+      "name": "Synthetic scheduler case 046",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "45 21 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 046 in the test log.",
+        "timeoutSeconds": 60,
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-1"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946687500000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-047",
+      "name": "Synthetic scheduler case 047",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "46 22 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 047 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-2"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946687560000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-048",
+      "name": "Synthetic scheduler case 048",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "47 23 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 048 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-3"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946687620000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-049",
+      "name": "Synthetic scheduler case 049",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "48 0 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 049 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-4"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946687680000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-050",
+      "name": "Synthetic scheduler case 050",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "49 1 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 050 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-5"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946687740000
+      },
+      "agentId": "fixture-agent-2",
+      "timeoutMs": 90000
+    },
+    {
+      "id": "fixture-job-051",
+      "name": "Synthetic scheduler case 051",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "50 2 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 051 in the test log.",
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-1"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946687800000,
+        "runningAtMs": 946684740000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-052",
+      "name": "Synthetic scheduler case 052",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "51 3 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 052 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-2"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946687860000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-053",
+      "name": "Synthetic scheduler case 053",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "52 4 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 053 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-3"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946687920000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-054",
+      "name": "Synthetic scheduler case 054",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "53 5 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 054 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-4"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946687980000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-055",
+      "name": "Synthetic scheduler case 055",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "54 6 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 055 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-5"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946688040000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-056",
+      "name": "Synthetic scheduler case 056",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "55 7 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 056 in the test log.",
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-1"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946688100000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-057",
+      "name": "Synthetic scheduler case 057",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "56 8 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 057 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-2"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946688160000
+      },
+      "agentId": "fixture-agent-1",
+      "timeoutMs": 90000
+    },
+    {
+      "id": "fixture-job-058",
+      "name": "Synthetic scheduler case 058",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "57 9 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 058 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-3"
+      },
+      "sessionTarget": "main",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946688220000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-059",
+      "name": "Synthetic scheduler case 059",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "58 10 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 059 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-4"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946688280000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-060",
+      "name": "Synthetic scheduler case 060",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "59 11 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 060 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-5"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946688340000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-061",
+      "name": "Synthetic scheduler case 061",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 12 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 061 in the test log.",
+        "timeoutSeconds": 60,
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-1"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946688400000,
+        "runningAtMs": 946684740000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-062",
+      "name": "Synthetic scheduler case 062",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "1 13 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 062 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-2"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946688460000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-063",
+      "name": "Synthetic scheduler case 063",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "2 14 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 063 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-3"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946688520000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-064",
+      "name": "Synthetic scheduler case 064",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "3 15 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 064 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-4"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946688580000
+      },
+      "agentId": "fixture-agent-4",
+      "timeoutMs": 90000
+    },
+    {
+      "id": "fixture-job-065",
+      "name": "Synthetic scheduler case 065",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "4 16 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 065 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-5"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946688640000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-066",
+      "name": "Synthetic scheduler case 066",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "5 17 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 066 in the test log.",
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-1"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946688700000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-067",
+      "name": "Synthetic scheduler case 067",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "6 18 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 067 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-2"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946688760000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-068",
+      "name": "Synthetic scheduler case 068",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "7 19 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 068 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-3"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946688820000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-069",
+      "name": "Synthetic scheduler case 069",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "8 20 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 069 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-4"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946688880000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-070",
+      "name": "Synthetic scheduler case 070",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "9 21 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 070 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-5"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946688940000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-071",
+      "name": "Synthetic scheduler case 071",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "10 22 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 071 in the test log.",
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-1"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946689000000,
+        "runningAtMs": 946684740000
+      },
+      "agentId": "fixture-agent-3",
+      "timeoutMs": 90000
+    },
+    {
+      "id": "fixture-job-072",
+      "name": "Synthetic scheduler case 072",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "11 23 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 072 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-2"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946689060000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-073",
+      "name": "Synthetic scheduler case 073",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "12 0 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 073 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-3"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946689120000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-074",
+      "name": "Synthetic scheduler case 074",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "13 1 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 074 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-4"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946689180000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-075",
+      "name": "Synthetic scheduler case 075",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "14 2 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 075 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-5"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946689240000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-076",
+      "name": "Synthetic scheduler case 076",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "15 3 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 076 in the test log.",
+        "timeoutSeconds": 60,
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-1"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946689300000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-077",
+      "name": "Synthetic scheduler case 077",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "16 4 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 077 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-2"
+      },
+      "sessionTarget": "main",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946689360000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-078",
+      "name": "Synthetic scheduler case 078",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "17 5 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 078 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-3"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946689420000
+      },
+      "agentId": "fixture-agent-2",
+      "timeoutMs": 90000
+    },
+    {
+      "id": "fixture-job-079",
+      "name": "Synthetic scheduler case 079",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "18 6 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 079 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-4"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946689480000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-080",
+      "name": "Synthetic scheduler case 080",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "19 7 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 080 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-5"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946689540000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-081",
+      "name": "Synthetic scheduler case 081",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "20 8 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 081 in the test log.",
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-1"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946689600000,
+        "runningAtMs": 946684740000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-082",
+      "name": "Synthetic scheduler case 082",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "21 9 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 082 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-2"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946689660000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-083",
+      "name": "Synthetic scheduler case 083",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "22 10 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 083 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-3"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946689720000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-084",
+      "name": "Synthetic scheduler case 084",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "23 11 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 084 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-4"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946689780000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-085",
+      "name": "Synthetic scheduler case 085",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "24 12 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 085 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-5"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946689840000
+      },
+      "agentId": "fixture-agent-1",
+      "timeoutMs": 90000
+    },
+    {
+      "id": "fixture-job-086",
+      "name": "Synthetic scheduler case 086",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "25 13 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 086 in the test log.",
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-1"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946689900000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-087",
+      "name": "Synthetic scheduler case 087",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "26 14 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 087 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-2"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946689960000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-088",
+      "name": "Synthetic scheduler case 088",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "27 15 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 088 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-3"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946690020000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-089",
+      "name": "Synthetic scheduler case 089",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "28 16 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 089 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-4"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946690080000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-090",
+      "name": "Synthetic scheduler case 090",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "29 17 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 090 in the test log."
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "feishu",
+        "to": "chat:synthetic-room-5"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946690140000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-091",
+      "name": "Synthetic scheduler case 091",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "30 18 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 091 in the test log.",
+        "timeoutSeconds": 60,
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "silent"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946690200000,
+        "runningAtMs": 946684740000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-092",
+      "name": "Synthetic scheduler case 092",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "31 19 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 092 in the test log."
+      },
+      "delivery": {
+        "mode": "silent"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946690260000
+      },
+      "agentId": "fixture-agent-4",
+      "timeoutMs": 90000
+    },
+    {
+      "id": "fixture-job-093",
+      "name": "Synthetic scheduler case 093",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "32 20 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 093 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946690320000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-094",
+      "name": "Synthetic scheduler case 094",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "33 21 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 094 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946690380000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-095",
+      "name": "Synthetic scheduler case 095",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "34 22 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 095 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946690440000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-096",
+      "name": "Synthetic scheduler case 096",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "35 23 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 096 in the test log.",
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "main",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946690500000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-097",
+      "name": "Synthetic scheduler case 097",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "36 0 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 097 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946690560000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-098",
+      "name": "Synthetic scheduler case 098",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "37 1 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 098 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946690620000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-099",
+      "name": "Synthetic scheduler case 099",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "38 2 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 099 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946690680000
+      },
+      "agentId": "fixture-agent-3",
+      "timeoutMs": 90000
+    },
+    {
+      "id": "fixture-job-100",
+      "name": "Synthetic scheduler case 100",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "39 3 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 100 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946690740000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-101",
+      "name": "Synthetic scheduler case 101",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "40 4 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 101 in the test log.",
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946690800000,
+        "runningAtMs": 946684740000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-102",
+      "name": "Synthetic scheduler case 102",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "41 5 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 102 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946690860000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-103",
+      "name": "Synthetic scheduler case 103",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "42 6 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 103 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946690920000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-104",
+      "name": "Synthetic scheduler case 104",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "43 7 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 104 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946690980000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-105",
+      "name": "Synthetic scheduler case 105",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "44 8 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 105 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946691040000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-106",
+      "name": "Synthetic scheduler case 106",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "45 9 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 106 in the test log.",
+        "timeoutSeconds": 60,
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946691100000
+      },
+      "agentId": "fixture-agent-2",
+      "timeoutMs": 90000
+    },
+    {
+      "id": "fixture-job-107",
+      "name": "Synthetic scheduler case 107",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "46 10 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 107 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946691160000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-108",
+      "name": "Synthetic scheduler case 108",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "47 11 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 108 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946691220000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-109",
+      "name": "Synthetic scheduler case 109",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "48 12 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 109 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946691280000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-110",
+      "name": "Synthetic scheduler case 110",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "49 13 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 110 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946691340000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-111",
+      "name": "Synthetic scheduler case 111",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "50 14 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 111 in the test log.",
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946691400000,
+        "runningAtMs": 946684740000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-112",
+      "name": "Synthetic scheduler case 112",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "51 15 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 112 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946691460000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-113",
+      "name": "Synthetic scheduler case 113",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "52 16 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 113 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946691520000
+      },
+      "agentId": "fixture-agent-1",
+      "timeoutMs": 90000
+    },
+    {
+      "id": "fixture-job-114",
+      "name": "Synthetic scheduler case 114",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "53 17 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 114 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946691580000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-115",
+      "name": "Synthetic scheduler case 115",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "54 18 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 115 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "main",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946691640000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-116",
+      "name": "Synthetic scheduler case 116",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "55 19 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 116 in the test log.",
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946691700000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-117",
+      "name": "Synthetic scheduler case 117",
+      "enabled": true,
+      "schedule": {
+        "kind": "cron",
+        "expr": "56 20 * * *",
+        "tz": "UTC"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 117 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946691760000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-118",
+      "name": "Synthetic scheduler case 118",
+      "enabled": true,
+      "schedule": {
+        "kind": "at",
+        "at": "2099-01-01T00:00:00.000Z"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 118 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946691820000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-119",
+      "name": "Synthetic scheduler case 119",
+      "enabled": true,
+      "schedule": {
+        "kind": "at",
+        "at": "2099-01-02T00:00:00.000Z"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 119 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946691880000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-120",
+      "name": "Synthetic scheduler case 120",
+      "enabled": true,
+      "schedule": {
+        "kind": "at",
+        "at": "2099-01-03T00:00:00.000Z"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 120 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946691940000
+      },
+      "agentId": "fixture-agent-4",
+      "timeoutMs": 90000
+    },
+    {
+      "id": "fixture-job-121",
+      "name": "Synthetic scheduler case 121",
+      "enabled": true,
+      "schedule": {
+        "kind": "at",
+        "at": "2099-01-04T00:00:00.000Z"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 121 in the test log.",
+        "timeoutSeconds": 60,
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946692000000,
+        "runningAtMs": 946684740000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-122",
+      "name": "Synthetic scheduler case 122",
+      "enabled": true,
+      "schedule": {
+        "kind": "at",
+        "at": "2099-01-05T00:00:00.000Z"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 122 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946692060000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-123",
+      "name": "Synthetic scheduler case 123",
+      "enabled": true,
+      "schedule": {
+        "kind": "at",
+        "at": "2099-01-06T00:00:00.000Z"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 123 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946692120000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-124",
+      "name": "Synthetic scheduler case 124",
+      "enabled": true,
+      "schedule": {
+        "kind": "at",
+        "at": "2099-01-07T00:00:00.000Z"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 124 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946692180000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-125",
+      "name": "Synthetic scheduler case 125",
+      "enabled": true,
+      "schedule": {
+        "kind": "at",
+        "at": "2099-01-08T00:00:00.000Z"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 125 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946692240000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-126",
+      "name": "Synthetic scheduler case 126",
+      "enabled": true,
+      "schedule": {
+        "kind": "at",
+        "at": "2099-01-09T00:00:00.000Z"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 126 in the test log.",
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946692300000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-127",
+      "name": "Synthetic scheduler case 127",
+      "enabled": true,
+      "schedule": {
+        "kind": "at",
+        "at": "2099-01-10T00:00:00.000Z"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 127 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946692360000
+      },
+      "agentId": "fixture-agent-3",
+      "timeoutMs": 90000
+    },
+    {
+      "id": "fixture-job-128",
+      "name": "Synthetic scheduler case 128",
+      "enabled": true,
+      "schedule": {
+        "kind": "at",
+        "at": "2099-01-11T00:00:00.000Z"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 128 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946692420000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-129",
+      "name": "Synthetic scheduler case 129",
+      "enabled": true,
+      "schedule": {
+        "kind": "at",
+        "at": "2099-01-12T00:00:00.000Z"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 129 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946692480000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-130",
+      "name": "Synthetic scheduler case 130",
+      "enabled": true,
+      "schedule": {
+        "kind": "at",
+        "at": "2099-01-13T00:00:00.000Z"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 130 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946692540000
+      },
+      "agentId": "fixture-agent-2"
+    },
+    {
+      "id": "fixture-job-131",
+      "name": "Synthetic scheduler case 131",
+      "enabled": true,
+      "schedule": {
+        "kind": "at",
+        "at": "2099-01-14T00:00:00.000Z"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 131 in the test log.",
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946692600000,
+        "runningAtMs": 946684740000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-132",
+      "name": "Synthetic scheduler case 132",
+      "enabled": true,
+      "schedule": {
+        "kind": "at",
+        "at": "2099-01-15T00:00:00.000Z"
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 132 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946692660000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-133",
+      "name": "Synthetic scheduler case 133",
+      "enabled": true,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 300000,
+        "anchorMs": 946684800000
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 133 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946692720000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-134",
+      "name": "Synthetic scheduler case 134",
+      "enabled": true,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 360000,
+        "anchorMs": 946684800000
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 134 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "main",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946692780000
+      },
+      "agentId": "fixture-agent-2",
+      "timeoutMs": 90000
+    },
+    {
+      "id": "fixture-job-135",
+      "name": "Synthetic scheduler case 135",
+      "enabled": true,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 420000,
+        "anchorMs": 946684800000
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 135 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946692840000
+      },
+      "agentId": "fixture-agent-3"
+    },
+    {
+      "id": "fixture-job-136",
+      "name": "Synthetic scheduler case 136",
+      "enabled": true,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 480000,
+        "anchorMs": 946684800000
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 136 in the test log.",
+        "timeoutSeconds": 60,
+        "lightContext": true,
+        "model": "fixture-model"
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946692900000
+      },
+      "agentId": "fixture-agent-4"
+    },
+    {
+      "id": "fixture-job-137",
+      "name": "Synthetic scheduler case 137",
+      "enabled": true,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 60000,
+        "anchorMs": 946684800000
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 137 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946692960000
+      },
+      "agentId": "fixture-agent-1"
+    },
+    {
+      "id": "fixture-job-138",
+      "name": "Synthetic scheduler case 138",
+      "enabled": true,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 120000,
+        "anchorMs": 946684800000
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 138 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946693020000
+      }
+    },
+    {
+      "id": "fixture-job-139",
+      "name": "Synthetic scheduler case 139",
+      "enabled": true,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 180000,
+        "anchorMs": 946684800000
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 139 in the test log.",
+        "timeoutSeconds": 60
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946693080000
+      }
+    },
+    {
+      "id": "fixture-job-140",
+      "name": "Synthetic scheduler case 140",
+      "enabled": true,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 240000,
+        "anchorMs": 946684800000
+      },
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Record sample 140 in the test log."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "state": {
+        "nextRunAtMs": 946693140000
+      }
+    }
+  ]
+}
