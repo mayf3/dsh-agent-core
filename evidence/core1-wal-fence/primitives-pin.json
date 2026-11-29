@@ -1,0 +1,6 @@
+{
+  "schema": "core1-primitives-pin/v1",
+  "primitives_commit": "4c96b8c3e1d9494941d1737d4f86106d1037377b",
+  "role": "Generic verification tools + Lean decision model, fetched read-only at this pinned commit by CI and local runs.",
+  "receipt_note": "primitives CI verifies the model proofs; Core CI verifies the committed receipt freshness via tools/verify_lean.py --check-receipt at this pin."
+}

@@ -1,0 +1,139 @@
+{
+  "diagnostics": [],
+  "coverage": {
+    "requirements": {
+      "total": 4,
+      "covered": 3,
+      "uncovered": [
+        "CORE1.REQ.RECOVERY"
+      ],
+      "critical_uncovered": [
+        "CORE1.REQ.RECOVERY"
+      ],
+      "deferred": []
+    },
+    "models": {
+      "total": 1,
+      "covered": 1,
+      "uncovered": [],
+      "critical_uncovered": [],
+      "deferred": []
+    },
+    "properties": {
+      "total": 0,
+      "covered": 0,
+      "uncovered": [],
+      "critical_uncovered": [],
+      "deferred": []
+    },
+    "transitions": {
+      "total": 1,
+      "covered": 0,
+      "uncovered": [
+        "CORE1.TRANSITION.BEGIN-DELIVERY"
+      ],
+      "critical_uncovered": [],
+      "deferred": []
+    },
+    "mappings": {
+      "total": 1,
+      "covered": 1,
+      "uncovered": [],
+      "critical_uncovered": [],
+      "deferred": []
+    },
+    "theorems": {
+      "total": 1,
+      "covered": 0,
+      "uncovered": [
+        "CORE1.THEMES.EXECUTION-RECOVERY"
+      ],
+      "critical_uncovered": [],
+      "deferred": []
+    },
+    "tests": {
+      "total": 2,
+      "covered": 0,
+      "uncovered": [
+        "CORE1.TEST.ADAPTER-CHAIN",
+        "CORE1.TEST.OBSERVATION-CAS"
+      ],
+      "critical_uncovered": [],
+      "deferred": []
+    },
+    "traces": {
+      "total": 1,
+      "covered": 0,
+      "uncovered": [
+        "CORE1.TRACE.FIXED-SEGMENT"
+      ],
+      "critical_uncovered": [],
+      "deferred": []
+    },
+    "assumptions": {
+      "total": 3,
+      "covered": 0,
+      "uncovered": [
+        "CORE1.ASM.RECOVERY-RUNTIME",
+        "CORE1.ASM.RESTART-WAL",
+        "CORE1.ASM.ROUTER-READBACK"
+      ],
+      "critical_uncovered": [],
+      "deferred": []
+    },
+    "probes": {
+      "total": 1,
+      "covered": 0,
+      "uncovered": [
+        "CORE1.PROBE.RECOVERY"
+      ],
+      "critical_uncovered": [],
+      "deferred": []
+    },
+    "refinement": {
+      "total": 0,
+      "covered": 0,
+      "uncovered": [],
+      "critical_uncovered": [],
+      "deferred": []
+    },
+    "acceptance": {
+      "total": 3,
+      "covered": 0,
+      "uncovered": [
+        "CORE1.ACC.PPR-002",
+        "CORE1.ACC.WEC1-008-003",
+        "CORE1.ACC.WEC4-005"
+      ],
+      "critical_uncovered": [],
+      "deferred": []
+    },
+    "proofs": {
+      "total": 1,
+      "covered": 0,
+      "uncovered": [
+        "CORE1.LEAN.DECISION-TABLE"
+      ],
+      "critical_uncovered": [],
+      "deferred": []
+    }
+  },
+  "stale": [
+    {
+      "code": "EVIDENCE_TARGET_MISMATCH",
+      "id": "CORE1.ACC.PPR-002",
+      "target": "CORE1.REQ.RECOVERY"
+    }
+  ],
+  "output": "/private/tmp/core1-chain-jvKou7/core-under-test/.evidence-graph",
+  "failure_codes": {
+    "parse": [],
+    "coordinate": [],
+    "stale": [
+      "EVIDENCE_TARGET_MISMATCH"
+    ],
+    "critical_uncovered": [
+      "CORE1.REQ.RECOVERY"
+    ]
+  }
+}
