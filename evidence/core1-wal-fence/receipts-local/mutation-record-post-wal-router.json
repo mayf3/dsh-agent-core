@@ -1,0 +1,12 @@
+{
+  "schema": "core1-mutation-record/v1",
+  "mutation": "post-wal-router",
+  "scenario": "lost-ack",
+  "touched_paths": {
+    "packages/workflow-execution/src/recovery/operation.js": "2a30ea7476c184e90241a16dde50069b20f080c1c93ed53efebd2aba436a8449"
+  },
+  "baseline_status": "UNKNOWN",
+  "mutated_status": "TRACE_DRIFTED",
+  "mutated_exit_code": 1,
+  "restored_status": "byte-identical to baseline (checked per touched path)"
+}

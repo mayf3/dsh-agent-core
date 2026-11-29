@@ -1,0 +1,12 @@
+{
+  "schema": "core1-mutation-record/v1",
+  "mutation": "dropped-wal",
+  "scenario": "fixed",
+  "touched_paths": {
+    "packages/workflow-execution/src/ledger.js": "7999048f35828027660b580763dd8b42a48b644dc01366f9fe6cfb0e903ed2a2"
+  },
+  "baseline_status": "TRACE_CONFORMANT",
+  "mutated_status": "TRACE_DRIFTED",
+  "mutated_exit_code": 1,
+  "restored_status": "byte-identical to baseline (checked per touched path)"
+}
