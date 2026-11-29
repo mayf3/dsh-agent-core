@@ -3,13 +3,9 @@
   "coverage": {
     "requirements": {
       "total": 4,
-      "covered": 3,
-      "uncovered": [
-        "CORE1.REQ.RECOVERY"
-      ],
-      "critical_uncovered": [
-        "CORE1.REQ.RECOVERY"
-      ],
+      "covered": 4,
+      "uncovered": [],
+      "critical_uncovered": [],
       "deferred": []
     },
     "models": {
@@ -118,22 +114,12 @@
       "deferred": []
     }
   },
-  "stale": [
-    {
-      "code": "EVIDENCE_TARGET_MISMATCH",
-      "id": "CORE1.ACC.PPR-002",
-      "target": "CORE1.REQ.RECOVERY"
-    }
-  ],
-  "output": "/private/tmp/core1-chain-jvKou7/core-under-test/.evidence-graph",
+  "stale": [],
+  "output": "/private/tmp/core1-chain-JCgfHy/core-under-test/.evidence-graph",
   "failure_codes": {
     "parse": [],
     "coordinate": [],
-    "stale": [
-      "EVIDENCE_TARGET_MISMATCH"
-    ],
-    "critical_uncovered": [
-      "CORE1.REQ.RECOVERY"
-    ]
+    "stale": [],
+    "critical_uncovered": []
   }
 }

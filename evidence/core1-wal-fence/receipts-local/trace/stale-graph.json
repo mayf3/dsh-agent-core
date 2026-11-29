@@ -8,7 +8,7 @@
       "coordinate_valid": true,
       "resolved_coordinate": {
         "revision": "0000000000000000000000000000000000000000",
-        "sha256": "70f96cdad1c20ac3fbb15178ceba14f8e874b43d3489c98a089e80205db7f2a1"
+        "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
       }
     },
     {
@@ -27,8 +27,8 @@
       "evidence_status": "VERIFIED",
       "coordinate_valid": true,
       "resolved_coordinate": {
-        "revision": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc",
-        "sha256": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc"
+        "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+        "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
       }
     },
     {
@@ -57,8 +57,8 @@
       "evidence_status": "VERIFIED",
       "coordinate_valid": true,
       "resolved_coordinate": {
-        "revision": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc",
-        "sha256": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc"
+        "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+        "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
       }
     },
     {
@@ -68,7 +68,7 @@
       "coordinate_valid": true,
       "resolved_coordinate": {
         "revision": "0000000000000000000000000000000000000000",
-        "sha256": "70f96cdad1c20ac3fbb15178ceba14f8e874b43d3489c98a089e80205db7f2a1"
+        "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
       }
     },
     {
@@ -87,8 +87,8 @@
       "evidence_status": "VERIFIED",
       "coordinate_valid": true,
       "resolved_coordinate": {
-        "revision": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc",
-        "sha256": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc"
+        "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+        "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
       }
     },
     {
@@ -98,7 +98,7 @@
       "coordinate_valid": true,
       "resolved_coordinate": {
         "revision": "0000000000000000000000000000000000000000",
-        "sha256": "70f96cdad1c20ac3fbb15178ceba14f8e874b43d3489c98a089e80205db7f2a1"
+        "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
       }
     },
     {
@@ -117,8 +117,8 @@
       "evidence_status": "VERIFIED",
       "coordinate_valid": true,
       "resolved_coordinate": {
-        "revision": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc",
-        "sha256": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc"
+        "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+        "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
       }
     },
     {
@@ -128,7 +128,7 @@
       "coordinate_valid": true,
       "resolved_coordinate": {
         "revision": "0000000000000000000000000000000000000000",
-        "sha256": "70f96cdad1c20ac3fbb15178ceba14f8e874b43d3489c98a089e80205db7f2a1"
+        "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
       }
     },
     {
@@ -147,8 +147,8 @@
       "evidence_status": "VERIFIED",
       "coordinate_valid": true,
       "resolved_coordinate": {
-        "revision": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc",
-        "sha256": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc"
+        "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+        "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
       }
     },
     {
@@ -158,7 +158,7 @@
       "coordinate_valid": true,
       "resolved_coordinate": {
         "revision": "0000000000000000000000000000000000000000",
-        "sha256": "70f96cdad1c20ac3fbb15178ceba14f8e874b43d3489c98a089e80205db7f2a1"
+        "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
       }
     },
     {
@@ -168,7 +168,7 @@
       "coordinate_valid": true,
       "resolved_coordinate": {
         "revision": "0000000000000000000000000000000000000000",
-        "sha256": "70f96cdad1c20ac3fbb15178ceba14f8e874b43d3489c98a089e80205db7f2a1"
+        "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
       }
     },
     {
@@ -177,8 +177,8 @@
       "evidence_status": "VERIFIED",
       "coordinate_valid": true,
       "resolved_coordinate": {
-        "revision": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc",
-        "sha256": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc"
+        "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+        "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
       }
     },
     {
@@ -187,8 +187,8 @@
       "evidence_status": "VERIFIED",
       "coordinate_valid": true,
       "resolved_coordinate": {
-        "revision": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc",
-        "sha256": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc"
+        "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+        "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
       }
     },
     {
@@ -197,8 +197,8 @@
       "evidence_status": "VERIFIED",
       "coordinate_valid": true,
       "resolved_coordinate": {
-        "revision": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc",
-        "sha256": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc"
+        "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+        "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
       }
     }
   ],
