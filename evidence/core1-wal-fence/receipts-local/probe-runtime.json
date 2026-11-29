@@ -6,7 +6,7 @@
   ],
   "command": [
     "/opt/homebrew/bin/node",
-    "/private/tmp/core1-chain-jvKou7/core-under-test/packages/workflow-execution/test-support/recovery-assumption-probe.mjs",
+    "/private/tmp/core1-chain-JCgfHy/core-under-test/packages/workflow-execution/test-support/recovery-assumption-probe.mjs",
     "runtime"
   ],
   "environment_scope_hash": "90534cb85cc0b71a0d8751850374f7cd78789947125c13fa5f24a2c35b5acf1a",
@@ -39,10 +39,10 @@
       "sha256": "9c5fa22a8fb62f1064a4362918f217fd9fa4ad83acd35d1d3a137e60c27ac410"
     }
   },
-  "executed_at": "2026-11-29T03:16:47.383962+00:00",
+  "executed_at": "2026-11-29T03:17:26.339424+00:00",
   "execution_kind": "observed",
   "exit_code": 0,
-  "expires_at": "2026-11-29T03:21:47.383962+00:00",
+  "expires_at": "2026-11-29T03:22:26.339424+00:00",
   "failure_behavior": {
     "condition_false": "FAIL",
     "timeout": "UNKNOWN"

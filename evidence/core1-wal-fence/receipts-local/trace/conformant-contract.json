@@ -3,17 +3,17 @@
   "trace_id": "core1-wal-fence-fixed",
   "environment_profile": "core-recovery-isolated",
   "revisions": {
-    "code_revision": "76df2d9ddfe3343b153a5b3cc0fc829148383655",
+    "code_revision": "04e07015513e49334b87c479caac5664f4bd4d99",
     "model_revision": "9500d8e24730fdbce334b8fdcde71830838c21f4",
-    "mapping_revision": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc",
+    "mapping_revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
     "verifier_revision": "bc39534b6362518e4009312d954bd56f3d3172c5d022e9f7dc4a298997f54145",
     "normalizer_revision": "a47213abc2c4f045e6bf095662058441a04ab71ca080bbaeaeff9091babadb2e"
   },
   "bindings": [
     {
       "id": "CORE1.CODE",
-      "revision": "76df2d9ddfe3343b153a5b3cc0fc829148383655",
-      "sha256": "70f96cdad1c20ac3fbb15178ceba14f8e874b43d3489c98a089e80205db7f2a1"
+      "revision": "04e07015513e49334b87c479caac5664f4bd4d99",
+      "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
     },
     {
       "id": "CORE1.MODEL.EXECUTION-RECOVERY",
@@ -22,8 +22,8 @@
     },
     {
       "id": "CORE1.MAP",
-      "revision": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc",
-      "sha256": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc"
+      "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+      "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
     },
     {
       "id": "CORE1.VERIFIER",
@@ -37,13 +37,13 @@
     },
     {
       "id": "CORE1.TRANSITION.BEGINDELIVERY.map",
-      "revision": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc",
-      "sha256": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc"
+      "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+      "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
     },
     {
       "id": "CORE1.TRANSITION.BEGINDELIVERY.code",
-      "revision": "76df2d9ddfe3343b153a5b3cc0fc829148383655",
-      "sha256": "70f96cdad1c20ac3fbb15178ceba14f8e874b43d3489c98a089e80205db7f2a1"
+      "revision": "04e07015513e49334b87c479caac5664f4bd4d99",
+      "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
     },
     {
       "id": "CORE1.TRANSITION.BLOCKRESOLUTION",
@@ -52,13 +52,13 @@
     },
     {
       "id": "CORE1.TRANSITION.BLOCKRESOLUTION.map",
-      "revision": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc",
-      "sha256": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc"
+      "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+      "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
     },
     {
       "id": "CORE1.TRANSITION.BLOCKRESOLUTION.code",
-      "revision": "76df2d9ddfe3343b153a5b3cc0fc829148383655",
-      "sha256": "70f96cdad1c20ac3fbb15178ceba14f8e874b43d3489c98a089e80205db7f2a1"
+      "revision": "04e07015513e49334b87c479caac5664f4bd4d99",
+      "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
     },
     {
       "id": "CORE1.TRANSITION.CONFIRMDELIVERY",
@@ -67,13 +67,13 @@
     },
     {
       "id": "CORE1.TRANSITION.CONFIRMDELIVERY.map",
-      "revision": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc",
-      "sha256": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc"
+      "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+      "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
     },
     {
       "id": "CORE1.TRANSITION.CONFIRMDELIVERY.code",
-      "revision": "76df2d9ddfe3343b153a5b3cc0fc829148383655",
-      "sha256": "70f96cdad1c20ac3fbb15178ceba14f8e874b43d3489c98a089e80205db7f2a1"
+      "revision": "04e07015513e49334b87c479caac5664f4bd4d99",
+      "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
     },
     {
       "id": "CORE1.TRANSITION.RECONCILESETTLED",
@@ -82,33 +82,33 @@
     },
     {
       "id": "CORE1.TRANSITION.RECONCILESETTLED.map",
-      "revision": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc",
-      "sha256": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc"
+      "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+      "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
     },
     {
       "id": "CORE1.TRANSITION.RECONCILESETTLED.code",
-      "revision": "76df2d9ddfe3343b153a5b3cc0fc829148383655",
-      "sha256": "70f96cdad1c20ac3fbb15178ceba14f8e874b43d3489c98a089e80205db7f2a1"
+      "revision": "04e07015513e49334b87c479caac5664f4bd4d99",
+      "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
     },
     {
       "id": "CORE1.CODE.wal-fence",
-      "revision": "76df2d9ddfe3343b153a5b3cc0fc829148383655",
-      "sha256": "70f96cdad1c20ac3fbb15178ceba14f8e874b43d3489c98a089e80205db7f2a1"
+      "revision": "04e07015513e49334b87c479caac5664f4bd4d99",
+      "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
     },
     {
       "id": "original-query",
-      "revision": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc",
-      "sha256": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc"
+      "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+      "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
     },
     {
       "id": "post-wal-refused",
-      "revision": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc",
-      "sha256": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc"
+      "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+      "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
     },
     {
       "id": "restart",
-      "revision": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc",
-      "sha256": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc"
+      "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+      "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
     }
   ],
   "transitions": [

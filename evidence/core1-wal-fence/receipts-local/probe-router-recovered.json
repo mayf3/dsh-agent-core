@@ -7,9 +7,9 @@
   ],
   "command": [
     "/opt/homebrew/bin/node",
-    "/private/tmp/core1-chain-jvKou7/core-under-test/packages/workflow-execution/test-support/recovery-assumption-probe.mjs",
+    "/private/tmp/core1-chain-JCgfHy/core-under-test/packages/workflow-execution/test-support/recovery-assumption-probe.mjs",
     "router",
-    "59771"
+    "59980"
   ],
   "environment_scope_hash": "90534cb85cc0b71a0d8751850374f7cd78789947125c13fa5f24a2c35b5acf1a",
   "environment_snapshot": {
@@ -20,7 +20,7 @@
   },
   "evidence": {
     "http_status": 200,
-    "receipt_sha256": "7e6705921690e2af7f02a49ffc5a3e0fd6fe117cf5e115ad0a9b41e0302e8fe5",
+    "receipt_sha256": "2e182f8ef9b7dbbf4974c48a8857a163e5ace36189130480f309632fc83cbd9c",
     "same_request_receipt": true
   },
   "evidence_bindings": {
@@ -37,10 +37,10 @@
       "sha256": "9c5fa22a8fb62f1064a4362918f217fd9fa4ad83acd35d1d3a137e60c27ac410"
     }
   },
-  "executed_at": "2026-11-29T03:16:48.698397+00:00",
+  "executed_at": "2026-11-29T03:17:27.554663+00:00",
   "execution_kind": "observed",
   "exit_code": 0,
-  "expires_at": "2026-11-29T03:21:48.698397+00:00",
+  "expires_at": "2026-11-29T03:22:27.554663+00:00",
   "failure_behavior": {
     "condition_false": "FAIL",
     "timeout": "UNKNOWN"

@@ -3,16 +3,16 @@
   "trace_id": "core1-wal-fence-fixed",
   "environment_profile": "core-recovery-isolated",
   "revisions": {
-    "code_revision": "76df2d9ddfe3343b153a5b3cc0fc829148383655",
+    "code_revision": "04e07015513e49334b87c479caac5664f4bd4d99",
     "model_revision": "9500d8e24730fdbce334b8fdcde71830838c21f4",
-    "mapping_revision": "c12500af2e999652d0f65f206ace299ddeb65d8d434746f4ac6751859b3479dc",
+    "mapping_revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
     "verifier_revision": "bc39534b6362518e4009312d954bd56f3d3172c5d022e9f7dc4a298997f54145",
     "normalizer_revision": "a47213abc2c4f045e6bf095662058441a04ab71ca080bbaeaeff9091babadb2e"
   },
   "closed": true,
   "collector_status": "complete",
-  "raw_sha256": "65a0c57f3ef9ebb3387599609b5f0ca166ad6652e7803b53739262bfbf0ceff2",
-  "normalized_sha256": "8326b94580f4f3646773e197fbfd46a85dca3a8049f768500e8c3c2a35e6f1b5",
+  "raw_sha256": "ec63cd7ba8819b76123f8f24594abda30c4c68674fcd7b92033fa13aaed46abb",
+  "normalized_sha256": "f1641ec5103f04d02966e6fcb53005af505f59290e21d7bad6a35023daf2d174",
   "streams": [
     {
       "producer_id": "core1-sut-driver",
