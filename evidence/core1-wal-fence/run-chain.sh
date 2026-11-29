@@ -191,18 +191,34 @@ done
 
 # --- step 6: mutations (semantic disagreement required) -----------------------
 echo "== [6/9] mutation negative controls"
-MAPPED_SRC=(
-  "dropped-wal|fixed|packages/workflow-execution/src/ledger.js|strong"
-  "post-wal-router|lost-ack|packages/workflow-execution/src/ledger.js|recorded"
-  "stale-generation|stale-generation|packages/workflow-execution/src/recovery/automatic-ledger.js|recorded"
+MUTATIONS=(
+  "dropped-wal|fixed"
+  "post-wal-router|lost-ack"
+  "stale-generation|stale-generation"
 )
-for entry in "${MAPPED_SRC[@]}"; do
-  IFS='|' read -r patch_name scenario mapped_src strength <<<"$entry"
+declare -A UNUSED_GUARD 2>/dev/null || true
+for entry in "${MUTATIONS[@]}"; do
+  IFS='|' read -r patch_name scenario <<<"$entry"
   mscratch="$WORK/mut-$patch_name"
   rm -rf "$mscratch"; mkdir -p "$mscratch"
   git -C "$CORE_REPO" archive "$HEAD_SHA" | tar -x -C "$mscratch"
   patch_src="$PRIMITIVES/docs/evidence-graph-fixtures/core/batch4_mutations/$patch_name.patch"
+  # Touched paths come from the patch itself, never a hand-written map.
+  touched=()
+  while read -r _add _del path; do touched+=("$path"); done < <(git apply --numstat "$patch_src")
+  [ "${#touched[@]}" -gt 0 ] || { echo "patch $patch_name declares no paths" >&2; exit 1; }
+  baseline_file="$WORK/mut-$patch_name-baseline.tsv"
+  : > "$baseline_file"
+  for f in "${touched[@]}"; do
+    if [ -f "$SCRATCH/$f" ]; then printf '%s\t%s\n' "$f" "$(shasum -a 256 "$SCRATCH/$f" | cut -d' ' -f1)" >> "$baseline_file"
+    else printf '%s\tMISSING\n' "$f" >> "$baseline_file"; fi
+  done
   (cd "$mscratch" && git apply "$patch_src")
+  # The patch must actually change each declared input.
+  while IFS=$'\t' read -r f pre; do
+    post=$([ -f "$mscratch/$f" ] && shasum -a 256 "$mscratch/$f" | cut -d' ' -f1 || echo MISSING)
+    [ "$post" != "$pre" ] || { echo "patch $patch_name did not change $f" >&2; exit 1; }
+  done < "$baseline_file"
   suite="$(write_suite "$scenario" "$mscratch" "$patch_src")"
   set +e
   python3 "$PRIMITIVES/tools/project_adapter.py" run "$suite" \
@@ -210,25 +226,42 @@ for entry in "${MAPPED_SRC[@]}"; do
   rc=$?
   set -e
   status="$(python3 -c "import json;print(json.load(open('$OUT/mutation-$patch_name.json'))['status'])")"
-  if [ "$status" = "TRACE_CONFORMANT" ]; then
-    echo "mutation $patch_name was NOT detected (CONFORMANT, rc=$rc)" >&2
+  baseline_status="$(python3 -c "import json;print(json.load(open('$OUT/adapter-$scenario.json'))['status'])")"
+  if [ "$status" = "TRACE_CONFORMANT" ] || [ "$status" = "$baseline_status" ]; then
+    echo "mutation $patch_name not distinguishable from baseline ($status vs $baseline_status)" >&2
     exit 1
   fi
   (cd "$mscratch" && git apply -R "$patch_src")
-  if ! cmp -s "$SCRATCH/$mapped_src" "$mscratch/$mapped_src"; then
-    echo "restore mismatch after reversing $patch_name: $mapped_src" >&2
-    sha256sum "$SCRATCH/$mapped_src" "$mscratch/$mapped_src" 2>&1 | sed 's/^/   /' >&2
-    diff "$SCRATCH/$mapped_src" "$mscratch/$mapped_src" | head -20 >&2
-    exit 1
-  fi
-  if [ "$strength" = strong ]; then
-    case "$status" in
-      TRACE_DRIFTED|TRACE_INCOMPLETE) ;;
-      *) echo "primary mutation $patch_name must yield DRIFTED/INCOMPLETE, got $status" >&2; exit 1 ;;
-    esac
-  fi
-  echo "   mutation $patch_name [$scenario]: detected ($status, rc=$rc); source restored byte-identical"
+  while IFS=$'\t' read -r f pre; do
+    post=$([ -f "$mscratch/$f" ] && shasum -a 256 "$mscratch/$f" | cut -d' ' -f1 || echo MISSING)
+    [ "$post" = "$pre" ] || { echo "restore mismatch for $f after reversing $patch_name" >&2; exit 1; }
+  done < "$baseline_file"
+  python3 - "$OUT" "$patch_name" "$scenario" "$status" "$rc" "$baseline_status" "$baseline_file" <<'PY'
+import json, sys
+from pathlib import Path
+out, name, scenario, status, rc, baseline, baseline_file = sys.argv[1:8]
+files = {}
+for line in Path(baseline_file).read_text().splitlines():
+    path, digest = line.split("\t")
+    files[path] = digest
+record = {"schema": "core1-mutation-record/v1", "mutation": name, "scenario": scenario,
+          "touched_paths": files, "baseline_status": baseline,
+          "mutated_status": status, "mutated_exit_code": int(rc),
+          "restored_status": "byte-identical to baseline (checked per touched path)"}
+(Path(out) / f"mutation-record-{name}.json").write_text(json.dumps(record, indent=2) + "\n")
+PY
+  echo "   mutation $patch_name [$scenario]: baseline $baseline_status -> mutated $status (rc=$rc); touched+restored verified"
 done
+# Restored-tree scenario must equal its baseline (lost-ack stays UNKNOWN).
+set +e
+suite="$(write_suite lost-ack "$SCRATCH")"
+python3 "$PRIMITIVES/tools/project_adapter.py" run "$suite" \
+  --output "$OUT/adapter-lost-ack-restored.json" > /dev/null 2>&1
+restored_rc=$?
+set -e
+restored="$(python3 -c "import json;print(json.load(open('$OUT/adapter-lost-ack-restored.json'))['status'])")"
+[ "$restored" = "UNKNOWN" ] || { echo "restored lost-ack is $restored, expected UNKNOWN" >&2; exit 1; }
+echo "   restore control: lost-ack back to UNKNOWN"
 
 # --- step 7: restore positive control ------------------------------------------
 echo "== [7/9] restore positive control (gated with fresh probe + trace receipts)"

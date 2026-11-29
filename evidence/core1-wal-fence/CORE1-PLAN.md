@@ -28,12 +28,12 @@
 - 模式模板：batch4 SUT driver、`recovery-trace-contract.json` 形状、`core-test-execution.json` 回执形状、mutation patch 格式。
 
 **Core 自产（本 PR 全部新文件）：**
-- `packages/workflow-execution/test/observation-cas/core1-adapter-driver.mjs`：SUT worker（六方法 JSONL RPC；loopback Router；栅栏观察点：Router POST 时从账本字节计算 fence；SIGKILL 三故障模式复用既有 `blocked-recovery-process.js`）；
+- SUT worker 复用钉扎 primitives 的 `core_recovery_adapter.py`（运行时将其 driver 写入 Core 检出；六方法 JSONL RPC；loopback Router；Router POST 时从账本字节计算 fence；SIGKILL 复用既有 `blocked-recovery-process.js`）；本仓不自产 driver。
 - `evidence/core1-wal-fence/decision-table.tsv` + provenance：由钉扎 primitives 的 Lean `ExecutionRecoveryDecision` 生成（命令/退出码/三方哈希留痕）；
 - `core1-adapter-suite.json` 生成器（哈希实时计算）；
 - `core1-trace-contract.json` + trace runner（raw/normalized/manifest）；
 - 探针 profile 刷新（`core_revision` `ee4dbefb`→`71d02e3c0`，loaded_sources 重算——新鲜度机制本身要求的更新）+ context 生成器；
-- 变异 patch（移除 engine.js:105 的 `recordDeliveryStarted()`）；
+- 变异 patch（复用 primitives 已审查的三个 patch：dropped-wal 改 `ledger.js#appendEvent`、post-wal-router 改 `recovery/operation.js`、stale-generation 改 `attempt-identity.js`）；
 - `run-chain.sh` 一键复现 + CI 工作流 `.github/workflows/core1-wal-fence.yml`；
 - 映射文档（@evidence-node 注释）与 AC 对照表。
 
