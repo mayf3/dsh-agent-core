@@ -73,8 +73,8 @@ ACC-WEC4-005（选定范围：before/after delivery_started 崩溃边界 + 同 v
 <!-- @evidence-node {"id": "CORE1.ACC.PPR-002", "kind": "ACCEPTANCE", "coordinate": {"path": "docs/specs/AGENT_CORE_WORKFLOW_PRE_ADMISSION_RECOVERY_V2.md", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 800}, "evidence_state": "UNKNOWN", "reason": "隔离恢复回归已执行（本批）；产品级全量执行仍 NOT_RUN。", "bindings": {"CORE1.REQ.RECOVERY": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}}} -->
 ACC-PPR-002（选定范围：投递前阻塞的同身份恢复；第二 delivery_started / 新 identity 即失败）。
 <!-- @evidence-node {"id": "CORE1.ACC.WEC1-008-003", "kind": "ACCEPTANCE", "coordinate": {"path": "docs/specs/AGENT_CORE_WORKFLOW_EXECUTION_CONTROL_V5.md", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 902}, "evidence_state": "UNKNOWN", "reason": "隔离故障注入已执行（本批）；产品级全量执行仍 NOT_RUN。", "bindings": {"CORE1.REQ.SUCCESS": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}}} -->
-ACC-WEC1-008-003（选定范围：before plan / after Owner plan / before delivery_started / after
-delivery_started 四个故障注入点，负例 deliver 零次；隔离执行）。
+ACC-WEC1-008-003（本批隔离执行：before/after delivery_started 与 Router 接纳后 ACK 丢失；
+before plan / after Owner plan 不在本批。负例 deliver 零次。）
 
 关系（REQ→MODEL、ACC→REQ、TEST→CODE+MODEL、TRACE→四元、PROBE→ASSUMPTION、LEAN→THM+MODEL）：
 <!-- @evidence-link {"from": "CORE1.REQ.WAL", "to": "CORE1.MODEL.EXECUTION-RECOVERY", "relation": "demands_by", "coordinate": {}} -->

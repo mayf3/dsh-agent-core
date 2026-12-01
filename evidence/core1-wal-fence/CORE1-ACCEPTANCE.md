@@ -53,7 +53,8 @@ attempt 身份取自 adapter 的独立 Oracle 对持久账本的重放，并逐�
   `evidence-graph.json` 保留本次编译图，`resolved-CORE1-MAPPING.md` 保留解析后的映射，
   `chain-receipt.json` 递归哈希全部运行产物。执行回执的 status/exit_code 由实际 TAP、
   场景结果和 trace 控制派生；`executed_at`/`execution_window` 来自运行元数据，
-  `tested_revision` 绑定实际被测提交。CI 以 `core1-receipts-<run_id>` artifact 保存。
+  `tested_revision` 绑定实际被测提交；adapter 聚合回执同时绑定六个场景回执的 SHA-256。
+  CI 以 `core1-receipts-<run_id>` artifact 保存。
 - 历史回执 `receipts-local/` 保留原 revision 与原始字节，不代表当前运行。
 - SIGKILL ≠ 掉电持久性；loopback ≠ 真实通道；CI success ≠ 分支保护（D4 待决）。
 
