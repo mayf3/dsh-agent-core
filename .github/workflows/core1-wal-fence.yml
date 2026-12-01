@@ -33,7 +33,7 @@ jobs:
       - name: CORE-1 chain (probes, adapter/oracle, mutations, trace, graph)
         env:
           CORE1_PRIMITIVES_DIR: ${{ github.workspace }}/primitives
-          CORE1_OUT: ${{ runner.temp }}/core1-receipts
+          CORE1_OUT: ${{ runner.temp }}/core1-receipts-${{ github.run_id }}
           CORE1_PR_HEAD: ${{ github.event.pull_request.head.sha }}
           CORE1_PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: bash evidence/core1-wal-fence/run-chain.sh
@@ -41,8 +41,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: core1-receipts
-          path: ${{ runner.temp }}/core1-receipts
+          name: core1-receipts-${{ github.run_id }}
+          path: ${{ runner.temp }}/core1-receipts-${{ github.run_id }}
           if-no-files-found: error
 
   lean-decision-table:

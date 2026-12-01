@@ -142,3 +142,39 @@ test('CORE-1 engine: a failed durable append keeps the obligation and dispatches
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('CORE-1 engine: a failed directory sync before the fence dispatches zero times', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wfe-core1-engine-sync-'))
+  try {
+    let failSync = false
+    const ledger = new ExecutionLedger({
+      dir,
+      clock: () => 1_000,
+      io: {
+        syncDirectorySync: () => {
+          if (!failSync) return
+          const error = new Error('injected_sync_failure')
+          error.code = 'EIO'
+          throw error
+        },
+      },
+    })
+    failSync = true
+    let calls = 0
+    const engine = engineFor(ledger, async () => {
+      calls += 1
+      return { ok: true, sessionId: 'main', reconciliationHandle: 'turn:h1', messageId: 'msg-1' }
+    })
+    // Admission-time publication sync failure propagates to the caller (the
+    // engine does not swallow a failed durable write). Router is still zero;
+    // the minted attempt bytes remain for replay and no fence/delivery exists.
+    await assert.rejects(engine.admitDueIntent(dueIntent()), /injected_sync_failure/)
+    assert.equal(calls, 0, 'Router must not be called when the fence publication sync fails')
+    const kinds = ledgerEvents(dir).filter(event => event.nodeVisitId === VISIT).map(event => event.kind)
+    assert.ok(kinds.includes('attempt_planned'), 'the minted attempt bytes must remain for replay')
+    assert.ok(!kinds.includes('delivery_started'), 'no fence may be recorded as durable')
+    assert.ok(!kinds.includes('run_delivered'), 'no delivery may be recorded')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
