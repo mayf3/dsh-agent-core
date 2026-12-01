@@ -1,316 +1,291 @@
 #!/usr/bin/env python3
-"""Build a model-trace segment from the CORE-1 `fixed` adapter receipt and run
-the pinned primitives trace_validate.py over it, plus two negative controls
-(missing event -> TRACE_INCOMPLETE, stale revision -> STALE).
+"""CORE-1 trace segment: contract derived from the pinned decision table, rows
+from the persisted ledger replay, verdict by consuming the compiled Evidence
+Graph. Negative controls: identity tamper, illegal state, missing event, stale
+revision.
 
-The adapter receipt is the raw observation source: each step records the real
-driver's execute result (ledger diff events + Router observations) and the
-before/after ledger bytes. Normalization here is a reviewed projection, not a
-second oracle: transition labels come from the same vocabulary the Oracle uses.
+The allowed transition set is generated from the pinned Lean decision table
+(126 rows) for every phase of the five modeled events - never from the rows
+this run happened to produce. Observed states come from replaying the real
+persisted event stream per adapter step; identity fields come from the real
+attempt record. Router posts and recovery metadata are not silently dropped:
+they are counted in the provenance block with the projection rule.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import subprocess
+import sys
 from pathlib import Path
 
-# Ledger event kinds (driver observations) -> model transition labels.
-LEDGER_KIND_TO_EVENT = {
-    "resolution_blocked": "blockResolution",
-    "delivery_started": "beginDelivery",
-    "run_delivered": "confirmDelivery",
-}
-TRANSITION_OF_EVENT = {
-    "blockResolution": ("planned", "resolution_blocked", "resolutionBlocked"),
-    "beginDelivery": ("resolutionBlocked", "delivery_started", "deliveryStarted"),
-    "confirmDelivery": ("deliveryStarted", "run_delivered", "runDelivered"),
-    "reconcileSettled": ("runDelivered", "reconciled", "settled"),
-    "reconcileNeedsReview": ("runDelivered", "reconciled", "needsReview"),
-}
-# native ledger event name -> (from_observed, model_label, to_observed)
-NATIVE_TRANSITIONS = {
-    triple[1]: (triple[0], label, triple[2])
-    for label, triple in TRANSITION_OF_EVENT.items()
-}
-STUTTER_OF_LABEL = {
-    "restart_replay": "restart",
-    "pre_wal_process_exit": "pre-wal-exit",
-    "readonly_original_query": "original-query",
-    "post_wal_recovery_refused": "post-wal-refused",
-    "stale_identity_refused": "stale-identity",
-    "refused_invalid_event": "refused-invalid",
-    "recovery-check": "recovery-check",
-    "router-invocation": "router-invocation",
-    "router-rejected": "router-rejected",
-}
+TABLE_EVENTS = ("blockResolution", "beginDelivery", "confirmDelivery",
+                "reconcileSettled", "reconcileNeedsReview")
+TRANSITION_ID = lambda event: f"CORE1.TRANSITION.{event.upper()}"
+KIND_EVENT = {"resolution_blocked": "blockResolution",
+              "delivery_started": "beginDelivery",
+              "run_delivered": "confirmDelivery"}
+KIND_STATE = {"resolution_blocked": "resolutionBlocked",
+              "delivery_started": "deliveryStarted",
+              "run_delivered": "runDelivered"}
+PROVENANCE_RULE = ("Events outside the five modeled diagnostics (attempt_planned, "
+                   "recovery_* metadata, router_post observations) are counted in "
+                   "provenance and excluded from the segment because the reviewed "
+                   "mapping classifies them as stutters of the enclosing transition.")
 
 
-def sha256(data: bytes) -> str:
+def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def raw_rows(receipt: dict, code_revision: str) -> list[dict]:
-    rows, seq = [], 0
-    for step in receipt.get("steps", []):
-        sut = step.get("sut_result") or {}
-        index = step.get("index")
-        for kind, payload in (("ledger", sut.get("events")), ("router", sut.get("faultWitness"))):
-            if kind == "ledger" and isinstance(payload, list):
-                for entry in payload:
-                    # raw keeps only observations that normalize to model
-                    # transitions: trace_validate requires normalized rows to
-                    # cover the raw stream one-to-one.
-                    if not isinstance(entry, dict):
-                        continue
-                    kind_name = entry.get("kind")
-                    if kind_name == "reconciled":
-                        kind_name = ("reconcileSettled" if entry.get("verdict") == "SETTLED"
-                                     else "reconcileNeedsReview")
-                    elif kind_name in ("resolution_blocked", "delivery_started", "run_delivered"):
-                        kind_name = LEDGER_KIND_TO_EVENT[kind_name]
-                    else:
-                        continue
-                    seq += 1
-                    rows.append({"step": index, "source": kind, "seq": seq,
-                                 "event": kind_name, "payload": entry})
+def load_table(path: Path):
+    rows = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        phase, started, event, next_phase, next_started = line.split("\t")
+        rows.append((phase, started, event, next_phase, next_started))
+    if len(rows) != 126:
+        raise SystemExit(f"decision table is not complete: {len(rows)} rows")
     return rows
 
 
-def normalized_rows(raw: list[dict], revisions: dict, trace_id: str) -> list[dict]:
-    out, previous_seq = [], 0
-    for row in raw:
-        event = row["event"]
-        if event == "router_post":
-            continue  # Router invocation is a declared stutter of beginDelivery.
-        spec = TRANSITION_OF_EVENT.get(event)
-        if spec is None:
+def contract_rules(table):
+    rules = {}
+    for phase, _started, event, next_phase, _next_started in table:
+        if event not in TABLE_EVENTS or next_phase == "-":
             continue
-        from_observed, native_event, to_observed = spec
-        seq = row["seq"]
-        raw_line = json.dumps(row, sort_keys=True, separators=(",", ":"),
-                              ensure_ascii=False)
-        raw_line_number = row["seq"]
-        out.append({
-            "schema_version": "model-trace/v1",
-            "trace_id": trace_id,
-            "event_id": f"{trace_id}-{seq}",
-            "producer_id": "core1-sut-driver",
-            "producer_epoch": 1,
-            "seq": seq,
-            "causal_parent_ids": [] if not out else [f"{trace_id}-{out[-1]['seq']}"],
-            "subject_id": "core1-wal-fence-attempt",
-            "identity": {"nodeVisitId": "0d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e11"},
-            "transition_id": f"CORE1.TRANSITION.{event.upper()}",
-            "from_observed": from_observed,
-            "event": native_event,
-            "to_observed": to_observed,
+        rule = {"transition_id": TRANSITION_ID(event), "from_observed": phase,
+                "event": event, "to_observed": next_phase}
+        rules[json.dumps(rule, sort_keys=True)] = rule
+    return sorted(rules.values(), key=lambda r: (r["transition_id"], r["from_observed"],
+                                                 r["to_observed"]))
+
+
+def ledger_events(raw: str):
+    return [json.loads(line) for line in raw.splitlines() if line.strip()]
+
+
+def replay_rows(receipt: dict):
+    """One row per modeled ledger event, from real persisted bytes."""
+    rows, provenance, seq = [], {}, 0
+    state = None
+    previous_count = 0
+    for step in receipt.get("steps", []):
+        sut = step.get("sut_result") or {}
+        ledger_bytes = (sut.get("after") or {}).get("ledgerBytes")
+        if not isinstance(ledger_bytes, str):
+            raise SystemExit("adapter receipt lacks persisted ledger bytes")
+        events = ledger_events(ledger_bytes)
+        appended = events[previous_count:]
+        previous_count = len(events)
+        if state is None:
+            attempt = next((a for a in (((step.get("snapshot") or {}).get("concrete") or {})
+                                        .get("attempts") or []) if a.get("nodeVisitId")), None)
+            if attempt is None:
+                raise SystemExit("adapter receipt has no real attempt to bind identity")
+            state = "planned"
+        for event in appended:
+            kind = event.get("kind")
+            if kind == "reconciled":
+                model_event = ("reconcileSettled" if event.get("verdict") == "SETTLED"
+                               else "reconcileNeedsReview"
+                               if event.get("verdict") == "NEEDS_REVIEW" else None)
+                next_state = ("settled" if model_event == "reconcileSettled"
+                              else "needsReview" if model_event == "reconcileNeedsReview"
+                              else None)
+            else:
+                model_event = KIND_EVENT.get(kind)
+                next_state = KIND_STATE.get(kind)
+            if model_event is None:
+                provenance[kind] = provenance.get(kind, 0) + 1
+                continue
+            seq += 1
+            rows.append({"seq": seq, "transition_id": TRANSITION_ID(model_event),
+                         "from_observed": state, "event": model_event,
+                         "to_observed": next_state,
+                         "kind": kind, "step": step.get("index"),
+                         "ledger": json.dumps(event, sort_keys=True)})
+            state = next_state
+    return rows, provenance
+
+
+def build_rows(raw_rows, revisions, trace_id, identity):
+    raw_lines, normalized = [], []
+    subject = f"{identity['nodeVisitId']}:{identity['attemptId']}:g{identity['generation']}"
+    for index, row in enumerate(raw_rows, 1):
+        raw_text = json.dumps({"seq": row["seq"], "kind": row["kind"],
+                               "step": row["step"], "ledger": row["ledger"]},
+                              sort_keys=True, ensure_ascii=False)
+        raw_lines.append(raw_text)
+        normalized.append({
+            "schema_version": "model-trace/v1", "trace_id": trace_id,
+            "event_id": f"{trace_id}-{index}", "producer_id": "core1-ledger-replay",
+            "producer_epoch": 1, "seq": index,
+            "causal_parent_ids": [] if index == 1 else [f"{trace_id}-{index - 1}"],
+            "subject_id": subject, "identity": identity,
+            "transition_id": row["transition_id"],
+            "from_observed": row["from_observed"], "event": row["event"],
+            "to_observed": row["to_observed"],
             "code_revision": revisions["code_revision"],
             "model_revision": revisions["model_revision"],
             "mapping_revision": revisions["mapping_revision"],
             "verifier_revision": revisions["verifier_revision"],
             "normalizer_revision": revisions["normalizer_revision"],
             "environment_profile": "core-recovery-isolated",
-            "segment_complete": True,
-            "raw_line": raw_line_number,
-            "payload_hash": sha256(json.dumps(row, sort_keys=True, ensure_ascii=False)
-                                   .encode("utf-8")),
+            "segment_complete": True, "raw_line": index,
+            "payload_hash": sha256_bytes(raw_text.encode()),
         })
-        previous_seq = seq
-    return out
+    return ("".join(line + "\n" for line in raw_lines),
+            "".join(json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n"
+                    for row in normalized), normalized)
 
 
-def build_contract_and_graph(revisions: dict, bindings: dict, used_transitions: list[tuple],
-                             stutters_used: list[str], trace_id: str,
-                             code_anchors: dict) -> tuple[dict, dict]:
-    """Rules come from the observed (transition_id, from, event, to) tuples: the
-    same native event (reconciled) legitimately has two model successors.
-    assess_graph counts only links whose BOTH endpoints are binding ids, so each
-    per-transition chain node is itself a binding."""
-    bindings = dict(bindings)
-    for transition_id, _observed_from, event, _observed_to in used_transitions:
-        anchor = code_anchors.get(event) or {
-            "path": "packages/workflow-execution/src/ledger-events.js",
-            "sha256": bindings["CORE1.CODE"]["sha256"]}
-        bindings[transition_id] = {
-            "kind": "TRANSITION", "revision": revisions["model_revision"],
-            "sha256": bindings["CORE1.MODEL.EXECUTION-RECOVERY"]["sha256"]}
-        bindings[f"{transition_id}.map"] = {
-            "kind": "MAP", "revision": revisions["mapping_revision"],
-            "sha256": bindings["CORE1.MAP"]["sha256"]}
-        bindings[f"{transition_id}.code"] = {
-            "kind": "CODE", "revision": revisions["code_revision"],
-            "sha256": anchor["sha256"]}
-    # Every declared stutter needs its own MAP->CODE chain; the MAP id must be
-    # the stutter's mapping_id itself.
-    stutter_code_id = "CORE1.CODE.wal-fence"
-    bindings[stutter_code_id] = {
-        "kind": "CODE", "revision": revisions["code_revision"],
-        "sha256": bindings["CORE1.CODE"]["sha256"]}
-    for label in stutters_used:
-        bindings[label] = {"kind": "MAP", "revision": revisions["mapping_revision"],
-                           "sha256": bindings["CORE1.MAP"]["sha256"]}
-    contract = {
-        "schema_version": "model-trace-contract/v1",
-        "trace_id": trace_id,
-        "environment_profile": "core-recovery-isolated",
-        "revisions": revisions,
-        "bindings": [{"id": key, "revision": value["revision"], "sha256": value["sha256"]}
-                     for key, value in bindings.items()],
-        "transitions": [{"transition_id": transition_id, "from_observed": observed_from,
-                         "event": event, "to_observed": observed_to}
-                        for transition_id, observed_from, event, observed_to in used_transitions],
-        "stutters": [{"mapping_id": label, "event": label, "states": ["*"], "initial_only": False}
-                     for label in stutters_used],
-    }
-    nodes, links = [], []
-    for binding_id, value in bindings.items():
-        nodes.append({"id": binding_id, "kind": value["kind"], "evidence_status": "VERIFIED",
-                      "coordinate_valid": True,
-                      "resolved_coordinate": {"revision": value["revision"],
-                                              "sha256": value["sha256"]}})
-    model_id = "CORE1.MODEL.EXECUTION-RECOVERY"
-    for transition_id, _observed_from, _event, _observed_to in used_transitions:
-        links.append({"from": model_id, "to": transition_id, "relation": "defines"})
-        links.append({"from": transition_id, "to": f"{transition_id}.map",
-                      "relation": "implemented_by"})
-        links.append({"from": f"{transition_id}.map", "to": f"{transition_id}.code",
-                      "relation": "points_to"})
-    for label in stutters_used:
-        links.append({"from": label, "to": stutter_code_id, "relation": "points_to"})
-    graph = {"schema_version": "evidence-graph/v1", "nodes": nodes, "links": links}
-    return contract, graph
+def graph_bindings(graph: dict, revisions: dict):
+    nodes = {node["id"]: node for node in graph.get("nodes", [])}
+    required = ["CORE1.MODEL.EXECUTION-RECOVERY", "CORE1.CODE.ENGINE",
+                "CORE1.MAP.SAME-ATTEMPT-PROJECTION", "CORE1.VERIFIER.PRIMITIVES-TOOLS"]
+    for event in TABLE_EVENTS:
+        required += [TRANSITION_ID(event), f"{TRANSITION_ID(event)}.MAP",
+                     f"{TRANSITION_ID(event)}.CODE"]
+    bindings = {}
+    for identifier in required:
+        node = nodes.get(identifier)
+        if node is None or not node.get("coordinate_valid"):
+            raise SystemExit(f"compiled graph lacks a valid node: {identifier}")
+        coordinate = node.get("resolved_coordinate") or {}
+        bindings[identifier] = {"revision": coordinate["revision"],
+                                "sha256": coordinate["sha256"]}
+    for identifier, field in (("CORE1.MODEL.EXECUTION-RECOVERY", "model_revision"),
+                              ("CORE1.CODE.ENGINE", "code_revision"),
+                              ("CORE1.MAP.SAME-ATTEMPT-PROJECTION", "mapping_revision"),
+                              ("CORE1.VERIFIER.PRIMITIVES-TOOLS", "verifier_revision")):
+        if bindings[identifier]["revision"] != revisions[field]:
+            raise SystemExit(f"graph {identifier} revision does not match {field}")
+    return bindings
+
+
+def run_validator(primitives: Path, graph: Path, contract: Path, manifest: Path,
+                  normalized: Path, raw: Path):
+    checked = subprocess.run([sys.executable, str(primitives / "tools/trace_validate.py"),
+                              "--graph", str(graph), "--contract", str(contract),
+                              "--manifest", str(manifest), "--normalized", str(normalized),
+                              "--raw", str(raw)], capture_output=True, text=True, timeout=120)
+    return checked.returncode, json.loads(checked.stdout or "{}")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--receipt", required=True, type=Path, help="fixed-scenario adapter receipt")
+    parser.add_argument("--receipt", required=True, type=Path)
     parser.add_argument("--primitives", required=True, type=Path)
+    parser.add_argument("--graph", required=True, type=Path)
+    parser.add_argument("--table", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
-    parser.add_argument("--code-revision", required=True)
-    parser.add_argument("--model-revision", required=True)
-    parser.add_argument("--mapping-file", required=True, type=Path)
-    parser.add_argument("--code-anchors", required=True, type=Path,
-                        help="JSON: event -> {path, sha256} of the enforcing source file")
+    parser.add_argument("--head", required=True)
+    parser.add_argument("--primitives-pin", required=True)
+    parser.add_argument("--mapping-anchor", required=True, type=Path)
     args = parser.parse_args()
 
-    receipt = json.loads(args.receipt.read_text(encoding="utf-8"))
-    anchors = json.loads(args.code_anchors.read_text(encoding="utf-8"))
-    mapping_sha = sha256(args.mapping_file.read_bytes())
-    normalizer = sha256(Path(__file__).read_bytes())
-    verifier = sha256(sha256((args.primitives / "tools/trace_validate.py").read_bytes()).encode()
-                      + sha256((args.primitives / "schemas/model-trace-v1.schema.json").read_bytes()).encode())
-    revisions = {"code_revision": args.code_revision, "model_revision": args.model_revision,
-                 "mapping_revision": mapping_sha, "verifier_revision": verifier,
-                 "normalizer_revision": normalizer}
+    receipt_bytes = args.receipt.read_bytes()
+    receipt = json.loads(receipt_bytes)
+    tested = receipt.get("input", {}).get("versions", {}).get("sut_revision")
+    if tested != args.head:
+        raise SystemExit(f"receipt was produced by {tested}, expected {args.head}")
+    table = load_table(args.table)
+    rules = contract_rules(table)
+    verifier = sha256_bytes((sha256_bytes((args.primitives / "tools/trace_validate.py").read_bytes())
+                             + sha256_bytes((args.primitives / "schemas/model-trace-v1.schema.json").read_bytes()))
+                            .encode("ascii"))
+    revisions = {"code_revision": args.head, "model_revision": args.primitives_pin,
+                 "mapping_revision": sha256_bytes(args.mapping_anchor.read_bytes()),
+                 "verifier_revision": verifier,
+                 "normalizer_revision": sha256_bytes(Path(__file__).read_bytes())}
+    raw_rows, provenance = replay_rows(receipt)
+    if not raw_rows:
+        raise SystemExit("no modeled ledger events found in the adapter receipt")
+    identity = None
+    for step in receipt.get("steps", []):
+        attempts = ((step.get("snapshot") or {}).get("concrete") or {}).get("attempts") or []
+        if attempts:
+            identity = {"nodeVisitId": attempts[0]["nodeVisitId"],
+                        "attemptId": attempts[0]["attemptId"],
+                        "generation": attempts[0]["generation"]}
+            break
+    if identity is None:
+        raise SystemExit("adapter receipt has no attempt identity")
     trace_id = "core1-wal-fence-fixed"
-
-    raw = raw_rows(receipt, args.code_revision)
-    rows = normalized_rows(raw, revisions, trace_id)
-    used_transitions = sorted({(row["transition_id"], row["from_observed"],
-                                row["event"], row["to_observed"]) for row in rows})
-    stutters_used = sorted({label for step in receipt.get("steps", [])
-                            for item in step.get("stutters", [])
-                            if (label := STUTTER_OF_LABEL.get(item.get("id", "")))})
-    bindings = {
-        "CORE1.CODE": {"kind": "CODE", "revision": args.code_revision,
-                       "sha256": anchors["__code_root_sha256__"]},
-        "CORE1.MODEL.EXECUTION-RECOVERY": {"kind": "MODEL", "revision": args.model_revision,
-                                          "sha256": anchors["__model_sha256__"]},
-        "CORE1.MAP": {"kind": "MAP", "revision": mapping_sha,
-                      "sha256": mapping_sha},
-        "CORE1.VERIFIER": {"kind": "VERIFIER", "revision": verifier,
-                           "sha256": sha256((args.primitives / "tools/trace_validate.py").read_bytes())},
-    }
-    contract, graph = build_contract_and_graph(revisions, bindings, used_transitions,
-                                               stutters_used, trace_id, anchors)
+    raw_text, normalized_text, normalized = build_rows(raw_rows, revisions, trace_id, identity)
+    graph = json.loads(args.graph.read_text())
+    bindings = graph_bindings(graph, revisions)
+    contract = {"schema_version": "model-trace-contract/v1", "trace_id": trace_id,
+                "environment_profile": "core-recovery-isolated", "revisions": revisions,
+                "bindings": [{"id": key, "revision": value["revision"],
+                              "sha256": value["sha256"]}
+                             for key, value in sorted(bindings.items())],
+                "transitions": rules, "stutters": []}
+    manifest = {"schema_version": "model-trace-segment/v1", "trace_id": trace_id,
+                "environment_profile": "core-recovery-isolated", "revisions": revisions,
+                "closed": True, "collector_status": "complete",
+                "raw_sha256": sha256_bytes(raw_text.encode()),
+                "normalized_sha256": sha256_bytes(normalized_text.encode()),
+                "streams": [{"producer_id": "core1-ledger-replay", "producer_epoch": 1,
+                             "first_seq": 1, "last_seq": len(normalized)}],
+                "initial": {normalized[0]["subject_id"]: {
+                    "state": normalized[0]["from_observed"], "identity": identity}}}
     if args.out.exists():
         for stale in args.out.glob("*"):
             stale.unlink()
     args.out.mkdir(parents=True, exist_ok=True)
-    raw_text = "".join(json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n" for row in raw)
-    normalized_text = "".join(json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n"
-                              for row in rows)
-    (args.out / "raw.jsonl").write_text(raw_text, encoding="utf-8")
-    (args.out / "normalized.jsonl").write_text(normalized_text, encoding="utf-8")
-    seqs = [row["seq"] for row in raw]
-    manifest = {
-        "schema_version": "model-trace-segment/v1",
-        "trace_id": trace_id,
-        "environment_profile": "core-recovery-isolated",
-        "revisions": revisions,
-        "closed": True,
-        "collector_status": "complete",
-        "raw_sha256": sha256(raw_text.encode("utf-8")),
-        "normalized_sha256": sha256(normalized_text.encode("utf-8")),
-        "streams": [{"producer_id": "core1-sut-driver", "producer_epoch": 1,
-                     "first_seq": min(seqs), "last_seq": max(seqs)}],
-        "initial": {"core1-wal-fence-attempt": {
-            "state": "planned",
-            "identity": {"nodeVisitId": "0d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e11"}}},
-    }
-    (args.out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    (args.out / "contract.json").write_text(json.dumps(contract, indent=2) + "\n")
-    (args.out / "graph.json").write_text(json.dumps(graph, indent=2) + "\n")
 
-    import subprocess
-    import sys
+    def write(name, content):
+        path = args.out / name
+        path.write_text(content, encoding="utf-8")
+        return path
+
+    graph_path = write("graph.json", json.dumps(graph, indent=2) + "\n")
     results = {}
-    variants = {
-        "conformant": (raw_text, normalized_text, revisions),
-        "missing-event": ("".join(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n"
-                                  for r in raw[:-1]), normalized_text, revisions),
-    }
-    for name, (raw_variant, normalized_variant, rev_variant) in variants.items():
-        segment = dict(manifest)
-        segment["raw_sha256"] = sha256(raw_variant.encode("utf-8"))
-        segment["normalized_sha256"] = sha256(normalized_variant.encode("utf-8"))
-        paths = {}
-        for key, content in (("graph", json.dumps(graph, indent=2)),
-                             ("contract", json.dumps(contract, indent=2)),
-                             ("manifest", json.dumps(segment, indent=2)),
-                             ("normalized", normalized_variant), ("raw", raw_variant)):
-            path = args.out / f"{name}-{key}.{ 'json' if key in ('graph','contract','manifest') else 'jsonl' }"
-            path.write_text(content, encoding="utf-8")
-            paths[key] = path
-        command = [sys.executable, str(args.primitives / "tools/trace_validate.py"),
-                   "--graph", str(paths["graph"]), "--contract", str(paths["contract"]),
-                   "--manifest", str(paths["manifest"]), "--normalized", str(paths["normalized"]),
-                   "--raw", str(paths["raw"])]
-        checked = subprocess.run(command, capture_output=True, text=True, timeout=60)
-        results[name] = {"exit_code": checked.returncode,
-                         "report": json.loads(checked.stdout or "{}")}
-    stale_revisions = {**revisions, "code_revision": "0" * 40}
-    contract_stale = json.loads(json.dumps(contract))
-    contract_stale["revisions"] = stale_revisions
-    graph_stale = json.loads(json.dumps(graph))
-    for node in graph_stale["nodes"]:
-        if node["kind"] == "CODE":
-            node["resolved_coordinate"]["revision"] = "0" * 40
-    (args.out / "stale-contract.json").write_text(json.dumps(contract_stale, indent=2) + "\n")
-    (args.out / "stale-graph.json").write_text(json.dumps(graph_stale, indent=2) + "\n")
-    checked = subprocess.run([sys.executable, str(args.primitives / "tools/trace_validate.py"),
-                              "--graph", str(args.out / "stale-graph.json"),
-                              "--contract", str(args.out / "stale-contract.json"),
-                              "--manifest", str(args.out / "manifest.json"),
-                              "--normalized", str(args.out / "normalized.jsonl"),
-                              "--raw", str(args.out / "raw.jsonl")],
-                             capture_output=True, text=True, timeout=60)
-    results["stale"] = {"exit_code": checked.returncode,
-                        "report": json.loads(checked.stdout or "{}")}
-    (args.out / "trace-check-receipt.json").write_text(
-        json.dumps({"schema_version": "core1-trace-check/v1",
-                    "receipt_sha256": sha256(args.receipt.read_bytes()),
-                    "results": {key: {"exit_code": value["exit_code"],
-                                      "status": value["report"].get("status")}
-                                for key, value in results.items()},
-                    "reports": results}, indent=2) + "\n")
-    expected = {"conformant": "TRACE_CONFORMANT", "missing-event": "TRACE_INCOMPLETE",
+
+    def variant(name, *, contract_obj=contract, raw=raw_text,
+                normalized=normalized_text, manifest_obj=manifest):
+        cpath = write(f"{name}-contract.json", json.dumps(contract_obj, indent=2) + "\n")
+        mpath = write(f"{name}-manifest.json", json.dumps(manifest_obj, indent=2) + "\n")
+        rpath = write(f"{name}-raw.jsonl", raw)
+        npath = write(f"{name}-normalized.jsonl", normalized)
+        code, report = run_validator(args.primitives, graph_path, cpath, mpath, npath, rpath)
+        results[name] = {"exit_code": code, "status": report.get("status"),
+                         "issues": report.get("issues"),
+                         "event_count": report.get("event_count")}
+
+    variant("conformant")
+    tampered = json.loads(json.dumps(normalized))
+    tampered[1]["identity"] = {**tampered[1]["identity"],
+                               "attemptId": "wfeat-000000000000000000000000"}
+    variant("identity-tamper", normalized="".join(
+        json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n" for row in tampered))
+    illegal = json.loads(json.dumps(normalized))
+    illegal[1]["from_observed"] = "needsReview"
+    illegal[1]["payload_hash"] = sha256_bytes(json.dumps({"tampered": True}).encode())
+    variant("state-tamper", normalized="".join(
+        json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n" for row in illegal))
+    variant("missing-event", raw="".join(line + "\n" for line in raw_text.splitlines()[:-1]))
+    stale_contract = json.loads(json.dumps(contract))
+    stale_contract["revisions"]["code_revision"] = "0" * 40
+    variant("stale", contract_obj=stale_contract)
+
+    expected = {"conformant": "TRACE_CONFORMANT", "identity-tamper": "TRACE_DRIFTED",
+                "state-tamper": "TRACE_DRIFTED", "missing-event": "TRACE_INCOMPLETE",
                 "stale": "STALE"}
-    failed = [name for name, want in expected.items()
-              if results[name]["report"].get("status") != want]
-    print(json.dumps({"results": {k: v["report"].get("status") for k, v in results.items()},
-                      "failed": failed}))
+    failed = [name for name, want in expected.items() if results[name]["status"] != want]
+    summary = {"schema": "core1-trace-check/v2", "results": {k: v["status"] for k, v in results.items()},
+               "expected": expected, "failed": failed, "details": results,
+               "receipt_sha256": sha256_bytes(receipt_bytes),
+               "graph_sha256": sha256_bytes(graph_path.read_bytes()),
+               "table_sha256": sha256_bytes(args.table.read_bytes()),
+               "provenance": {"excluded_events": provenance,
+                              "projection_rule": PROVENANCE_RULE,
+                              "observed_subject": normalized[0]["subject_id"],
+                              "row_count": len(normalized)}}
+    (args.out / "trace-check-receipt.json").write_text(json.dumps(summary, indent=2) + "\n")
+    print(json.dumps({"results": summary["results"], "failed": failed}, ensure_ascii=False))
     return 1 if failed else 0
 
 

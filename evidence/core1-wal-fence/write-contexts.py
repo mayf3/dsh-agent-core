@@ -1,14 +1,8 @@
 #!/usr/bin/env python3
-"""Emit assumption-probe-context/v1 documents for the CORE-1 recovery probes.
-
-The probe definitions are consumer-owned (packages/workflow-execution/
-test-support/recovery-assumption-probes.json); this script only derives the
-versioned contexts that tools/assumption_freshness.py (pinned primitives)
-executes and audits. Run from the Core repository root:
-
-    python3 evidence/core1-wal-fence/write-contexts.py \
-      --primitives /path/to/primitives@pin --out /tmp/core1-contexts \
-      --scope evidence/core1-wal-fence/probe-scope.json
+"""Emit assumption-probe contexts for CORE-1, in the shape the evidence graph
+consumes: versions and evidence_bindings keyed by the graph nodes the probes
+are linked to. Derived only from files at the evaluated revision and the
+pinned primitives checkout.
 """
 from __future__ import annotations
 
@@ -19,6 +13,13 @@ from pathlib import Path
 
 PROFILE = Path("packages/workflow-execution/test-support/recovery-assumption-probes.json")
 PROBE_SCRIPT = Path("packages/workflow-execution/test-support/recovery-assumption-probe.mjs")
+S2 = Path("docs/specs/AGENT_CORE_WORKFLOW_PRE_ADMISSION_RECOVERY_V2.md")
+PILOT = Path("docs/reports/MODEL_CENTERED_PILOT_WORKFLOW_RECOVERY_V1.md")
+LEDGER = Path("packages/workflow-execution/src/ledger.js")
+PROBES_JSON = PROFILE
+MAPPING_ANCHOR = Path("evidence/core1-wal-fence/core1-mapping-revision.json")
+PIN_FILE = Path("evidence/core1-wal-fence/primitives-pin.json")
+TTL_SECONDS = 900  # one chain run; receipts are re-evaluated inside this window
 
 
 def sha256(path: Path) -> str:
@@ -27,57 +28,68 @@ def sha256(path: Path) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--primitives", required=True, type=Path,
-                        help="Pinned primitives checkout (generic verifier lives there)")
-    parser.add_argument("--out", required=True, type=Path, help="Context output directory")
-    parser.add_argument("--scope", required=True, type=Path, help="Environment scope JSON")
+    parser.add_argument("--primitives", required=True, type=Path)
+    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--graph-out", required=True, type=Path)
+    parser.add_argument("--scope", required=True, type=Path)
+    parser.add_argument("--head", required=True)
     args = parser.parse_args()
 
     profile = json.loads(PROFILE.read_text(encoding="utf-8"))
     scope = json.loads(args.scope.read_text(encoding="utf-8"))
-    spec = Path("docs/specs/AGENT_CORE_WORKFLOW_PRE_ADMISSION_RECOVERY_V2.md")
-    mapping = Path("evidence/core1-wal-fence/CORE1-PLAN.md")
-
+    pin = json.loads(PIN_FILE.read_text())["primitives_commit"]
+    mapping_sha = sha256(MAPPING_ANCHOR)
     verifier = sha256(args.primitives / "tools/assumption_freshness.py")
-    probe_digest = sha256(PROBE_SCRIPT)
-    versions = {
-        "spec": sha256(spec),
-        "model": profile["core_revision"],
-        "code": profile["core_revision"],
-        "mapping": sha256(mapping),
-        "verifier": verifier,
-        "probe": probe_digest,
-    }
+    versions = {"spec": args.head, "model": pin, "code": args.head,
+                "mapping": mapping_sha, "verifier": verifier,
+                "probe": sha256(PROBE_SCRIPT)}
     scope_hash = hashlib.sha256(json.dumps(scope, sort_keys=True, separators=(",", ":"),
-                                           ensure_ascii=False).encode("utf-8")).hexdigest()
-    evidence_bindings = {
-        f"CORE.CODE.{Path(entry['path']).name}": {"revision": profile["core_revision"],
-                                                  "sha256": entry["sha256"]}
-        for entry in profile.get("loaded_sources", [])
+                                           ensure_ascii=False).encode()).hexdigest()
+    source_bindings = {
+        "CORE1.SPEC.PPR2": {"revision": args.head, "sha256": sha256(S2)},
+        "CORE1.MODEL.EXECUTION-RECOVERY": {"revision": pin, "sha256": sha256(PILOT)},
+        "CORE1.CODE.LEDGER": {"revision": args.head, "sha256": sha256(LEDGER)},
+        "CORE1.MAP.SAME-ATTEMPT-PROJECTION": {"revision": mapping_sha,
+                                              "sha256": mapping_sha},
+        "CORE1.VERIFIER.ASSUMPTION-FRESHNESS": {"revision": verifier,
+                                                "sha256": sha256(PIN_FILE)},
     }
-
+    kind_of_assumption = {"CORE.ASM.RESTART-WAL": "ledger",
+                          "CORE.ASM.RECOVERY-RUNTIME": "runtime",
+                          "CORE.ASM.ROUTER-READBACK": "router"}
+    graph_suffix = {"CORE.ASM.RESTART-WAL": "restart-wal",
+                    "CORE.ASM.RECOVERY-RUNTIME": "recovery-runtime",
+                    "CORE.ASM.ROUTER-READBACK": "router-readback"}
     args.out.mkdir(parents=True, exist_ok=True)
+    args.graph_out.mkdir(parents=True, exist_ok=True)
     written = []
     for probe in profile["probes"]:
+        assumption = probe["assumption_id"]
+        kind = kind_of_assumption[assumption]
         context = {
             "schema_version": "assumption-probe-context/v1",
-            "assumption_id": probe["assumption_id"],
+            "assumption_id": assumption,
             "proposition": probe["proposition"],
             "owner": probe.get("owner", "dsh-agent-core workflow-execution owners"),
             "probe_id": probe["probe_id"],
             "versions": versions,
-            "ttl_seconds": probe["ttl_seconds"],
+            "ttl_seconds": TTL_SECONDS,
             "environment_scope_hash": scope_hash,
             "failure_behavior": probe["failure_behavior"],
             "blind_spots": probe["blind_spots"],
-            "evidence_bindings": evidence_bindings,
+            "evidence_bindings": {f"CORE1.ASM.{assumption.split('.')[-1]}":
+                                  {"revision": args.head, "sha256": sha256(PROBES_JSON)},
+                                  **source_bindings},
         }
-        target = args.out / f"context-{probe["kind"]}.json"
+        target = args.out / f"context-{kind}.json"
         target.write_text(json.dumps(context, ensure_ascii=False, indent=2) + "\n",
                           encoding="utf-8")
+        graph_target = args.graph_out / f"graph-context-{graph_suffix[assumption]}.json"
+        graph_target.write_text(json.dumps(context, ensure_ascii=False, indent=2) + "\n",
+                                encoding="utf-8")
         written.append(target.name)
-    print(json.dumps({"contexts": written, "environment_scope_hash": scope_hash,
-                      "verifier_revision": verifier}, indent=2))
+    print(json.dumps({"contexts": written, "scope_hash": scope_hash,
+                      "mapping_revision": mapping_sha, "verifier": verifier}, indent=2))
     return 0
 
 

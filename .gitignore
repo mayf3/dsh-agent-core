@@ -11,3 +11,6 @@ package-lock.json
 # CORE-1 run caches
 __pycache__/
 *.pyc
+
+# CORE-1 independent run outputs (never committed)
+evidence/core1-wal-fence/runs/

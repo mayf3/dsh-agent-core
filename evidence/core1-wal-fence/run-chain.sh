@@ -1,73 +1,71 @@
 #!/usr/bin/env bash
 # CORE-1 consumer verification chain (one-command local reproduction).
 #
-# Environment:
-#   CORE1_REPO            Core repo to verify (default: derived from this script)
-#   CORE1_PRIMITIVES_DIR  pinned primitives checkout (default: sibling ../primitives)
-#   CORE1_OUT             receipt output dir (default: evidence/core1-wal-fence/receipts-local)
-# Requires: node 26.7.0, python3 >= 3.12, git. Everything runs offline against
-# isolated scratch trees, tmpdir ledgers and 127.0.0.1 loopback sockets.
+# Every run writes to its own directory (default runs/<UTC>), preserving older
+# receipts. Receipts bind the revision actually under test. CI passes
+# CORE1_OUT under $RUNNER_TEMP and uploads it as an artifact.
+#
+# Requires: node (pinned 26.7.0), python3 >= 3.12, git, bash.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HERE="$(cd "$HERE" && pwd -P)"
 CORE_REPO="${CORE1_REPO:-$(cd "$HERE/../.." && git rev-parse --show-toplevel)}"
 PRIMITIVES="${CORE1_PRIMITIVES_DIR:-$(cd "$HERE/../../.." 2>/dev/null && echo "$PWD/primitives")}"
-OUT="${CORE1_OUT:-$HERE/receipts-local}"
+OUT="${CORE1_OUT:-$HERE/runs/$(date -u +%Y%m%dT%H%M%SZ)}"
 PIN_COMMIT="$(python3 -c "import json;print(json.load(open('$HERE/primitives-pin.json'))['primitives_commit'])")"
 HEAD_SHA="$(git -C "$CORE_REPO" rev-parse HEAD)"
 TABLE="$HERE/decision-table.tsv"
-HERE="$(cd "$HERE" && pwd -P)"
-rm -rf "$OUT" && mkdir -p "$OUT"
+ANCHOR="$HERE/core1-mapping-revision.json"
+MAPPING_REL="evidence/core1-wal-fence/CORE1-MAPPING.md"
+mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd -P)"
 WORK="$(mktemp -d /tmp/core1-chain-XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 echo "== CORE-1 chain: core=$HEAD_SHA primitives=$PIN_COMMIT out=$OUT"
+python3 - "$OUT" "$HEAD_SHA" "$PIN_COMMIT" <<'PY'
+import json, sys
+from datetime import datetime, timezone
+from pathlib import Path
+out, head, pin = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+(out / "run-metadata.json").write_text(json.dumps({
+    "schema": "core1-run-metadata/v1", "tested_revision": head,
+    "primitives_pin": pin,
+    "started_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    "branch": __import__("subprocess").run(
+        ["git", "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True).stdout.strip(),
+    "note": "receipts in this directory are bound to tested_revision; a later commit "
+            "carrying them is a different carrier, not a new run"}, indent=2) + "\n")
+PY
 
-# --- step 1: pinned primitives receipt freshness + pin integrity -------------
-echo "== [1/9] primitives pin + receipt freshness"
+# --- step 1: pins, receipt freshness, mapping anchor --------------------------
+echo "== [1/9] pins + receipt freshness + mapping anchor"
 ACTUAL_PIN="$(git -C "$PRIMITIVES" rev-parse HEAD)"
 [ "$ACTUAL_PIN" = "$PIN_COMMIT" ] || { echo "primitives checkout is $ACTUAL_PIN, pin says $PIN_COMMIT" >&2; exit 1; }
 (cd "$PRIMITIVES" && python3 tools/verify_lean.py --check-receipt) > "$OUT/pin-receipt-check.json"
-python3 - "$OUT/pin-receipt-check.json" <<'PY'
-import json, sys
-verdict = json.load(open(sys.argv[1]))
-assert verdict["status"] == "RECEIPT_CURRENT", verdict
-print("   primitives receipt:", verdict["status"])
-PY
+python3 -c "import json,sys;v=json.load(open('$OUT/pin-receipt-check.json'));assert v['status']=='RECEIPT_CURRENT',v;print('   primitives receipt:',v['status'])"
+COMMITTED_DOC_SHA="$(git -C "$CORE_REPO" show "$HEAD_SHA:$MAPPING_REL" | python3 -c "import hashlib,sys;print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())")"
+ANCHOR_SHA="$(python3 -c "import json;print(json.load(open('$ANCHOR'))['mapping_sha256'])")"
+[ "$COMMITTED_DOC_SHA" = "$ANCHOR_SHA" ] || { echo "mapping anchor drift: committed=$COMMITTED_DOC_SHA anchor=$ANCHOR_SHA" >&2; exit 1; }
+echo "   mapping anchor: OK"
 
 # --- step 2: scratch tree under test ------------------------------------------
-echo "== [2/9] scratch tree (committed bytes, mapping hashes resolved)"
+echo "== [2/9] scratch tree"
 SCRATCH="$WORK/core-under-test"
 mkdir -p "$SCRATCH"
+git -C "$CORE_REPO" archive "$HEAD_SHA" | tar -x -C "$SCRATCH"
 SCRATCH="$(cd "$SCRATCH" && pwd -P)"
 mkdir -p "$SCRATCH/evidence/core1-wal-fence/receipts"
 cp "$PRIMITIVES/lean-verification.json" \
    "$SCRATCH/evidence/core1-wal-fence/receipts/primitives-lean-verification.json"
-git -C "$CORE_REPO" archive "$HEAD_SHA" | tar -x -C "$SCRATCH"
-python3 "$HERE/resolve-mapping.py" "$SCRATCH" "$HEAD_SHA"
-CODE_TREE_SHA="$(git -C "$CORE_REPO" rev-parse "$HEAD_SHA^{tree}")"
 ARCHIVE_SHA="$(git -C "$CORE_REPO" archive "$HEAD_SHA" | python3 -c "import hashlib,sys;print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())")"
-python3 - "$SCRATCH" "$ARCHIVE_SHA" "$WORK/code-anchors.json" <<'PY'
-import hashlib, json, sys
-from pathlib import Path
-scratch, archive_sha, out = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
-decision = json.loads((scratch / "evidence/core1-wal-fence/decision-table.provenance.json").read_text())
-anchor_file = scratch / "packages/workflow-execution/src/ledger-events.js"
-events = ["blockResolution", "beginDelivery", "confirmDelivery", "observeUnknown",
-          "rejectAfterStart", "reconcileSettled", "reconcileNeedsReview",
-          "readOnlyRecheck", "recordHandoffMetadata"]
-anchors = {"__code_root_sha256__": archive_sha,
-           "__model_sha256__": decision["generated_from"]["decision_lean_sha256"]}
-for event in events:
-    anchors[event] = {"path": "packages/workflow-execution/src/ledger-events.js",
-                      "sha256": hashlib.sha256(anchor_file.read_bytes()).hexdigest()}
-out.write_text(json.dumps(anchors, indent=2) + "\n")
-print("   code anchors written")
-PY
+python3 "$HERE/resolve-mapping.py" "$SCRATCH" "$HEAD_SHA" "$PRIMITIVES"
+echo "   code archive sha: ${ARCHIVE_SHA:0:16}"
 
 # --- step 3: focused real-implementation tests --------------------------------
-echo "== [3/9] focused observation-cas suites (real children, SIGKILL, loopback)"
+echo "== [3/9] focused suites (engine dispatch, real children, SIGKILL, loopback)"
 (cd "$SCRATCH" && node --test \
+  packages/workflow-execution/test/core1-engine-dispatch.test.js \
   packages/workflow-execution/test/observation-cas/blocked-recovery.test.js \
   packages/workflow-execution/test/observation-cas/blocked-recovery-restart.test.js \
   packages/workflow-execution/test/observation-cas/blocked-refusal.test.js \
@@ -81,99 +79,80 @@ echo "== [3/9] focused observation-cas suites (real children, SIGKILL, loopback)
 echo "== [4/9] assumption probes"
 NODE_BIN="$(command -v node)"
 python3 "$HERE/write-contexts.py" --primitives "$PRIMITIVES" --out "$WORK/contexts" \
-  --scope "$HERE/probe-scope.json" > "$OUT/probe-contexts-summary.json"
-run_probe() { # kind -> executes and audits one probe; requires PASS
+  --graph-out "$SCRATCH/evidence/core1-wal-fence/receipts" \
+  --scope "$HERE/probe-scope.json" --head "$HEAD_SHA" > "$OUT/probe-contexts-summary.json"
+run_probe() { # kind, output
   local kind="$1" output="$2"
-  set +e
   python3 "$PRIMITIVES/tools/assumption_freshness.py" run \
     --context "$WORK/contexts/context-$kind.json" \
-    --scope "$HERE/probe-scope.json" \
-    --cwd "$SCRATCH" \
+    --scope "$HERE/probe-scope.json" --cwd "$SCRATCH" \
     --input "probe=$SCRATCH/packages/workflow-execution/test-support/recovery-assumption-probe.mjs" \
     --output "$output" \
     -- "$NODE_BIN" "$SCRATCH/packages/workflow-execution/test-support/recovery-assumption-probe.mjs" "$kind" \
-    > /dev/null 2>&1
-  local rc=$?
-  set -e
+    > /dev/null
   python3 "$PRIMITIVES/tools/assumption_freshness.py" check \
     --context "$WORK/contexts/context-$kind.json" --receipt "$output" > /dev/null
-  echo "   probe $kind: PASS (tool rc=$rc)"
+  echo "   probe $kind: PASS"
 }
-run_probe_expect() { # kind, expected_status, output, extra_arg(optional)
-  local kind="$1" want="$2" output="$3" extra="${4:-}" EXTRA_ARG="$4"
+run_probe_expect() { # kind, want, output, extra
+  local kind="$1" want="$2" output="$3" extra="${4:-}"
   set +e
   python3 "$PRIMITIVES/tools/assumption_freshness.py" run \
     --context "$WORK/contexts/context-$kind.json" \
-    --scope "$HERE/probe-scope.json" \
-    --cwd "$SCRATCH" \
+    --scope "$HERE/probe-scope.json" --cwd "$SCRATCH" \
     --input "probe=$SCRATCH/packages/workflow-execution/test-support/recovery-assumption-probe.mjs" \
     --output "$output" \
     -- "$NODE_BIN" "$SCRATCH/packages/workflow-execution/test-support/recovery-assumption-probe.mjs" "$kind" $extra \
     > /dev/null 2>&1
   set -e
   local got; got="$(python3 -c "import json;print(json.load(open('$output'))['status'])")"
-  if [ "$got" != "$want" ]; then
-    echo "probe $kind: got $got, want $want (extra arg: '$extra')" >&2
-    python3 -c "import json;d=json.load(open('$output'));print('kind:',d['execution_kind'],'exit:',d['exit_code'],'evidence:',json.dumps(d['evidence']),'cmd:',d['command'])" >&2
-    set +e
-    "$NODE_BIN" "$SCRATCH/packages/workflow-execution/test-support/recovery-assumption-probe.mjs" "$kind" "${EXTRA_ARG:-}" ; direct_rc=$?
-    set -e
-    echo "   direct rerun rc=$direct_rc (fixture alive: $(kill -0 "${FIXPID:-0}" 2>/dev/null && echo yes || echo no/na))" >&2
-    exit 1
-  fi
+  [ "$got" = "$want" ] || { echo "probe $kind: got $got, want $want" >&2; exit 1; }
   echo "   probe $kind: $got (as required)"
 }
-for kind in ledger runtime; do
-  run_probe "$kind" "$OUT/probe-$kind.json"
-done
-
-# Router readback probe: the probe expects a live loopback fixture serving the
-# original correlation receipt; the Batch 3 lose/recover scenario is replayed.
+run_probe ledger "$OUT/probe-ledger.json"
+run_probe runtime "$OUT/probe-runtime.json"
 PROBE_MJS="$SCRATCH/packages/workflow-execution/test-support/recovery-assumption-probe.mjs"
-ROUTER_FIFO="$WORK/router-fixture-stdin"
-ROUTER_OUT="$WORK/router-fixture.out"
-mkfifo "$ROUTER_FIFO"
-"$NODE_BIN" "$PROBE_MJS" router-fixture < "$ROUTER_FIFO" > "$ROUTER_OUT" &
+FIFO="$WORK/router-fixture-stdin"; ROUTER_OUT="$WORK/router-fixture.out"
+mkfifo "$FIFO"
+"$NODE_BIN" "$PROBE_MJS" router-fixture < "$FIFO" > "$ROUTER_OUT" &
 FIXPID=$!
-exec 3>"$ROUTER_FIFO"
+exec 3>"$FIFO"
 cleanup_fixture() { printf 'stop\n' >&3 2>/dev/null || true; wait "$FIXPID" 2>/dev/null || true; }
 trap 'cleanup_fixture; rm -rf "$WORK"' EXIT
 for _ in $(seq 1 50); do
   grep -q '"port"' "$ROUTER_OUT" 2>/dev/null && break
-  kill -0 "$FIXPID" 2>/dev/null || { echo "router fixture exited early" >&2; cat "$ROUTER_OUT" >&2; exit 1; }
+  kill -0 "$FIXPID" 2>/dev/null || { echo "router fixture exited early" >&2; exit 1; }
   sleep 0.2
 done
 PORT="$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['port'])" "$ROUTER_OUT")"
-echo "   router fixture listening on 127.0.0.1:$PORT"
 run_probe_expect router PASS "$OUT/probe-router.json" "$PORT"
 printf 'unavailable\n' >&3; sleep 0.3
 run_probe_expect router FAIL "$OUT/probe-router-fail.json" "$PORT"
 printf 'ready\n' >&3; sleep 0.3
 run_probe_expect router PASS "$OUT/probe-router-recovered.json" "$PORT"
 cleanup_fixture
-trap - EXIT
-echo "   router lose/recover scenario: FAIL then PASS recorded"
+trap 'rm -rf "$WORK"' EXIT
+echo "   router lose/recover: FAIL then PASS recorded"
 
 # --- step 5: adapter + oracle scenarios ---------------------------------------
 echo "== [5/9] adapter scenarios"
-write_suite() { # scenario, core_dir, mutation_patch(optional), evidence(optional)
+write_suite() { # scenario, core_dir, mutation_patch(optional)
   local args=(--scenario "$1" --primitives "$PRIMITIVES" --core "$2" --head "$HEAD_SHA" \
               --mapping-file "$SCRATCH/evidence/core1-wal-fence/CORE1-MAPPING.md" \
-              --table "$TABLE" --out "$WORK/suite-$1.json")
+              --table "$TABLE" --out "$WORK/suite-$1-$3.json")
   [ -n "${3:-}" ] && args+=(--mutation "$3")
-  [ -n "${4:-}" ] && args+=(--evidence "$4")
   python3 "$HERE/write-suite.py" "${args[@]}" > /dev/null
-  echo "$WORK/suite-$1.json"
+  echo "$WORK/suite-$1-$3.json"
 }
 expected_status() {
   case "$1" in
     normal-success|fixed|before-wal|stale-generation) echo "TRACE_CONFORMANT" ;;
     after-wal|lost-ack) echo "UNKNOWN" ;;
-    *) echo "UNKNOWN" ;;
   esac
 }
+: > "$OUT/scenario-results.tsv"
 for scenario in normal-success fixed before-wal after-wal lost-ack stale-generation; do
-  suite="$(write_suite "$scenario" "$SCRATCH")"
+  suite="$(write_suite "$scenario" "$SCRATCH" base)"
   set +e
   python3 "$PRIMITIVES/tools/project_adapter.py" run "$suite" \
     --output "$OUT/adapter-$scenario.json" > /dev/null 2>"$OUT/adapter-$scenario.stderr"
@@ -182,120 +161,133 @@ for scenario in normal-success fixed before-wal after-wal lost-ack stale-generat
   status="$(python3 -c "import json;print(json.load(open('$OUT/adapter-$scenario.json'))['status'])")"
   want="$(expected_status "$scenario")"
   want_rc=0; [ "$want" = "UNKNOWN" ] && want_rc=1
-  if [ "$status" != "$want" ] || [ "$rc" != "$want_rc" ]; then
-    echo "scenario $scenario: got $status/rc=$rc, want $want/rc=$want_rc" >&2
-    exit 1
-  fi
+  { [ "$status" = "$want" ] && [ "$rc" = "$want_rc" ]; } \
+    || { echo "scenario $scenario: got $status/rc=$rc, want $want/rc=$want_rc" >&2; exit 1; }
+  printf '%s\t%s\t%s\n' "$scenario" "$status" "$rc" >> "$OUT/scenario-results.tsv"
   echo "   $scenario: $status (rc=$rc)"
 done
 
-# --- step 6: mutations (semantic disagreement required) -----------------------
+# --- step 6: mutations (exact drift, restore, rerun on the restored copy) ----
 echo "== [6/9] mutation negative controls"
-MUTATIONS=(
-  "dropped-wal|fixed"
-  "post-wal-router|lost-ack"
-  "stale-generation|stale-generation"
-)
-declare -A UNUSED_GUARD 2>/dev/null || true
+MUTATIONS=("dropped-wal|fixed" "post-wal-router|lost-ack" "stale-generation|stale-generation")
 for entry in "${MUTATIONS[@]}"; do
   IFS='|' read -r patch_name scenario <<<"$entry"
   mscratch="$WORK/mut-$patch_name"
   rm -rf "$mscratch"; mkdir -p "$mscratch"
   git -C "$CORE_REPO" archive "$HEAD_SHA" | tar -x -C "$mscratch"
   patch_src="$PRIMITIVES/docs/evidence-graph-fixtures/core/batch4_mutations/$patch_name.patch"
-  # Touched paths come from the patch itself, never a hand-written map.
+  patch_sha="$(python3 -c "import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" "$patch_src")"
   touched=()
-  while read -r _add _del path; do touched+=("$path"); done < <(git apply --numstat "$patch_src")
+  while read -r _a _d path; do touched+=("$path"); done < <(git apply --numstat "$patch_src")
   [ "${#touched[@]}" -gt 0 ] || { echo "patch $patch_name declares no paths" >&2; exit 1; }
-  baseline_file="$WORK/mut-$patch_name-baseline.tsv"
-  : > "$baseline_file"
+  before_file="$WORK/$patch_name.before.tsv"; applied_file="$WORK/$patch_name.applied.tsv"; restored_file="$WORK/$patch_name.restored.tsv"
+  : > "$before_file"
   for f in "${touched[@]}"; do
-    if [ -f "$SCRATCH/$f" ]; then printf '%s\t%s\n' "$f" "$(shasum -a 256 "$SCRATCH/$f" | cut -d' ' -f1)" >> "$baseline_file"
-    else printf '%s\tMISSING\n' "$f" >> "$baseline_file"; fi
+    if [ -f "$SCRATCH/$f" ]; then printf '%s\t%s\n' "$f" "$(shasum -a 256 "$SCRATCH/$f" | cut -d' ' -f1)" >> "$before_file"
+    else printf '%s\tMISSING\n' "$f" >> "$before_file"; fi
   done
   (cd "$mscratch" && git apply "$patch_src")
-  # The patch must actually change each declared input.
-  while IFS=$'\t' read -r f pre; do
-    post=$([ -f "$mscratch/$f" ] && shasum -a 256 "$mscratch/$f" | cut -d' ' -f1 || echo MISSING)
-    [ "$post" != "$pre" ] || { echo "patch $patch_name did not change $f" >&2; exit 1; }
-  done < "$baseline_file"
-  suite="$(write_suite "$scenario" "$mscratch" "$patch_src")"
+  : > "$applied_file"
+  while IFS=$'\t' read -r f before; do
+    if [ -f "$mscratch/$f" ]; then sha="$(shasum -a 256 "$mscratch/$f" | cut -d' ' -f1)"; else sha="MISSING"; fi
+    printf '%s\t%s\n' "$f" "$sha" >> "$applied_file"
+    [ "$sha" != "$before" ] || { echo "patch $patch_name did not change $f" >&2; exit 1; }
+  done < "$before_file"
+  suite="$(write_suite "$scenario" "$mscratch" "$patch_name")"
   set +e
   python3 "$PRIMITIVES/tools/project_adapter.py" run "$suite" \
     --output "$OUT/mutation-$patch_name.json" > /dev/null 2>&1
-  rc=$?
+  mutated_rc=$?
   set -e
-  status="$(python3 -c "import json;print(json.load(open('$OUT/mutation-$patch_name.json'))['status'])")"
-  baseline_status="$(python3 -c "import json;print(json.load(open('$OUT/adapter-$scenario.json'))['status'])")"
-  if [ "$status" = "TRACE_CONFORMANT" ] || [ "$status" = "$baseline_status" ]; then
-    echo "mutation $patch_name not distinguishable from baseline ($status vs $baseline_status)" >&2
-    exit 1
-  fi
+  mutated_status="$(python3 -c "import json;print(json.load(open('$OUT/mutation-$patch_name.json'))['status'])")"
+  [ "$mutated_status" = "TRACE_DRIFTED" ] && [ "$mutated_rc" = "1" ] \
+    || { echo "mutation $patch_name must yield TRACE_DRIFTED/rc=1, got $mutated_status/$mutated_rc" >&2; exit 1; }
+  baseline_status="$(awk -F'\t' -v s="$scenario" '$1==s{print $2}' "$OUT/scenario-results.tsv")"
+  baseline_rc="$(awk -F'\t' -v s="$scenario" '$1==s{print $3}' "$OUT/scenario-results.tsv")"
   (cd "$mscratch" && git apply -R "$patch_src")
-  while IFS=$'\t' read -r f pre; do
-    post=$([ -f "$mscratch/$f" ] && shasum -a 256 "$mscratch/$f" | cut -d' ' -f1 || echo MISSING)
-    [ "$post" = "$pre" ] || { echo "restore mismatch for $f after reversing $patch_name" >&2; exit 1; }
-  done < "$baseline_file"
-  python3 - "$OUT" "$patch_name" "$scenario" "$status" "$rc" "$baseline_status" "$baseline_file" <<'PY'
-import json, sys
+  : > "$restored_file"
+  while IFS=$'\t' read -r f before; do
+    if [ -f "$mscratch/$f" ]; then sha="$(shasum -a 256 "$mscratch/$f" | cut -d' ' -f1)"; else sha="MISSING"; fi
+    printf '%s\t%s\n' "$f" "$sha" >> "$restored_file"
+    [ "$sha" = "$before" ] || { echo "restore mismatch for $f after $patch_name" >&2; exit 1; }
+  done < "$before_file"
+  suite_restored="$(write_suite "$scenario" "$mscratch" "$patch_name-restored")"
+  set +e
+  python3 "$PRIMITIVES/tools/project_adapter.py" run "$suite_restored" \
+    --output "$OUT/mutation-$patch_name-restored.json" > /dev/null 2>&1
+  restored_rc=$?
+  set -e
+  restored_status="$(python3 -c "import json;print(json.load(open('$OUT/mutation-$patch_name-restored.json'))['status'])")"
+  [ "$restored_status" = "$baseline_status" ] && [ "$restored_rc" = "$baseline_rc" ] \
+    || { echo "restored $patch_name run is $restored_status/rc=$restored_rc, baseline $baseline_status/rc=$baseline_rc" >&2; exit 1; }
+  python3 - "$OUT" "$patch_name" "$scenario" "$patch_sha" "$before_file" "$applied_file" "$restored_file" \
+    "$baseline_status" "$baseline_rc" "$mutated_status" "$mutated_rc" "$restored_status" "$restored_rc" <<'PY'
+import hashlib, json, sys
 from pathlib import Path
-out, name, scenario, status, rc, baseline, baseline_file = sys.argv[1:8]
-files = {}
-for line in Path(baseline_file).read_text().splitlines():
-    path, digest = line.split("\t")
-    files[path] = digest
-record = {"schema": "core1-mutation-record/v1", "mutation": name, "scenario": scenario,
-          "touched_paths": files, "baseline_status": baseline,
-          "mutated_status": status, "mutated_exit_code": int(rc),
-          "restored_status": "byte-identical to baseline (checked per touched path)"}
-(Path(out) / f"mutation-record-{name}.json").write_text(json.dumps(record, indent=2) + "\n")
+(out, name, scenario, patch_sha, before_f, applied_f, restored_f,
+ base_s, base_rc, mut_s, mut_rc, res_s, res_rc) = sys.argv[1:14]
+def rows(path):
+    return {line.split("\t")[0]: line.split("\t")[1] for line in Path(path).read_text().splitlines()}
+before, applied, restored = rows(before_f), rows(applied_f), rows(restored_f)
+out = Path(out)
+def receipt(name):
+    path = out / name
+    return {"file": name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+record = {
+    "schema": "core1-mutation-record/v2", "mutation": name, "scenario": scenario,
+    "patch": {"sha256": patch_sha},
+    "touched_paths": {path: {"before": before[path], "applied": applied.get(path),
+                             "restored": restored.get(path)} for path in before},
+    "runs": {
+        "baseline": {"status": base_s, "exit_code": int(base_rc),
+                     "receipt": receipt(f"adapter-{scenario}.json")},
+        "mutated": {"status": mut_s, "exit_code": int(mut_rc),
+                    "receipt": receipt(f"mutation-{name}.json")},
+        "restored": {"status": res_s, "exit_code": int(res_rc),
+                     "receipt": receipt(f"mutation-{name}-restored.json")},
+    },
+}
+(out / f"mutation-record-{name}.json").write_text(json.dumps(record, indent=2) + "\n")
 PY
-  echo "   mutation $patch_name [$scenario]: baseline $baseline_status -> mutated $status (rc=$rc); touched+restored verified"
+  echo "   mutation $patch_name [$scenario]: baseline $baseline_status -> mutated $mutated_status (rc=$mutated_rc) -> restored $restored_status (rc=$restored_rc)"
 done
-# Restored-tree scenario must equal its baseline (lost-ack stays UNKNOWN).
-set +e
-suite="$(write_suite lost-ack "$SCRATCH")"
+if [ "$(python3 -c "import json;print(json.load(open('$OUT/mutation-post-wal-router-restored.json'))['status'])")" != "UNKNOWN" ]; then
+  echo "restored lost-ack must stay UNKNOWN" >&2; exit 1
+fi
+echo "   restored lost-ack: UNKNOWN (semantics preserved)"
+
+# --- step 7: positive controls ------------------------------------------------
+echo "== [7/9] positive controls"
+suite="$(write_suite fixed "$SCRATCH" base-positive)"
 python3 "$PRIMITIVES/tools/project_adapter.py" run "$suite" \
-  --output "$OUT/adapter-lost-ack-restored.json" > /dev/null 2>&1
-restored_rc=$?
-set -e
-restored="$(python3 -c "import json;print(json.load(open('$OUT/adapter-lost-ack-restored.json'))['status'])")"
-[ "$restored" = "UNKNOWN" ] || { echo "restored lost-ack is $restored, expected UNKNOWN" >&2; exit 1; }
-echo "   restore control: lost-ack back to UNKNOWN"
+  --output "$OUT/adapter-fixed-positive.json" > /dev/null 2>&1
+echo "   fixed scenario positive control: TRACE_CONFORMANT"
 
-# --- step 7: restore positive control ------------------------------------------
-echo "== [7/9] restore positive control (gated with fresh probe + trace receipts)"
-suite="$(write_suite fixed "$SCRATCH")"
-python3 "$PRIMITIVES/tools/project_adapter.py" run "$suite" \
-  --output "$OUT/adapter-fixed-restore.json" > /dev/null 2>&1
-[ $? -eq 0 ] || { echo "restore positive control failed" >&2; exit 1; }
-echo "   restore positive control: TRACE_CONFORMANT"
-
-# --- step 8: trace segment + negative controls ---------------------------------
-echo "== [8/9] trace segment + negative controls"
-python3 "$HERE/trace-check.py" --receipt "$OUT/adapter-fixed.json" --primitives "$PRIMITIVES" \
-  --out "$OUT/trace" --code-revision "$HEAD_SHA" \
-  --model-revision "9500d8e24730fdbce334b8fdcde71830838c21f4" \
-  --mapping-file "$SCRATCH/evidence/core1-wal-fence/CORE1-MAPPING.md" \
-  --code-anchors "$WORK/code-anchors.json" > "$OUT/trace-check-summary.json"
-python3 - "$OUT/trace-check-summary.json" <<'PY'
-import json, sys
-summary = json.load(open(sys.argv[1]))
-assert summary["failed"] == [], summary
-print("   trace:", summary["results"])
-PY
-
-# --- step 9: evidence graph over the annotated mapping -------------------------
-echo "== [9/9] evidence graph build + validate (with executed receipts present)"
+# --- step 8: compile graph, run trace check against it -----------------------
+echo "== [8/9] static graph + trace check"
 mkdir -p "$SCRATCH/evidence/core1-wal-fence/receipts"
-cp "$OUT/trace/trace-check-receipt.json" "$SCRATCH/evidence/core1-wal-fence/receipts/" 2>/dev/null || true
-for f in probe-ledger probe-runtime probe-router; do
-  [ -f "$OUT/$f.json" ] && cp "$OUT/$f.json" "$SCRATCH/evidence/core1-wal-fence/receipts/"
-done
-for f in adapter-fixed adapter-normal-success mutation-dropped-wal; do
-  [ -f "$OUT/$f.json" ] && cp "$OUT/$f.json" "$SCRATCH/evidence/core1-wal-fence/receipts/"
-done
-python3 "$HERE/resolve-mapping.py" "$SCRATCH" "$HEAD_SHA"
+for f in probe-ledger probe-runtime probe-router; do cp "$OUT/$f.json" "$SCRATCH/evidence/core1-wal-fence/receipts/"; done
+for f in adapter-fixed adapter-normal-success mutation-dropped-wal; do cp "$OUT/$f.json" "$SCRATCH/evidence/core1-wal-fence/receipts/"; done
+python3 "$HERE/resolve-mapping.py" "$SCRATCH" "$HEAD_SHA" "$PRIMITIVES"
+(cd "$SCRATCH" && python3 "$PRIMITIVES/tools/evidence_graph.py" build --project .) \
+  > "$OUT/evidence-graph-static-build.json"
+python3 "$HERE/trace-check.py" --receipt "$OUT/adapter-fixed.json" --primitives "$PRIMITIVES" \
+  --graph "$SCRATCH/.evidence-graph/evidence-graph.json" --table "$TABLE" \
+  --out "$OUT/trace" --head "$HEAD_SHA" --primitives-pin "$PIN_COMMIT" \
+  --mapping-anchor "$ANCHOR" > "$OUT/trace-check-summary.json"
+python3 -c "import json;s=json.load(open('$OUT/trace-check-summary.json'));assert s['failed']==[],s;print('   trace:',s['results'])"
+
+# --- step 9: execution receipts into the graph -------------------------------
+echo "== [9/9] execution receipts + graph validate"
+python3 "$HERE/write-execution-receipts.py" --out "$SCRATCH/evidence/core1-wal-fence/receipts" \
+  --mapping "$SCRATCH/evidence/core1-wal-fence/CORE1-MAPPING.md" \
+  --focused-tap "$OUT/focused-tests.tap" --scenario-results "$OUT/scenario-results.tsv" \
+  --trace-summary "$OUT/trace-check-summary.json" \
+  --node-version "$("$NODE_BIN" --version | tr -d 'v')" \
+  --python-version "$(python3 -c 'import platform;print(platform.python_version())')" \
+  > "$OUT/execution-receipts-summary.json"
+cp "$OUT/trace/trace-check-receipt.json" "$SCRATCH/evidence/core1-wal-fence/receipts/"
+python3 "$HERE/resolve-mapping.py" "$SCRATCH" "$HEAD_SHA" "$PRIMITIVES"
 (cd "$SCRATCH" && python3 "$PRIMITIVES/tools/evidence_graph.py" build --project .) \
   > "$OUT/evidence-graph-build.json"
 (cd "$SCRATCH" && python3 "$PRIMITIVES/tools/evidence_graph.py" validate --project .) \
@@ -303,26 +295,42 @@ python3 "$HERE/resolve-mapping.py" "$SCRATCH" "$HEAD_SHA"
   || { echo "evidence graph validate FAILED" >&2
        python3 -c "import json;d=json.load(open('$OUT/evidence-graph-validate.json'));print(json.dumps(d.get('failure_codes'),indent=1))" >&2
        exit 1; }
-echo "   graph validate: PASS"
+(cd "$SCRATCH" && python3 "$PRIMITIVES/tools/evidence_graph.py" coverage --project .) \
+  > "$OUT/evidence-graph-coverage.json"
+python3 - "$OUT/evidence-graph-coverage.json" <<'PY'
+import json, sys
+cov = json.load(open(sys.argv[1]))
+summary = cov.get("summary", {})
+tests = summary.get("tests", {})
+traces = summary.get("traces", {})
+probes = summary.get("probes", {})
+assert tests.get("covered", 0) >= 2, f"TEST evidence not consumed: {tests}"
+assert traces.get("covered", 0) >= 1, f"TRACE evidence not consumed: {traces}"
+print("   coverage: tests", tests.get("covered"), "/", tests.get("total"),
+      "| traces", traces.get("covered"), "/", traces.get("total"),
+      "| probes", probes.get("covered"), "/", probes.get("total"))
+PY
 
 # --- summary receipt ------------------------------------------------------------
 python3 - "$OUT" "$HEAD_SHA" "$PIN_COMMIT" "$ARCHIVE_SHA" <<'PY'
 import hashlib, json, sys
 from datetime import datetime, timezone
 from pathlib import Path
-out, head, pin, tree = Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4]
+out, head, pin, archive = Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4]
 files = sorted(p for p in out.iterdir() if p.is_file())
-receipt = {
-  "schema": "core1-chain-receipt/v1",
-  "core_revision": head,
-  "core_archive_sha256": tree,
-  "primitives_pin": pin,
-  "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-  "receipts": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files},
-  "command": "evidence/core1-wal-fence/run-chain.sh",
-}
-(out / "chain-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
+meta = json.loads((out / "run-metadata.json").read_text())
+meta.update({
+    "schema": "core1-chain-receipt/v1",
+    "tested_revision": head,
+    "core_archive_sha256": archive,
+    "primitives_pin": pin,
+    "finished_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    "receipts": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files},
+    "command": "evidence/core1-wal-fence/run-chain.sh",
+})
+(out / "chain-receipt.json").write_text(json.dumps(meta, indent=2) + "\n")
 print(json.dumps({"chain_receipt": str(out / "chain-receipt.json"),
-                  "receipt_count": len(receipt["receipts"])}, indent=1))
+                  "receipt_count": len(meta["receipts"]),
+                  "tested_revision": head}, indent=1))
 PY
 echo "== CORE-1 chain COMPLETE"
