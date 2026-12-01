@@ -136,13 +136,13 @@ echo "   router lose/recover: FAIL then PASS recorded"
 
 # --- step 5: adapter + oracle scenarios ---------------------------------------
 echo "== [5/9] adapter scenarios"
-write_suite() { # scenario, core_dir, mutation_patch(optional)
+write_suite() { # scenario, core_dir, mutation_patch_or_empty, label
   local args=(--scenario "$1" --primitives "$PRIMITIVES" --core "$2" --head "$HEAD_SHA" \
               --mapping-file "$SCRATCH/evidence/core1-wal-fence/CORE1-MAPPING.md" \
-              --table "$TABLE" --out "$WORK/suite-$1-$3.json")
+              --table "$TABLE" --out "$WORK/suite-$1-${4:-base}.json")
   [ -n "${3:-}" ] && args+=(--mutation "$3")
   python3 "$HERE/write-suite.py" "${args[@]}" > /dev/null
-  echo "$WORK/suite-$1-$3.json"
+  echo "$WORK/suite-$1-${4:-base}.json"
 }
 expected_status() {
   case "$1" in
@@ -152,7 +152,7 @@ expected_status() {
 }
 : > "$OUT/scenario-results.tsv"
 for scenario in normal-success fixed before-wal after-wal lost-ack stale-generation; do
-  suite="$(write_suite "$scenario" "$SCRATCH" base)"
+  suite="$(write_suite "$scenario" "$SCRATCH" "" baseline)"
   set +e
   python3 "$PRIMITIVES/tools/project_adapter.py" run "$suite" \
     --output "$OUT/adapter-$scenario.json" > /dev/null 2>"$OUT/adapter-$scenario.stderr"
@@ -193,7 +193,7 @@ for entry in "${MUTATIONS[@]}"; do
     printf '%s\t%s\n' "$f" "$sha" >> "$applied_file"
     [ "$sha" != "$before" ] || { echo "patch $patch_name did not change $f" >&2; exit 1; }
   done < "$before_file"
-  suite="$(write_suite "$scenario" "$mscratch" "$patch_name")"
+  suite="$(write_suite "$scenario" "$mscratch" "$patch_src" "$patch_name")"
   set +e
   python3 "$PRIMITIVES/tools/project_adapter.py" run "$suite" \
     --output "$OUT/mutation-$patch_name.json" > /dev/null 2>&1
@@ -211,7 +211,7 @@ for entry in "${MUTATIONS[@]}"; do
     printf '%s\t%s\n' "$f" "$sha" >> "$restored_file"
     [ "$sha" = "$before" ] || { echo "restore mismatch for $f after $patch_name" >&2; exit 1; }
   done < "$before_file"
-  suite_restored="$(write_suite "$scenario" "$mscratch" "$patch_name-restored")"
+  suite_restored="$(write_suite "$scenario" "$mscratch" "" "$patch_name-restored")"
   set +e
   python3 "$PRIMITIVES/tools/project_adapter.py" run "$suite_restored" \
     --output "$OUT/mutation-$patch_name-restored.json" > /dev/null 2>&1
@@ -258,7 +258,7 @@ echo "   restored lost-ack: UNKNOWN (semantics preserved)"
 
 # --- step 7: positive controls ------------------------------------------------
 echo "== [7/9] positive controls"
-suite="$(write_suite fixed "$SCRATCH" base-positive)"
+suite="$(write_suite fixed "$SCRATCH" "" positive)"
 python3 "$PRIMITIVES/tools/project_adapter.py" run "$suite" \
   --output "$OUT/adapter-fixed-positive.json" > /dev/null 2>&1
 echo "   fixed scenario positive control: TRACE_CONFORMANT"

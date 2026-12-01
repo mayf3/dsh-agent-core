@@ -16,13 +16,15 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 TABLE_EVENTS = ("blockResolution", "beginDelivery", "confirmDelivery",
                 "reconcileSettled", "reconcileNeedsReview")
-TRANSITION_ID = lambda event: f"CORE1.TRANSITION.{event.upper()}"
+KEBAB = lambda event: re.sub(r"(?<!^)(?=[A-Z])", "-", event).upper()
+TRANSITION_ID = lambda event: f"CORE1.TRANSITION.{KEBAB(event)}"
 KIND_EVENT = {"resolution_blocked": "blockResolution",
               "delivery_started": "beginDelivery",
               "run_delivered": "confirmDelivery"}
@@ -145,8 +147,8 @@ def graph_bindings(graph: dict, revisions: dict):
     required = ["CORE1.MODEL.EXECUTION-RECOVERY", "CORE1.CODE.ENGINE",
                 "CORE1.MAP.SAME-ATTEMPT-PROJECTION", "CORE1.VERIFIER.PRIMITIVES-TOOLS"]
     for event in TABLE_EVENTS:
-        required += [TRANSITION_ID(event), f"{TRANSITION_ID(event)}.MAP",
-                     f"{TRANSITION_ID(event)}.CODE"]
+        required += [TRANSITION_ID(event), f"CORE1.MAP.TRANSITION.{KEBAB(event)}",
+                     f"CORE1.CODE.TRANSITION.{KEBAB(event)}"]
     bindings = {}
     for identifier in required:
         node = nodes.get(identifier)

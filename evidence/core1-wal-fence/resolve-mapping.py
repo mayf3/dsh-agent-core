@@ -52,12 +52,12 @@ def main() -> int:
             payload = json.loads(match.group(2))
             nodes[payload["id"]] = payload
     for identifier in nodes:
-        if identifier.startswith(("CORE1.TRANSITION.", "CORE1.MAP.TRANSITION.",
-                                  "CORE1.CODE.TRANSITION.")):
-            rules.setdefault(identifier, mapping_revision if ".MAP." in identifier else head)
-    for identifier in nodes:
         if identifier.startswith("CORE1.MAP.TRANSITION."):
             rules[identifier] = mapping_revision
+        elif identifier.startswith("CORE1.TRANSITION."):
+            rules[identifier] = pin
+        elif identifier.startswith("CORE1.CODE.TRANSITION."):
+            rules[identifier] = head
 
     def resolve(payload):
         payload = json.loads(json.dumps(payload))
