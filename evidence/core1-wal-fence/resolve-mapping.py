@@ -92,7 +92,7 @@ def main() -> int:
                     scope, sort_keys=True, separators=(",", ":"),
                     ensure_ascii=False).encode()).hexdigest()
         if payload.get("probe_context") == "PIN_AT_RUN":
-            kind = payload["id"].rsplit("-", 1)[-1].lower()
+            kind = payload["id"].split(".")[-1].lower()
             context_path = root / f"evidence/core1-wal-fence/receipts/graph-context-{kind}.json"
             if context_path.is_file():
                 payload["probe_context"] = json.loads(context_path.read_text())
