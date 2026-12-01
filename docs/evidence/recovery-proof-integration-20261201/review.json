@@ -1,0 +1,94 @@
+{
+  "schema": "workflow-g11-proof-integration-review/v1",
+  "reviewer": "/root",
+  "result": "PASS_BOUNDED_PROOFS_AND_ACTUAL_SOURCE_CONFORMANCE",
+  "scope": "G11 standalone carrier only",
+  "runtime_source_commit": "2cb8810759ee90a9988d8fdae68ff26d504cef62",
+  "proof_source_commit": "3f94830e0cd39f7993d3252daf99ddeb819649d3",
+  "author_evidence_commit": "49f351326c08a9fc2c737b8adf555b69476b437d",
+  "independent_run": {
+    "independent_status": "PASS",
+    "verified_head": "0f1e8365e0138f227e485efe598d48c0792e797b",
+    "evidence_integration_head": "cfb3934c7c1ec3b1e87705a8ac7a2f61defb8758",
+    "receipt_sha256": "3bf404d8a17af01d0eff53443c0f4b75e6abbe6aaf33e7bc1a220dfe4614be33",
+    "input_count": 160,
+    "loaded_count": 77,
+    "handwritten_theorem_count": 59,
+    "all_named_theorems_audited_safe": true,
+    "audit": {
+      "safeDeclarations": 461,
+      "generatedRuntimeDeclarations": 633,
+      "moduleCounts": {
+        "Recovery.Export": 138,
+        "Recovery.Model": 772,
+        "Recovery.Lifecycle": 17,
+        "Recovery.Guard": 29,
+        "Recovery.Frame": 73,
+        "Recovery.Safety": 65
+      },
+      "allowedAxioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ],
+      "usedAxioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "mode": "one union transitive closure rooted at every safe compiled declaration",
+      "inventorySha256": "c02bd9ddf90473c63bb420c729e7143ee7a162e1ad989e79cf320d0d018e4879"
+    },
+    "binding_blocks": 23,
+    "checker_selftest": {
+      "status": "PASS",
+      "sourceAndAuditGateChecks": 22,
+      "publicShadowGateChecks": 4
+    },
+    "conformance": {
+      "guard": {
+        "rows": 2352,
+        "checks": 16466
+      },
+      "operator": {
+        "cases": 13
+      },
+      "lifecycle": {
+        "oracleScenarios": 12,
+        "realChildSpawns": 0
+      },
+      "limits": [
+        "synthetic transaction/query adapter",
+        "fake child only",
+        "no application refinement",
+        "no OS/tool termination or crash durability proof"
+      ]
+    },
+    "public_tests": 21,
+    "negative_controls": 8,
+    "differences_from_author_candidate": {
+      "formal/recovery/checks/checker_selftest.py": {
+        "candidate": "1624e0a051fd870fb1388256f87ac5076bc731bd6a23d2ffb79e9721823710ff",
+        "final": "721c12f1858b0b21468bd27433c12f9cd27af27fb799ea9b6f5b05c962e1fd91"
+      },
+      "formal/recovery/checks/http_binding.py": {
+        "candidate": "67d9cd16dd87008e074919feb29b5eadf799eb870557f7bc9fa16b6331702043",
+        "final": "c94fe37b6a22bb6c583ad3d213d344c7a665c14bb30823c2d13885f9bc3f570b"
+      },
+      "formal/recovery/verify.py": {
+        "candidate": "5b57bcde38e3eb3a6115a564003055a6dbe4c39b304fd0543b7640111c534906",
+        "final": "b6827d1b6b5dc0b28602123f82042b227c15d3fba8cf71905488875fd6bdf29c"
+      }
+    },
+    "out": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence"
+  },
+  "premises_and_limits": [
+    "The model concerns a scoped exact unknown execution in a mounted process. Runtime restart is a distinct initial state, not an assumed preservation of private ownership flags.",
+    "Trusted terminal/idle/exit evidence, exact eligibility, registry cleanup results and source identity are operational inputs; proofs do not establish OS or tool-tree termination.",
+    "Frozen winning result and output identity are proved, not UTF-8 or byte-bound semantics, shutdown counts, signal counts or business-effect uniqueness.",
+    "Frame invariants keep a fixed effective visibility projection and do not prove V4 new-lineage cut or administrative abandonment policy.",
+    "The historical carrier differs from current main and the installed assembly; only the specified patch blocks and code inputs were bound. Existing unrelated baseline failures remain.",
+    "No end-to-end unattended liveness, wall-clock recovery bound, deployment success or live termination evidence is asserted."
+  ],
+  "blockers": []
+}

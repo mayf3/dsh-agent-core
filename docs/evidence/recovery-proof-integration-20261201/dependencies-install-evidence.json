@@ -1,0 +1,158 @@
+{
+  "status": "PASS_ISOLATED_NPM_CI_IGNORE_SCRIPTS",
+  "platform": "darwin",
+  "configured_registry": "https://registry.npmjs.org/",
+  "isolated_empty_user_global_project_config": true,
+  "inherited_npm_credentials": false,
+  "package_json_sha256": "10830bd7b7525d281f071d0e15d89e905c8f2949ebc0aa78982ab01b655f5936",
+  "lockfile_sha256": "d56c231f79a7e77d85c4d9c37e3edd091b07adeae28491fd9b5ebbebc6211556",
+  "lockfile_version": 3,
+  "closure": [
+    {
+      "path": "node_modules/@deepseek-ai/cosmokit",
+      "name": "@deepseek-ai/cosmokit",
+      "version": "1.8.2",
+      "resolved": "https://registry.npmjs.org/@deepseek-ai/cosmokit/-/cosmokit-1.8.2.tgz",
+      "integrity": "sha512-muBOKtSrUKU5m/xpq8ZXWL6hQ/jgd4PhU2PqH97bcxIiLEJfNwZOGQEx4t/aS/GgxRAR+ra9pMHPMtTHU4sqqA==",
+      "dependencies": {},
+      "optionalDependencies": {},
+      "peerDependencies": {},
+      "scripts": {},
+      "os": null,
+      "cpu": null
+    },
+    {
+      "path": "node_modules/@deepseek-ai/schemastery",
+      "name": "@deepseek-ai/schemastery",
+      "version": "3.18.1",
+      "resolved": "https://registry.npmjs.org/@deepseek-ai/schemastery/-/schemastery-3.18.1.tgz",
+      "integrity": "sha512-Qn0FCSwCQnpnj6SB31I6i2sIKgKWnkbJM8O0EU91Gv2UsYVvtZTl6IA0sCwk2e2MZf5S8w5hpq9QkeVvK9qwxg==",
+      "dependencies": {
+        "@standard-schema/spec": "^1.1.0",
+        "@deepseek-ai/cosmokit": "^1.8.2"
+      },
+      "optionalDependencies": {},
+      "peerDependencies": {},
+      "scripts": {},
+      "os": null,
+      "cpu": null
+    },
+    {
+      "path": "node_modules/@standard-schema/spec",
+      "name": "@standard-schema/spec",
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/@standard-schema/spec/-/spec-1.1.0.tgz",
+      "integrity": "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==",
+      "dependencies": {},
+      "optionalDependencies": {},
+      "peerDependencies": {},
+      "scripts": {
+        "lint": "pnpm biome lint ./src",
+        "format": "pnpm biome format --write ./src",
+        "check": "pnpm biome check ./src",
+        "build": "tsup"
+      },
+      "os": null,
+      "cpu": null
+    },
+    {
+      "path": "node_modules/croner",
+      "name": "croner",
+      "version": "10.0.1",
+      "resolved": "https://registry.npmjs.org/croner/-/croner-10.0.1.tgz",
+      "integrity": "sha512-ixNtAJndqh173VQ4KodSdJEI6nuioBWI0V1ITNKhZZsO0pEMoDxz539T4FTTbSZ/xIOSuDnzxLVRqBVSvPNE2g==",
+      "dependencies": {},
+      "optionalDependencies": {},
+      "peerDependencies": {},
+      "scripts": {},
+      "os": null,
+      "cpu": null
+    }
+  ],
+  "commands": [
+    {
+      "command": [
+        "/opt/homebrew/bin/node",
+        "--version"
+      ],
+      "exit_code": 0,
+      "stdout": "v26.7.0\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/opt/homebrew/bin/node",
+        "/opt/homebrew/lib/node_modules/npm/bin/npm-cli.js",
+        "--userconfig=/private/tmp/g11-fixture-deps-20261201-tvusf1qz/empty-user.npmrc",
+        "--globalconfig=/private/tmp/g11-fixture-deps-20261201-tvusf1qz/empty-global.npmrc",
+        "--registry=https://registry.npmjs.org/",
+        "--cache=/private/tmp/g11-fixture-deps-20261201-tvusf1qz/cache",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund",
+        "--update-notifier=false",
+        "--version"
+      ],
+      "exit_code": 0,
+      "stdout": "11.19.0\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/opt/homebrew/bin/node",
+        "/opt/homebrew/lib/node_modules/npm/bin/npm-cli.js",
+        "--userconfig=/private/tmp/g11-fixture-deps-20261201-tvusf1qz/empty-user.npmrc",
+        "--globalconfig=/private/tmp/g11-fixture-deps-20261201-tvusf1qz/empty-global.npmrc",
+        "--registry=https://registry.npmjs.org/",
+        "--cache=/private/tmp/g11-fixture-deps-20261201-tvusf1qz/cache",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund",
+        "--update-notifier=false",
+        "install",
+        "--package-lock-only"
+      ],
+      "exit_code": 0,
+      "stdout": "\nup to date in 3s\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/opt/homebrew/bin/node",
+        "/opt/homebrew/lib/node_modules/npm/bin/npm-cli.js",
+        "--userconfig=/private/tmp/g11-fixture-deps-20261201-tvusf1qz/empty-user.npmrc",
+        "--globalconfig=/private/tmp/g11-fixture-deps-20261201-tvusf1qz/empty-global.npmrc",
+        "--registry=https://registry.npmjs.org/",
+        "--cache=/private/tmp/g11-fixture-deps-20261201-tvusf1qz/cache",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund",
+        "--update-notifier=false",
+        "ci"
+      ],
+      "exit_code": 0,
+      "stdout": "\nadded 4 packages in 2s\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/opt/homebrew/bin/node",
+        "/opt/homebrew/lib/node_modules/npm/bin/npm-cli.js",
+        "--userconfig=/private/tmp/g11-fixture-deps-20261201-tvusf1qz/empty-user.npmrc",
+        "--globalconfig=/private/tmp/g11-fixture-deps-20261201-tvusf1qz/empty-global.npmrc",
+        "--registry=https://registry.npmjs.org/",
+        "--cache=/private/tmp/g11-fixture-deps-20261201-tvusf1qz/cache",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund",
+        "--update-notifier=false",
+        "ls",
+        "--all",
+        "--json"
+      ],
+      "exit_code": 0,
+      "stdout": "{\n  \"version\": \"0.0.0\",\n  \"name\": \"g11-formal-fixture-dependencies\",\n  \"dependencies\": {\n    \"@deepseek-ai/cosmokit\": {\n      \"version\": \"1.8.2\",\n      \"resolved\": \"https://registry.npmjs.org/@deepseek-ai/cosmokit/-/cosmokit-1.8.2.tgz\",\n      \"overridden\": false\n    },\n    \"@deepseek-ai/schemastery\": {\n      \"version\": \"3.18.1\",\n      \"resolved\": \"https://registry.npmjs.org/@deepseek-ai/schemastery/-/schemastery-3.18.1.tgz\",\n      \"overridden\": false,\n      \"dependencies\": {\n        \"@deepseek-ai/cosmokit\": {\n          \"version\": \"1.8.2\"\n        },\n        \"@standard-schema/spec\": {\n          \"version\": \"1.1.0\",\n          \"resolved\": \"https://registry.npmjs.org/@standard-schema/spec/-/spec-1.1.0.tgz\",\n          \"overridden\": false\n        }\n      }\n    },\n    \"croner\": {\n      \"version\": \"10.0.1\",\n      \"resolved\": \"https://registry.npmjs.org/croner/-/croner-10.0.1.tgz\",\n      \"overridden\": false\n    }\n  }\n}\n",
+      "stderr": ""
+    }
+  ]
+}

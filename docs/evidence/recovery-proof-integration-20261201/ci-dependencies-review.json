@@ -1,0 +1,20 @@
+{
+  "reviewer": "/root/lean_alignment",
+  "author": "/root",
+  "result": "PASS_CI_SOURCE_REVIEW_ONLY",
+  "reviewed_head": "2f1467d86eddc5faf60bc5ebbb7adca7b9a32ebb",
+  "path": ".github/workflows/formal-proofs.yml",
+  "sha256": "bc9f32763b1ce12cbaf02fb2bc745bda8d12fc607a659a5220dfc5b20b413e93",
+  "checks": [
+    "YAML parsed with duplicate keys rejected",
+    "Three run shell blocks pass bash -n",
+    "Fresh RUNNER_TEMP directory; canonical lockfiles; isolated npm config; fixed registry; ignore-scripts",
+    "Explicit dependency-root; workspace cwd restored for verification",
+    "Contents read only; no checkout credentials; pinned actions and Node 26.7.0",
+    "Only standalone branch push and manual dispatch; no deployment permissions"
+  ],
+  "limits": [
+    "Reviewed before proof source/locks integration; actual Linux execution remains separate"
+  ],
+  "blockers": []
+}

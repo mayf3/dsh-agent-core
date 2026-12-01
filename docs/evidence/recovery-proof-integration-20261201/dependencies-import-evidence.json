@@ -1,0 +1,13 @@
+{
+  "node": "v26.7.0",
+  "cwd": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz",
+  "command": [
+    "/opt/homebrew/bin/node",
+    "--input-type=module",
+    "-e",
+    "const s = await import('@deepseek-ai/schemastery'); const c = await import('@deepseek-ai/cosmokit'); const r = await import('croner'); console.log(JSON.stringify({schemasteryExports:Object.keys(s),cosmokitExportCount:Object.keys(c).length,cronerExports:Object.keys(r)}))"
+  ],
+  "exit_code": 0,
+  "stdout": "{\"schemasteryExports\":[\"default\"],\"cosmokitExportCount\":36,\"cronerExports\":[\"Cron\",\"CronDate\",\"CronPattern\",\"scheduledJobs\"]}\n",
+  "stderr": ""
+}

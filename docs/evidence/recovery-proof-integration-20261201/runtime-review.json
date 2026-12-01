@@ -1,0 +1,31 @@
+{
+  "reviewer": "/root",
+  "author": "/root/scheduler_code",
+  "reviewed_source_commit": "2cb8810759ee90a9988d8fdae68ff26d504cef62",
+  "result": "PASS_SOURCE_REVIEW_AND_INDEPENDENT_CONFORMANCE",
+  "source_sha256": {
+    "packages/agent-router/src/index.js": "bd19c4f1465fda669986adf1ff82416a70ddba5283a650f30c6bde0fcd952603",
+    "packages/product-api/src/index.js": "1bdde69f58b272393abdcccd56ea54f35738f8c9c156025905ed02f3a14fa477",
+    "packages/agent-router/test/helpers/public-recovery-service.js": "13511025ff961467cf7aa15774dad6523813e3c8448226b481a19a4fd9989ff4",
+    "packages/agent-router/test/operator-public-entrypoint.test.js": "e22a59a08aa6227b281e4e3227cbf264ca3d761bdec0c6fb64b0852f546b8b56",
+    "packages/product-api/test/operator-recovery-public.test.js": "191c349065f4e4ea3acbba0577b2bad0fd2bd33144dc9d2b2244f3373dba3994",
+    "packages/product-api/test/api.test.js": "8a0a5574fd7ff8ca31232e5179bb6f140c4ad64f4e195a39f51883dd9ea59f3c"
+  },
+  "checks": [
+    "Deleted shadow preserves existing guarded service closure; private registry internal cleanup unchanged.",
+    "Authenticated principal remains transport audit context; guard receives exactly agentId and generation.",
+    "HTTP awaits recovered result before projecting plain compatible DTO; internal process never serialized.",
+    "Guard refusals mapped to existing 400/409/503 classes; unexpected failure preserved.",
+    "Partial valid cleanup followed by another fence or disabled gate remains refusal.",
+    "Actual published service, real store/process/registry and authenticated loopback HTTP fixtures reviewed."
+  ],
+  "limits": [
+    "Previous raw public call cleared in-memory REAP slot; observed durable fence remained active, no replacement spawned.",
+    "Wire compatibility derives from existing implementation and consumer tests, not a fabricated accepted HTTP schema.",
+    "Known-Agent fixture initialization is an explicit premise, not repair of historical first-agent defect.",
+    "No production operation or whole-carrier deployment assertion."
+  ],
+  "blockers": [],
+  "independent_run_head": "0f1e8365e0138f227e485efe598d48c0792e797b",
+  "independent_public_tests": 21
+}

@@ -1,0 +1,10 @@
+file:///private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/support.mjs:8
+  catch { throw new Error(`CONFORMANCE:${label}: ${JSON.stringify({ actual, expected })}`) }
+                ^
+
+Error: CONFORMANCE:operator-no-proof-code: {"actual":"FENCE_CAS_FAILED","expected":"TERMINATION_PROOF_UNAVAILABLE"}
+    at equal (file:///private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/support.mjs:8:17)
+    at operatorCases (file:///private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/guards.mjs:71:5)
+    at async file:///private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/conformance.mjs:30:13
+
+Node.js v26.7.0
