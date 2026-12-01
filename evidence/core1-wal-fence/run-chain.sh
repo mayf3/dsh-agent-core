@@ -310,7 +310,7 @@ python3 "$HERE/write-execution-receipts.py" --out "$GRAPH_RECEIPTS" \
   --engine-tap "$OUT/focused-engine.tap" --engine-exit-code "$ENGINE_RC" \
   --observation-tap "$OUT/focused-observation-cas.tap" --observation-exit-code "$OBS_RC" \
   --observation-sources "$OBS_SOURCES" \
-  --scenario-results "$OUT/scenario-results.tsv" --adapter-exit-code 0 \
+  --scenario-results "$OUT/scenario-results.tsv" --adapter-receipts-dir "$OUT" --adapter-exit-code 0 \
   --trace-summary "$OUT/trace-check-summary.json" --trace-receipt "$OUT/trace/trace-check-receipt.json" \
   --trace-exit-code "$TRACE_RC" --run-metadata "$OUT/run-metadata.json" \
   --node-version "$("$NODE_BIN" --version | tr -d 'v')" \

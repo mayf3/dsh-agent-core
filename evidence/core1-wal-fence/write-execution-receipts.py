@@ -77,6 +77,7 @@ def main() -> int:
     parser.add_argument("--observation-sources", required=True,
                         help="Comma-separated test files in the observation-cas suite")
     parser.add_argument("--scenario-results", required=True, type=Path)
+    parser.add_argument("--adapter-receipts-dir", required=True, type=Path)
     parser.add_argument("--adapter-exit-code", required=True, type=int)
     parser.add_argument("--trace-summary", required=True, type=Path)
     parser.add_argument("--trace-receipt", required=True, type=Path)
@@ -153,6 +154,12 @@ def main() -> int:
                      args.scenario_results.read_text().splitlines() if line.strip()]
     observed_scenarios = {row[0]: (row[1], int(row[2])) for row in scenario_rows}
     scenarios_ok = observed_scenarios == expected_scenarios
+    adapter_receipts = {}
+    for scenario in sorted(observed_scenarios):
+        path = args.adapter_receipts_dir / f"adapter-{scenario}.json"
+        if not path.is_file():
+            raise SystemExit(f"missing adapter receipt for {scenario}: {path}")
+        adapter_receipts[scenario] = {"file": path.name, "sha256": sha256(path)}
     adapter_receipt = {
         **common, "status": receipt_status(scenarios_ok, args.adapter_exit_code),
         "exit_code": args.adapter_exit_code,
@@ -160,6 +167,7 @@ def main() -> int:
                     "fail": 0 if scenarios_ok else len(scenario_rows)},
         "source": {"command": "primitives/tools/project_adapter.py run <six scenario suites>",
                    "scenario_results_sha256": sha256(args.scenario_results),
+                   "adapter_receipts": adapter_receipts,
                    "scenarios": [{"scenario": name, "status": status, "exit_code": code}
                                  for name, (status, code) in sorted(observed_scenarios.items())]},
         "evidence_bindings": bindings_for(nodes, ["CORE1.CODE.ENGINE",
