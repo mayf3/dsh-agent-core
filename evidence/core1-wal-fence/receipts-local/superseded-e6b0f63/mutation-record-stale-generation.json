@@ -1,0 +1,12 @@
+{
+  "schema": "core1-mutation-record/v1",
+  "mutation": "stale-generation",
+  "scenario": "stale-generation",
+  "touched_paths": {
+    "packages/workflow-execution/src/attempt-identity.js": "59f5d7d5a02fca8227f598314bce470f77106a66cdda275c4744a874488c3a2b"
+  },
+  "baseline_status": "TRACE_CONFORMANT",
+  "mutated_status": "TRACE_DRIFTED",
+  "mutated_exit_code": 1,
+  "restored_status": "byte-identical to baseline (checked per touched path)"
+}

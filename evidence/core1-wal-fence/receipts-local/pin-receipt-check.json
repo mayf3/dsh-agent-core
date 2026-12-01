@@ -1,0 +1,1 @@
+{"status": "RECEIPT_CURRENT", "reasons": [], "receipt": "/private/tmp/prims-pin/lean-verification.json", "details": {"verification_inputs_checked": 32, "theorems_expected": 160, "missing_pinned_sources": [], "uncovered_verification_inputs": [], "hash_mismatches": [], "theorems_without_exact_module_binding": []}}

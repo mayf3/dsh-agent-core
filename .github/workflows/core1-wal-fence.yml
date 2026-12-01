@@ -1,0 +1,78 @@
+name: CORE-1 WAL fence (consumer verification)
+
+on:
+  push:
+    paths-ignore: ['docs/**', '**/*.md']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core1-chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Pinned primitives tools and model
+        uses: actions/checkout@v4
+        with:
+          repository: mayf3/primitives
+          ref: ${{ fromJSON('{"sha":"4c96b8c3e1d9494941d1737d4f86106d1037377b"}').sha }}
+          path: primitives
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.7.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: CORE-1 chain (probes, adapter/oracle, mutations, trace, graph)
+        env:
+          CORE1_PRIMITIVES_DIR: ${{ github.workspace }}/primitives
+          CORE1_OUT: ${{ runner.temp }}/core1-receipts-${{ github.run_id }}
+          CORE1_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          CORE1_PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: bash evidence/core1-wal-fence/run-chain.sh
+      - name: Upload CORE-1 receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: core1-receipts-${{ github.run_id }}
+          path: ${{ runner.temp }}/core1-receipts-${{ github.run_id }}
+          if-no-files-found: error
+
+  lean-decision-table:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Pinned primitives source
+        uses: actions/checkout@v4
+        with:
+          repository: mayf3/primitives
+          ref: ${{ fromJSON('{"sha":"4c96b8c3e1d9494941d1737d4f86106d1037377b"}').sha }}
+          path: primitives
+          persist-credentials: false
+      - name: Install the pinned Lean toolchain via elan
+        run: |
+          curl -sSf https://elan.lean-lang.org/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none > /dev/null
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Regenerate the finite decision table from the pinned model
+        run: |
+          cd primitives
+          lake build AgentWorkflow.ExecutionRecoveryDecision
+          lake env lean --run \
+            domains/agent-workflow/lean/AgentWorkflow/ExecutionRecoveryDecision.lean \
+            > "$RUNNER_TEMP/decision-table.tsv"
+          sha256sum "$RUNNER_TEMP/decision-table.tsv"
+      - name: Compare with the committed table byte for byte
+        run: |
+          cmp "$RUNNER_TEMP/decision-table.tsv" evidence/core1-wal-fence/decision-table.tsv
+          echo "committed decision table matches the pinned Lean model"

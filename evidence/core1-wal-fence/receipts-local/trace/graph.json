@@ -1,0 +1,282 @@
+{
+  "schema_version": "evidence-graph/v1",
+  "nodes": [
+    {
+      "id": "CORE1.CODE",
+      "kind": "CODE",
+      "evidence_status": "VERIFIED",
+      "coordinate_valid": true,
+      "resolved_coordinate": {
+        "revision": "04e07015513e49334b87c479caac5664f4bd4d99",
+        "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
+      }
+    },
+    {
+      "id": "CORE1.MODEL.EXECUTION-RECOVERY",
+      "kind": "MODEL",
+      "evidence_status": "VERIFIED",
+      "coordinate_valid": true,
+      "resolved_coordinate": {
+        "revision": "9500d8e24730fdbce334b8fdcde71830838c21f4",
+        "sha256": "e7a482fb905152c05d3257b6822a3d8f0c73c11c27d4e1feaf2e554850c79e0c"
+      }
+    },
+    {
+      "id": "CORE1.MAP",
+      "kind": "MAP",
+      "evidence_status": "VERIFIED",
+      "coordinate_valid": true,
+      "resolved_coordinate": {
+        "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+        "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
+      }
+    },
+    {
+      "id": "CORE1.VERIFIER",
+      "kind": "VERIFIER",
+      "evidence_status": "VERIFIED",
+      "coordinate_valid": true,
+      "resolved_coordinate": {
+        "revision": "bc39534b6362518e4009312d954bd56f3d3172c5d022e9f7dc4a298997f54145",
+        "sha256": "dda3d51dc8f0872bd95a3673f36bfc1511ac615025b9ace4bf1d0fa8f44aba67"
+      }
+    },
+    {
+      "id": "CORE1.TRANSITION.BEGINDELIVERY",
+      "kind": "TRANSITION",
+      "evidence_status": "VERIFIED",
+      "coordinate_valid": true,
+      "resolved_coordinate": {
+        "revision": "9500d8e24730fdbce334b8fdcde71830838c21f4",
+        "sha256": "e7a482fb905152c05d3257b6822a3d8f0c73c11c27d4e1feaf2e554850c79e0c"
+      }
+    },
+    {
+      "id": "CORE1.TRANSITION.BEGINDELIVERY.map",
+      "kind": "MAP",
+      "evidence_status": "VERIFIED",
+      "coordinate_valid": true,
+      "resolved_coordinate": {
+        "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+        "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
+      }
+    },
+    {
+      "id": "CORE1.TRANSITION.BEGINDELIVERY.code",
+      "kind": "CODE",
+      "evidence_status": "VERIFIED",
+      "coordinate_valid": true,
+      "resolved_coordinate": {
+        "revision": "04e07015513e49334b87c479caac5664f4bd4d99",
+        "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
+      }
+    },
+    {
+      "id": "CORE1.TRANSITION.BLOCKRESOLUTION",
+      "kind": "TRANSITION",
+      "evidence_status": "VERIFIED",
+      "coordinate_valid": true,
+      "resolved_coordinate": {
+        "revision": "9500d8e24730fdbce334b8fdcde71830838c21f4",
+        "sha256": "e7a482fb905152c05d3257b6822a3d8f0c73c11c27d4e1feaf2e554850c79e0c"
+      }
+    },
+    {
+      "id": "CORE1.TRANSITION.BLOCKRESOLUTION.map",
+      "kind": "MAP",
+      "evidence_status": "VERIFIED",
+      "coordinate_valid": true,
+      "resolved_coordinate": {
+        "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+        "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
+      }
+    },
+    {
+      "id": "CORE1.TRANSITION.BLOCKRESOLUTION.code",
+      "kind": "CODE",
+      "evidence_status": "VERIFIED",
+      "coordinate_valid": true,
+      "resolved_coordinate": {
+        "revision": "04e07015513e49334b87c479caac5664f4bd4d99",
+        "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
+      }
+    },
+    {
+      "id": "CORE1.TRANSITION.CONFIRMDELIVERY",
+      "kind": "TRANSITION",
+      "evidence_status": "VERIFIED",
+      "coordinate_valid": true,
+      "resolved_coordinate": {
+        "revision": "9500d8e24730fdbce334b8fdcde71830838c21f4",
+        "sha256": "e7a482fb905152c05d3257b6822a3d8f0c73c11c27d4e1feaf2e554850c79e0c"
+      }
+    },
+    {
+      "id": "CORE1.TRANSITION.CONFIRMDELIVERY.map",
+      "kind": "MAP",
+      "evidence_status": "VERIFIED",
+      "coordinate_valid": true,
+      "resolved_coordinate": {
+        "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+        "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
+      }
+    },
+    {
+      "id": "CORE1.TRANSITION.CONFIRMDELIVERY.code",
+      "kind": "CODE",
+      "evidence_status": "VERIFIED",
+      "coordinate_valid": true,
+      "resolved_coordinate": {
+        "revision": "04e07015513e49334b87c479caac5664f4bd4d99",
+        "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
+      }
+    },
+    {
+      "id": "CORE1.TRANSITION.RECONCILESETTLED",
+      "kind": "TRANSITION",
+      "evidence_status": "VERIFIED",
+      "coordinate_valid": true,
+      "resolved_coordinate": {
+        "revision": "9500d8e24730fdbce334b8fdcde71830838c21f4",
+        "sha256": "e7a482fb905152c05d3257b6822a3d8f0c73c11c27d4e1feaf2e554850c79e0c"
+      }
+    },
+    {
+      "id": "CORE1.TRANSITION.RECONCILESETTLED.map",
+      "kind": "MAP",
+      "evidence_status": "VERIFIED",
+      "coordinate_valid": true,
+      "resolved_coordinate": {
+        "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+        "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
+      }
+    },
+    {
+      "id": "CORE1.TRANSITION.RECONCILESETTLED.code",
+      "kind": "CODE",
+      "evidence_status": "VERIFIED",
+      "coordinate_valid": true,
+      "resolved_coordinate": {
+        "revision": "04e07015513e49334b87c479caac5664f4bd4d99",
+        "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
+      }
+    },
+    {
+      "id": "CORE1.CODE.wal-fence",
+      "kind": "CODE",
+      "evidence_status": "VERIFIED",
+      "coordinate_valid": true,
+      "resolved_coordinate": {
+        "revision": "04e07015513e49334b87c479caac5664f4bd4d99",
+        "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
+      }
+    },
+    {
+      "id": "original-query",
+      "kind": "MAP",
+      "evidence_status": "VERIFIED",
+      "coordinate_valid": true,
+      "resolved_coordinate": {
+        "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+        "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
+      }
+    },
+    {
+      "id": "post-wal-refused",
+      "kind": "MAP",
+      "evidence_status": "VERIFIED",
+      "coordinate_valid": true,
+      "resolved_coordinate": {
+        "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+        "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
+      }
+    },
+    {
+      "id": "restart",
+      "kind": "MAP",
+      "evidence_status": "VERIFIED",
+      "coordinate_valid": true,
+      "resolved_coordinate": {
+        "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+        "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
+      }
+    }
+  ],
+  "links": [
+    {
+      "from": "CORE1.MODEL.EXECUTION-RECOVERY",
+      "to": "CORE1.TRANSITION.BEGINDELIVERY",
+      "relation": "defines"
+    },
+    {
+      "from": "CORE1.TRANSITION.BEGINDELIVERY",
+      "to": "CORE1.TRANSITION.BEGINDELIVERY.map",
+      "relation": "implemented_by"
+    },
+    {
+      "from": "CORE1.TRANSITION.BEGINDELIVERY.map",
+      "to": "CORE1.TRANSITION.BEGINDELIVERY.code",
+      "relation": "points_to"
+    },
+    {
+      "from": "CORE1.MODEL.EXECUTION-RECOVERY",
+      "to": "CORE1.TRANSITION.BLOCKRESOLUTION",
+      "relation": "defines"
+    },
+    {
+      "from": "CORE1.TRANSITION.BLOCKRESOLUTION",
+      "to": "CORE1.TRANSITION.BLOCKRESOLUTION.map",
+      "relation": "implemented_by"
+    },
+    {
+      "from": "CORE1.TRANSITION.BLOCKRESOLUTION.map",
+      "to": "CORE1.TRANSITION.BLOCKRESOLUTION.code",
+      "relation": "points_to"
+    },
+    {
+      "from": "CORE1.MODEL.EXECUTION-RECOVERY",
+      "to": "CORE1.TRANSITION.CONFIRMDELIVERY",
+      "relation": "defines"
+    },
+    {
+      "from": "CORE1.TRANSITION.CONFIRMDELIVERY",
+      "to": "CORE1.TRANSITION.CONFIRMDELIVERY.map",
+      "relation": "implemented_by"
+    },
+    {
+      "from": "CORE1.TRANSITION.CONFIRMDELIVERY.map",
+      "to": "CORE1.TRANSITION.CONFIRMDELIVERY.code",
+      "relation": "points_to"
+    },
+    {
+      "from": "CORE1.MODEL.EXECUTION-RECOVERY",
+      "to": "CORE1.TRANSITION.RECONCILESETTLED",
+      "relation": "defines"
+    },
+    {
+      "from": "CORE1.TRANSITION.RECONCILESETTLED",
+      "to": "CORE1.TRANSITION.RECONCILESETTLED.map",
+      "relation": "implemented_by"
+    },
+    {
+      "from": "CORE1.TRANSITION.RECONCILESETTLED.map",
+      "to": "CORE1.TRANSITION.RECONCILESETTLED.code",
+      "relation": "points_to"
+    },
+    {
+      "from": "original-query",
+      "to": "CORE1.CODE.wal-fence",
+      "relation": "points_to"
+    },
+    {
+      "from": "post-wal-refused",
+      "to": "CORE1.CODE.wal-fence",
+      "relation": "points_to"
+    },
+    {
+      "from": "restart",
+      "to": "CORE1.CODE.wal-fence",
+      "relation": "points_to"
+    }
+  ]
+}

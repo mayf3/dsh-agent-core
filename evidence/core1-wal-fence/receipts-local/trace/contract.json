@@ -1,0 +1,166 @@
+{
+  "schema_version": "model-trace-contract/v1",
+  "trace_id": "core1-wal-fence-fixed",
+  "environment_profile": "core-recovery-isolated",
+  "revisions": {
+    "code_revision": "04e07015513e49334b87c479caac5664f4bd4d99",
+    "model_revision": "9500d8e24730fdbce334b8fdcde71830838c21f4",
+    "mapping_revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+    "verifier_revision": "bc39534b6362518e4009312d954bd56f3d3172c5d022e9f7dc4a298997f54145",
+    "normalizer_revision": "a47213abc2c4f045e6bf095662058441a04ab71ca080bbaeaeff9091babadb2e"
+  },
+  "bindings": [
+    {
+      "id": "CORE1.CODE",
+      "revision": "04e07015513e49334b87c479caac5664f4bd4d99",
+      "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
+    },
+    {
+      "id": "CORE1.MODEL.EXECUTION-RECOVERY",
+      "revision": "9500d8e24730fdbce334b8fdcde71830838c21f4",
+      "sha256": "e7a482fb905152c05d3257b6822a3d8f0c73c11c27d4e1feaf2e554850c79e0c"
+    },
+    {
+      "id": "CORE1.MAP",
+      "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+      "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
+    },
+    {
+      "id": "CORE1.VERIFIER",
+      "revision": "bc39534b6362518e4009312d954bd56f3d3172c5d022e9f7dc4a298997f54145",
+      "sha256": "dda3d51dc8f0872bd95a3673f36bfc1511ac615025b9ace4bf1d0fa8f44aba67"
+    },
+    {
+      "id": "CORE1.TRANSITION.BEGINDELIVERY",
+      "revision": "9500d8e24730fdbce334b8fdcde71830838c21f4",
+      "sha256": "e7a482fb905152c05d3257b6822a3d8f0c73c11c27d4e1feaf2e554850c79e0c"
+    },
+    {
+      "id": "CORE1.TRANSITION.BEGINDELIVERY.map",
+      "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+      "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
+    },
+    {
+      "id": "CORE1.TRANSITION.BEGINDELIVERY.code",
+      "revision": "04e07015513e49334b87c479caac5664f4bd4d99",
+      "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
+    },
+    {
+      "id": "CORE1.TRANSITION.BLOCKRESOLUTION",
+      "revision": "9500d8e24730fdbce334b8fdcde71830838c21f4",
+      "sha256": "e7a482fb905152c05d3257b6822a3d8f0c73c11c27d4e1feaf2e554850c79e0c"
+    },
+    {
+      "id": "CORE1.TRANSITION.BLOCKRESOLUTION.map",
+      "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+      "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
+    },
+    {
+      "id": "CORE1.TRANSITION.BLOCKRESOLUTION.code",
+      "revision": "04e07015513e49334b87c479caac5664f4bd4d99",
+      "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
+    },
+    {
+      "id": "CORE1.TRANSITION.CONFIRMDELIVERY",
+      "revision": "9500d8e24730fdbce334b8fdcde71830838c21f4",
+      "sha256": "e7a482fb905152c05d3257b6822a3d8f0c73c11c27d4e1feaf2e554850c79e0c"
+    },
+    {
+      "id": "CORE1.TRANSITION.CONFIRMDELIVERY.map",
+      "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+      "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
+    },
+    {
+      "id": "CORE1.TRANSITION.CONFIRMDELIVERY.code",
+      "revision": "04e07015513e49334b87c479caac5664f4bd4d99",
+      "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
+    },
+    {
+      "id": "CORE1.TRANSITION.RECONCILESETTLED",
+      "revision": "9500d8e24730fdbce334b8fdcde71830838c21f4",
+      "sha256": "e7a482fb905152c05d3257b6822a3d8f0c73c11c27d4e1feaf2e554850c79e0c"
+    },
+    {
+      "id": "CORE1.TRANSITION.RECONCILESETTLED.map",
+      "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+      "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
+    },
+    {
+      "id": "CORE1.TRANSITION.RECONCILESETTLED.code",
+      "revision": "04e07015513e49334b87c479caac5664f4bd4d99",
+      "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
+    },
+    {
+      "id": "CORE1.CODE.wal-fence",
+      "revision": "04e07015513e49334b87c479caac5664f4bd4d99",
+      "sha256": "dfc23eb90da81c65b27a509147b70776050815f69e5001ae62fa29fa392a9d7b"
+    },
+    {
+      "id": "original-query",
+      "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+      "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
+    },
+    {
+      "id": "post-wal-refused",
+      "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+      "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
+    },
+    {
+      "id": "restart",
+      "revision": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1",
+      "sha256": "56f2d4973793d8b65dade0488700e93a5da7c8b1d1ab17448da451344e6318f1"
+    }
+  ],
+  "transitions": [
+    {
+      "transition_id": "CORE1.TRANSITION.BEGINDELIVERY",
+      "from_observed": "resolutionBlocked",
+      "event": "delivery_started",
+      "to_observed": "deliveryStarted"
+    },
+    {
+      "transition_id": "CORE1.TRANSITION.BLOCKRESOLUTION",
+      "from_observed": "planned",
+      "event": "resolution_blocked",
+      "to_observed": "resolutionBlocked"
+    },
+    {
+      "transition_id": "CORE1.TRANSITION.CONFIRMDELIVERY",
+      "from_observed": "deliveryStarted",
+      "event": "run_delivered",
+      "to_observed": "runDelivered"
+    },
+    {
+      "transition_id": "CORE1.TRANSITION.RECONCILESETTLED",
+      "from_observed": "runDelivered",
+      "event": "reconciled",
+      "to_observed": "settled"
+    }
+  ],
+  "stutters": [
+    {
+      "mapping_id": "original-query",
+      "event": "original-query",
+      "states": [
+        "*"
+      ],
+      "initial_only": false
+    },
+    {
+      "mapping_id": "post-wal-refused",
+      "event": "post-wal-refused",
+      "states": [
+        "*"
+      ],
+      "initial_only": false
+    },
+    {
+      "mapping_id": "restart",
+      "event": "restart",
+      "states": [
+        "*"
+      ],
+      "initial_only": false
+    }
+  ]
+}

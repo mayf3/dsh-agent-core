@@ -1,0 +1,6 @@
+{
+  "schema": "core1-mapping-revision/v1",
+  "mapping_path": "evidence/core1-wal-fence/CORE1-MAPPING.md",
+  "mapping_sha256": "284d3e517fa2da8998f28c556391f4913c6eabb21ba48259b5cc2481f7802098",
+  "note": "Stable anchor for the reviewed mapping document (committed bytes). The chain verifies this pin equals the committed document hash and refuses on drift."
+}
