@@ -1,0 +1,12 @@
+/private/tmp/scheduler-admission-proof-final-20261201-iulejca7/negative-false-N-minus-two-bound.lean:295:2: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  c ≥ 0
+  b ≥ 0
+  b - c ≥ 1
+  a ≥ 0
+  a - b ≥ 0
+  a - c ≤ 1
+where
+ a := ↑(waitingRank population h target)
+ b := ↑trace.length
+ c := ↑(population.length - 2)
