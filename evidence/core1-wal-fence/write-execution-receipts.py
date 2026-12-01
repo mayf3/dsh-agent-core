@@ -42,14 +42,22 @@ def bindings_for(nodes: dict[str, dict], ids: list[str]) -> dict[str, dict]:
     return bindings
 
 
-def tap_summary(tap: Path) -> int:
+def tap_summary(tap: Path) -> tuple[int, int]:
     text = tap.read_text(encoding="utf-8", errors="replace")
-    matches = re.findall(r"^# pass (\d+)$", text, re.M)
-    if not matches:
-        matches = re.findall(r"^# (\d+) passing", text, re.M)
-    if not matches:
+    def last(patterns):
+        for pattern in patterns:
+            matches = re.findall(pattern, text, re.M)
+            if matches:
+                return int(matches[-1])
+        return None
+    passed = last([r"^ℹ pass (\d+)$", r"^# pass (\d+)$", r"^# (\d+) passing$"])
+    failed = last([r"^ℹ fail (\d+)$", r"^# fail (\d+)$"])
+    if passed is None:
         raise SystemExit(f"cannot derive pass count from {tap}")
-    return int(matches[-1])
+    failed = 0 if failed is None else failed
+    if failed != 0:
+        raise SystemExit(f"focused suite recorded {failed} failing tests")
+    return passed, failed
 
 
 def main() -> int:
@@ -76,14 +84,14 @@ def main() -> int:
     executed_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     args.out.mkdir(parents=True, exist_ok=True)
 
-    focused_pass = tap_summary(args.focused_tap)
+    focused_pass, focused_fail = tap_summary(args.focused_tap)
     observation = {
         "schema": "core1-execution-receipt/v1",
         "status": "PASS",
         "exit_code": 0,
         "toolchain": toolchain,
         "executed_at": executed_at,
-        "summary": {"tests": focused_pass, "pass": focused_pass, "fail": 0},
+        "summary": {"tests": focused_pass, "pass": focused_pass, "fail": focused_fail},
         "source": {"command": "node --test <focused observation-cas suites>",
                    "tap_sha256": sha256(args.focused_tap)},
         "evidence_bindings": bindings_for(nodes, ["CORE1.CODE.LEDGER",
