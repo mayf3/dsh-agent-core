@@ -1,10 +1,10 @@
-# Historical run receipts (do not treat as current)
+# Historical run receipts (not evidence for the current implementation)
 
-These receipts were produced by an earlier revision of the chain
-(`chain-receipt.json` records `core_revision 04e070155...`) with the pre-review
-scenario/mutation logic. They are kept byte-for-byte as historical evidence and
-are **not** evidence for the current implementation.
+These files are the byte-for-byte contents of commit `c664e6db3` (produced at
+`core_revision 04e070155...`). They are preserved unchanged as historical
+evidence and are **not** evidence for the current tree.
 
 Current runs write to `runs/<UTC>/` (git-ignored) or to `CORE1_OUT`; CI uploads
-them as the `core1-receipts` artifact. Each current receipt binds the revision
-actually tested and records it in `run-metadata.json` / `chain-receipt.json`.
+them as the `core1-receipts` artifact. Every current receipt binds the revision
+it actually tested (`run-metadata.json` / `chain-receipt.json`) and its final
+graph + execution receipts are copied into `<run>/artifacts/`.

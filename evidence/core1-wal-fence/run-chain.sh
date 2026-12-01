@@ -188,7 +188,7 @@ for entry in "${MUTATIONS[@]}"; do
   before_file="$WORK/$patch_name.before.tsv"; applied_file="$WORK/$patch_name.applied.tsv"; restored_file="$WORK/$patch_name.restored.tsv"
   : > "$before_file"
   for f in "${touched[@]}"; do
-    if [ -f "$SCRATCH/$f" ]; then printf '%s\t%s\n' "$f" "$(shasum -a 256 "$SCRATCH/$f" | cut -d' ' -f1)" >> "$before_file"
+    if [ -f "$mscratch/$f" ]; then printf '%s\t%s\n' "$f" "$(shasum -a 256 "$mscratch/$f" | cut -d' ' -f1)" >> "$before_file"
     else printf '%s\tMISSING\n' "$f" >> "$before_file"; fi
   done
   (cd "$mscratch" && git apply "$patch_src")

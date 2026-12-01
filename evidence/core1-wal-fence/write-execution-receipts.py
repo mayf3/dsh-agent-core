@@ -102,18 +102,26 @@ def main() -> int:
 
     scenario_rows = [line.split("\t") for line in
                      args.scenario_results.read_text().splitlines() if line.strip()]
+    expected = {"normal-success": "TRACE_CONFORMANT", "fixed": "TRACE_CONFORMANT",
+                "before-wal": "TRACE_CONFORMANT", "after-wal": "UNKNOWN",
+                "lost-ack": "UNKNOWN", "stale-generation": "TRACE_CONFORMANT"}
+    observed = {row[0]: row[1] for row in scenario_rows}
     scenarios = len(scenario_rows)
+    matched = sum(1 for name, want in expected.items() if observed.get(name) == want)
+    if matched != len(expected) or scenarios != len(expected):
+        raise SystemExit(f"scenario outcomes do not match expectations: {observed}")
     adapter = {
         "schema": "core1-execution-receipt/v1",
         "status": "PASS",
         "exit_code": 0,
         "toolchain": toolchain,
         "executed_at": executed_at,
-        "summary": {"tests": scenarios, "pass": scenarios, "fail": 0},
+        "summary": {"tests": expected.__len__(), "pass": matched, "fail": 0},
         "source": {"command": "primitives/tools/project_adapter.py run <six scenario suites>",
+                   "expectation": expected,
                    "scenario_results_sha256": sha256(args.scenario_results),
-                   "scenarios": [{"scenario": row[0], "status": row[1], "exit_code": int(row[2])}
-                                 for row in scenario_rows]},
+                   "scenarios": [{"scenario": row[0], "status": row[1], "exit_code": int(row[2]),
+                                  "expected": expected.get(row[0])} for row in scenario_rows]},
         "evidence_bindings": bindings_for(nodes, ["CORE1.CODE.ENGINE",
                                                   "CORE1.MODEL.EXECUTION-RECOVERY"]),
     }

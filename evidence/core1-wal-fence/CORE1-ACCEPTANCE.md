@@ -29,7 +29,7 @@
 | Trace 缺事件/版本漂移 | 五控：CONFORMANT；identity-tamper DRIFTED；state-tamper DRIFTED；missing-event INCOMPLETE；stale STALE |
 | 隔离副本破坏 WAL 前置 | 三个真实变异全部 TRACE_DRIFTED/rc=1；应用后逐路径哈希变化、撤销后逐路径哈希一致（含存在性）；恢复副本复跑回基线（lost-ack 保持 UNKNOWN） |
 
-变异三态证据见 `mutation-record-*.json`（每路径 before/applied/restored + 三次运行的 status/rc/回执哈希）。
+变异三态证据见每次运行输出中的 `mutation-record-*.json`（`CORE1_OUT` / CI artifact；每路径 before/applied/restored + 三次运行 status/rc/回执哈希）。提交目录中的 `receipts-local/` 是历史运行（revision 04e070155），不是当前证据。
 
 ## 三、Evidence Graph 消费结果（本批运行）
 
@@ -38,7 +38,7 @@ tests 2/2、traces 1/1、probes 3/3。theorems 0/1：模型证明由 primitives 
 未接入内核回执作为独立证据节点（保留为结构缺口，不冒充已验证）。
 
 Trace：契约转移集由钉扎决策表生成（非本次 rows）；观察相位来自持久账本重放；
-身份取自真实 attempt 记录；Router/recovery 事件计入 provenance（不静默丢弃）；
+身份取自真实 attempt 记录；账本内非模型事件计入 provenance；Router POST 由 adapter 消费为 `router_transport_observation` stutter 并在 trace 回执 provenance 中计数（`router_post`）；
 消费编译器实际产出的图（不再自赋 VERIFIED/coordinate_valid）。
 
 ## 四、环境、回执与版本
@@ -48,6 +48,8 @@ Trace：契约转移集由钉扎决策表生成（非本次 rows）；观察相�
 - 回执：每次运行独立目录（`runs/<UTC>` 或 `CORE1_OUT`），绑定实际被测提交；CI 上传 artifact。
   历史回执 `receipts-local/` 保留原 revision（04e070155）与原始字节，不代表当前运行。
 - SIGKILL ≠ 掉电持久性；loopback ≠ 真实通道；CI success ≠ 分支保护（D4 待决）。
+
+**已知限制（trace）**：segment 完整性只覆盖所采集的账本；一个自洽的“整体漏行”（连初始状态一起改）无法在没有独立 watermark 的情况下被发现——本批不做水位协议。
 
 ## 五、后续责任
 
