@@ -32,9 +32,9 @@
 - `evidence/core1-wal-fence/decision-table.tsv` + provenance：由钉扎 primitives 的 Lean `ExecutionRecoveryDecision` 生成（命令/退出码/三方哈希留痕）；
 - `core1-adapter-suite.json` 生成器（哈希实时计算）；
 - `core1-trace-contract.json` + trace runner（raw/normalized/manifest）；
-- 探针 profile 刷新（`core_revision` `ee4dbefb`→`71d02e3c0`，loaded_sources 重算——新鲜度机制本身要求的更新）+ context 生成器；
-- 变异 patch（复用 primitives 已审查的三个 patch：dropped-wal 改 `ledger.js#appendEvent`、post-wal-router 改 `recovery/operation.js`、stale-generation 改 `attempt-identity.js`）；
-- `run-chain.sh` 一键复现 + CI 工作流 `.github/workflows/core1-wal-fence.yml`；
+- 探针 profile 刷新（`core_revision` → 当前被测提交，loaded_sources 重算）+ graph 兼容 context 生成器（版本/绑定取图节点坐标，TTL 900s 单次链窗口）；
+- 变异 patch（复用 primitives 已审查的三个 patch：dropped-wal 改 `ledger.js#appendEvent`、post-wal-router 改 `recovery/operation.js`、stale-generation 改 `attempt-identity.js`）；Engine 层正控与存储失败注入（`test/core1-engine-dispatch.test.js`，经真实 `admitDueIntent`）；
+- `run-chain.sh` 一键复现（独立运行目录，三态变异证据，恢复副本复跑）+ CI 工作流 `.github/workflows/core1-wal-fence.yml`；
 - 映射文档（@evidence-node 注释）与 AC 对照表。
 
 **明确不做：** 不改 primitives 任何文件；不建第二套验证器；不动 svc-workflow；不整合历史线；不升级 GitHub 计划；不碰生产。
