@@ -1,0 +1,81 @@
+{
+  "schema_version": "core1-trace-check/v1",
+  "receipt_sha256": "8b781ccea1aead16fbd82a91a6c28656346c59c77291086ada2e837001e89387",
+  "results": {
+    "conformant": {
+      "exit_code": 0,
+      "status": "TRACE_CONFORMANT"
+    },
+    "missing-event": {
+      "exit_code": 1,
+      "status": "TRACE_INCOMPLETE"
+    },
+    "stale": {
+      "exit_code": 1,
+      "status": "STALE"
+    }
+  },
+  "reports": {
+    "conformant": {
+      "exit_code": 0,
+      "report": {
+        "acceptance_status": "NOT_ESTABLISHED",
+        "event_count": 4,
+        "event_order": [
+          "core1-wal-fence-fixed-1",
+          "core1-wal-fence-fixed-2",
+          "core1-wal-fence-fixed-3",
+          "core1-wal-fence-fixed-4"
+        ],
+        "issues": [],
+        "normalized_sha256": "f1641ec5103f04d02966e6fcb53005af505f59290e21d7bad6a35023daf2d174",
+        "proof_status": "NOT_ESTABLISHED",
+        "raw_sha256": "aac5f54b7c44b014ee59d92700d6e48bfa127078665c5b578e3d7f6ae82d5ee7",
+        "schema_version": "model-trace-report/v1",
+        "status": "TRACE_CONFORMANT",
+        "trace_id": "core1-wal-fence-fixed"
+      }
+    },
+    "missing-event": {
+      "exit_code": 1,
+      "report": {
+        "acceptance_status": "NOT_ESTABLISHED",
+        "event_count": 0,
+        "event_order": [],
+        "issues": [
+          {
+            "code": "RAW_ROW_MISSING",
+            "event_id": "core1-wal-fence-fixed-4",
+            "raw_line": 4
+          }
+        ],
+        "normalized_sha256": "f1641ec5103f04d02966e6fcb53005af505f59290e21d7bad6a35023daf2d174",
+        "proof_status": "NOT_ESTABLISHED",
+        "raw_sha256": "ec63cd7ba8819b76123f8f24594abda30c4c68674fcd7b92033fa13aaed46abb",
+        "schema_version": "model-trace-report/v1",
+        "status": "TRACE_INCOMPLETE",
+        "trace_id": "core1-wal-fence-fixed"
+      }
+    },
+    "stale": {
+      "exit_code": 1,
+      "report": {
+        "acceptance_status": "NOT_ESTABLISHED",
+        "event_count": 0,
+        "event_order": [],
+        "issues": [
+          {
+            "code": "GRAPH_BINDING_MISMATCH",
+            "id": "CORE1.CODE"
+          }
+        ],
+        "normalized_sha256": "f1641ec5103f04d02966e6fcb53005af505f59290e21d7bad6a35023daf2d174",
+        "proof_status": "NOT_ESTABLISHED",
+        "raw_sha256": "aac5f54b7c44b014ee59d92700d6e48bfa127078665c5b578e3d7f6ae82d5ee7",
+        "schema_version": "model-trace-report/v1",
+        "status": "STALE",
+        "trace_id": "core1-wal-fence-fixed"
+      }
+    }
+  }
+}

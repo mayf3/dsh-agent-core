@@ -1,0 +1,69 @@
+{
+  "assumption_id": "CORE.ASM.RECOVERY-RUNTIME",
+  "blind_spots": [
+    "Transitive dependency behavior, installed production version, deployment and continuous process liveness",
+    "Fair scheduling and downstream availability"
+  ],
+  "command": [
+    "/opt/homebrew/bin/node",
+    "/private/tmp/core1-chain-JCgfHy/core-under-test/packages/workflow-execution/test-support/recovery-assumption-probe.mjs",
+    "runtime"
+  ],
+  "environment_scope_hash": "90534cb85cc0b71a0d8751850374f7cd78789947125c13fa5f24a2c35b5acf1a",
+  "environment_snapshot": {
+    "excluded": "production processes, real Router endpoints, durable storage semantics beyond fsync-in-tmpdir",
+    "isolation": "mkdtemp tmpdir ledger + 127.0.0.1 loopback Router + forked child processes",
+    "os": "darwin-arm64 / ubuntu-latest (CI)",
+    "runtime": "node 26.7.0"
+  },
+  "evidence": {
+    "exact_loaded_sources": true,
+    "exact_node_version": true,
+    "loaded_source_count": 3,
+    "loaded_sources_sha256": "2240e25a74df4e8ecf396c5161ae7b0031e2c916d39962e7232faa0117e07047",
+    "node_executable_path_sha256": "1ef99ea25fe70c9b67e7efe768ef8ee22148d3cabc703db6131b57aeb617d040",
+    "node_version_sha256": "43d978d90c3d4677e27c06d0c6b2f2bbb5df683ca825f93f39568b11ed82f873",
+    "separate_process": true
+  },
+  "evidence_bindings": {
+    "CORE.CODE.engine.js": {
+      "revision": "71d02e3c0d907d7b08f37fbefdb721b480bfab1b",
+      "sha256": "d9dfaf86dd5b52d351f4bdf44b971f68a89be8f86c5586c71fbd59dda63a7dd4"
+    },
+    "CORE.CODE.ledger.js": {
+      "revision": "71d02e3c0d907d7b08f37fbefdb721b480bfab1b",
+      "sha256": "7999048f35828027660b580763dd8b42a48b644dc01366f9fe6cfb0e903ed2a2"
+    },
+    "CORE.CODE.store.js": {
+      "revision": "71d02e3c0d907d7b08f37fbefdb721b480bfab1b",
+      "sha256": "9c5fa22a8fb62f1064a4362918f217fd9fa4ad83acd35d1d3a137e60c27ac410"
+    }
+  },
+  "executed_at": "2026-11-29T03:17:26.339424+00:00",
+  "execution_kind": "observed",
+  "exit_code": 0,
+  "expires_at": "2026-11-29T03:22:26.339424+00:00",
+  "failure_behavior": {
+    "condition_false": "FAIL",
+    "timeout": "UNKNOWN"
+  },
+  "input_hashes": {
+    "probe": "c9807cc0e2529d6d64d33f67153bbc1eb3510f13c610316341fda68f66745f47",
+    "runner": "b46bff8cd588cba40205c9cb93adc712f4d044e23160ce28cbeec71b43edd643"
+  },
+  "observed_result": "PASS",
+  "owner": "mayf3/dsh-agent-core",
+  "probe_id": "CORE.PROBE.RECOVERY-RUNTIME",
+  "proposition": "A fresh isolated child executes on the declared Node release and actually loads the three pinned ledger, engine and Router store entry sources with the expected exports.",
+  "schema_version": "assumption-probe-receipt/v1",
+  "status": "PASS",
+  "ttl_seconds": 300,
+  "versions": {
+    "code": "71d02e3c0d907d7b08f37fbefdb721b480bfab1b",
+    "mapping": "565f0be2d91aa778e2cc551dfd8af046939c581473b3713480a7e27633b0f387",
+    "model": "71d02e3c0d907d7b08f37fbefdb721b480bfab1b",
+    "probe": "c9807cc0e2529d6d64d33f67153bbc1eb3510f13c610316341fda68f66745f47",
+    "spec": "46f1b56c0ca016ef5db4661ba1239c976d3b222741b04d4b17bd52859e05addc",
+    "verifier": "b46bff8cd588cba40205c9cb93adc712f4d044e23160ce28cbeec71b43edd643"
+  }
+}

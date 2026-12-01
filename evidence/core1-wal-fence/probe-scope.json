@@ -1,0 +1,6 @@
+{
+  "os": "darwin-arm64 / ubuntu-latest (CI)",
+  "runtime": "node 26.7.0",
+  "isolation": "mkdtemp tmpdir ledger + 127.0.0.1 loopback Router + forked child processes",
+  "excluded": "production processes, real Router endpoints, durable storage semantics beyond fsync-in-tmpdir"
+}

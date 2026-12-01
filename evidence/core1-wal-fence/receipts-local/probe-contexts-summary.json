@@ -1,0 +1,9 @@
+{
+  "contexts": [
+    "context-ledger.json",
+    "context-runtime.json",
+    "context-router.json"
+  ],
+  "environment_scope_hash": "90534cb85cc0b71a0d8751850374f7cd78789947125c13fa5f24a2c35b5acf1a",
+  "verifier_revision": "b46bff8cd588cba40205c9cb93adc712f4d044e23160ce28cbeec71b43edd643"
+}

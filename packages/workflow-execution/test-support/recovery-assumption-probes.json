@@ -1,7 +1,7 @@
 {
   "schema_version": "core-recovery-assumption-profile/v1",
   "profile_id": "core-recovery-isolated",
-  "core_revision": "ee4dbefb7f6a8d4726392ed5fa9590fb345b2c1e",
+  "core_revision": "71d02e3c0d907d7b08f37fbefdb721b480bfab1b",
   "node_version": "26.7.0",
   "loaded_sources": [
     {
@@ -28,8 +28,15 @@
       "owner": "mayf3/dsh-agent-core",
       "proposition": "After a local writer is killed at the append boundary, a fresh Core reader in the isolated scratch filesystem replays the same delivery_started attempt identity and native ledger digest.",
       "ttl_seconds": 300,
-      "failure_behavior": { "condition_false": "FAIL", "timeout": "UNKNOWN" },
-      "blind_spots": ["Power loss, disk/controller failure and production mount or storage health", "Other crash windows, the whole ledger, or continuous fsync and OwnerLock guarantees", "Workflow delivery and original business acceptance"]
+      "failure_behavior": {
+        "condition_false": "FAIL",
+        "timeout": "UNKNOWN"
+      },
+      "blind_spots": [
+        "Power loss, disk/controller failure and production mount or storage health",
+        "Other crash windows, the whole ledger, or continuous fsync and OwnerLock guarantees",
+        "Workflow delivery and original business acceptance"
+      ]
     },
     {
       "assumption_id": "CORE.ASM.RECOVERY-RUNTIME",
@@ -38,8 +45,14 @@
       "owner": "mayf3/dsh-agent-core",
       "proposition": "A fresh isolated child executes on the declared Node release and actually loads the three pinned ledger, engine and Router store entry sources with the expected exports.",
       "ttl_seconds": 300,
-      "failure_behavior": { "condition_false": "FAIL", "timeout": "UNKNOWN" },
-      "blind_spots": ["Transitive dependency behavior, installed production version, deployment and continuous process liveness", "Fair scheduling and downstream availability"]
+      "failure_behavior": {
+        "condition_false": "FAIL",
+        "timeout": "UNKNOWN"
+      },
+      "blind_spots": [
+        "Transitive dependency behavior, installed production version, deployment and continuous process liveness",
+        "Fair scheduling and downstream availability"
+      ]
     },
     {
       "assumption_id": "CORE.ASM.ROUTER-READBACK",
@@ -48,8 +61,15 @@
       "owner": "mayf3/dsh-agent-core",
       "proposition": "At observation time the isolated loopback channel returns the persisted Core Router receipt for the original request identity.",
       "ttl_seconds": 300,
-      "failure_behavior": { "condition_false": "FAIL", "timeout": "UNKNOWN" },
-      "blind_spots": ["The production Router uses an in-process dependency and follows a separate runtime path", "The successful query establishes receipt readback and leaves the business effect undecided", "Nonresponse or an unrecognized response does not establish Router state"]
+      "failure_behavior": {
+        "condition_false": "FAIL",
+        "timeout": "UNKNOWN"
+      },
+      "blind_spots": [
+        "The production Router uses an in-process dependency and follows a separate runtime path",
+        "The successful query establishes receipt readback and leaves the business effect undecided",
+        "Nonresponse or an unrecognized response does not establish Router state"
+      ]
     }
   ]
 }

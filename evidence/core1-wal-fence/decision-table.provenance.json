@@ -1,0 +1,33 @@
+{
+  "schema": "core1-oracle-table-provenance/v1",
+  "table_sha256": "92031b01470dc460321e1b1df3bedbdf687632d5834a6f14fb1296ec188251b5",
+  "row_count": 126,
+  "generated_from": {
+    "primitives_commit": "4c96b8c3e1d9494941d1737d4f86106d1037377b",
+    "lean_module": "AgentWorkflow.ExecutionRecoveryDecision",
+    "decision_lean_sha256": "e7a482fb905152c05d3257b6822a3d8f0c73c11c27d4e1feaf2e554850c79e0c"
+  },
+  "commands": [
+    {
+      "command": [
+        "lake",
+        "build",
+        "AgentWorkflow.ExecutionRecoveryDecision"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "--run",
+        "domains/agent-workflow/lean/AgentWorkflow/ExecutionRecoveryDecision.lean"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "92031b01470dc460321e1b1df3bedbdf687632d5834a6f14fb1296ec188251b5"
+    }
+  ],
+  "toolchain": "leanprover/lean4:v4.19.0 (elan, arm64-darwin)",
+  "note": "Model proofs themselves are verified by primitives CI at the pinned commit; this table is the executable decision surface consumed by tools/execution_recovery_oracle.py."
+}
