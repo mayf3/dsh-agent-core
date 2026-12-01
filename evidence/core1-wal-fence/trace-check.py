@@ -80,6 +80,12 @@ def replay_rows(receipt: dict):
         events = ledger_events(ledger_bytes)
         appended = events[previous_count:]
         previous_count = len(events)
+        # Router observations are appended by the pinned adapter into the same
+        # execute-event list; count them in provenance instead of claiming the
+        # ledger projection contains them.
+        for observed in (sut.get("events") or []):
+            if isinstance(observed, dict) and observed.get("kind") == "router_post":
+                provenance["router_post"] = provenance.get("router_post", 0) + 1
         if state is None:
             attempt = next((a for a in (((step.get("snapshot") or {}).get("concrete") or {})
                                         .get("attempts") or []) if a.get("nodeVisitId")), None)

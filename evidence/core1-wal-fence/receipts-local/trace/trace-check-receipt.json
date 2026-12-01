@@ -1,6 +1,6 @@
 {
   "schema_version": "core1-trace-check/v1",
-  "receipt_sha256": "662e581ea530e0db1edd619b513e946bdcb6911307c1e38ec121cfd00a16f410",
+  "receipt_sha256": "8b781ccea1aead16fbd82a91a6c28656346c59c77291086ada2e837001e89387",
   "results": {
     "conformant": {
       "exit_code": 0,
@@ -28,9 +28,9 @@
           "core1-wal-fence-fixed-4"
         ],
         "issues": [],
-        "normalized_sha256": "ae745a417edae18470322433dcc36b952e20323695a183e58a1dca20f1340bae",
+        "normalized_sha256": "f1641ec5103f04d02966e6fcb53005af505f59290e21d7bad6a35023daf2d174",
         "proof_status": "NOT_ESTABLISHED",
-        "raw_sha256": "4df082ee5f4dd70740207a6f4993d6cdf8d84f8b3ee3908ee61bf677e1c04ae4",
+        "raw_sha256": "aac5f54b7c44b014ee59d92700d6e48bfa127078665c5b578e3d7f6ae82d5ee7",
         "schema_version": "model-trace-report/v1",
         "status": "TRACE_CONFORMANT",
         "trace_id": "core1-wal-fence-fixed"
@@ -49,9 +49,9 @@
             "raw_line": 4
           }
         ],
-        "normalized_sha256": "ae745a417edae18470322433dcc36b952e20323695a183e58a1dca20f1340bae",
+        "normalized_sha256": "f1641ec5103f04d02966e6fcb53005af505f59290e21d7bad6a35023daf2d174",
         "proof_status": "NOT_ESTABLISHED",
-        "raw_sha256": "fb59c1c2a63dcaeb2d474dda9ff74dceb82950fc71f16640003ba0b58557c77f",
+        "raw_sha256": "ec63cd7ba8819b76123f8f24594abda30c4c68674fcd7b92033fa13aaed46abb",
         "schema_version": "model-trace-report/v1",
         "status": "TRACE_INCOMPLETE",
         "trace_id": "core1-wal-fence-fixed"
@@ -69,9 +69,9 @@
             "id": "CORE1.CODE"
           }
         ],
-        "normalized_sha256": "ae745a417edae18470322433dcc36b952e20323695a183e58a1dca20f1340bae",
+        "normalized_sha256": "f1641ec5103f04d02966e6fcb53005af505f59290e21d7bad6a35023daf2d174",
         "proof_status": "NOT_ESTABLISHED",
-        "raw_sha256": "4df082ee5f4dd70740207a6f4993d6cdf8d84f8b3ee3908ee61bf677e1c04ae4",
+        "raw_sha256": "aac5f54b7c44b014ee59d92700d6e48bfa127078665c5b578e3d7f6ae82d5ee7",
         "schema_version": "model-trace-report/v1",
         "status": "STALE",
         "trace_id": "core1-wal-fence-fixed"

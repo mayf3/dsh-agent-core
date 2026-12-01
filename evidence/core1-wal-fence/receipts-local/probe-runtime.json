@@ -6,7 +6,7 @@
   ],
   "command": [
     "/opt/homebrew/bin/node",
-    "/private/tmp/core1-chain-zuCA43/core-under-test/packages/workflow-execution/test-support/recovery-assumption-probe.mjs",
+    "/private/tmp/core1-chain-JCgfHy/core-under-test/packages/workflow-execution/test-support/recovery-assumption-probe.mjs",
     "runtime"
   ],
   "environment_scope_hash": "90534cb85cc0b71a0d8751850374f7cd78789947125c13fa5f24a2c35b5acf1a",
@@ -39,10 +39,10 @@
       "sha256": "9c5fa22a8fb62f1064a4362918f217fd9fa4ad83acd35d1d3a137e60c27ac410"
     }
   },
-  "executed_at": "2026-11-29T06:25:50.083650+00:00",
+  "executed_at": "2026-11-29T03:17:26.339424+00:00",
   "execution_kind": "observed",
   "exit_code": 0,
-  "expires_at": "2026-11-29T06:30:50.083650+00:00",
+  "expires_at": "2026-11-29T03:22:26.339424+00:00",
   "failure_behavior": {
     "condition_false": "FAIL",
     "timeout": "UNKNOWN"
@@ -60,7 +60,7 @@
   "ttl_seconds": 300,
   "versions": {
     "code": "71d02e3c0d907d7b08f37fbefdb721b480bfab1b",
-    "mapping": "8161e704cd3612eb229f12da92d2ec5f896ad3056e4581c8c7287ca97acf3f6a",
+    "mapping": "565f0be2d91aa778e2cc551dfd8af046939c581473b3713480a7e27633b0f387",
     "model": "71d02e3c0d907d7b08f37fbefdb721b480bfab1b",
     "probe": "c9807cc0e2529d6d64d33f67153bbc1eb3510f13c610316341fda68f66745f47",
     "spec": "46f1b56c0ca016ef5db4661ba1239c976d3b222741b04d4b17bd52859e05addc",
