@@ -13,7 +13,7 @@
 | ACC-WEC1-008-003 故障注入点、负例 deliver 零次（S1:902-908） | UNKNOWN/终态不可重开投递 | `unknown_cannot_begin_delivery`、`terminal_cannot_begin_delivery` | projection.js:52-58；engine.js:208-214 | `lost-ack`/`after-wal` 的 OriginalKey 查询与 reconcileAfterStart 均为 UNKNOWN/拒绝 | 覆盖 before/after delivery_started 与丢 ACK；"after Owner plan" 不在本批 |
 | ACC-PPR-002 投递前阻塞的同身份恢复（S2:800-807） | 恢复是阶段推进非新代 | `blocked_recovery_is_same_attempt` | engine.js:86-131；ledger-admission.js:76-110 | `fixed` = TRACE_CONFORMANT；`mutation stale-generation` = TRACE_DRIFTED | 自动路径；三 writer 竞争未全覆 |
 | （WEC5 正控要求，S1:902-905） | 正常成功路径可达 | `begin_delivery_requires_clear_fence` | **engine 层**：`admitDueIntent` 真实派发（`test/core1-engine-dispatch.test.js`，独立 TEST 节点） | 引擎测试 1：Router 调用一次；调用时持久账本已有同一 attempt 的 `delivery_started` 且无 `run_delivered`；随后 `run_delivered` 落账 | loopback Router |
-| （S1:995 持久化失败边界） | 追加/同步失败不得进 Router | 同上 | engine 层注入 `appendFileSync` 与目录 `syncDirectorySync` 失败 | 引擎测试 2：fence 追加失败 → Router 0 次，`delivery_failed`/NEEDS_REVIEW 保留；引擎测试 3：fence 发布目录同步失败 → Router 0 次，异常上抛，`attempt_planned` 字节保留可重放，无 fence/无 `run_delivered` | 仅进程级注入；非真实掉电 |
+| （S1:995 持久化失败边界） | 追加/同步失败不得进 Router | 同上 | engine 层两处独立注入：① 对 `delivery_started` 的 `appendFileSync` 失败；② admission 首次文件发布（`attempts.jsonl` 建文件后的目录 `syncDirectorySync`）失败 | 引擎测试 2（fence 追加失败）：Router 0 次，`delivery_failed`/NEEDS_REVIEW 保留，无 fence/无 `run_delivered`；引擎测试 3（首次文件发布目录同步失败，发生在 fence 之前）：Router 0 次，异常上抛，`attempt_planned` 义务保留可重放，无 fence/无 delivery | 仅进程级注入；目录同步路径在 fence 之前，不代表 fence 阶段同步失败 |
 
 **证据层级区分**：模型证明在钉扎 primitives 内成立（其 CI 内核审计）；本仓 `--check-receipt` 校验钉扎回执；决策表逐字节重生成比对。**未证**：一般代码精化证明（`NOT_PROVED`）；产品/生产级验收（`NOT_RUN`）。
 
