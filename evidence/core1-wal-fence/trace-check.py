@@ -267,11 +267,18 @@ def main() -> int:
                                "attemptId": "wfeat-000000000000000000000000"}
     variant("identity-tamper", normalized="".join(
         json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n" for row in tampered))
+    # A wrong state observation must be coherent: the raw line behind the row
+    # also carries the bad observation, as a real collector error would.
+    tampered_raw_lines = raw_text.splitlines()
+    raw_row = json.loads(tampered_raw_lines[1])
+    raw_row["observed_from"] = "needsReview"
+    tampered_raw_lines[1] = json.dumps(raw_row, sort_keys=True, ensure_ascii=False)
     illegal = json.loads(json.dumps(normalized))
     illegal[1]["from_observed"] = "needsReview"
-    illegal[1]["payload_hash"] = sha256_bytes(json.dumps({"tampered": True}).encode())
+    illegal[1]["payload_hash"] = sha256_bytes(tampered_raw_lines[1].encode())
     variant("state-tamper", normalized="".join(
-        json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n" for row in illegal))
+        json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n" for row in illegal),
+        raw="".join(line + "\n" for line in tampered_raw_lines))
     variant("missing-event", raw="".join(line + "\n" for line in raw_text.splitlines()[:-1]))
     stale_contract = json.loads(json.dumps(contract))
     stale_contract["revisions"]["code_revision"] = "0" * 40
