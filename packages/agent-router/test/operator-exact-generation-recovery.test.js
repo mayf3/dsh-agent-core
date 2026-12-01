@@ -2,15 +2,18 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { operatorExactGenerationRecovery } from '../src/operator-exact-generation-recovery.js'
 
-function deps({ slot = { state: 'EMPTY' }, records = [{ handle: 'h1', agentId: 'agt_a', processGeneration: 23 }] } = {}) {
+function deps({ slot = { state: 'EMPTY' }, records = [{ handle: 'h1', agentId: 'agt_a', processGeneration: 23,
+  state: 'settled', initialOutcome: 'outcome_unknown', terminationEvidence: 'child_real_exit', exitObservedAt: 1 }] } = {}) {
   let cleared = false
   const auditEvents = []
   return {
     auditEvents,
     reconciliationStore: {
       unresolvedRecoveryRecords: () => records,
+      getTurnReconciliation: handle => ({ state: 'settled', snapshot: records.find(record => record.handle === handle) }),
+      recordRecoveryAction: () => true,
       markFenceCleared: () => { cleared = true; return true },
-      activeFenceForAgent: () => cleared ? null : 'h1',
+      activeFenceForAgent: () => cleared ? null : records[0],
     },
     registrySnapshot: () => [],
     lifecycleSlotSnapshot: () => slot,

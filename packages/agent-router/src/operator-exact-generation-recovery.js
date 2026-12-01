@@ -7,6 +7,8 @@
  * operator. The reconciliation store remains the CAS authority.
  */
 
+import { hasSettledTerminationProof } from './reconciliation/state-machine.js'
+
 const AGENT_ID = /^agt_[a-z0-9-]+$/
 
 function validateRequest(request) {
@@ -34,8 +36,12 @@ export async function operatorExactGenerationRecovery(request, {
 }) {
   validateRequest(request)
   const { agentId, generation } = request
-  const records = reconciliationStore.unresolvedRecoveryRecords().filter(record =>
-    record.agentId === agentId && record.processGeneration === generation)
+  const matches = record => record?.agentId === agentId && record.processGeneration === generation
+  const records = reconciliationStore.unresolvedRecoveryRecords().filter(matches)
+  // A terminated record can still own a cleanup-pending fence. The unresolved
+  // query intentionally omits settled records, so include that exact blocker.
+  const activeFence = reconciliationStore.activeFenceForAgent(agentId)
+  if (matches(activeFence) && !records.some(record => record.handle === activeFence.handle)) records.push(activeFence)
   if (records.length !== 1) {
     await audit({ type: 'operator.exact_generation_recovery', agentId, generation, result: 'rejected', reason: records.length === 0 ? 'RECOVERY_RECORD_NOT_FOUND' : 'RECOVERY_RECORD_AMBIGUOUS' })
     throw Object.assign(new Error('exact recovery record not found or ambiguous'), { code: 'RECOVERY_RECORD_NOT_FOUND' })
@@ -43,11 +49,8 @@ export async function operatorExactGenerationRecovery(request, {
   const record = records[0]
   const processes = registrySnapshot().filter(row => row.agentId === agentId)
   const slot = lifecycleSlotSnapshot(agentId)
-  // #707 cross-restart recovery: the requested generation is HISTORICAL (the
-  // frozen turn predates the restart). Only a live ownership OF THE EXACT
-  // GENERATION refuses — a live child of a NEWER generation is unaffected by
-  // clearing a historical fence, and an EMPTY slot with an exact unresolved
-  // durable record is the frozen-turn evidence itself.
+  // Current ownership can block cleanup. Its absence cannot establish that
+  // an old generation or its unknown execution actually terminated.
   const hasLiveOwnership = processes.some(row => row.alive === true
       && row.generation === generation)
     || ['READY', 'STARTUP', 'REAP'].includes(slot.state) && slot.generation === generation
@@ -55,10 +58,18 @@ export async function operatorExactGenerationRecovery(request, {
     await audit({ type: 'operator.exact_generation_recovery', agentId, generation, handle: record.handle, result: 'rejected', reason: 'LIVE_GENERATION_OWNERSHIP' })
     throw Object.assign(new Error('live ownership or REAP slot remains; refusing fence cleanup'), { code: 'LIVE_GENERATION_OWNERSHIP' })
   }
-  // The empty/non-owning slot plus the exact unresolved record is the cleanup
-  // proof. markFenceCleared is the store's durable CAS mutation.
-  const changed = reconciliationStore.markFenceCleared(record.handle, { operator: true })
-  if (!changed && reconciliationStore.activeFenceForAgent?.(agentId)) {
+  const snapshot = reconciliationStore.getTurnReconciliation(record.handle)?.snapshot
+  if (snapshot?.handle !== record.handle || !matches(snapshot) || !hasSettledTerminationProof(snapshot)) {
+    await audit({ type: 'operator.exact_generation_recovery', agentId, generation, handle: record.handle, result: 'rejected', reason: 'TERMINATION_PROOF_UNAVAILABLE' })
+    throw Object.assign(new Error('exact durable termination evidence unavailable; refusing fence cleanup'), { code: 'TERMINATION_PROOF_UNAVAILABLE' })
+  }
+  // No async gap separates the ownership/proof reads and the durable cleanup.
+  // This records only registry cleanup of an already terminated execution.
+  reconciliationStore.recordRecoveryAction(record.handle, {
+    action: 'registry_cleanup', result: 'succeeded', reasonCode: 'operator_exact_generation_nonowning_slot',
+  })
+  const changed = reconciliationStore.markFenceCleared(record.handle)
+  if (!changed) {
     await audit({ type: 'operator.exact_generation_recovery', agentId, generation, handle: record.handle, result: 'rejected', reason: 'FENCE_CAS_FAILED' })
     throw Object.assign(new Error('fence CAS did not clear the exact record'), { code: 'FENCE_CAS_FAILED' })
   }
