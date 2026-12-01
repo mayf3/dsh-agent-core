@@ -55,7 +55,7 @@ attempt 身份取自 adapter 的独立 Oracle 对持久账本的重放，并逐�
   场景结果和 trace 控制派生；`executed_at`/`execution_window` 来自运行元数据，
   `tested_revision` 绑定实际被测提交；adapter 聚合回执同时绑定六个场景回执的 SHA-256。
   CI 以 `core1-receipts-<run_id>` artifact 保存。
-- 历史回执 `receipts-local/` 保留原 revision 与原始字节，不代表当前运行。
+- 历史回执 `receipts-local/`：顶层文件为 `c664e6db3` 原始字节（revision 04e070155）；`superseded-e6b0f63/` 收录 e6b0f63 期间新增的四个历史文件（其一绑定 20da8c9b）。两者都不代表当前运行。
 - SIGKILL ≠ 掉电持久性；loopback ≠ 真实通道；CI success ≠ 分支保护（D4 待决）。
 
 **已知限制（trace）**：segment 完整性只覆盖所采集的账本；一个自洽的“整体漏行”（连初始状态一起改）无法在没有独立 watermark 的情况下被发现——本批不做水位协议。
