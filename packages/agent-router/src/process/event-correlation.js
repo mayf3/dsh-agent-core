@@ -128,6 +128,10 @@ export const eventCorrelationMethods = {
    */
   trySettleExecution(execution, allowTerminationOnly = false) {
     if (execution.settled) return
+    // After REAP commit, the real-exit callback owns final settlement and
+    // cleanup (C-025). Keep this matcher until then so parsed outcome/output
+    // still win over the termination-only fallback, without losing the handle.
+    if (this.recoveryReapCommittedHandle === execution.handle) return
     if (execution.laterTurnStartSeen) return
     // C-015 exact_terminal_then_idle admits two idle legs:
     // (a) an idle observation ordered after the terminal observation, or
@@ -288,9 +292,12 @@ export const eventCorrelationMethods = {
     // Durable cleanup is the linearization point. If persistence fails, keep
     // the local fence installed so every direct and outer admission stays
     // fail closed.
-    this.store.markFenceCleared?.(handle)
+    const cleared = this.store.markFenceCleared?.(handle)
+    if (cleared === false
+        && this.store.getTurnReconciliation?.(handle)?.snapshot?.fenceState !== 'cleared') return false
     this.activeUnknownFences.delete(handle)
     this.activeUnknownFence = this.activeUnknownFences.values().next().value ?? null
+    return true
   },
 
   // WORKFLOW_STALE_REENTRY_V1 r2: the r1 `resolveStaleExecution` method was
