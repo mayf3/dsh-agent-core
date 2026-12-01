@@ -1,0 +1,1 @@
+{"status":"PASS","guard":{"rows":2352,"checks":16466},"operator":{"cases":13},"lifecycle":{"oracleScenarios":12,"realChildSpawns":0},"limits":["synthetic transaction/query adapter","fake child only","no application refinement","no OS/tool termination or crash durability proof"]}

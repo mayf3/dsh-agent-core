@@ -1,0 +1,10 @@
+file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/source/formal/recovery/checks/support.mjs:8
+  catch { throw new Error(`CONFORMANCE:${label}: ${JSON.stringify({ actual, expected })}`) }
+                ^
+
+Error: CONFORMANCE:lifecycle-after-real-exit: {"actual":{"settled":true,"outcome":"terminated_without_outcome","finalOutput":7,"exitObserved":true,"fence":true,"localFence":true,"matcher":false,"wins":1},"expected":{"wins":1,"settled":true,"outcome":"late_completed","matcher":false,"localFence":true,"finalOutput":7,"fence":true,"exitObserved":true}}
+    at equal (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/source/formal/recovery/checks/support.mjs:8:17)
+    at lifecycleCases (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/source/formal/recovery/checks/lifecycle.mjs:78:5)
+    at async file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/source/formal/recovery/checks/conformance.mjs:31:14
+
+Node.js v26.7.0
