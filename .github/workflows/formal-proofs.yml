@@ -30,8 +30,17 @@ jobs:
         run: |
           bash formal/ci/install-lean.sh "$RUNNER_TEMP/lean-4.19.0"
           printf '%s\n' "$RUNNER_TEMP/lean-4.19.0/bin" >> "$GITHUB_PATH"
+      - name: Install locked dependencies for public entrypoint fixtures
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/g11-proof-deps"
+          cp formal/recovery/dependencies/package.json formal/recovery/dependencies/package-lock.json "$RUNNER_TEMP/g11-proof-deps/"
+          touch "$RUNNER_TEMP/g11-proof-deps/empty-user.npmrc" "$RUNNER_TEMP/g11-proof-deps/empty-global.npmrc"
+          cd "$RUNNER_TEMP/g11-proof-deps"
+          npm --version
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/ --userconfig="$PWD/empty-user.npmrc" --globalconfig="$PWD/empty-global.npmrc"
       - name: Verify exact recovery model and implementation binding
-        run: python3 formal/recovery/verify.py --lean lean --node node --out "$RUNNER_TEMP/formal-proof-evidence/recovery"
+        run: python3 formal/recovery/verify.py --lean lean --node node --dependency-root "$RUNNER_TEMP/g11-proof-deps/node_modules" --out "$RUNNER_TEMP/formal-proof-evidence/recovery"
       - name: Preserve verification receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
