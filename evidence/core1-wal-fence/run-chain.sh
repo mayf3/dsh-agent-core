@@ -35,7 +35,12 @@ out, head, pin = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
     "branch": __import__("subprocess").run(
         ["git", "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True).stdout.strip(),
     "note": "receipts in this directory are bound to tested_revision; a later commit "
-            "carrying them is a different carrier, not a new run"}, indent=2) + "\n")
+            "carrying them is a different carrier, not a new run",
+    "ci": {"github_sha": __import__("os").environ.get("GITHUB_SHA"),
+           "github_ref": __import__("os").environ.get("GITHUB_REF"),
+           "github_run_id": __import__("os").environ.get("GITHUB_RUN_ID"),
+           "pr_head": __import__("os").environ.get("CORE1_PR_HEAD"),
+           "pr_base": __import__("os").environ.get("CORE1_PR_BASE")}}, indent=2) + "\n")
 PY
 
 # --- step 1: pins, receipt freshness, mapping anchor --------------------------
@@ -306,6 +311,7 @@ traces = summary.get("traces", {})
 probes = summary.get("probes", {})
 assert tests.get("covered", 0) >= 2, f"TEST evidence not consumed: {tests}"
 assert traces.get("covered", 0) >= 1, f"TRACE evidence not consumed: {traces}"
+assert probes.get("covered", 0) >= 3, f"PROBE evidence not consumed: {probes}"
 print("   coverage: tests", tests.get("covered"), "/", tests.get("total"),
       "| traces", traces.get("covered"), "/", traces.get("total"),
       "| probes", probes.get("covered"), "/", probes.get("total"))
