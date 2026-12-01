@@ -1,0 +1,10 @@
+file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/source/formal/recovery/checks/support.mjs:8
+  catch { throw new Error(`CONFORMANCE:${label}: ${JSON.stringify({ actual, expected })}`) }
+                ^
+
+Error: CONFORMANCE:settle-once-rejects-second-winner: {"actual":true,"expected":false}
+    at equal (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/source/formal/recovery/checks/support.mjs:8:17)
+    at lifecycleCases (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/source/formal/recovery/checks/lifecycle.mjs:96:5)
+    at file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/source/formal/recovery/checks/conformance.mjs:31:20
+
+Node.js v26.7.0

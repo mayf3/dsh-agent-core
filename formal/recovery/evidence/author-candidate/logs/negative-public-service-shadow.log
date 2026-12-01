@@ -1,0 +1,217 @@
+TAP version 13
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-VCR1Gt/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51000 (2ms)
+# Subtest: published recovery service cannot clear a live REAP slot
+not ok 1 - published recovery service cannot clear a live REAP slot
+  ---
+  duration_ms: 63.267917
+  type: 'test'
+  location: '/private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js:12:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - 'LIVE_GENERATION_OWNERSHIP'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'LIVE_GENERATION_OWNERSHIP'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js:22:10)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# {"code":null,"rawCleared":true,"slotBefore":"REAP","slotAfter":"EMPTY","fakeChildren":1,"fence":"active"}
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-wEtTTS/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51001 (0ms)
+# Subtest: published recovery service rejects an EMPTY slot without exact durable termination
+not ok 2 - published recovery service rejects an EMPTY slot without exact durable termination
+  ---
+  duration_ms: 37.075958
+  type: 'test'
+  location: '/private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js:29:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      Comparison {
+    +   code: 'EXACT_GENERATION_FENCE_MISMATCH'
+    -   code: 'TERMINATION_PROOF_UNAVAILABLE'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    code: 'TERMINATION_PROOF_UNAVAILABLE'
+  actual:
+  error: 'exact lifecycle generation fence does not match'
+  stack: |-
+    Object.operatorExactGenerationRecovery (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/src/process-registry.js:467:27)
+    assert.rejects.code (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js:35:46)
+    waitForActual (node:assert:601:21)
+    strict.rejects (node:assert:738:31)
+    TestContext.<anonymous> (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js:35:16)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js:35:3)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  ...
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-mNihdE/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51002 (0ms)
+# Subtest: published recovery service reaches the guard, clears exact proven fence and starts one fake replacement
+not ok 3 - published recovery service reaches the guard, clears exact proven fence and starts one fake replacement
+  ---
+  duration_ms: 67.878625
+  type: 'test'
+  location: '/private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js:42:1'
+  failureType: 'testCodeFailure'
+  error: 'exact lifecycle generation fence does not match'
+  code: 'EXACT_GENERATION_FENCE_MISMATCH'
+  stack: |-
+    Object.operatorExactGenerationRecovery (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/src/process-registry.js:467:27)
+    TestContext.<anonymous> (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js:46:34)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  ...
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-cjt1lt/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51003 (0ms)
+# Subtest: published recovery service preserves generation and exact-input checks
+not ok 4 - published recovery service preserves generation and exact-input checks
+  ---
+  duration_ms: 67.276375
+  type: 'test'
+  location: '/private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js:59:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      Comparison {
+    +   code: 'EXACT_GENERATION_FENCE_MISMATCH'
+    -   code: 'RECOVERY_RECORD_NOT_FOUND'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    code: 'RECOVERY_RECORD_NOT_FOUND'
+  actual:
+  error: 'exact lifecycle generation fence does not match'
+  stack: |-
+    Object.operatorExactGenerationRecovery (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/src/process-registry.js:467:27)
+    assert.rejects.code (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js:63:46)
+    waitForActual (node:assert:601:21)
+    strict.rejects (node:assert:738:31)
+    TestContext.<anonymous> (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js:63:16)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js:63:3)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  ...
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-SsUZiZ/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51004 (0ms)
+# Subtest: public recovery keeps another generation fenced at the real ensureRunning gate
+not ok 5 - public recovery keeps another generation fenced at the real ensureRunning gate
+  ---
+  duration_ms: 100.993041
+  type: 'test'
+  location: '/private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js:70:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      Comparison {
+    +   code: 'EXACT_GENERATION_FENCE_MISMATCH'
+    -   code: 'AGENT_PROCESS_TURN_FENCED'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    code: 'AGENT_PROCESS_TURN_FENCED'
+  actual:
+  error: 'exact lifecycle generation fence does not match'
+  stack: |-
+    Object.operatorExactGenerationRecovery (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/src/process-registry.js:467:27)
+    assert.rejects.code (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js:74:46)
+    waitForActual (node:assert:601:21)
+    strict.rejects (node:assert:738:31)
+    TestContext.<anonymous> (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js:74:16)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js:74:3)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  ...
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-POB33m/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51005 (1ms)
+# Subtest: public recovery still obeys the real disabled-Agent startup gate after valid cleanup
+not ok 6 - public recovery still obeys the real disabled-Agent startup gate after valid cleanup
+  ---
+  duration_ms: 69.859292
+  type: 'test'
+  location: '/private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js:81:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      Comparison {
+    +   code: 'EXACT_GENERATION_FENCE_MISMATCH'
+    -   code: 'AGENT_DISABLED'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    code: 'AGENT_DISABLED'
+  actual:
+  error: 'exact lifecycle generation fence does not match'
+  stack: |-
+    Object.operatorExactGenerationRecovery (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/src/process-registry.js:467:27)
+    assert.rejects.code (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js:85:46)
+    waitForActual (node:assert:601:21)
+    strict.rejects (node:assert:738:31)
+    TestContext.<anonymous> (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js:85:16)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///private/tmp/workflow-g11-recovery-proof-candidate-20261201/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js:85:3)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 0
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 541.554208
