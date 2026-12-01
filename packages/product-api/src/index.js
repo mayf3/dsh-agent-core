@@ -302,7 +302,38 @@ export function apply(ctx, config = {}) {
     if (typeof router.operatorExactGenerationRecovery !== 'function') {
       throw Object.assign(new Error('router exact-generation recovery is unavailable'), { code: 'MANAGEMENT_UNAVAILABLE' })
     }
-    return router.operatorExactGenerationRecovery({ agentId, generation, principal })
+    const audit = {
+      kind: 'operator_exact_generation_recovery', principal, agentId, generation,
+      previousState: router.lifecycleSlotSnapshot?.(agentId)?.state ?? 'EMPTY',
+      observedAtWallMs: Date.now(), outcome: 'rejected',
+    }
+    try {
+      // Principal is trusted transport context, never a third recovery key.
+      const result = await router.operatorExactGenerationRecovery({ agentId, generation }, {
+        audit: event => log.log('exact-generation-recovery', JSON.stringify({ ...event, principal })),
+      })
+      if (result?.result !== 'recovered') throw new Error('router exact-generation recovery did not complete')
+      // Preserve the management JSON shape. AgentProcess is an internal object,
+      // and a cleared old fence alone does not mean ensureRunning succeeded.
+      return { agentId, generation, cleared: true, audit: { ...audit, outcome: 'cleared' } }
+    } catch (error) {
+      log.log('exact-generation-recovery', JSON.stringify({ ...audit, reason: error?.code ?? 'INTERNAL_ERROR' }))
+      let code
+      switch (error?.code) {
+        case 'INVALID_RECOVERY_REQUEST': code = 'VALIDATION_ERROR'; break
+        case 'FENCE_CAS_FAILED': code = 'EXACT_GENERATION_CAS_CONFLICT'; break
+        case 'RECOVERY_RECORD_NOT_FOUND':
+        case 'LIVE_GENERATION_OWNERSHIP':
+        case 'TERMINATION_PROOF_UNAVAILABLE':
+        case 'AGENT_PROCESS_TURN_FENCED':
+        case 'AGENT_PROCESS_REAPING':
+        case 'AGENT_DISABLED': code = 'EXACT_GENERATION_FENCE_MISMATCH'; break
+        case 'AGENT_PROCESS_DRAINING':
+        case 'AGENT_PROCESS_RECOVERY_STARTUP_BLOCKED': code = 'MANAGEMENT_UNAVAILABLE'; break
+        default: throw error
+      }
+      throw Object.assign(new Error(error.message, { cause: error }), { code })
+    }
   }
 
   const server = createServer(async (req, res) => {

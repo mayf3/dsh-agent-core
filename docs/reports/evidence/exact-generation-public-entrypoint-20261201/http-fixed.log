@@ -1,0 +1,83 @@
+TAP version 13
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-HtaZJC/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51000 (1ms)
+# [product-api] listening on http://127.0.0.1:0 (channel=mobile)
+# [product-api] ERROR POST /agent-process/exact-generation-recovery failed: management authentication required
+# [product-api] ERROR POST /agent-process/exact-generation-recovery failed: exact-generation-recovery accepts only agentId and generation; batch/all/prefix forms are forbidden
+# [product-api] ERROR POST /agent-process/exact-generation-recovery failed: exact-generation-recovery accepts only agentId and generation; batch/all/prefix forms are forbidden
+# [product-api] ERROR POST /agent-process/exact-generation-recovery failed: agentId must identify exactly one Agent
+# [product-api] ERROR POST /agent-process/exact-generation-recovery failed: generation must be a positive safe integer
+# Subtest: actual authenticated HTTP recovery keeps exact two-field body and configured principal boundary
+ok 1 - actual authenticated HTTP recovery keeps exact two-field body and configured principal boundary
+  ---
+  duration_ms: 127.554375
+  type: 'test'
+  ...
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-fyzQbG/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51001 (0ms)
+# [product-api] listening on http://127.0.0.1:0 (channel=mobile)
+# [product-api] exact-generation-recovery {"type":"operator.exact_generation_recovery","agentId":"agt_public-recovery","generation":1,"handle":"turn:9f9c07e2-91a8-4358-a4fc-12af3346f2db:a1:g1:s1","result":"rejected","reason":"LIVE_GENERATION_OWNERSHIP","principal":"cto-public-fixture"}
+# [product-api] exact-generation-recovery {"kind":"operator_exact_generation_recovery","principal":"cto-public-fixture","agentId":"agt_public-recovery","generation":1,"previousState":"REAP","observedAtWallMs":1796124760915,"outcome":"rejected","reason":"LIVE_GENERATION_OWNERSHIP"}
+# [product-api] ERROR POST /agent-process/exact-generation-recovery failed: live ownership or REAP slot remains; refusing fence cleanup
+# Subtest: actual HTTP recovery refuses live REAP without clearing its lifecycle slot
+ok 2 - actual HTTP recovery refuses live REAP without clearing its lifecycle slot
+  ---
+  duration_ms: 58.874042
+  type: 'test'
+  ...
+# {"status":409,"code":"EXACT_GENERATION_FENCE_MISMATCH","slot":"REAP","fakeChildren":1}
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-HMQDEk/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51002 (0ms)
+# [product-api] listening on http://127.0.0.1:0 (channel=mobile)
+# [product-api] exact-generation-recovery {"type":"operator.exact_generation_recovery","agentId":"agt_public-recovery","generation":1,"handle":"turn:575ceb27-8fc2-4870-94e3-e63c340c3f36:a1:g1:s1","result":"rejected","reason":"TERMINATION_PROOF_UNAVAILABLE","principal":"cto-public-fixture"}
+# [product-api] exact-generation-recovery {"kind":"operator_exact_generation_recovery","principal":"cto-public-fixture","agentId":"agt_public-recovery","generation":1,"previousState":"EMPTY","observedAtWallMs":1796124760973,"outcome":"rejected","reason":"TERMINATION_PROOF_UNAVAILABLE"}
+# [product-api] ERROR POST /agent-process/exact-generation-recovery failed: exact durable termination evidence unavailable; refusing fence cleanup
+# Subtest: actual HTTP recovery reports insufficient termination proof as a deterministic refusal
+ok 3 - actual HTTP recovery reports insufficient termination proof as a deterministic refusal
+  ---
+  duration_ms: 58.154917
+  type: 'test'
+  ...
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-dbsOpS/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51003 (0ms)
+# [product-api] listening on http://127.0.0.1:0 (channel=mobile)
+# [product-api] exact-generation-recovery {"type":"operator.exact_generation_recovery","agentId":"agt_public-recovery","generation":1,"handle":"turn:43e730c7-5b2e-4ef3-9e4a-4f6ce73397f2:a1:g1:s1","result":"fence_cleared","principal":"cto-public-fixture"}
+# [router] [router] agent agt_public-recovery ready pid=51004 (0ms)
+# [product-api] exact-generation-recovery {"type":"operator.exact_generation_recovery","agentId":"agt_public-recovery","generation":1,"handle":"turn:43e730c7-5b2e-4ef3-9e4a-4f6ce73397f2:a1:g1:s1","result":"spawned","pid":51004,"principal":"cto-public-fixture"}
+# Subtest: actual HTTP recovery accepts exact proven cleanup, retains audit principal and returns plain data
+ok 4 - actual HTTP recovery accepts exact proven cleanup, retains audit principal and returns plain data
+  ---
+  duration_ms: 111.503625
+  type: 'test'
+  ...
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-Rrle06/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51005 (0ms)
+# [product-api] listening on http://127.0.0.1:0 (channel=mobile)
+# [product-api] exact-generation-recovery {"type":"operator.exact_generation_recovery","agentId":"agt_public-recovery","generation":1,"handle":"turn:2e43f944-4f3c-450b-b24e-3d7762752c9d:a1:g1:s1","result":"fence_cleared","principal":"cto-public-fixture"}
+# [product-api] exact-generation-recovery {"kind":"operator_exact_generation_recovery","principal":"cto-public-fixture","agentId":"agt_public-recovery","generation":1,"previousState":"EMPTY","observedAtWallMs":1796124761198,"outcome":"rejected","reason":"AGENT_PROCESS_TURN_FENCED"}
+# [product-api] ERROR POST /agent-process/exact-generation-recovery failed: agent process has an unresolved outcome_unknown turn; new prompt admission is forbidden until termination is proven
+# Subtest: actual HTTP recovery preserves the other-generation fence and startup refusal
+ok 5 - actual HTTP recovery preserves the other-generation fence and startup refusal
+  ---
+  duration_ms: 128.216541
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 720.982583

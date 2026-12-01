@@ -1,0 +1,20 @@
+--- carrier/packages/product-api/src/index.js
++++ installed/packages/product-api/src/index.js
+@@ -379,0 +380,17 @@
++      if (url.pathname === '/internal/workflow/due-wake'
++        && typeof ctx.get('workflowExecutionAccess')?.wakeDue === 'function') {
++        try {
++          const { handleWorkflowDueWakeRequest } = await import('./workflow-execution-routes.js')
++          const { status, body } = handleWorkflowDueWakeRequest({
++            req,
++            url,
++            access: ctx.get('workflowExecutionAccess') ?? null,
++            wakeTokenSha256: ctx.get('workflowDueWakeTokenSha256'),
++          })
++          res.setHeader('Cache-Control', 'no-store')
++          json(res, status, body)
++        } catch (error) {
++          json(res, error?.status ?? 500, errorBody(error?.code ?? 'internal', error?.status ? error.message : 'internal error'))
++        }
++        return
++      }

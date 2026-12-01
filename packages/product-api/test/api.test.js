@@ -216,12 +216,15 @@ test('validation and error envelope (400/404/500 shapes)', async (t) => {
   assert.equal(wrongMethod.body.error.code, 'METHOD_NOT_ALLOWED')
 })
 
-test('exact-generation-recovery requires authenticated exact singleton input and forwards principal', async (t) => {
+test('exact-generation-recovery keeps authenticated principal in audit context and returns JSON data', async (t) => {
   const router = stubRouter()
   const calls = []
-  router.operatorExactGenerationRecovery = async (request) => {
+  router.operatorExactGenerationRecovery = async (request, options) => {
     calls.push(request)
-    return { agentId: request.agentId, generation: request.generation, cleared: true, audit: { principal: request.principal } }
+    assert.equal(typeof options?.audit, 'function')
+    await options.audit({ type: 'operator.exact_generation_recovery', ...request, result: 'spawned' })
+    const process = {}; process.self = process // transport must never serialize AgentProcess
+    return { ...request, result: 'recovered', process }
   }
   const { base } = await startServer(t, { router, config: { managementToken: 'secret', managementPrincipal: 'cto' } })
 
@@ -234,7 +237,12 @@ test('exact-generation-recovery requires authenticated exact singleton input and
     body: JSON.stringify({ agentId: 'agt_a', generation: 4 }),
   })
   assert.equal(valid.status, 200)
-  assert.deepEqual(calls, [{ agentId: 'agt_a', generation: 4, principal: 'cto' }])
+  assert.deepEqual(calls, [{ agentId: 'agt_a', generation: 4 }])
+  const recovered = await valid.json()
+  assert.deepEqual(Object.keys(recovered).sort(), ['agentId', 'audit', 'cleared', 'generation'])
+  assert.equal(recovered.cleared, true)
+  assert.equal(recovered.audit.principal, 'cto')
+  assert.equal(recovered.audit.outcome, 'cleared')
 
   for (const body of [
     { agentId: 'all', generation: 4 },
@@ -262,6 +270,40 @@ test('exact-generation-recovery maps CAS fence mismatch to deterministic 409', a
   })
   assert.equal(result.status, 409)
   assert.equal((await result.json()).error.code, 'EXACT_GENERATION_FENCE_MISMATCH')
+})
+
+test('exact-generation-recovery classifies guarded refusals and never reports partial cleanup as recovered', async (t) => {
+  const router = stubRouter()
+  const { base } = await startServer(t, { router, config: { managementToken: 'secret', managementPrincipal: 'admin' } })
+  const request = () => fetch(`${base}/agent-process/exact-generation-recovery`, {
+    method: 'POST', headers: { authorization: 'Bearer secret', 'content-type': 'application/json' },
+    body: JSON.stringify({ agentId: 'agt_a', generation: 1 }),
+  })
+  const cases = [
+    ['INVALID_RECOVERY_REQUEST', 400, 'VALIDATION_ERROR'],
+    ['RECOVERY_RECORD_NOT_FOUND', 409, 'EXACT_GENERATION_FENCE_MISMATCH'],
+    ['LIVE_GENERATION_OWNERSHIP', 409, 'EXACT_GENERATION_FENCE_MISMATCH'],
+    ['TERMINATION_PROOF_UNAVAILABLE', 409, 'EXACT_GENERATION_FENCE_MISMATCH'],
+    ['FENCE_CAS_FAILED', 409, 'EXACT_GENERATION_CAS_CONFLICT'],
+    ['AGENT_PROCESS_TURN_FENCED', 409, 'EXACT_GENERATION_FENCE_MISMATCH'],
+    ['AGENT_PROCESS_REAPING', 409, 'EXACT_GENERATION_FENCE_MISMATCH'],
+    ['AGENT_DISABLED', 409, 'EXACT_GENERATION_FENCE_MISMATCH'],
+    ['AGENT_PROCESS_DRAINING', 503, 'MANAGEMENT_UNAVAILABLE'],
+    ['AGENT_PROCESS_RECOVERY_STARTUP_BLOCKED', 503, 'MANAGEMENT_UNAVAILABLE'],
+    ['UNEXPECTED_FIXTURE_FAILURE', 500, 'INTERNAL_ERROR'],
+  ]
+  for (const [code, status, wireCode] of cases) {
+    router.operatorExactGenerationRecovery = async () => { throw Object.assign(new Error(code), { code }) }
+    const response = await request()
+    assert.equal(response.status, status, code)
+    const body = await response.json()
+    assert.equal(body.error.code, wireCode, code)
+    assert.equal(body.error.message, code, 'the original reason is retained')
+  }
+  router.operatorExactGenerationRecovery = async () => ({ cleared: true })
+  const partial = await request()
+  assert.equal(partial.status, 500)
+  assert.equal((await partial.json()).error.code, 'INTERNAL_ERROR')
 })
 
 test('AGENT_NOT_FOUND from the Router maps to 404', async (t) => {

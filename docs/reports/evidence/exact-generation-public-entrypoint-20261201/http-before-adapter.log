@@ -1,0 +1,143 @@
+TAP version 13
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-C5rwE1/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51000 (2ms)
+# [product-api] listening on http://127.0.0.1:0 (channel=mobile)
+# [product-api] ERROR POST /agent-process/exact-generation-recovery failed: management authentication required
+# [product-api] ERROR POST /agent-process/exact-generation-recovery failed: exact-generation-recovery accepts only agentId and generation; batch/all/prefix forms are forbidden
+# [product-api] ERROR POST /agent-process/exact-generation-recovery failed: exact-generation-recovery accepts only agentId and generation; batch/all/prefix forms are forbidden
+# [product-api] ERROR POST /agent-process/exact-generation-recovery failed: agentId must identify exactly one Agent
+# [product-api] ERROR POST /agent-process/exact-generation-recovery failed: generation must be a positive safe integer
+# Subtest: actual authenticated HTTP recovery keeps exact two-field body and configured principal boundary
+ok 1 - actual authenticated HTTP recovery keeps exact two-field body and configured principal boundary
+  ---
+  duration_ms: 134.099125
+  type: 'test'
+  ...
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-1tcD1T/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51001 (0ms)
+# [product-api] listening on http://127.0.0.1:0 (channel=mobile)
+# [product-api] ERROR POST /agent-process/exact-generation-recovery failed: exact recovery requires exactly agentId and generation
+# Subtest: actual HTTP recovery refuses live REAP without clearing its lifecycle slot
+not ok 2 - actual HTTP recovery refuses live REAP without clearing its lifecycle slot
+  ---
+  duration_ms: 46.740417
+  type: 'test'
+  location: '/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:53:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    500 !== 409
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 409
+  actual: 500
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:61:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  ...
+# {"status":500,"code":"INTERNAL_ERROR","slot":"REAP","fakeChildren":1}
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-Nqrm3N/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51002 (0ms)
+# [product-api] listening on http://127.0.0.1:0 (channel=mobile)
+# [product-api] ERROR POST /agent-process/exact-generation-recovery failed: exact recovery requires exactly agentId and generation
+# Subtest: actual HTTP recovery reports insufficient termination proof as a deterministic refusal
+not ok 3 - actual HTTP recovery reports insufficient termination proof as a deterministic refusal
+  ---
+  duration_ms: 62.345875
+  type: 'test'
+  location: '/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:68:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    500 !== 409
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 409
+  actual: 500
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:74:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  ...
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-61aKCe/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51003 (0ms)
+# [product-api] listening on http://127.0.0.1:0 (channel=mobile)
+# [product-api] ERROR POST /agent-process/exact-generation-recovery failed: exact recovery requires exactly agentId and generation
+# Subtest: actual HTTP recovery accepts exact proven cleanup, retains audit principal and returns plain data
+not ok 4 - actual HTTP recovery accepts exact proven cleanup, retains audit principal and returns plain data
+  ---
+  duration_ms: 76.231875
+  type: 'test'
+  location: '/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:82:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    500 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 500
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:86:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  ...
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-A7EK8p/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51004 (0ms)
+# [product-api] listening on http://127.0.0.1:0 (channel=mobile)
+# [product-api] ERROR POST /agent-process/exact-generation-recovery failed: exact recovery requires exactly agentId and generation
+# Subtest: actual HTTP recovery preserves the other-generation fence and startup refusal
+not ok 5 - actual HTTP recovery preserves the other-generation fence and startup refusal
+  ---
+  duration_ms: 98.535667
+  type: 'test'
+  location: '/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:100:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    500 !== 409
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 409
+  actual: 500
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:105:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 1
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 628.363
