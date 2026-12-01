@@ -8,7 +8,7 @@ Owner authorized direct repair of the unattended workflow audit findings. The ro
 - Branch: `codex/workflow-g11-recovery-guard-20261201`.
 - Isolated worktree: `/Users/yanfenma/.codex/worktrees/workflow-g11-recovery-guard-20261201/dsh-agent-core`.
 - Installed code observation: `/Users/yanfenma/.local/libexec/agent-core/app-g11-s4-b3-f9849097`.
-- Scope: operator entrypoint and the reconciliation store's fence cleanup gate; no new recovery authority, termination collector, or business replay path.
+- Scope: operator entrypoint, the reconciliation store's fence cleanup gate, and the directly dependent committed-REAP cleanup handoff; no new recovery authority, termination collector, or business replay path.
 - Route: REUSE / BRIEF / DURABLE / IMPLEMENTATION. Mandatory review remains independent. Installation and live business acceptance are outside this evidence.
 - Authority: accepted `AGENT_PROCESS_LIFECYCLE_HARDENING_V4` C-015, C-016, C-017, C-019, C-025; accepted `HR_RESTART_LOST_FENCE_TRUSTED_RECOVERY_SPEC_V2`; local recovery-first rule requiring proof before reopening.
 - Done when: missing evidence never reaches mutation or ensureRunning, core refuses operator bypass, real durable termination plus cleanup can clear while preserving UNKNOWN, focused regressions pass, and independent review gets exact coordinates.
@@ -52,3 +52,18 @@ The unchanged no-replay mismatch is at unknown-fence-no-replay.test.js:113: the 
 The historical Git base also omits evictedRanges from its first-Agent issuance initializer. The recovery fixture explicitly seeds a complete existing-Agent issuance table in both environments; the same base still fails durable reopen before the affected recovery assertions. The installed-source copy passes all nine new cases with real temporary persistence. This limitation is why the branch is a patch carrier rather than an application release candidate.
 
 Exact commands, source/test/log hashes, original installed hashes, and V8-observed loaded dependency hashes are retained in EXACT_GENERATION_RECOVERY_GUARD_20261201.json. These hashes bind the executed paths; they do not establish the identity or correctness of the entire installed package. Independent review and any production release remain separate.
+
+
+## Independent review delta: post-commit REAP cleanup
+
+The initial guard commit is `511f362b96e45237c611928a47b9558c9126bfc3`. Independent review found a concrete adjacent liveness regression that its 18 existing automatic cases did not cover: after durable REAP commit but before real child exit, exact terminal + idle settled the outcome and deleted the execution matcher. The new core gate correctly refused fence cleanup without real exit, but releaseFence ignored false and deleted the local fence. The later real-exit callback only enumerated retained executions and missed that handle, leaving its durable fence active indefinitely.
+
+The same installed-source copy reproduced this window: one new real-parser/fake-child/durable-store case was RED. Before exit the local fence was absent and settlement had already occurred; after real exit, exitObservedAt was still null and the durable fence remained active. This is a newly measured blocker closure, not a reinterpretation of the earlier 18/18 result.
+
+The minimal follow-up changes only `packages/agent-router/src/process/event-correlation.js`. Its carrier, installed and copied preimages were independently compared byte-for-byte (SHA-256 `47693d4d79af4e0643078e4f178bd341457b8418c07892d1a65d846f07af58bc`) before applying the same delta. Once the existing private REAP-committed handle is set, the matcher retains parsed terminal/output until the existing real-exit callback performs C-025 final settlement and cleanup. C-017 parsed-outcome priority is preserved: real exit produces late_completed with the existing output, rather than inventing a termination-only result. Late evidence before shutdown commit still cancels REAP through the existing path. releaseFence now keeps its local fence when the core refuses cleanup, while allowing removal of an already-cleared fence idempotently.
+
+No previously settled business outcome is rewritten. This repair keeps the post-commit execution unresolved until the existing real-exit settlement owner can complete its prescribed order. The operator and core evidence gates remain byte-identical to the initial guard commit.
+
+Verification: the exact new window is GREEN (1/1); the directly affected existing automatic recovery cases plus the new case are 19/19. Before real exit, local/durable fences remain present and no final settlement occurs. After real exit, the callback durably records exit, preserves late_completed and its output, records registry cleanup, clears only the exact fence, and survives durable reopen. There is one settlement, one prompt, and zero forced signals in the fixture. No unrelated suite was expanded.
+
+`EXACT_GENERATION_RECOVERY_REAP_CLEANUP_20261201.json` binds the new preimage, patched source, test definitions, executed log hashes, and observed loaded modules. The original guard receipt is retained unchanged as historical evidence. The earlier whole-package and installed abandonment-projection limitations still apply.
