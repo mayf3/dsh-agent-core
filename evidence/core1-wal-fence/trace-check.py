@@ -247,7 +247,11 @@ def main() -> int:
     results = {}
 
     def variant(name, *, contract_obj=contract, raw=raw_text,
-                normalized=normalized_text, manifest_obj=manifest):
+                normalized=normalized_text, manifest_obj=None):
+        if manifest_obj is None:
+            manifest_obj = json.loads(json.dumps(manifest))
+            manifest_obj["raw_sha256"] = sha256_bytes(raw.encode())
+            manifest_obj["normalized_sha256"] = sha256_bytes(normalized.encode())
         cpath = write(f"{name}-contract.json", json.dumps(contract_obj, indent=2) + "\n")
         mpath = write(f"{name}-manifest.json", json.dumps(manifest_obj, indent=2) + "\n")
         rpath = write(f"{name}-raw.jsonl", raw)
