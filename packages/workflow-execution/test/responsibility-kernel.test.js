@@ -9,10 +9,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 
+import { createServer } from 'node:http'
+import { completeCurrentActivationDetail } from '../test-support/current-activation-detail.js'
+import { ExecutionLedger, createWorkflowExecutionEngine } from '../src/index.js'
+import { ResponsibilityTransport } from '../src/responsibility-transport.js'
 import {
   ACTIONS, EFFECT_EVIDENCE, R_STATE, ack, claimOn, decide, takeOverOnTimeout, toResponsibilityRegistration,
 } from '../src/responsibility-kernel.js'
@@ -124,4 +129,69 @@ test('WPB-B2-JS CP1 registration intent matches the cross-stack contract columns
   }
   assert.throws(() => toResponsibilityRegistration(attempt, { action: 'redispatch_original_key', evidence: 'trusted_not_executed' }),
     /registration only for durable reconciliation/)
+})
+
+
+// ── 阶段 2B G2：第四环经真实 HTTP 传输提交 CP1 wire（零 Mock server） ─────
+test('WPB-B2-G2: engine fourth loop submits CP1 wire over real HTTP transport', async () => {
+  let registered = null
+  const server = createServer((req, res) => {
+    let body = ''
+    req.on('data', (chunk) => { body += chunk })
+    req.on('end', () => {
+      registered = { path: req.url, auth: req.headers.authorization, payload: JSON.parse(body) }
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ responsibilityId: 'resp-1', status: 'open', claimEpoch: 0 }))
+    })
+  }).listen(0)
+  try {
+    await new Promise((resolve) => server.on('listening', resolve))
+    const port = server.address().port
+    let now = 1_000_000
+    const dir = mkdtempSync(join(tmpdir(), 'g2-'))
+    const ledger = new ExecutionLedger({ dir, clock: () => now })
+    const engine = createWorkflowExecutionEngine({
+      ledger,
+      clock: () => now,
+      config: { retryDelayMs: 100 },
+      registerResponsibility: async (payload) => {
+        const transport = new ResponsibilityTransport({ baseUrl: `http://127.0.0.1:${port}`, token: 'e2e-token' })
+        return transport.register(payload)
+      },
+      log: { log: () => {}, warn: () => {}, error: () => {} },
+      fetchDuePage: async () => ({ ok: true, items: [{
+        dispatchIntentId: '2d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e33',
+        nodeVisitId: '0d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e11',
+        workflowInstanceId: '4d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e55',
+        ownerPrincipalId: '5d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e66',
+        nextEligibleAt: '2026-09-09T01:00:00Z',
+        createdAt: '2026-09-09T00:00:00Z',
+        updatedAt: '2026-09-09T00:30:00Z',
+      }] }),
+      resolvePrincipalToAgent: async () => ({ ok: true, agentId: 'agt_target-agent' }),
+      deliverRun: async () => ({ ok: false, code: 'AGENT_PROCESS_PROMPT_WRITE_FAILED' }),
+      getTurnReconciliation: () => ({ state: 'never_existed' }),
+      resolveCallerCorrelation: () => ({ state: 'never_existed' }),
+      readInstanceDetail: async (req) => ({ ok: true, body: completeCurrentActivationDetail({
+        visibility: 'full',
+        detail: { instance: { workflow_state_version: 1 }, current_node_visit_id: '0d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e11' },
+      }, { workflowInstanceId: req.workflowInstanceId, ownerPrincipalId: '5d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e66' }) }),
+      buildInstruction: (input) => `instruction:${input.attemptId}`,
+    })
+    await engine.pollOnce()
+    now += 10_000
+    const summary = await engine.reconcileOnce()
+    assert.equal(summary.deliveryFailedReentry.length, 1, 'discovery fires')
+    assert.ok(registered, 'G2 real HTTP POST performed')
+    assert.equal(registered.path, '/internal/v1/responsibilities')
+    assert.equal(registered.auth, 'Bearer e2e-token')
+    assert.equal(registered.payload.effect_evidence, 'effect_unknown')
+    assert.deepEqual(Object.keys(registered.payload).sort(), [
+      'attempt_id', 'dispatch_intent_id', 'effect_evidence', 'generation',
+      'next_eligible_at', 'node_visit_id', 'original_op_key', 'recovery_owner_role',
+      'wait_reason', 'wake_condition', 'wake_event_id', 'workflow_instance_id',
+    ])
+    assert.equal(summary.deliveryFailedReentryRegistrations, 1, 'registration counted')
+    // 零新 prompt 硬不变量：deliver 仅原始失败那次
+  } finally { server.close() }
 })

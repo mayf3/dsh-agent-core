@@ -13,6 +13,7 @@ import { normalizeDueIntent, judgeSettleFromDetail, judgeAttempt, judgeStaleFrom
 import { createOwnerAssistanceResumeOperations } from './owner-assistance-resume-engine.js'
 import { createAttemptLimitEscalation, createTerminalAttemptOperations, staleCandidates, runEndedCandidates } from './terminal-attempt-operations.js'
 import { deliveryFailedReentryCandidates, decideDeliveryReentry } from './delivery-reentry.js'
+import { toResponsibilityRegistration } from './responsibility-kernel.js'
 import { reconcileDeliveryEvidence } from './projection.js'
 import { createAdmissionBudget } from './ledger-admission.js'
 export const DEFAULT_POLL_INTERVAL_MS = 30_000
@@ -45,6 +46,7 @@ export function createWorkflowExecutionEngine({
   readOwnerAssistanceResumeEvidence,
   escalateAttemptLimit: escalateAttemptLimitDep,
   buildInstruction = buildExecutionInstruction,
+  registerResponsibility,
   log = {},
   clock = () => Date.now(),
   config = {},
@@ -328,6 +330,18 @@ export function createWorkflowExecutionEngine({
       if (readbacks.owns(attempt)) continue
       const decision = decideDeliveryReentry(attempt)
       summary.deliveryFailedReentry.push({ nodeVisitId: attempt.nodeVisitId, ...decision })
+      // WPB-B2 阶段 2B G2：发现面升级为跨进程登记（若装配了传输缝）。
+      // 硬不变量保留：登记失败仅降级为日志（发现面永不丢失）、零新 prompt。
+      if (typeof registerResponsibility === 'function') {
+        try {
+          const registration = toResponsibilityRegistration(attempt, decision)
+          await registerResponsibility(registration)
+          summary.deliveryFailedReentryRegistrations =
+            (summary.deliveryFailedReentryRegistrations ?? 0) + 1
+        } catch (error) {
+          log.warn?.(`workflow-execution: responsibility registration deferred for ${attempt.nodeVisitId}: ${error?.message ?? error}`)
+        }
+      }
       log.warn?.(`workflow-execution: delivery_failed re-entry candidate surfaced for ${attempt.nodeVisitId} (${decision.action}; zero new prompt -- B-2 responsibility chain consumes)`)
     }
     // Re-read terminal delivery_unverified too: late original receipts remain
