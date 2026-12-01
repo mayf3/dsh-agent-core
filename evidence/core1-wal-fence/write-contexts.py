@@ -49,8 +49,10 @@ def main() -> int:
         "CORE1.SPEC.PPR2": {"revision": args.head, "sha256": sha256(S2)},
         "CORE1.MODEL.EXECUTION-RECOVERY": {"revision": pin, "sha256": sha256(PILOT)},
         "CORE1.CODE.LEDGER": {"revision": args.head, "sha256": sha256(LEDGER)},
+        # The MAP node's coordinate file is primitives-pin.json; its revision
+        # is the stable mapping anchor digest.
         "CORE1.MAP.SAME-ATTEMPT-PROJECTION": {"revision": mapping_sha,
-                                              "sha256": mapping_sha},
+                                              "sha256": sha256(PIN_FILE)},
         "CORE1.VERIFIER.ASSUMPTION-FRESHNESS": {"revision": verifier,
                                                 "sha256": sha256(PIN_FILE)},
     }
