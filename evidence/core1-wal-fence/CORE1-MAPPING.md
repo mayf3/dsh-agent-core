@@ -53,18 +53,17 @@ outcomeUnknown/runDelivered/settled/needsReview），`deliveryStartedAtMs!==unde
 <!-- @evidence-node {"id": "CORE1.VERIFIER.PRIMITIVES-TOOLS", "kind": "VERIFIER", "coordinate": {"path": "evidence/core1-wal-fence/primitives-pin.json", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 1}} -->
 
 测试与证据节点（TEST 需链接 CODE+MODEL；执行回执由 run-chain.sh 产出后绑定）：
-<!-- @evidence-node {"id": "CORE1.TEST.OBSERVATION-CAS", "kind": "TEST", "coordinate": {"path": "packages/workflow-execution/test/observation-cas/blocked-recovery-restart.test.js", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 178}, "evidence_state": "UNKNOWN", "reason": "真实子进程测试在链中执行；图节点保持结构绑定，执行回执见 receipts/。", "bindings": {"CORE1.CODE.LEDGER": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}, "CORE1.MODEL.EXECUTION-RECOVERY": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}}, "test_source": {"path": "packages/workflow-execution/test/observation-cas/blocked-recovery-restart.test.js", "sha256": "PIN_AT_RUN"}} -->
-<!-- @evidence-node {"id": "CORE1.TEST.ADAPTER-CHAIN", "kind": "TEST", "coordinate": {"path": "evidence/core1-wal-fence/run-chain.sh", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 1}, "evidence_state": "UNKNOWN", "reason": "adapter/oracle 链在链中执行；图节点保持结构绑定。", "bindings": {"CORE1.CODE.ENGINE": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}, "CORE1.MODEL.EXECUTION-RECOVERY": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}}, "test_source": {"path": "evidence/core1-wal-fence/run-chain.sh", "sha256": "PIN_AT_RUN"}} -->
-<!-- @evidence-node {"id": "CORE1.TRACE.FIXED-SEGMENT", "kind": "TRACE", "coordinate": {"path": "evidence/core1-wal-fence/receipts/trace-check-receipt.json", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 1}, "evidence_state": "UNKNOWN", "reason": "trace 段校验在链中执行（CONFORMANT/INCOMPLETE/STALE 三控）；图节点保持结构绑定。", "bindings": {"CORE1.CODE.ENGINE": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}, "CORE1.MODEL.EXECUTION-RECOVERY": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}, "CORE1.MAP.SAME-ATTEMPT-PROJECTION": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}, "CORE1.VERIFIER.PRIMITIVES-TOOLS": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}}} -->
+<!-- @evidence-node {"id": "CORE1.TEST.OBSERVATION-CAS", "kind": "TEST", "coordinate": {"path": "evidence/core1-wal-fence/receipts/test-observation-cas-receipt.json", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 1}, "evidence_state": "PASS", "test_source": {"path": "packages/workflow-execution/test/observation-cas/blocked-recovery-restart.test.js", "sha256": "PIN_AT_RUN"}, "bindings": {"CORE1.CODE.LEDGER": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}, "CORE1.MODEL.EXECUTION-RECOVERY": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}}} -->
+<!-- @evidence-node {"id": "CORE1.TEST.ADAPTER-CHAIN", "kind": "TEST", "coordinate": {"path": "evidence/core1-wal-fence/receipts/test-adapter-chain-receipt.json", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 1}, "evidence_state": "PASS", "test_source": {"path": "evidence/core1-wal-fence/run-chain.sh", "sha256": "PIN_AT_RUN"}, "bindings": {"CORE1.CODE.ENGINE": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}, "CORE1.MODEL.EXECUTION-RECOVERY": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}}} -->
+<!-- @evidence-node {"id": "CORE1.TRACE.FIXED-SEGMENT", "kind": "TRACE", "coordinate": {"path": "evidence/core1-wal-fence/receipts/trace-receipt.json", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 1}, "evidence_state": "PASS", "bindings": {"CORE1.CODE.ENGINE": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}, "CORE1.MODEL.EXECUTION-RECOVERY": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}, "CORE1.MAP.SAME-ATTEMPT-PROJECTION": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}, "CORE1.VERIFIER.PRIMITIVES-TOOLS": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}}} -->
 
 探针（定义属 Core；执行/审计由钉扎 primitives 工具完成）：
-<!-- @evidence-node {"id": "CORE1.ASM.RESTART-WAL", "kind": "ASSUMPTION", "coordinate": {"path": "packages/workflow-execution/test-support/recovery-assumption-probes.json", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 25}} -->
+<!-- @evidence-node {"id": "CORE1.ASM.RESTART-WAL", "kind": "ASSUMPTION", "coordinate": {"path": "packages/workflow-execution/test-support/recovery-assumption-probes.json", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 25}, "current_probe_id": "CORE1.PROBE.RESTART-WAL"} -->
 SIGKILL 后新进程读取同一 attempt 与同一含 `delivery_started` 的字节。
-<!-- @evidence-node {"id": "CORE1.ASM.RECOVERY-RUNTIME", "kind": "ASSUMPTION", "coordinate": {"path": "packages/workflow-execution/test-support/recovery-assumption-probes.json", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 35}} -->
+<!-- @evidence-node {"id": "CORE1.ASM.RECOVERY-RUNTIME", "kind": "ASSUMPTION", "coordinate": {"path": "packages/workflow-execution/test-support/recovery-assumption-probes.json", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 35}, "current_probe_id": "CORE1.PROBE.RECOVERY-RUNTIME"} -->
 新子进程以钉扎 Node 版本加载三个钉扎模块的精确字节。
-<!-- @evidence-node {"id": "CORE1.ASM.ROUTER-READBACK", "kind": "ASSUMPTION", "coordinate": {"path": "packages/workflow-execution/test-support/recovery-assumption-probes.json", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 45}} -->
+<!-- @evidence-node {"id": "CORE1.ASM.ROUTER-READBACK", "kind": "ASSUMPTION", "coordinate": {"path": "packages/workflow-execution/test-support/recovery-assumption-probes.json", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 45}, "current_probe_id": "CORE1.PROBE.ROUTER-READBACK"} -->
 loopback 路由对原 request 返回原关联回执（503 注入与恢复前后一致）。
-<!-- @evidence-node {"id": "CORE1.PROBE.RECOVERY", "kind": "PROBE", "coordinate": {"path": "packages/workflow-execution/test-support/recovery-assumption-probe.mjs", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 1}, "evidence_state": "UNKNOWN", "reason": "三个探针在本批执行并审计（PASS）；此处保留静态边界声明。", "bindings": {"CORE1.ASM.RESTART-WAL": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}, "CORE1.ASM.RECOVERY-RUNTIME": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}, "CORE1.ASM.ROUTER-READBACK": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}}, "blind_spots": ["进程 SIGKILL 不等同掉电持久性", "loopback Router 不等同真实通道"]} -->
 
 原始 AC（本批选定并可隔离执行的部分；完整定义见 S1:988-1010 / 902-908）：
 <!-- @evidence-node {"id": "CORE1.ACC.WEC4-005", "kind": "ACCEPTANCE", "coordinate": {"path": "docs/specs/AGENT_CORE_WORKFLOW_EXECUTION_CONTROL_V5.md", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 988}, "evidence_state": "UNKNOWN", "reason": "隔离机制证据已执行（本批）；该 AC 的产品级全量执行仍 NOT_RUN，见 CORE1-ACCEPTANCE.md。", "bindings": {"CORE1.REQ.WAL": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}, "CORE1.REQ.UNKNOWN": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}}} -->
@@ -92,9 +91,58 @@ delivery_started 四个故障注入点，负例 deliver 零次；隔离执行）
 <!-- @evidence-link {"from": "CORE1.TRACE.FIXED-SEGMENT", "to": "CORE1.MODEL.EXECUTION-RECOVERY", "relation": "observes", "coordinate": {}} -->
 <!-- @evidence-link {"from": "CORE1.TRACE.FIXED-SEGMENT", "to": "CORE1.MAP.SAME-ATTEMPT-PROJECTION", "relation": "observes", "coordinate": {}} -->
 <!-- @evidence-link {"from": "CORE1.TRACE.FIXED-SEGMENT", "to": "CORE1.VERIFIER.PRIMITIVES-TOOLS", "relation": "observes", "coordinate": {}} -->
-<!-- @evidence-link {"from": "CORE1.PROBE.RECOVERY", "to": "CORE1.ASM.RESTART-WAL", "relation": "probes", "coordinate": {}} -->
-<!-- @evidence-link {"from": "CORE1.PROBE.RECOVERY", "to": "CORE1.ASM.RECOVERY-RUNTIME", "relation": "probes", "coordinate": {}} -->
-<!-- @evidence-link {"from": "CORE1.PROBE.RECOVERY", "to": "CORE1.ASM.ROUTER-READBACK", "relation": "probes", "coordinate": {}} -->
 <!-- @evidence-link {"from": "CORE1.LEAN.DECISION-TABLE", "to": "CORE1.THEMES.EXECUTION-RECOVERY", "relation": "derived_from", "coordinate": {}} -->
 <!-- @evidence-link {"from": "CORE1.LEAN.DECISION-TABLE", "to": "CORE1.MODEL.EXECUTION-RECOVERY", "relation": "derived_from", "coordinate": {}} -->
 <!-- @evidence-link {"from": "CORE1.ACC.PPR-002", "to": "CORE1.REQ.RECOVERY", "relation": "accepts"} -->
+
+<!-- @evidence-node {"id": "CORE1.TRANSITION.BLOCK-RESOLUTION", "kind": "TRANSITION", "coordinate": {"path": "packages/workflow-execution/src/ledger-events.js", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 405}} -->
+<!-- @evidence-node {"id": "CORE1.MAP.TRANSITION.BLOCK-RESOLUTION", "kind": "MAP", "coordinate": {"path": "evidence/core1-wal-fence/core1-mapping-revision.json", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 1}} -->
+<!-- @evidence-node {"id": "CORE1.CODE.TRANSITION.BLOCK-RESOLUTION", "kind": "CODE", "coordinate": {"path": "packages/workflow-execution/src/ledger-events.js", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 405}} -->
+<!-- @evidence-link {"from": "CORE1.MODEL.EXECUTION-RECOVERY", "to": "CORE1.TRANSITION.BLOCK-RESOLUTION", "relation": "defines"} -->
+<!-- @evidence-link {"from": "CORE1.TRANSITION.BLOCK-RESOLUTION", "to": "CORE1.MAP.TRANSITION.BLOCK-RESOLUTION", "relation": "implemented_by"} -->
+<!-- @evidence-link {"from": "CORE1.MAP.TRANSITION.BLOCK-RESOLUTION", "to": "CORE1.CODE.TRANSITION.BLOCK-RESOLUTION", "relation": "points_to"} -->
+<!-- @evidence-node {"id": "CORE1.MAP.TRANSITION.BEGIN-DELIVERY", "kind": "MAP", "coordinate": {"path": "evidence/core1-wal-fence/core1-mapping-revision.json", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 1}} -->
+<!-- @evidence-node {"id": "CORE1.CODE.TRANSITION.BEGIN-DELIVERY", "kind": "CODE", "coordinate": {"path": "packages/workflow-execution/src/ledger-events.js", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 171}} -->
+<!-- @evidence-link {"from": "CORE1.MODEL.EXECUTION-RECOVERY", "to": "CORE1.TRANSITION.BEGIN-DELIVERY", "relation": "defines"} -->
+<!-- @evidence-link {"from": "CORE1.TRANSITION.BEGIN-DELIVERY", "to": "CORE1.MAP.TRANSITION.BEGIN-DELIVERY", "relation": "implemented_by"} -->
+<!-- @evidence-link {"from": "CORE1.MAP.TRANSITION.BEGIN-DELIVERY", "to": "CORE1.CODE.TRANSITION.BEGIN-DELIVERY", "relation": "points_to"} -->
+<!-- @evidence-node {"id": "CORE1.TRANSITION.CONFIRM-DELIVERY", "kind": "TRANSITION", "coordinate": {"path": "packages/workflow-execution/src/ledger-events.js", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 182}} -->
+<!-- @evidence-node {"id": "CORE1.MAP.TRANSITION.CONFIRM-DELIVERY", "kind": "MAP", "coordinate": {"path": "evidence/core1-wal-fence/core1-mapping-revision.json", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 1}} -->
+<!-- @evidence-node {"id": "CORE1.CODE.TRANSITION.CONFIRM-DELIVERY", "kind": "CODE", "coordinate": {"path": "packages/workflow-execution/src/ledger-events.js", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 182}} -->
+<!-- @evidence-link {"from": "CORE1.MODEL.EXECUTION-RECOVERY", "to": "CORE1.TRANSITION.CONFIRM-DELIVERY", "relation": "defines"} -->
+<!-- @evidence-link {"from": "CORE1.TRANSITION.CONFIRM-DELIVERY", "to": "CORE1.MAP.TRANSITION.CONFIRM-DELIVERY", "relation": "implemented_by"} -->
+<!-- @evidence-link {"from": "CORE1.MAP.TRANSITION.CONFIRM-DELIVERY", "to": "CORE1.CODE.TRANSITION.CONFIRM-DELIVERY", "relation": "points_to"} -->
+<!-- @evidence-node {"id": "CORE1.TRANSITION.RECONCILE-SETTLED", "kind": "TRANSITION", "coordinate": {"path": "packages/workflow-execution/src/ledger-events.js", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 220}} -->
+<!-- @evidence-node {"id": "CORE1.MAP.TRANSITION.RECONCILE-SETTLED", "kind": "MAP", "coordinate": {"path": "evidence/core1-wal-fence/core1-mapping-revision.json", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 1}} -->
+<!-- @evidence-node {"id": "CORE1.CODE.TRANSITION.RECONCILE-SETTLED", "kind": "CODE", "coordinate": {"path": "packages/workflow-execution/src/ledger-events.js", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 220}} -->
+<!-- @evidence-link {"from": "CORE1.MODEL.EXECUTION-RECOVERY", "to": "CORE1.TRANSITION.RECONCILE-SETTLED", "relation": "defines"} -->
+<!-- @evidence-link {"from": "CORE1.TRANSITION.RECONCILE-SETTLED", "to": "CORE1.MAP.TRANSITION.RECONCILE-SETTLED", "relation": "implemented_by"} -->
+<!-- @evidence-link {"from": "CORE1.MAP.TRANSITION.RECONCILE-SETTLED", "to": "CORE1.CODE.TRANSITION.RECONCILE-SETTLED", "relation": "points_to"} -->
+<!-- @evidence-node {"id": "CORE1.TRANSITION.RECONCILE-NEEDS-REVIEW", "kind": "TRANSITION", "coordinate": {"path": "packages/workflow-execution/src/ledger-events.js", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 220}} -->
+<!-- @evidence-node {"id": "CORE1.MAP.TRANSITION.RECONCILE-NEEDS-REVIEW", "kind": "MAP", "coordinate": {"path": "evidence/core1-wal-fence/core1-mapping-revision.json", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 1}} -->
+<!-- @evidence-node {"id": "CORE1.CODE.TRANSITION.RECONCILE-NEEDS-REVIEW", "kind": "CODE", "coordinate": {"path": "packages/workflow-execution/src/ledger-events.js", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 220}} -->
+<!-- @evidence-link {"from": "CORE1.MODEL.EXECUTION-RECOVERY", "to": "CORE1.TRANSITION.RECONCILE-NEEDS-REVIEW", "relation": "defines"} -->
+<!-- @evidence-link {"from": "CORE1.TRANSITION.RECONCILE-NEEDS-REVIEW", "to": "CORE1.MAP.TRANSITION.RECONCILE-NEEDS-REVIEW", "relation": "implemented_by"} -->
+<!-- @evidence-link {"from": "CORE1.MAP.TRANSITION.RECONCILE-NEEDS-REVIEW", "to": "CORE1.CODE.TRANSITION.RECONCILE-NEEDS-REVIEW", "relation": "points_to"} -->
+<!-- @evidence-node {"id": "CORE1.VERIFIER.ASSUMPTION-FRESHNESS", "kind": "VERIFIER", "coordinate": {"path": "evidence/core1-wal-fence/primitives-pin.json", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 1}} -->
+<!-- @evidence-node {"id": "CORE1.PROBE.RESTART-WAL", "kind": "PROBE", "coordinate": {"path": "evidence/core1-wal-fence/receipts/probe-ledger.json", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 1}, "probe_context": "PIN_AT_RUN", "blind_spots": ["进程 SIGKILL 不等同掉电持久性", "loopback 通道不等同真实业务通道"], "bindings": {"CORE1.ASM.RESTART-WAL": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}}} -->
+<!-- @evidence-link {"from": "CORE1.PROBE.RESTART-WAL", "to": "CORE1.ASM.RESTART-WAL", "relation": "probes"} -->
+<!-- @evidence-link {"from": "CORE1.PROBE.RESTART-WAL", "to": "CORE1.SPEC.PPR2", "relation": "binds_spec"} -->
+<!-- @evidence-link {"from": "CORE1.PROBE.RESTART-WAL", "to": "CORE1.MODEL.EXECUTION-RECOVERY", "relation": "binds_model"} -->
+<!-- @evidence-link {"from": "CORE1.PROBE.RESTART-WAL", "to": "CORE1.CODE.LEDGER", "relation": "binds_code"} -->
+<!-- @evidence-link {"from": "CORE1.PROBE.RESTART-WAL", "to": "CORE1.MAP.SAME-ATTEMPT-PROJECTION", "relation": "binds_mapping"} -->
+<!-- @evidence-link {"from": "CORE1.PROBE.RESTART-WAL", "to": "CORE1.VERIFIER.ASSUMPTION-FRESHNESS", "relation": "binds_verifier"} -->
+<!-- @evidence-node {"id": "CORE1.PROBE.RECOVERY-RUNTIME", "kind": "PROBE", "coordinate": {"path": "evidence/core1-wal-fence/receipts/probe-runtime.json", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 1}, "probe_context": "PIN_AT_RUN", "blind_spots": ["进程 SIGKILL 不等同掉电持久性", "loopback 通道不等同真实业务通道"], "bindings": {"CORE1.ASM.RECOVERY-RUNTIME": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}}} -->
+<!-- @evidence-link {"from": "CORE1.PROBE.RECOVERY-RUNTIME", "to": "CORE1.ASM.RECOVERY-RUNTIME", "relation": "probes"} -->
+<!-- @evidence-link {"from": "CORE1.PROBE.RECOVERY-RUNTIME", "to": "CORE1.SPEC.PPR2", "relation": "binds_spec"} -->
+<!-- @evidence-link {"from": "CORE1.PROBE.RECOVERY-RUNTIME", "to": "CORE1.MODEL.EXECUTION-RECOVERY", "relation": "binds_model"} -->
+<!-- @evidence-link {"from": "CORE1.PROBE.RECOVERY-RUNTIME", "to": "CORE1.CODE.LEDGER", "relation": "binds_code"} -->
+<!-- @evidence-link {"from": "CORE1.PROBE.RECOVERY-RUNTIME", "to": "CORE1.MAP.SAME-ATTEMPT-PROJECTION", "relation": "binds_mapping"} -->
+<!-- @evidence-link {"from": "CORE1.PROBE.RECOVERY-RUNTIME", "to": "CORE1.VERIFIER.ASSUMPTION-FRESHNESS", "relation": "binds_verifier"} -->
+<!-- @evidence-node {"id": "CORE1.PROBE.ROUTER-READBACK", "kind": "PROBE", "coordinate": {"path": "evidence/core1-wal-fence/receipts/probe-router.json", "sha256": "PIN_AT_RUN", "revision": "PIN_AT_RUN", "line": 1}, "probe_context": "PIN_AT_RUN", "blind_spots": ["进程 SIGKILL 不等同掉电持久性", "loopback 通道不等同真实业务通道"], "bindings": {"CORE1.ASM.ROUTER-READBACK": {"revision": "PIN_AT_RUN", "sha256": "PIN_AT_RUN"}}} -->
+<!-- @evidence-link {"from": "CORE1.PROBE.ROUTER-READBACK", "to": "CORE1.ASM.ROUTER-READBACK", "relation": "probes"} -->
+<!-- @evidence-link {"from": "CORE1.PROBE.ROUTER-READBACK", "to": "CORE1.SPEC.PPR2", "relation": "binds_spec"} -->
+<!-- @evidence-link {"from": "CORE1.PROBE.ROUTER-READBACK", "to": "CORE1.MODEL.EXECUTION-RECOVERY", "relation": "binds_model"} -->
+<!-- @evidence-link {"from": "CORE1.PROBE.ROUTER-READBACK", "to": "CORE1.CODE.LEDGER", "relation": "binds_code"} -->
+<!-- @evidence-link {"from": "CORE1.PROBE.ROUTER-READBACK", "to": "CORE1.MAP.SAME-ATTEMPT-PROJECTION", "relation": "binds_mapping"} -->
+<!-- @evidence-link {"from": "CORE1.PROBE.ROUTER-READBACK", "to": "CORE1.VERIFIER.ASSUMPTION-FRESHNESS", "relation": "binds_verifier"} -->
