@@ -1,4 +1,5 @@
 import { continuePlannedOwnerResume, mutateWithRecord, recordProgressCheckpoint, recordReconciled, recordStaleSuperseded, recordEscalationRequested, recordDeliveryFailed, recordRecoveryRefused } from './ledger-records.js'
+import { deliveryFailedReentryCandidates } from './delivery-reentry.js'
 import { beginAttemptIfAbsent } from './ledger-admission.js'
 import { recordRecoveryCheck } from './recovery/automatic-ledger.js'
 import { recordReadback, listReadbackCandidates } from './recovery/readback-ledger.js'
@@ -450,6 +451,15 @@ export class ExecutionLedger {
    */
   async listRunEndedCandidatesFresh(retryDelayMs, nowMs = this.clock()) {
     return this.inspectFresh(attempts => runEndedCandidates(attempts, retryDelayMs, nowMs))
+  }
+
+  /**
+   * WPB-B1（阶段 1.2）：delivery_failed NEEDS_REVIEW 重入候选的跨进程新鲜枚举。
+   * 契约 delivered 字段边界规则 3：这些候选不得进入探测路径，只允许被责任链
+   * （B-2）合法发现——本方法是它们的唯一枚举面（四条既有恢复环全部排除该形态）。
+   */
+  async listDeliveryFailedCandidatesFresh(minAgeMs, nowMs = this.clock()) {
+    return this.inspectFresh(attempts => deliveryFailedReentryCandidates(attempts, minAgeMs, nowMs))
   }
 
   snapshot() {
