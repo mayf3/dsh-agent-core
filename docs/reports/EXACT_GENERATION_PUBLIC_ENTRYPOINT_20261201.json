@@ -1,0 +1,336 @@
+{
+  "scope": "Source-only correction of public exact-generation recovery wiring and its existing authenticated HTTP consumer; no deployment or production calls.",
+  "base": "397bb4025bed96f7dda69b077422fd86d5fe9c00",
+  "branch": "codex/workflow-g11-public-entrypoint-20261201",
+  "worktree": "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core",
+  "sourceSha256": {
+    "packages/agent-router/src/index.js": "bd19c4f1465fda669986adf1ff82416a70ddba5283a650f30c6bde0fcd952603",
+    "packages/product-api/src/index.js": "1bdde69f58b272393abdcccd56ea54f35738f8c9c156025905ed02f3a14fa477",
+    "packages/agent-router/test/helpers/public-recovery-service.js": "13511025ff961467cf7aa15774dad6523813e3c8448226b481a19a4fd9989ff4",
+    "packages/agent-router/test/operator-public-entrypoint.test.js": "e22a59a08aa6227b281e4e3227cbf264ca3d761bdec0c6fb64b0852f546b8b56",
+    "packages/product-api/test/operator-recovery-public.test.js": "191c349065f4e4ea3acbba0577b2bad0fd2bd33144dc9d2b2244f3373dba3994",
+    "packages/product-api/test/api.test.js": "8a0a5574fd7ff8ca31232e5179bb6f140c4ad64f4e195a39f51883dd9ea59f3c"
+  },
+  "productionPreimages": {
+    "packages/agent-router/src/index.js": {
+      "carrierBaseSha256": "66460aa6585fec680de5a4df1bb962cf314a5bcb6f2a1e7fd375214dd9216cc5",
+      "fixedSha256": "bd19c4f1465fda669986adf1ff82416a70ddba5283a650f30c6bde0fcd952603",
+      "installedPath": "/Users/yanfenma/.local/libexec/agent-core/app-g11-s4-b3-f9849097/packages/agent-router/src/index.js",
+      "installedSha256": "a5dd0fbccb10889d450256381764f31a88433632a393b8b3b29eb35779e3db36",
+      "wholeFileEqual": false,
+      "installedDeltaPath": "docs/reports/evidence/exact-generation-public-entrypoint-20261201/router-installed-preimage.diff"
+    },
+    "packages/product-api/src/index.js": {
+      "carrierBaseSha256": "2acb2074da9bc31373f110c6f728f7554baf754edaa87ea0b90aa4f5b377e616",
+      "fixedSha256": "1bdde69f58b272393abdcccd56ea54f35738f8c9c156025905ed02f3a14fa477",
+      "installedPath": "/Users/yanfenma/.local/libexec/agent-core/app-g11-s4-b3-f9849097/packages/product-api/src/index.js",
+      "installedSha256": "8ee4edaa232f46036b91ce3abc867dab21885d001efa72c1fb3b4a1a42852813",
+      "wholeFileEqual": false,
+      "installedDeltaPath": "docs/reports/evidence/exact-generation-public-entrypoint-20261201/api-installed-preimage.diff"
+    }
+  },
+  "runs": [
+    {
+      "phase": "service baseline with original shadow",
+      "tests": 6,
+      "passed": 0,
+      "failed": 6,
+      "metadata": {
+        "command": [
+          "/opt/homebrew/bin/node",
+          "--test",
+          "--test-reporter=tap",
+          "--test-timeout=10000",
+          "packages/agent-router/test/operator-public-entrypoint.test.js"
+        ],
+        "cwd": "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core",
+        "exit_code": 1
+      },
+      "log": {
+        "path": "docs/reports/evidence/exact-generation-public-entrypoint-20261201/service-base.log",
+        "sha256": "8355d57e32f13adf832822a13eb1b9a5ce2936dfbb849e6eee59bbad2b457c85"
+      }
+    },
+    {
+      "phase": "service fixed",
+      "tests": 6,
+      "passed": 6,
+      "failed": 0,
+      "metadata": {
+        "command": [
+          "/opt/homebrew/bin/node",
+          "--test",
+          "--test-reporter=tap",
+          "--test-timeout=10000",
+          "packages/agent-router/test/operator-public-entrypoint.test.js"
+        ],
+        "cwd": "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core",
+        "exit_code": 0
+      },
+      "log": {
+        "path": "docs/reports/evidence/exact-generation-public-entrypoint-20261201/service-fixed.log",
+        "sha256": "7e9e9efbfb838685fee4168bb8f3ca6556f984921bdebed83e7e2f3cf03ed595"
+      }
+    },
+    {
+      "phase": "fixed router plus original HTTP consumer",
+      "tests": 5,
+      "passed": 1,
+      "failed": 4,
+      "metadata": {
+        "command": [
+          "/opt/homebrew/bin/node",
+          "--test",
+          "--test-reporter=tap",
+          "--test-timeout=10000",
+          "packages/product-api/test/operator-recovery-public.test.js"
+        ],
+        "cwd": "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core",
+        "exit_code": 1,
+        "source_sha256": {
+          "packages/agent-router/src/index.js": "bd19c4f1465fda669986adf1ff82416a70ddba5283a650f30c6bde0fcd952603",
+          "packages/product-api/src/index.js": "2acb2074da9bc31373f110c6f728f7554baf754edaa87ea0b90aa4f5b377e616",
+          "packages/agent-router/test/helpers/public-recovery-service.js": "13511025ff961467cf7aa15774dad6523813e3c8448226b481a19a4fd9989ff4",
+          "packages/product-api/test/operator-recovery-public.test.js": "191c349065f4e4ea3acbba0577b2bad0fd2bd33144dc9d2b2244f3373dba3994"
+        },
+        "scope": "Router shadow removed, HTTP consumer still unchanged"
+      },
+      "log": {
+        "path": "docs/reports/evidence/exact-generation-public-entrypoint-20261201/http-before-adapter.log",
+        "sha256": "47bd8d600314dd3b4396ac77cc06d8255430f4af3b75b65cfc8d0d68b53801ee"
+      }
+    },
+    {
+      "phase": "HTTP adapter fixed",
+      "tests": 5,
+      "passed": 5,
+      "failed": 0,
+      "metadata": {
+        "argv": [
+          "/opt/homebrew/bin/node",
+          "--test",
+          "--test-reporter=tap",
+          "--test-timeout=10000",
+          "packages/product-api/test/operator-recovery-public.test.js"
+        ],
+        "cwd": "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core",
+        "exitCode": 0,
+        "inputBefore": {
+          "packages/agent-router/src/index.js": "bd19c4f1465fda669986adf1ff82416a70ddba5283a650f30c6bde0fcd952603",
+          "packages/product-api/src/index.js": "1bdde69f58b272393abdcccd56ea54f35738f8c9c156025905ed02f3a14fa477",
+          "packages/agent-router/test/operator-public-entrypoint.test.js": "e22a59a08aa6227b281e4e3227cbf264ca3d761bdec0c6fb64b0852f546b8b56",
+          "packages/agent-router/test/helpers/public-recovery-service.js": "13511025ff961467cf7aa15774dad6523813e3c8448226b481a19a4fd9989ff4",
+          "packages/product-api/test/operator-recovery-public.test.js": "191c349065f4e4ea3acbba0577b2bad0fd2bd33144dc9d2b2244f3373dba3994",
+          "packages/product-api/test/api.test.js": "f6dfcbc8195705404ef1b4fb5ea600899fc9c949eec23048b69a88a9fb00eac2"
+        },
+        "inputAfter": {
+          "packages/agent-router/src/index.js": "bd19c4f1465fda669986adf1ff82416a70ddba5283a650f30c6bde0fcd952603",
+          "packages/product-api/src/index.js": "1bdde69f58b272393abdcccd56ea54f35738f8c9c156025905ed02f3a14fa477",
+          "packages/agent-router/test/operator-public-entrypoint.test.js": "e22a59a08aa6227b281e4e3227cbf264ca3d761bdec0c6fb64b0852f546b8b56",
+          "packages/agent-router/test/helpers/public-recovery-service.js": "13511025ff961467cf7aa15774dad6523813e3c8448226b481a19a4fd9989ff4",
+          "packages/product-api/test/operator-recovery-public.test.js": "191c349065f4e4ea3acbba0577b2bad0fd2bd33144dc9d2b2244f3373dba3994",
+          "packages/product-api/test/api.test.js": "f6dfcbc8195705404ef1b4fb5ea600899fc9c949eec23048b69a88a9fb00eac2"
+        },
+        "inputUnchanged": true,
+        "logSha256": "4f65ba154189dd68eb3dcf0296fe7d946ed29627e5df2d64a73b627e58ca6adb"
+      },
+      "log": {
+        "path": "docs/reports/evidence/exact-generation-public-entrypoint-20261201/http-fixed.log",
+        "sha256": "4f65ba154189dd68eb3dcf0296fe7d946ed29627e5df2d64a73b627e58ca6adb"
+      }
+    },
+    {
+      "phase": "final combined focused regression",
+      "tests": 21,
+      "passed": 21,
+      "failed": 0,
+      "metadata": {
+        "argv": [
+          "/opt/homebrew/bin/node",
+          "--test",
+          "--test-reporter=tap",
+          "--test-timeout=10000",
+          "packages/agent-router/test/operator-public-entrypoint.test.js",
+          "packages/product-api/test/operator-recovery-public.test.js",
+          "packages/product-api/test/api.test.js"
+        ],
+        "cwd": "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core",
+        "exitCode": 0,
+        "nodeVersion": "v26.7.0",
+        "gitBase": "397bb4025bed96f7dda69b077422fd86d5fe9c00",
+        "sourceBefore": {
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js": "e22a59a08aa6227b281e4e3227cbf264ca3d761bdec0c6fb64b0852f546b8b56",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/helpers/public-recovery-service.js": "13511025ff961467cf7aa15774dad6523813e3c8448226b481a19a4fd9989ff4",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process.js": "b07a27f6b8ec9f43969f871ad17e0db2b8df8df23af72fff2f6b655aeb558e07",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/index.js": "ade2ecf1f1fdb94001d8cf10fd16da7a6b8116cbc759077e537519102454350b",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/env.js": "d80e523341543ed1778327acfc5f80693d04b11c49cab82dd38893221023eb4e",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/provider-errors.js": "3e25f3269b39a0e253949c022d7845709a255d62d74fb2cb98750bc4766578b6",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/state-machine.js": "6e079adcc807c772e2a360db9c4e4efcd06070397ef196f53f9173ab9b643342",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/evidence-buffer.js": "c5f1938bbc199927d6e2e9ddf30563ebcf61066b392bb175474a2b0118b8ecbc",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/event-correlation.js": "854cd7f7e900535b765a97d790ce34b8f5fcdb7812462f0b0181cf6430c8babd",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/agent-process.js": "473003ddfb1fc7b1d560863f6edce8feb8105a291d3155f70a49cbd9cde30088",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/index.js": "8f8d56082e0513397ca89c3799c9bd745bbafa540050b7c4189bdb3f2a61a91f",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/capacity.js": "237afe154801a0900209e68ddae47f1d7e0ca531594729209f16f687c73bb8b0",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/state-machine.js": "f12c451241727bb4151dbc2e35444225bc33eb6f8f508c96a5a88e4a1a5944ef",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/store.js": "8d3694c97688da8688dad0ebb79e275f5ef22ecae1358f48c44f2e06004e7ed1",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/query.js": "26465304aaec5f62c036a234b04089fbb623eaf3b40fd350d3f1749671b8c995",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/authority-capacity.js": "598f4b4d2a79c33ce453e617a97d95be2452803106073ece3488ea12455d16ec",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/startup-recovery.js": "795c3cf863023d11f270ec2600bf350d0eaf04bd07c392503696ef57dba04963",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/quiescence-custody.js": "0a64281ff4beb6aab0e91bb249f2b58c78715ee579148d6fd45632e4073edef8",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/quiescence-bundle.js": "f2a724c2b0e5e00d5b81e1a5eb86efddc97365519fb75daa3321e5417e1694ed",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/admin-abandonment.js": "83d356f7d29c8ec542ec22672a02262cdfa795471271575a81729d7c9229a46f",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/durable-file.js": "64e81b171e359a75524b1010f01281f0fe9cd93bf7f78ef2f97b527903de2aea",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/ingress-correlation.js": "ac33ff2964f8a434dcc931e1b16e56cd783c0b9c6a284f55207457d28fea53ca",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-provisioning/src/shared-codex.js": "1355948d3c1c75bc641d65f0febffa1dd4db7e858d3454679bfad5e245e3c3c2",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/rpc-channel.js": "23810dad5218da19e67a9a3c1f13103eab8dc390e074e35ee9ed5ae4d84cb7ee",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/turn-execution.js": "d1e5ec10b20599aeeff3c5adb040469777c9df02424b7122f938628b68549cc6",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/spawn.js": "add4e95e3318b98f8157c8c2dc3d5e29db219839a2b50484a2f5f3a7a8fc0063",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-provisioning/src/index.js": "ba397d8cb92d56f11158400256097379edbea69271a6ac5fee471b56127eb0cf",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-provisioning/src/plugin-artifact.js": "0c7bf111402afa36e55d86f869be89d192a54bb7ae61a7c1c42c0a1a93472112",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-provisioning/src/deployment-artifact.js": "a7be3e535ec2a81af7f86616f83b1860dbcee0860ac5a24f579b0a32f272c1fb",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-provisioning/src/ensure-symlink.js": "b61ba4808d6eba76c85edb5c364f6588e0fcb9f670040e1d8b3cce7c2999d063",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-provisioning/src/repo-core-bridge.js": "b85c7f574cec3e2564ba092426c4501ac09caf057b9c975669a1072ed3228f4b",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/shutdown.js": "159381ce7afdc1dfe11656973e6e0d00b4b59cb69ad2dbdab6f6e312f2829eab",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/index.js": "bd19c4f1465fda669986adf1ff82416a70ddba5283a650f30c6bde0fcd952603",
+          "/Users/yanfenma/.local/libexec/agent-core/app-g11-s4-b3-f9849097/node_modules/.sealed/schemastery-59e1fe6360ef7c10e1dd/lib/index.mjs": "d23d1f48ea69800c68fc8be592f5d1074c9c764b22f35a1d40b84f5eab39ac00",
+          "/Users/yanfenma/.local/libexec/agent-core/app-g11-s4-b3-f9849097/node_modules/.sealed/cosmokit-fb637dcd3b7c286282b6/lib/index.js": "a024ad32ead85dd6708cedd5b56acacb578e048e8f71e78b20ed56053ac7beb4",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/deadline-config.js": "dde4a7a2c8c90f92d5944a32720407fc51a32fa3865b86178cba0ae542600485",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/binding-store.js": "4fe013a03dcbc0a6a8503c4a8ed83a869835557decc84a6b7b63ba9ef5194cf5",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process-registry.js": "4c444d2a3b6a9ab1c9b590df6554cf60b009dca44f22ca3b06f0d08f33e34640",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/parent-rpc-relay.js": "1ac2e0e03a405d8d84a0dc52116c0b84318009726f8a0457032341d8875e021a",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/route-chain.js": "261e8ca076a768679b9fc79d3a91eebccec04af3050e26cec0a590f27d93cb7a",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/route-chain-evidence.js": "b682c18dc244f22f11ccbe1f587ab7b0dda6487ccfda1f03c08d33575e5d65b9",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/route-chain-canary.js": "ca228549abbbdfb4c7519641a8b5d6e08de7dca3ba5b72dac82f5ca562afc4b9",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process-registry-route-gate.js": "949343251aad7feda52b24c4856b3fae938dbc2e7486508ddea6a25665e7b566",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process-registry-startup.js": "675ae69f454a8a9c0ae27e549a2f404a10fbaee25e24d4befa8f7ac8e5ac3a49",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/binding-resolution.js": "615f8cab77dbed9ff89e4c92cfaf7055afc028240b4525cb212ba60aaeb4f738",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/channel-conversation.js": "18e787bc1950077e8eac811a212925cb7ab6cbd0b90167c655b5903c09d33c25",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/conversation/surface.js": "08deaada5571030b5d4ce67f458d3b01cc06bdbf42b61d2197311240e4fe1210",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/conversation/source.js": "ea96a9d09eaadcc044a6f040abf8f96b323cc12260e2400ddd1a9683c87e341c",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/conversation/persistence.js": "0a980ab16302e728de14aa0480118b37df7fa9894e0fec059b2382c5016e6f20",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/ingress-delivery.js": "01eab5d3e535f2b05fd15960e396376a2db339676a2a5f57993a189c868484f6",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/ingress-failure.js": "d3670623daef7e8382fe349beacb1c9c9a82bfa2f976bcec224f634bc479c91c",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/ingress-authenticated.js": "17dcedddf0b15c644e61c523e72619e5e93584d23c0e4cecd8e88320d5d4f95e",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/r22-reliability-observability.js": "9684f07af0128851487f8394a46490e471e2e0a444e82f29649b70f882037e2c",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/operator-exact-generation-recovery.js": "e541b921485c472ea66b9b46087038704405a23d1e8e2b5540b547c37a2e782b",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/r28-recovery-control.js": "e66906cbc1c6c94a665f37690d0aac1f87164f762273eaddd25522234a8bb864",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/r28-recovery-state-machine.js": "f4936bfafb70b8f9cfa9d5af246105235ac0ec7fc2b3ae01b0e810e8a505af79",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/r30-escalation.js": "51d2dffdb4b054241f591acfa87a74b62ce0f5482ceac9bde11feaa1abdd9ff1",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/helpers/fake-child.js": "f6e39bfc0a5102964fc0eb306bd047a0c5467dbfbfa5fefc2d1e26a21d4a1062",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation-store.js": "eb5ef8b3b4a0db0222d6529f16da1ba12a708b0e9099759448292ad585f9efcd",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js": "191c349065f4e4ea3acbba0577b2bad0fd2bd33144dc9d2b2244f3373dba3994",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/src/index.js": "1bdde69f58b272393abdcccd56ea54f35738f8c9c156025905ed02f3a14fa477",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/src/conversation/http.js": "d854c53ceeb425ddc4c169eef28173b9e4213d5d79bb113ee2d9e5c04790ccd2",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/src/conversation/protocol.js": "4b4dcdc0375dd175c719d08c622a48175e2c72d0b0aba1f4e511656b3506bbbd",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/src/scheduler-routes.js": "6476db6c03e45429a8a0861b29a2c4a630b29f2ac39c01cde5876d8dce83aa5f",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/src/scheduler-health-routes.js": "8c04161f807f17aafb4a0cb265ea07b5f95a908b1ad735602f00f33c8a9ece5d",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/scheduler/src/watchdog/health.js": "ab5aab07f6cdae61b173ab0c925d829c99416091985a8eb455ae90c798b625a3",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/scheduler/src/occurrence-model.js": "6db88f5cee57d8a217fabde4749ffd7bf677399f348208131b2e2f2309ee9292",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/scheduler/src/eligibility.js": "939863a5d706c74c9129a443b00445ea638dd7791c60609259ee80d11006627b",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/scheduler/src/schedule.js": "be487dfe542bb0006ed5a3443c9cacf3fbf67a665451afbd356ca80fb23e1933",
+          "/Users/yanfenma/.local/libexec/agent-core/app-g11-s4-b3-f9849097/node_modules/croner/dist/croner.js": "a2eb1f669c605d4775116947209c91dfec4afdcc76fe8407134938bf5a09a600",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/scheduler/src/job-model.js": "1d5b8045244d883c2738c888ba32f49d8a1f10211953d5b0bdddad1167be1c86",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/src/voice-transcription.js": "bb253fe7f01458bc71d28e20f3eb49c58f3b6bec3342a2bb25c395daf1e3e256",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/api.test.js": "8a0a5574fd7ff8ca31232e5179bb6f140c4ad64f4e195a39f51883dd9ea59f3c"
+        },
+        "sourceAfter": {
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/api.test.js": "8a0a5574fd7ff8ca31232e5179bb6f140c4ad64f4e195a39f51883dd9ea59f3c",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/src/index.js": "1bdde69f58b272393abdcccd56ea54f35738f8c9c156025905ed02f3a14fa477",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/src/conversation/http.js": "d854c53ceeb425ddc4c169eef28173b9e4213d5d79bb113ee2d9e5c04790ccd2",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/src/conversation/protocol.js": "4b4dcdc0375dd175c719d08c622a48175e2c72d0b0aba1f4e511656b3506bbbd",
+          "/Users/yanfenma/.local/libexec/agent-core/app-g11-s4-b3-f9849097/node_modules/.sealed/schemastery-59e1fe6360ef7c10e1dd/lib/index.mjs": "d23d1f48ea69800c68fc8be592f5d1074c9c764b22f35a1d40b84f5eab39ac00",
+          "/Users/yanfenma/.local/libexec/agent-core/app-g11-s4-b3-f9849097/node_modules/.sealed/cosmokit-fb637dcd3b7c286282b6/lib/index.js": "a024ad32ead85dd6708cedd5b56acacb578e048e8f71e78b20ed56053ac7beb4",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/src/scheduler-routes.js": "6476db6c03e45429a8a0861b29a2c4a630b29f2ac39c01cde5876d8dce83aa5f",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/src/scheduler-health-routes.js": "8c04161f807f17aafb4a0cb265ea07b5f95a908b1ad735602f00f33c8a9ece5d",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/scheduler/src/watchdog/health.js": "ab5aab07f6cdae61b173ab0c925d829c99416091985a8eb455ae90c798b625a3",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/scheduler/src/occurrence-model.js": "6db88f5cee57d8a217fabde4749ffd7bf677399f348208131b2e2f2309ee9292",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/scheduler/src/eligibility.js": "939863a5d706c74c9129a443b00445ea638dd7791c60609259ee80d11006627b",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/scheduler/src/schedule.js": "be487dfe542bb0006ed5a3443c9cacf3fbf67a665451afbd356ca80fb23e1933",
+          "/Users/yanfenma/.local/libexec/agent-core/app-g11-s4-b3-f9849097/node_modules/croner/dist/croner.js": "a2eb1f669c605d4775116947209c91dfec4afdcc76fe8407134938bf5a09a600",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/scheduler/src/job-model.js": "1d5b8045244d883c2738c888ba32f49d8a1f10211953d5b0bdddad1167be1c86",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/src/voice-transcription.js": "bb253fe7f01458bc71d28e20f3eb49c58f3b6bec3342a2bb25c395daf1e3e256",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js": "e22a59a08aa6227b281e4e3227cbf264ca3d761bdec0c6fb64b0852f546b8b56",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/helpers/public-recovery-service.js": "13511025ff961467cf7aa15774dad6523813e3c8448226b481a19a4fd9989ff4",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process.js": "b07a27f6b8ec9f43969f871ad17e0db2b8df8df23af72fff2f6b655aeb558e07",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/index.js": "ade2ecf1f1fdb94001d8cf10fd16da7a6b8116cbc759077e537519102454350b",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/env.js": "d80e523341543ed1778327acfc5f80693d04b11c49cab82dd38893221023eb4e",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/provider-errors.js": "3e25f3269b39a0e253949c022d7845709a255d62d74fb2cb98750bc4766578b6",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/state-machine.js": "6e079adcc807c772e2a360db9c4e4efcd06070397ef196f53f9173ab9b643342",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/evidence-buffer.js": "c5f1938bbc199927d6e2e9ddf30563ebcf61066b392bb175474a2b0118b8ecbc",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/event-correlation.js": "854cd7f7e900535b765a97d790ce34b8f5fcdb7812462f0b0181cf6430c8babd",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/agent-process.js": "473003ddfb1fc7b1d560863f6edce8feb8105a291d3155f70a49cbd9cde30088",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/index.js": "8f8d56082e0513397ca89c3799c9bd745bbafa540050b7c4189bdb3f2a61a91f",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/capacity.js": "237afe154801a0900209e68ddae47f1d7e0ca531594729209f16f687c73bb8b0",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/state-machine.js": "f12c451241727bb4151dbc2e35444225bc33eb6f8f508c96a5a88e4a1a5944ef",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/store.js": "8d3694c97688da8688dad0ebb79e275f5ef22ecae1358f48c44f2e06004e7ed1",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/query.js": "26465304aaec5f62c036a234b04089fbb623eaf3b40fd350d3f1749671b8c995",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/authority-capacity.js": "598f4b4d2a79c33ce453e617a97d95be2452803106073ece3488ea12455d16ec",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/startup-recovery.js": "795c3cf863023d11f270ec2600bf350d0eaf04bd07c392503696ef57dba04963",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/quiescence-custody.js": "0a64281ff4beb6aab0e91bb249f2b58c78715ee579148d6fd45632e4073edef8",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/quiescence-bundle.js": "f2a724c2b0e5e00d5b81e1a5eb86efddc97365519fb75daa3321e5417e1694ed",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/admin-abandonment.js": "83d356f7d29c8ec542ec22672a02262cdfa795471271575a81729d7c9229a46f",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/durable-file.js": "64e81b171e359a75524b1010f01281f0fe9cd93bf7f78ef2f97b527903de2aea",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/ingress-correlation.js": "ac33ff2964f8a434dcc931e1b16e56cd783c0b9c6a284f55207457d28fea53ca",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-provisioning/src/shared-codex.js": "1355948d3c1c75bc641d65f0febffa1dd4db7e858d3454679bfad5e245e3c3c2",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/rpc-channel.js": "23810dad5218da19e67a9a3c1f13103eab8dc390e074e35ee9ed5ae4d84cb7ee",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/turn-execution.js": "d1e5ec10b20599aeeff3c5adb040469777c9df02424b7122f938628b68549cc6",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/spawn.js": "add4e95e3318b98f8157c8c2dc3d5e29db219839a2b50484a2f5f3a7a8fc0063",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-provisioning/src/index.js": "ba397d8cb92d56f11158400256097379edbea69271a6ac5fee471b56127eb0cf",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-provisioning/src/plugin-artifact.js": "0c7bf111402afa36e55d86f869be89d192a54bb7ae61a7c1c42c0a1a93472112",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-provisioning/src/deployment-artifact.js": "a7be3e535ec2a81af7f86616f83b1860dbcee0860ac5a24f579b0a32f272c1fb",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-provisioning/src/ensure-symlink.js": "b61ba4808d6eba76c85edb5c364f6588e0fcb9f670040e1d8b3cce7c2999d063",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-provisioning/src/repo-core-bridge.js": "b85c7f574cec3e2564ba092426c4501ac09caf057b9c975669a1072ed3228f4b",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/shutdown.js": "159381ce7afdc1dfe11656973e6e0d00b4b59cb69ad2dbdab6f6e312f2829eab",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/index.js": "bd19c4f1465fda669986adf1ff82416a70ddba5283a650f30c6bde0fcd952603",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/deadline-config.js": "dde4a7a2c8c90f92d5944a32720407fc51a32fa3865b86178cba0ae542600485",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/binding-store.js": "4fe013a03dcbc0a6a8503c4a8ed83a869835557decc84a6b7b63ba9ef5194cf5",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process-registry.js": "4c444d2a3b6a9ab1c9b590df6554cf60b009dca44f22ca3b06f0d08f33e34640",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/parent-rpc-relay.js": "1ac2e0e03a405d8d84a0dc52116c0b84318009726f8a0457032341d8875e021a",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/route-chain.js": "261e8ca076a768679b9fc79d3a91eebccec04af3050e26cec0a590f27d93cb7a",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/route-chain-evidence.js": "b682c18dc244f22f11ccbe1f587ab7b0dda6487ccfda1f03c08d33575e5d65b9",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/route-chain-canary.js": "ca228549abbbdfb4c7519641a8b5d6e08de7dca3ba5b72dac82f5ca562afc4b9",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process-registry-route-gate.js": "949343251aad7feda52b24c4856b3fae938dbc2e7486508ddea6a25665e7b566",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process-registry-startup.js": "675ae69f454a8a9c0ae27e549a2f404a10fbaee25e24d4befa8f7ac8e5ac3a49",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/binding-resolution.js": "615f8cab77dbed9ff89e4c92cfaf7055afc028240b4525cb212ba60aaeb4f738",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/channel-conversation.js": "18e787bc1950077e8eac811a212925cb7ab6cbd0b90167c655b5903c09d33c25",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/conversation/surface.js": "08deaada5571030b5d4ce67f458d3b01cc06bdbf42b61d2197311240e4fe1210",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/conversation/source.js": "ea96a9d09eaadcc044a6f040abf8f96b323cc12260e2400ddd1a9683c87e341c",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/conversation/persistence.js": "0a980ab16302e728de14aa0480118b37df7fa9894e0fec059b2382c5016e6f20",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/ingress-delivery.js": "01eab5d3e535f2b05fd15960e396376a2db339676a2a5f57993a189c868484f6",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process/ingress-failure.js": "d3670623daef7e8382fe349beacb1c9c9a82bfa2f976bcec224f634bc479c91c",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/ingress-authenticated.js": "17dcedddf0b15c644e61c523e72619e5e93584d23c0e4cecd8e88320d5d4f95e",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/r22-reliability-observability.js": "9684f07af0128851487f8394a46490e471e2e0a444e82f29649b70f882037e2c",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/operator-exact-generation-recovery.js": "e541b921485c472ea66b9b46087038704405a23d1e8e2b5540b547c37a2e782b",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/r28-recovery-control.js": "e66906cbc1c6c94a665f37690d0aac1f87164f762273eaddd25522234a8bb864",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/r28-recovery-state-machine.js": "f4936bfafb70b8f9cfa9d5af246105235ac0ec7fc2b3ae01b0e810e8a505af79",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/r30-escalation.js": "51d2dffdb4b054241f591acfa87a74b62ce0f5482ceac9bde11feaa1abdd9ff1",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/helpers/fake-child.js": "f6e39bfc0a5102964fc0eb306bd047a0c5467dbfbfa5fefc2d1e26a21d4a1062",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/reconciliation-store.js": "eb5ef8b3b4a0db0222d6529f16da1ba12a708b0e9099759448292ad585f9efcd",
+          "/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js": "191c349065f4e4ea3acbba0577b2bad0fd2bd33144dc9d2b2244f3373dba3994"
+        },
+        "loadedCount": 73,
+        "unboundLoadedFiles": [],
+        "changedLoadedFiles": [],
+        "logSha256": "16e0518cf9e80aa8a58067b87766941f3f395a3c1e31a116622dd20bac6381f4"
+      },
+      "log": {
+        "path": "docs/reports/evidence/exact-generation-public-entrypoint-20261201/final-focused.log",
+        "sha256": "16e0518cf9e80aa8a58067b87766941f3f395a3c1e31a116622dd20bac6381f4"
+      }
+    }
+  ],
+  "setupFailuresExcludedFromSemanticEvidence": [
+    "Initial HTTP import failed because croner was unavailable before fixture execution; saved only in task scratch as setup-missing-croner-*.",
+    "First combined run passed 21 tests, but its prehash inventory missed the nested sealed cosmokit file. Receipt was rejected, preserved as setup-incomplete-prehash-*; final combined run prehashed all 73 actual loaded files and had no missing or changed inputs."
+  ],
+  "premisesAndLimits": [
+    "Real Router apply and Product API apply, real AgentProcess/parser/registry/store, fake Cordis service container, fake child only; explicit fixture config is supplied directly.",
+    "Known-agent issuance is controlled fixture state including evictedRanges; this does not repair the historical unrelated first-agent initialization defect.",
+    "Termination-proof fixtures supply valid durable input facts via real Store operations; they do not independently verify the entire automatic REAP protocol.",
+    "No OS child, model, business prompt, kill signal, installed write or live service request occurred. HTTP used an isolated loopback ephemeral port.",
+    "Old shadow could remove the exact in-memory REAP slot; observed durable fence stayed active and no replacement was spawned. No durable fence bypass is claimed.",
+    "Installed whole index files differ from carrier (router recovery-ingress callback line and API due-wake route). Only corresponding entrypoint blocks match; this is not whole-package deployment evidence.",
+    "Node v26.7.0 tested on macOS using read-only installed code dependencies. Clean Linux dependency installation and proof integration belong to separate integration work.",
+    "Hashes bind observations to bytes; this report is not a Lean refinement proof, complete product proof, or wall-clock liveness claim."
+  ]
+}

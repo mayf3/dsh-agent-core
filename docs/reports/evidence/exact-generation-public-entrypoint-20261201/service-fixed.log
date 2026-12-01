@@ -1,0 +1,72 @@
+TAP version 13
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-BhQbvt/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51000 (1ms)
+# Subtest: published recovery service cannot clear a live REAP slot
+ok 1 - published recovery service cannot clear a live REAP slot
+  ---
+  duration_ms: 59.117416
+  type: 'test'
+  ...
+# {"code":"LIVE_GENERATION_OWNERSHIP","rawCleared":false,"slotBefore":"REAP","slotAfter":"REAP","fakeChildren":1,"fence":"active"}
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-zBacf9/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51001 (0ms)
+# Subtest: published recovery service rejects an EMPTY slot without exact durable termination
+ok 2 - published recovery service rejects an EMPTY slot without exact durable termination
+  ---
+  duration_ms: 35.788542
+  type: 'test'
+  ...
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-aM0OlD/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51002 (0ms)
+# [router] [router] agent agt_public-recovery ready pid=51003 (0ms)
+# Subtest: published recovery service reaches the guard, clears exact proven fence and starts one fake replacement
+ok 3 - published recovery service reaches the guard, clears exact proven fence and starts one fake replacement
+  ---
+  duration_ms: 88.987625
+  type: 'test'
+  ...
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-HIe7vy/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51004 (0ms)
+# Subtest: published recovery service preserves generation and exact-input checks
+ok 4 - published recovery service preserves generation and exact-input checks
+  ---
+  duration_ms: 74.018167
+  type: 'test'
+  ...
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-ppB3Yg/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51005 (0ms)
+# Subtest: public recovery keeps another generation fenced at the real ensureRunning gate
+ok 5 - public recovery keeps another generation fenced at the real ensureRunning gate
+  ---
+  duration_ms: 116.872833
+  type: 'test'
+  ...
+# [router] binding store loaded: 0 binding(s) from /tmp/public-recovery-service-7XO5VI/bindings.json
+# [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
+# [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
+# [router] [router] agent agt_public-recovery ready pid=51006 (0ms)
+# Subtest: public recovery still obeys the real disabled-Agent startup gate after valid cleanup
+ok 6 - public recovery still obeys the real disabled-Agent startup gate after valid cleanup
+  ---
+  duration_ms: 83.742541
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 617.522125

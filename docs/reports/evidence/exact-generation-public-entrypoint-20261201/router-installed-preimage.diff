@@ -1,0 +1,4 @@
+--- carrier/packages/agent-router/src/index.js
++++ installed/packages/agent-router/src/index.js
+@@ -353,0 +354 @@
++    reportRecoveryIngressFailure: cfg.reportRecoveryIngressFailure,
