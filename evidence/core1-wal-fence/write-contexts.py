@@ -29,32 +29,35 @@ def sha256(path: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--primitives", required=True, type=Path)
+    parser.add_argument("--root", required=True, type=Path,
+                        help="Core tree under test (scratch archive of the evaluated commit)")
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--graph-out", required=True, type=Path)
     parser.add_argument("--scope", required=True, type=Path)
     parser.add_argument("--head", required=True)
     args = parser.parse_args()
+    root = args.root
 
-    profile = json.loads(PROFILE.read_text(encoding="utf-8"))
+    profile = json.loads((root / PROFILE).read_text(encoding="utf-8"))
     scope = json.loads(args.scope.read_text(encoding="utf-8"))
-    pin = json.loads(PIN_FILE.read_text())["primitives_commit"]
-    mapping_sha = sha256(MAPPING_ANCHOR)
+    pin = json.loads((root / PIN_FILE).read_text())["primitives_commit"]
+    mapping_sha = sha256(root / MAPPING_ANCHOR)
     verifier = sha256(args.primitives / "tools/assumption_freshness.py")
     versions = {"spec": args.head, "model": pin, "code": args.head,
                 "mapping": mapping_sha, "verifier": verifier,
-                "probe": sha256(PROBE_SCRIPT)}
+                "probe": sha256(root / PROBE_SCRIPT)}
     scope_hash = hashlib.sha256(json.dumps(scope, sort_keys=True, separators=(",", ":"),
                                            ensure_ascii=False).encode()).hexdigest()
     source_bindings = {
-        "CORE1.SPEC.PPR2": {"revision": args.head, "sha256": sha256(S2)},
-        "CORE1.MODEL.EXECUTION-RECOVERY": {"revision": pin, "sha256": sha256(PILOT)},
-        "CORE1.CODE.LEDGER": {"revision": args.head, "sha256": sha256(LEDGER)},
+        "CORE1.SPEC.PPR2": {"revision": args.head, "sha256": sha256(root / S2)},
+        "CORE1.MODEL.EXECUTION-RECOVERY": {"revision": pin, "sha256": sha256(root / PILOT)},
+        "CORE1.CODE.LEDGER": {"revision": args.head, "sha256": sha256(root / LEDGER)},
         # The MAP node's coordinate file is primitives-pin.json; its revision
         # is the stable mapping anchor digest.
         "CORE1.MAP.SAME-ATTEMPT-PROJECTION": {"revision": mapping_sha,
-                                              "sha256": sha256(PIN_FILE)},
+                                              "sha256": sha256(root / PIN_FILE)},
         "CORE1.VERIFIER.ASSUMPTION-FRESHNESS": {"revision": verifier,
-                                                "sha256": sha256(PIN_FILE)},
+                                                "sha256": sha256(root / PIN_FILE)},
     }
     kind_of_assumption = {"CORE.ASM.RESTART-WAL": "ledger",
                           "CORE.ASM.RECOVERY-RUNTIME": "runtime",

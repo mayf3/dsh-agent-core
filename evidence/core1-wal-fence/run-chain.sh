@@ -60,6 +60,8 @@ SCRATCH="$WORK/core-under-test"
 mkdir -p "$SCRATCH"
 git -C "$CORE_REPO" archive "$HEAD_SHA" | tar -x -C "$SCRATCH"
 SCRATCH="$(cd "$SCRATCH" && pwd -P)"
+TESTED_TABLE="$SCRATCH/evidence/core1-wal-fence/decision-table.tsv"
+TESTED_ANCHOR="$SCRATCH/evidence/core1-wal-fence/core1-mapping-revision.json"
 mkdir -p "$SCRATCH/evidence/core1-wal-fence/receipts"
 cp "$PRIMITIVES/lean-verification.json" \
    "$SCRATCH/evidence/core1-wal-fence/receipts/primitives-lean-verification.json"
@@ -69,8 +71,12 @@ echo "   code archive sha: ${ARCHIVE_SHA:0:16}"
 
 # --- step 3: focused real-implementation tests --------------------------------
 echo "== [3/9] focused suites (engine dispatch, real children, SIGKILL, loopback)"
+set +e
 (cd "$SCRATCH" && node --test \
   packages/workflow-execution/test/core1-engine-dispatch.test.js \
+  > "$OUT/focused-engine.tap" 2>&1)
+ENGINE_RC=$?
+(cd "$SCRATCH" && node --test \
   packages/workflow-execution/test/observation-cas/blocked-recovery.test.js \
   packages/workflow-execution/test/observation-cas/blocked-recovery-restart.test.js \
   packages/workflow-execution/test/observation-cas/blocked-refusal.test.js \
@@ -78,19 +84,24 @@ echo "== [3/9] focused suites (engine dispatch, real children, SIGKILL, loopback
   packages/workflow-execution/test/observation-cas/engine-races.test.js \
   packages/workflow-execution/test/observation-cas/planned-reconciliation.test.js \
   packages/workflow-execution/test/observation-cas/stale-guards.test.js \
-  > "$OUT/focused-tests.tap") && echo "   focused suites: pass" || { echo "focused suites FAILED" >&2; tail -20 "$OUT/focused-tests.tap" >&2; exit 1; }
+  > "$OUT/focused-observation-cas.tap" 2>&1)
+OBS_RC=$?
+set -e
+[ "$ENGINE_RC" = 0 ] || { echo "engine dispatch suite FAILED (rc=$ENGINE_RC)" >&2; tail -20 "$OUT/focused-engine.tap" >&2; exit 1; }
+[ "$OBS_RC" = 0 ] || { echo "observation-cas suites FAILED (rc=$OBS_RC)" >&2; tail -20 "$OUT/focused-observation-cas.tap" >&2; exit 1; }
+echo "   focused suites: engine pass; observation-cas pass"
 
 # --- step 4: assumption probes (executed, then audited) -----------------------
 echo "== [4/9] assumption probes"
 NODE_BIN="$(command -v node)"
-python3 "$HERE/write-contexts.py" --primitives "$PRIMITIVES" --out "$WORK/contexts" \
+python3 "$HERE/write-contexts.py" --primitives "$PRIMITIVES" --root "$SCRATCH" --out "$WORK/contexts" \
   --graph-out "$SCRATCH/evidence/core1-wal-fence/receipts" \
-  --scope "$HERE/probe-scope.json" --head "$HEAD_SHA" > "$OUT/probe-contexts-summary.json"
+  --scope "$SCRATCH/evidence/core1-wal-fence/probe-scope.json" --head "$HEAD_SHA" > "$OUT/probe-contexts-summary.json"
 run_probe() { # kind, output
   local kind="$1" output="$2"
   python3 "$PRIMITIVES/tools/assumption_freshness.py" run \
     --context "$WORK/contexts/context-$kind.json" \
-    --scope "$HERE/probe-scope.json" --cwd "$SCRATCH" \
+    --scope "$SCRATCH/evidence/core1-wal-fence/probe-scope.json" --cwd "$SCRATCH" \
     --input "probe=$SCRATCH/packages/workflow-execution/test-support/recovery-assumption-probe.mjs" \
     --output "$output" \
     -- "$NODE_BIN" "$SCRATCH/packages/workflow-execution/test-support/recovery-assumption-probe.mjs" "$kind" \
@@ -104,7 +115,7 @@ run_probe_expect() { # kind, want, output, extra
   set +e
   python3 "$PRIMITIVES/tools/assumption_freshness.py" run \
     --context "$WORK/contexts/context-$kind.json" \
-    --scope "$HERE/probe-scope.json" --cwd "$SCRATCH" \
+    --scope "$SCRATCH/evidence/core1-wal-fence/probe-scope.json" --cwd "$SCRATCH" \
     --input "probe=$SCRATCH/packages/workflow-execution/test-support/recovery-assumption-probe.mjs" \
     --output "$output" \
     -- "$NODE_BIN" "$SCRATCH/packages/workflow-execution/test-support/recovery-assumption-probe.mjs" "$kind" $extra \
@@ -144,7 +155,7 @@ echo "== [5/9] adapter scenarios"
 write_suite() { # scenario, core_dir, mutation_patch_or_empty, label
   local args=(--scenario "$1" --primitives "$PRIMITIVES" --core "$2" --head "$HEAD_SHA" \
               --mapping-file "$SCRATCH/evidence/core1-wal-fence/CORE1-MAPPING.md" \
-              --table "$TABLE" --out "$WORK/suite-$1-${4:-base}.json")
+              --table "$TESTED_TABLE" --out "$WORK/suite-$1-${4:-base}.json")
   [ -n "${3:-}" ] && args+=(--mutation "$3")
   python3 "$HERE/write-suite.py" "${args[@]}" > /dev/null
   echo "$WORK/suite-$1-${4:-base}.json"
@@ -225,12 +236,13 @@ for entry in "${MUTATIONS[@]}"; do
   restored_status="$(python3 -c "import json;print(json.load(open('$OUT/mutation-$patch_name-restored.json'))['status'])")"
   [ "$restored_status" = "$baseline_status" ] && [ "$restored_rc" = "$baseline_rc" ] \
     || { echo "restored $patch_name run is $restored_status/rc=$restored_rc, baseline $baseline_status/rc=$baseline_rc" >&2; exit 1; }
-  python3 - "$OUT" "$patch_name" "$scenario" "$patch_sha" "$before_file" "$applied_file" "$restored_file" \
+  python3 - "$OUT" "$patch_name" "$scenario" "$patch_sha" "$mscratch" "$HEAD_SHA" \
+    "$before_file" "$applied_file" "$restored_file" \
     "$baseline_status" "$baseline_rc" "$mutated_status" "$mutated_rc" "$restored_status" "$restored_rc" <<'PY'
 import hashlib, json, sys
 from pathlib import Path
-(out, name, scenario, patch_sha, before_f, applied_f, restored_f,
- base_s, base_rc, mut_s, mut_rc, res_s, res_rc) = sys.argv[1:14]
+(out, name, scenario, patch_sha, copy_dir, head, before_f, applied_f, restored_f,
+ base_s, base_rc, mut_s, mut_rc, res_s, res_rc) = sys.argv[1:16]
 def rows(path):
     return {line.split("\t")[0]: line.split("\t")[1] for line in Path(path).read_text().splitlines()}
 before, applied, restored = rows(before_f), rows(applied_f), rows(restored_f)
@@ -239,7 +251,9 @@ def receipt(name):
     path = out / name
     return {"file": name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 record = {
-    "schema": "core1-mutation-record/v2", "mutation": name, "scenario": scenario,
+    "schema": "core1-mutation-record/v3", "mutation": name, "scenario": scenario,
+    "run_id": out.name, "tested_revision": head,
+    "copy": {"id": Path(copy_dir).name, "patch_path": f"{name}.patch"},
     "patch": {"sha256": patch_sha},
     "touched_paths": {path: {"before": before[path], "applied": applied.get(path),
                              "restored": restored.get(path)} for path in before},
@@ -276,25 +290,39 @@ for f in adapter-fixed adapter-normal-success mutation-dropped-wal; do cp "$OUT/
 python3 "$HERE/resolve-mapping.py" "$SCRATCH" "$HEAD_SHA" "$PRIMITIVES"
 (cd "$SCRATCH" && python3 "$PRIMITIVES/tools/evidence_graph.py" build --project .) \
   > "$OUT/evidence-graph-static-build.json"
+set +e
 python3 "$HERE/trace-check.py" --receipt "$OUT/adapter-fixed.json" --primitives "$PRIMITIVES" \
-  --graph "$SCRATCH/.evidence-graph/evidence-graph.json" --table "$TABLE" \
+  --graph "$SCRATCH/.evidence-graph/evidence-graph.json" --table "$TESTED_TABLE" \
   --out "$OUT/trace" --head "$HEAD_SHA" --primitives-pin "$PIN_COMMIT" \
-  --mapping-anchor "$ANCHOR" > "$OUT/trace-check-summary.json"
+  --mapping-anchor "$TESTED_ANCHOR" > "$OUT/trace-check-summary.json"
+TRACE_RC=$?
+set -e
+[ "$TRACE_RC" = 0 ] || { echo "trace check FAILED" >&2; cat "$OUT/trace-check-summary.json" >&2; exit 1; }
 python3 -c "import json;s=json.load(open('$OUT/trace-check-summary.json'));assert s['failed']==[],s;print('   trace:',s['results'])"
 
 # --- step 9: execution receipts into the graph -------------------------------
 echo "== [9/9] execution receipts + graph validate"
-python3 "$HERE/write-execution-receipts.py" --out "$SCRATCH/evidence/core1-wal-fence/receipts" \
-  --mapping "$SCRATCH/evidence/core1-wal-fence/CORE1-MAPPING.md" \
-  --focused-tap "$OUT/focused-tests.tap" --scenario-results "$OUT/scenario-results.tsv" \
-  --trace-summary "$OUT/trace-check-summary.json" \
+GRAPH_RECEIPTS="$OUT/artifacts"
+mkdir -p "$GRAPH_RECEIPTS"
+OBS_SOURCES="packages/workflow-execution/test/observation-cas/blocked-recovery.test.js,packages/workflow-execution/test/observation-cas/blocked-recovery-restart.test.js,packages/workflow-execution/test/observation-cas/blocked-refusal.test.js,packages/workflow-execution/test/observation-cas/ledger-identity.test.js,packages/workflow-execution/test/observation-cas/engine-races.test.js,packages/workflow-execution/test/observation-cas/planned-reconciliation.test.js,packages/workflow-execution/test/observation-cas/stale-guards.test.js"
+python3 "$HERE/write-execution-receipts.py" --out "$GRAPH_RECEIPTS" \
+  --mapping "$SCRATCH/evidence/core1-wal-fence/CORE1-MAPPING.md" --core-root "$SCRATCH" \
+  --engine-tap "$OUT/focused-engine.tap" --engine-exit-code "$ENGINE_RC" \
+  --observation-tap "$OUT/focused-observation-cas.tap" --observation-exit-code "$OBS_RC" \
+  --observation-sources "$OBS_SOURCES" \
+  --scenario-results "$OUT/scenario-results.tsv" --adapter-exit-code 0 \
+  --trace-summary "$OUT/trace-check-summary.json" --trace-receipt "$OUT/trace/trace-check-receipt.json" \
+  --trace-exit-code "$TRACE_RC" --run-metadata "$OUT/run-metadata.json" \
   --node-version "$("$NODE_BIN" --version | tr -d 'v')" \
   --python-version "$(python3 -c 'import platform;print(platform.python_version())')" \
   > "$OUT/execution-receipts-summary.json"
+cp "$GRAPH_RECEIPTS"/*.json "$SCRATCH/evidence/core1-wal-fence/receipts/"
 cp "$OUT/trace/trace-check-receipt.json" "$SCRATCH/evidence/core1-wal-fence/receipts/"
 python3 "$HERE/resolve-mapping.py" "$SCRATCH" "$HEAD_SHA" "$PRIMITIVES"
+cp "$SCRATCH/evidence/core1-wal-fence/CORE1-MAPPING.md" "$OUT/resolved-CORE1-MAPPING.md"
 (cd "$SCRATCH" && python3 "$PRIMITIVES/tools/evidence_graph.py" build --project .) \
   > "$OUT/evidence-graph-build.json"
+cp "$SCRATCH/.evidence-graph/evidence-graph.json" "$OUT/evidence-graph.json"
 (cd "$SCRATCH" && python3 "$PRIMITIVES/tools/evidence_graph.py" validate --project .) \
   > "$OUT/evidence-graph-validate.json" \
   || { echo "evidence graph validate FAILED" >&2
@@ -309,7 +337,7 @@ summary = cov.get("summary", {})
 tests = summary.get("tests", {})
 traces = summary.get("traces", {})
 probes = summary.get("probes", {})
-assert tests.get("covered", 0) >= 2, f"TEST evidence not consumed: {tests}"
+assert tests.get("covered", 0) >= 3, f"TEST evidence not consumed: {tests}"
 assert traces.get("covered", 0) >= 1, f"TRACE evidence not consumed: {traces}"
 assert probes.get("covered", 0) >= 3, f"PROBE evidence not consumed: {probes}"
 print("   coverage: tests", tests.get("covered"), "/", tests.get("total"),
@@ -323,7 +351,7 @@ import hashlib, json, sys
 from datetime import datetime, timezone
 from pathlib import Path
 out, head, pin, archive = Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4]
-files = sorted(p for p in out.iterdir() if p.is_file())
+files = sorted(p for p in out.rglob("*") if p.is_file())
 meta = json.loads((out / "run-metadata.json").read_text())
 meta.update({
     "schema": "core1-chain-receipt/v1",
@@ -331,7 +359,8 @@ meta.update({
     "core_archive_sha256": archive,
     "primitives_pin": pin,
     "finished_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-    "receipts": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files},
+    "receipts": {str(p.relative_to(out)): hashlib.sha256(p.read_bytes()).hexdigest()
+                 for p in files},
     "command": "evidence/core1-wal-fence/run-chain.sh",
 })
 (out / "chain-receipt.json").write_text(json.dumps(meta, indent=2) + "\n")

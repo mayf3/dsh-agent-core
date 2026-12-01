@@ -1,15 +1,27 @@
 #!/usr/bin/env python3
-"""CORE-1 trace segment: contract derived from the pinned decision table, rows
-from the persisted ledger replay, verdict by consuming the compiled Evidence
-Graph. Negative controls: identity tamper, illegal state, missing event, stale
-revision.
+"""CORE-1 trace segment: contract from the pinned decision table, observations
+from the adapter's independent Oracle replay of the persisted ledger, verdict by
+consuming the compiled Evidence Graph.
+
+Why the Oracle events are the observation source
+------------------------------------------------
+The adapter receipt records, for every command, the persisted ledger bytes and
+the independent Oracle's replay of that observation (`oracle_result.events`).
+Each such event carries the real `from`/`to` phase, the real `deliveryStarted`
+fence bit and the real attempt identity. This checker never invents a phase or
+an identity: it requires the Oracle event to agree, event for event, with the
+newly appended ledger events, and it refuses to call the segment complete when
+either side is missing or disagrees.
 
 The allowed transition set is generated from the pinned Lean decision table
-(126 rows) for every phase of the five modeled events - never from the rows
-this run happened to produce. Observed states come from replaying the real
-persisted event stream per adapter step; identity fields come from the real
-attempt record. Router posts and recovery metadata are not silently dropped:
-they are counted in the provenance block with the projection rule.
+(all five columns, including the fence bit) - never from the rows this run
+happened to produce. The phase-level rules are also handed to the pinned
+`trace_validate.py`; the fence bit, which the trace row schema does not carry,
+is checked here against the same table rows.
+
+Negative controls: identity tamper, illegal state, missing raw event, stale
+revision. Router/recovery metadata outside the five modeled transitions is
+counted in provenance and never silently dropped.
 """
 from __future__ import annotations
 
@@ -28,9 +40,8 @@ TRANSITION_ID = lambda event: f"CORE1.TRANSITION.{KEBAB(event)}"
 KIND_EVENT = {"resolution_blocked": "blockResolution",
               "delivery_started": "beginDelivery",
               "run_delivered": "confirmDelivery"}
-KIND_STATE = {"resolution_blocked": "resolutionBlocked",
-              "delivery_started": "deliveryStarted",
-              "run_delivered": "runDelivered"}
+RECONCILED_VERDICT = {"SETTLED": "reconcileSettled",
+                      "NEEDS_REVIEW": "reconcileNeedsReview"}
 PROVENANCE_RULE = ("Events outside the five modeled diagnostics (attempt_planned, "
                    "recovery_* metadata, router_post observations) are counted in "
                    "provenance and excluded from the segment because the reviewed "
@@ -42,92 +53,153 @@ def sha256_bytes(data: bytes) -> str:
 
 
 def load_table(path: Path):
-    rows = []
+    """Return (phase-level rules, five-column index) from the pinned table."""
+    rules, index = {}, {}
     for line in path.read_text(encoding="utf-8").splitlines():
         phase, started, event, next_phase, next_started = line.split("\t")
-        rows.append((phase, started, event, next_phase, next_started))
-    if len(rows) != 126:
-        raise SystemExit(f"decision table is not complete: {len(rows)} rows")
-    return rows
-
-
-def contract_rules(table):
-    rules = {}
-    for phase, _started, event, next_phase, _next_started in table:
-        if event not in TABLE_EVENTS or next_phase == "-":
-            continue
-        rule = {"transition_id": TRANSITION_ID(event), "from_observed": phase,
-                "event": event, "to_observed": next_phase}
-        rules[json.dumps(rule, sort_keys=True)] = rule
-    return sorted(rules.values(), key=lambda r: (r["transition_id"], r["from_observed"],
-                                                 r["to_observed"]))
+        if started not in ("true", "false") or next_started not in ("true", "false", "-"):
+            raise SystemExit(f"decision table has an invalid fence bit: {line!r}")
+        if event in TABLE_EVENTS and next_phase != "-":
+            rule = {"transition_id": TRANSITION_ID(event), "from_observed": phase,
+                    "event": event, "to_observed": next_phase}
+            rules[json.dumps(rule, sort_keys=True)] = rule
+        index[(phase, started, event)] = (next_phase, next_started)
+    if len(rules) < len(TABLE_EVENTS):
+        raise SystemExit(f"decision table lacks a modeled transition: {len(rules)} rules")
+    return (sorted(rules.values(), key=lambda r: (r["transition_id"], r["from_observed"],
+                                                  r["to_observed"])), index)
 
 
 def ledger_events(raw: str):
     return [json.loads(line) for line in raw.splitlines() if line.strip()]
 
 
-def replay_rows(receipt: dict):
-    """One row per modeled ledger event, from real persisted bytes."""
-    rows, provenance, seq = [], {}, 0
-    state = None
-    previous_count = 0
+def ledger_model_event(event: dict):
+    """Model event for a persisted ledger event, or None for provenance."""
+    kind = event.get("kind")
+    if kind == "reconciled":
+        return RECONCILED_VERDICT.get(event.get("verdict"))
+    return KIND_EVENT.get(kind)
+
+
+def identity_valid(value) -> bool:
+    return (isinstance(value, dict) and bool(value)
+            and all(isinstance(k, str) and k and isinstance(v, (str, int)) and not isinstance(v, bool)
+                    for k, v in value.items()))
+
+
+def observed_rows(receipt: dict, table_index: dict):
+    """Build rows from the independent Oracle replay, grounded in ledger bytes.
+
+    Returns (rows, provenance, incomplete). `incomplete` is non-empty when a
+    necessary observation is missing or the two observation sources disagree;
+    the caller then publishes the segment as UNKNOWN rather than complete.
+    """
+    rows, provenance, incomplete = [], {}, []
+    previous_events = None
+    identity = None
     for step in receipt.get("steps", []):
+        index = step.get("index")
         sut = step.get("sut_result") or {}
         ledger_bytes = (sut.get("after") or {}).get("ledgerBytes")
         if not isinstance(ledger_bytes, str):
-            raise SystemExit("adapter receipt lacks persisted ledger bytes")
-        events = ledger_events(ledger_bytes)
-        appended = events[previous_count:]
-        previous_count = len(events)
-        # Router observations are appended by the pinned adapter into the same
-        # execute-event list; count them in provenance instead of claiming the
-        # ledger projection contains them.
-        for observed in (sut.get("events") or []):
-            if isinstance(observed, dict) and observed.get("kind") == "router_post":
+            incomplete.append({"step": index, "reason": "adapter receipt lacks persisted ledger bytes"})
+            continue
+        # Router observations are appended by the pinned adapter to the same
+        # execute-event list, not to the ledger; count them in provenance
+        # instead of pretending the ledger projection contains them.
+        for observed_event in (sut.get("events") or []):
+            if isinstance(observed_event, dict) and observed_event.get("kind") == "router_post":
                 provenance["router_post"] = provenance.get("router_post", 0) + 1
-        if state is None:
-            attempt = next((a for a in (((step.get("snapshot") or {}).get("concrete") or {})
-                                        .get("attempts") or []) if a.get("nodeVisitId")), None)
-            if attempt is None:
-                raise SystemExit("adapter receipt has no real attempt to bind identity")
-            state = "planned"
+        events = ledger_events(ledger_bytes)
+        if previous_events is not None and (len(events) < len(previous_events)
+                                            or events[:len(previous_events)] != previous_events):
+            incomplete.append({"step": index, "reason": "ledger bytes are not an append-only extension"})
+        appended = events[len(previous_events) if previous_events is not None else 0:]
+        previous_events = events
+
+        modeled = []
         for event in appended:
-            kind = event.get("kind")
-            if kind == "reconciled":
-                model_event = ("reconcileSettled" if event.get("verdict") == "SETTLED"
-                               else "reconcileNeedsReview"
-                               if event.get("verdict") == "NEEDS_REVIEW" else None)
-                next_state = ("settled" if model_event == "reconcileSettled"
-                              else "needsReview" if model_event == "reconcileNeedsReview"
-                              else None)
-            else:
-                model_event = KIND_EVENT.get(kind)
-                next_state = KIND_STATE.get(kind)
+            model_event = ledger_model_event(event)
             if model_event is None:
+                kind = event.get("kind", "unknown")
+                if event.get("kind") == "reconciled":
+                    kind = f"reconciled:{event.get('verdict')}"
                 provenance[kind] = provenance.get(kind, 0) + 1
+            else:
+                modeled.append((model_event, event))
+
+        oracle = step.get("oracle_result") or {}
+        observed = oracle.get("events") or []
+        if not isinstance(observed, list):
+            incomplete.append({"step": index, "reason": "Oracle events are not a list"})
+            continue
+        # A stutter-only step legitimately has no accepted transition; its
+        # Oracle result carries `stutter` instead of `accepted`. It still has
+        # to be complete, and it must not hide a modeled ledger event (the
+        # event-for-event comparison below catches that).
+        if oracle.get("complete") is not True or (observed and oracle.get("accepted") is not True):
+            incomplete.append({"step": index, "reason": "Oracle replay is not complete/accepted",
+                               "accepted": oracle.get("accepted"), "events": len(observed)})
+        if [m[0] for m in modeled] != [o.get("event") for o in observed]:
+            incomplete.append({"step": index,
+                               "reason": "Oracle events do not match the appended ledger events",
+                               "ledger": [m[0] for m in modeled],
+                               "oracle": [o.get("event") for o in observed]})
+            continue
+
+        for oracle_event, (model_event, ledger_event) in zip(observed, modeled):
+            frm = oracle_event.get("from") or {}
+            to = oracle_event.get("to") or {}
+            frm_identity, to_identity = frm.get("identity"), to.get("identity")
+            if not identity_valid(frm_identity) or frm_identity != to_identity:
+                incomplete.append({"step": index, "event": model_event,
+                                   "reason": "Oracle event identity is missing or changed"})
                 continue
-            seq += 1
-            rows.append({"seq": seq, "transition_id": TRANSITION_ID(model_event),
-                         "from_observed": state, "event": model_event,
-                         "to_observed": next_state,
-                         "kind": kind, "step": step.get("index"),
-                         "ledger": json.dumps(event, sort_keys=True)})
-            state = next_state
-    return rows, provenance
+            if identity is None:
+                identity = frm_identity
+            elif frm_identity != identity:
+                incomplete.append({"step": index, "event": model_event,
+                                   "reason": "attempt identity changed across the segment"})
+                continue
+            frm_phase, to_phase = frm.get("phase"), to.get("phase")
+            frm_started, to_started = frm.get("deliveryStarted"), to.get("deliveryStarted")
+            if (not isinstance(frm_phase, str) or not frm_phase
+                    or not isinstance(to_phase, str) or not to_phase
+                    or type(frm_started) is not bool or type(to_started) is not bool):
+                incomplete.append({"step": index, "event": model_event,
+                                   "reason": "Oracle event lacks a real phase or fence bit"})
+                continue
+            expected = table_index.get((frm_phase, str(frm_started).lower(), model_event))
+            if expected != (to_phase, str(to_started).lower()):
+                incomplete.append({"step": index, "event": model_event,
+                                   "reason": "observed transition is not allowed by the five-column table",
+                                   "observed": [frm_phase, frm_started, to_phase, to_started],
+                                   "table": list(expected) if expected else None})
+                continue
+            rows.append({"seq": len(rows) + 1, "transition_id": TRANSITION_ID(model_event),
+                         "from_observed": frm_phase, "event": model_event,
+                         "to_observed": to_phase, "kind": ledger_event.get("kind"),
+                         "step": index, "identity": frm_identity,
+                         "oracle_event": oracle_event, "ledger_event": ledger_event})
+    return rows, provenance, incomplete
 
 
-def build_rows(raw_rows, revisions, trace_id, identity):
+def build_rows(raw_rows, revisions, trace_id):
     raw_lines, normalized = [], []
-    subject = f"{identity['nodeVisitId']}:{identity['attemptId']}:g{identity['generation']}"
     for index, row in enumerate(raw_rows, 1):
-        raw_text = json.dumps({"seq": row["seq"], "kind": row["kind"],
-                               "step": row["step"], "ledger": row["ledger"]},
-                              sort_keys=True, ensure_ascii=False)
+        identity = row["identity"]
+        subject = f"{identity['nodeVisitId']}:{identity['attemptId']}:g{identity['generation']}"
+        raw_obj = {"seq": row["seq"], "step": row["step"], "event": row["event"],
+                   "from": row["oracle_event"]["from"], "to": row["oracle_event"]["to"],
+                   "ledger_event": row["ledger_event"],
+                   "ledger_sha256": sha256_bytes(json.dumps(
+                       row["ledger_event"], sort_keys=True, ensure_ascii=False).encode())}
+        raw_text = json.dumps(raw_obj, sort_keys=True, ensure_ascii=False)
         raw_lines.append(raw_text)
         normalized.append({
             "schema_version": "model-trace/v1", "trace_id": trace_id,
-            "event_id": f"{trace_id}-{index}", "producer_id": "core1-ledger-replay",
+            "event_id": f"{trace_id}-{index}", "producer_id": "core1-adapter-oracle-replay",
             "producer_epoch": 1, "seq": index,
             "causal_parent_ids": [] if index == 1 else [f"{trace_id}-{index - 1}"],
             "subject_id": subject, "identity": identity,
@@ -181,6 +253,30 @@ def run_validator(primitives: Path, graph: Path, contract: Path, manifest: Path,
     return checked.returncode, json.loads(checked.stdout or "{}")
 
 
+def tamper_identity(normalized, raw_text, index):
+    rows = json.loads(json.dumps(normalized))
+    raw_lines = raw_text.splitlines()
+    raw_obj = json.loads(raw_lines[index])
+    bad = {**rows[index]["identity"], "attemptId": "wfeat-000000000000000000000000"}
+    rows[index]["identity"] = bad
+    raw_obj["from"] = {**raw_obj["from"], "identity": bad}
+    raw_obj["to"] = {**raw_obj["to"], "identity": bad}
+    raw_lines[index] = json.dumps(raw_obj, sort_keys=True, ensure_ascii=False)
+    rows[index]["payload_hash"] = sha256_bytes(raw_lines[index].encode())
+    return rows, "".join(line + "\n" for line in raw_lines)
+
+
+def tamper_state(normalized, raw_text, index):
+    rows = json.loads(json.dumps(normalized))
+    raw_lines = raw_text.splitlines()
+    raw_obj = json.loads(raw_lines[index])
+    rows[index]["from_observed"] = "needsReview"
+    raw_obj["from"] = {**raw_obj["from"], "phase": "needsReview"}
+    raw_lines[index] = json.dumps(raw_obj, sort_keys=True, ensure_ascii=False)
+    rows[index]["payload_hash"] = sha256_bytes(raw_lines[index].encode())
+    return rows, "".join(line + "\n" for line in raw_lines)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--receipt", required=True, type=Path)
@@ -198,8 +294,7 @@ def main() -> int:
     tested = receipt.get("input", {}).get("versions", {}).get("sut_revision")
     if tested != args.head:
         raise SystemExit(f"receipt was produced by {tested}, expected {args.head}")
-    table = load_table(args.table)
-    rules = contract_rules(table)
+    rules, table_index = load_table(args.table)
     verifier = sha256_bytes((sha256_bytes((args.primitives / "tools/trace_validate.py").read_bytes())
                              + sha256_bytes((args.primitives / "schemas/model-trace-v1.schema.json").read_bytes()))
                             .encode("ascii"))
@@ -207,21 +302,12 @@ def main() -> int:
                  "mapping_revision": sha256_bytes(args.mapping_anchor.read_bytes()),
                  "verifier_revision": verifier,
                  "normalizer_revision": sha256_bytes(Path(__file__).read_bytes())}
-    raw_rows, provenance = replay_rows(receipt)
+    raw_rows, provenance, incomplete = observed_rows(receipt, table_index)
     if not raw_rows:
         raise SystemExit("no modeled ledger events found in the adapter receipt")
-    identity = None
-    for step in receipt.get("steps", []):
-        attempts = ((step.get("snapshot") or {}).get("concrete") or {}).get("attempts") or []
-        if attempts:
-            identity = {"nodeVisitId": attempts[0]["nodeVisitId"],
-                        "attemptId": attempts[0]["attemptId"],
-                        "generation": attempts[0]["generation"]}
-            break
-    if identity is None:
-        raise SystemExit("adapter receipt has no attempt identity")
+    identity = raw_rows[0]["identity"]
     trace_id = "core1-wal-fence-fixed"
-    raw_text, normalized_text, normalized = build_rows(raw_rows, revisions, trace_id, identity)
+    raw_text, normalized_text, normalized = build_rows(raw_rows, revisions, trace_id)
     graph = json.loads(args.graph.read_text())
     bindings = graph_bindings(graph, revisions)
     contract = {"schema_version": "model-trace-contract/v1", "trace_id": trace_id,
@@ -230,15 +316,17 @@ def main() -> int:
                               "sha256": value["sha256"]}
                              for key, value in sorted(bindings.items())],
                 "transitions": rules, "stutters": []}
+    collector_status = "complete" if not incomplete else "unknown"
+    subject = f"{identity['nodeVisitId']}:{identity['attemptId']}:g{identity['generation']}"
     manifest = {"schema_version": "model-trace-segment/v1", "trace_id": trace_id,
                 "environment_profile": "core-recovery-isolated", "revisions": revisions,
-                "closed": True, "collector_status": "complete",
+                "closed": True, "collector_status": collector_status,
                 "raw_sha256": sha256_bytes(raw_text.encode()),
                 "normalized_sha256": sha256_bytes(normalized_text.encode()),
-                "streams": [{"producer_id": "core1-ledger-replay", "producer_epoch": 1,
+                "streams": [{"producer_id": "core1-adapter-oracle-replay", "producer_epoch": 1,
                              "first_seq": 1, "last_seq": len(normalized)}],
-                "initial": {normalized[0]["subject_id"]: {
-                    "state": normalized[0]["from_observed"], "identity": identity}}}
+                "initial": {subject: {"state": normalized[0]["from_observed"],
+                                      "identity": identity}}}
     if args.out.exists():
         for stale in args.out.glob("*"):
             stale.unlink()
@@ -268,43 +356,68 @@ def main() -> int:
                          "event_count": report.get("event_count")}
 
     variant("conformant")
-    tampered = json.loads(json.dumps(normalized))
-    tampered[1]["identity"] = {**tampered[1]["identity"],
-                               "attemptId": "wfeat-000000000000000000000000"}
+    tampered_rows, tampered_raw = tamper_identity(normalized, raw_text, 1)
     variant("identity-tamper", normalized="".join(
-        json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n" for row in tampered))
-    # A wrong state observation must be coherent: the raw line behind the row
-    # also carries the bad observation, as a real collector error would.
-    tampered_raw_lines = raw_text.splitlines()
-    raw_row = json.loads(tampered_raw_lines[1])
-    raw_row["observed_from"] = "needsReview"
-    tampered_raw_lines[1] = json.dumps(raw_row, sort_keys=True, ensure_ascii=False)
-    illegal = json.loads(json.dumps(normalized))
-    illegal[1]["from_observed"] = "needsReview"
-    illegal[1]["payload_hash"] = sha256_bytes(tampered_raw_lines[1].encode())
+        json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n" for row in tampered_rows),
+        raw=tampered_raw)
+    tampered_rows, tampered_raw = tamper_state(normalized, raw_text, 1)
     variant("state-tamper", normalized="".join(
-        json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n" for row in illegal),
-        raw="".join(line + "\n" for line in tampered_raw_lines))
+        json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n" for row in tampered_rows),
+        raw=tampered_raw)
     variant("missing-event", raw="".join(line + "\n" for line in raw_text.splitlines()[:-1]))
+    # A necessary observation that was never collected is not a pass: the
+    # segment is published as collector_status=unknown and the pinned validator
+    # must return UNKNOWN rather than falling back to the real rows.
+    unknown_manifest = json.loads(json.dumps(manifest))
+    unknown_manifest["collector_status"] = "unknown"
+    variant("missing-observation", manifest_obj=unknown_manifest)
     stale_contract = json.loads(json.dumps(contract))
     stale_contract["revisions"]["code_revision"] = "0" * 40
     variant("stale", contract_obj=stale_contract)
 
+    # The trace row schema cannot carry the fence bit, so this control proves
+    # the five-column table check is live: flip one real observed bit and the
+    # same observation must be refused.
+    fence_receipt = json.loads(json.dumps(receipt))
+    for step in fence_receipt.get("steps", []):
+        events = (step.get("oracle_result") or {}).get("events") or []
+        if events:
+            events[0]["to"]["deliveryStarted"] = not events[0]["to"]["deliveryStarted"]
+            break
+    _, _, fence_incomplete = observed_rows(fence_receipt, table_index)
+    results["fence-tamper"] = {"exit_code": 1 if fence_incomplete else 0,
+                               "status": "TRACE_DRIFTED" if fence_incomplete else "TRACE_CONFORMANT",
+                               "issues": fence_incomplete, "event_count": 0}
+
     expected = {"conformant": "TRACE_CONFORMANT", "identity-tamper": "TRACE_DRIFTED",
                 "state-tamper": "TRACE_DRIFTED", "missing-event": "TRACE_INCOMPLETE",
-                "stale": "STALE"}
+                "missing-observation": "UNKNOWN", "stale": "STALE",
+                "fence-tamper": "TRACE_DRIFTED"}
     failed = [name for name, want in expected.items() if results[name]["status"] != want]
-    summary = {"schema": "core1-trace-check/v2", "results": {k: v["status"] for k, v in results.items()},
+    # The trace row schema has no fence-bit field; the five-column table check
+    # above is the independent guard for it. A violation means the observed
+    # transition is not the pinned model's transition, regardless of the
+    # phase-level verdict.
+    if incomplete:
+        failed.append("observation-incomplete")
+    summary = {"schema": "core1-trace-check/v3", "results": {k: v["status"] for k, v in results.items()},
                "expected": expected, "failed": failed, "details": results,
+               "collector_status": collector_status, "incomplete": incomplete,
+               "fence_bit_check": {"table_columns": ["phase", "deliveryStarted", "event",
+                                                     "next_phase", "next_deliveryStarted"],
+                                   "observed_events": len(normalized)},
+               "initial_state": normalized[0]["from_observed"],
+               "identity": identity, "row_count": len(normalized),
                "receipt_sha256": sha256_bytes(receipt_bytes),
                "graph_sha256": sha256_bytes(graph_path.read_bytes()),
                "table_sha256": sha256_bytes(args.table.read_bytes()),
                "provenance": {"excluded_events": provenance,
                               "projection_rule": PROVENANCE_RULE,
-                              "observed_subject": normalized[0]["subject_id"],
-                              "row_count": len(normalized)}}
+                              "observed_subject": subject}}
     (args.out / "trace-check-receipt.json").write_text(json.dumps(summary, indent=2) + "\n")
-    print(json.dumps({"results": summary["results"], "failed": failed}, ensure_ascii=False))
+    print(json.dumps({"results": summary["results"], "expected": expected, "failed": failed,
+                      "collector_status": collector_status,
+                      "initial_state": summary["initial_state"]}, ensure_ascii=False))
     return 1 if failed else 0
 
 

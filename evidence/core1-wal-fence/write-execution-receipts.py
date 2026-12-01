@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Derive evidence-graph execution receipts from this run's actual artifacts.
 
-Every field comes from an executed artifact (adapter receipts, TAP output,
-trace report); nothing is hand-asserted. The receipt shapes follow the public
-evidence-graph contract: status/exit_code/toolchain/executed_at plus
-evidence_bindings keyed by the graph nodes the evidence targets.
+Nothing here is hand-asserted: the status and exit code of every receipt come
+from the command that ran (its exit code and TAP/report contents), the
+execution time window comes from the run metadata written before the chain
+started, and every input binding is a real file hash. A receipt that cannot be
+derived as all-passing is written as FAIL with the real exit code; the graph
+checker then refuses it, so a hand-written PASS cannot rescue a failed run.
 """
 from __future__ import annotations
 
@@ -12,7 +14,6 @@ import argparse
 import hashlib
 import json
 import re
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -42,31 +43,45 @@ def bindings_for(nodes: dict[str, dict], ids: list[str]) -> dict[str, dict]:
     return bindings
 
 
-def tap_summary(tap: Path) -> tuple[int, int]:
+def tap_summary(tap: Path) -> dict:
     text = tap.read_text(encoding="utf-8", errors="replace")
+
     def last(patterns):
         for pattern in patterns:
             matches = re.findall(pattern, text, re.M)
             if matches:
                 return int(matches[-1])
         return None
+
     passed = last([r"^ℹ pass (\d+)$", r"^# pass (\d+)$", r"^# (\d+) passing$"])
     failed = last([r"^ℹ fail (\d+)$", r"^# fail (\d+)$"])
     if passed is None:
         raise SystemExit(f"cannot derive pass count from {tap}")
     failed = 0 if failed is None else failed
-    if failed != 0:
-        raise SystemExit(f"focused suite recorded {failed} failing tests")
-    return passed, failed
+    return {"tests": passed + failed, "pass": passed, "fail": failed}
+
+
+def receipt_status(ok: bool, exit_code: int) -> str:
+    return "PASS" if ok and exit_code == 0 else "FAIL"
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--mapping", required=True, type=Path)
-    parser.add_argument("--focused-tap", required=True, type=Path)
+    parser.add_argument("--core-root", required=True, type=Path)
+    parser.add_argument("--engine-tap", required=True, type=Path)
+    parser.add_argument("--engine-exit-code", required=True, type=int)
+    parser.add_argument("--observation-tap", required=True, type=Path)
+    parser.add_argument("--observation-exit-code", required=True, type=int)
+    parser.add_argument("--observation-sources", required=True,
+                        help="Comma-separated test files in the observation-cas suite")
     parser.add_argument("--scenario-results", required=True, type=Path)
+    parser.add_argument("--adapter-exit-code", required=True, type=int)
     parser.add_argument("--trace-summary", required=True, type=Path)
+    parser.add_argument("--trace-receipt", required=True, type=Path)
+    parser.add_argument("--trace-exit-code", required=True, type=int)
+    parser.add_argument("--run-metadata", required=True, type=Path)
     parser.add_argument("--node-version", required=True)
     parser.add_argument("--python-version", required=True)
     args = parser.parse_args()
@@ -80,79 +95,110 @@ def main() -> int:
                   .get("sha256") == "PIN_AT_RUN"]
     if unresolved:
         raise SystemExit(f"binding targets still unresolved: {sorted(set(unresolved))}")
+
+    metadata = json.loads(args.run_metadata.read_text())
+    tested_revision = metadata["tested_revision"]
+    started_at = metadata["started_at"]
+    finished_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    run_id = args.out.parent.name if args.out.name == "artifacts" else args.out.name
     toolchain = f"node {args.node_version}; python {args.python_version}"
-    executed_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    window = {"started_at": started_at, "finished_at": finished_at}
+    common = {"schema": "core1-execution-receipt/v1", "tested_revision": tested_revision,
+              "run_id": run_id, "toolchain": toolchain, "executed_at": started_at,
+              "execution_window": window}
     args.out.mkdir(parents=True, exist_ok=True)
 
-    focused_pass, focused_fail = tap_summary(args.focused_tap)
-    observation = {
-        "schema": "core1-execution-receipt/v1",
-        "status": "PASS",
-        "exit_code": 0,
-        "toolchain": toolchain,
-        "executed_at": executed_at,
-        "summary": {"tests": focused_pass, "pass": focused_pass, "fail": focused_fail},
-        "source": {"command": "node --test <focused observation-cas suites>",
-                   "tap_sha256": sha256(args.focused_tap)},
+    def source(path: Path) -> dict:
+        return {"path": str(path.relative_to(args.core_root)), "sha256": sha256(path)}
+
+    engine = tap_summary(args.engine_tap)
+    engine_ok = engine["fail"] == 0 and engine["pass"] > 0
+    engine_test = args.core_root / "packages/workflow-execution/test/core1-engine-dispatch.test.js"
+    engine_receipt = {
+        **common, "status": receipt_status(engine_ok, args.engine_exit_code),
+        "exit_code": args.engine_exit_code, "summary": engine,
+        "test_source": source(engine_test),
+        "source": {"command": "node --test packages/workflow-execution/test/core1-engine-dispatch.test.js",
+                   "tap_sha256": sha256(args.engine_tap)},
+        "evidence_bindings": bindings_for(nodes, ["CORE1.CODE.ENGINE",
+                                                  "CORE1.MODEL.EXECUTION-RECOVERY"]),
+    }
+    (args.out / "test-engine-dispatch-receipt.json").write_text(
+        json.dumps(engine_receipt, indent=2) + "\n")
+
+    observation = tap_summary(args.observation_tap)
+    observation_ok = observation["fail"] == 0 and observation["pass"] > 0
+    observation_sources = [args.core_root / item for item in args.observation_sources.split(",") if item]
+    observation_test = args.core_root / "packages/workflow-execution/test/observation-cas/blocked-recovery-restart.test.js"
+    observation_receipt = {
+        **common, "status": receipt_status(observation_ok, args.observation_exit_code),
+        "exit_code": args.observation_exit_code, "summary": observation,
+        "test_source": source(observation_test),
+        "test_sources": [source(path) for path in observation_sources],
+        "source": {"command": "node --test <observation-cas suites>",
+                   "tap_sha256": sha256(args.observation_tap)},
         "evidence_bindings": bindings_for(nodes, ["CORE1.CODE.LEDGER",
                                                   "CORE1.MODEL.EXECUTION-RECOVERY"]),
     }
     (args.out / "test-observation-cas-receipt.json").write_text(
-        json.dumps(observation, indent=2) + "\n")
+        json.dumps(observation_receipt, indent=2) + "\n")
 
+    expected_scenarios = {"normal-success": ("TRACE_CONFORMANT", 0),
+                          "fixed": ("TRACE_CONFORMANT", 0),
+                          "before-wal": ("TRACE_CONFORMANT", 0),
+                          "after-wal": ("UNKNOWN", 1),
+                          "lost-ack": ("UNKNOWN", 1),
+                          "stale-generation": ("TRACE_CONFORMANT", 0)}
     scenario_rows = [line.split("\t") for line in
                      args.scenario_results.read_text().splitlines() if line.strip()]
-    expected = {"normal-success": "TRACE_CONFORMANT", "fixed": "TRACE_CONFORMANT",
-                "before-wal": "TRACE_CONFORMANT", "after-wal": "UNKNOWN",
-                "lost-ack": "UNKNOWN", "stale-generation": "TRACE_CONFORMANT"}
-    observed = {row[0]: row[1] for row in scenario_rows}
-    scenarios = len(scenario_rows)
-    matched = sum(1 for name, want in expected.items() if observed.get(name) == want)
-    if matched != len(expected) or scenarios != len(expected):
-        raise SystemExit(f"scenario outcomes do not match expectations: {observed}")
-    adapter = {
-        "schema": "core1-execution-receipt/v1",
-        "status": "PASS",
-        "exit_code": 0,
-        "toolchain": toolchain,
-        "executed_at": executed_at,
-        "summary": {"tests": expected.__len__(), "pass": matched, "fail": 0},
+    observed_scenarios = {row[0]: (row[1], int(row[2])) for row in scenario_rows}
+    scenarios_ok = observed_scenarios == expected_scenarios
+    adapter_receipt = {
+        **common, "status": receipt_status(scenarios_ok, args.adapter_exit_code),
+        "exit_code": args.adapter_exit_code,
+        "summary": {"tests": len(scenario_rows), "pass": len(scenario_rows) if scenarios_ok else 0,
+                    "fail": 0 if scenarios_ok else len(scenario_rows)},
         "source": {"command": "primitives/tools/project_adapter.py run <six scenario suites>",
-                   "expectation": expected,
                    "scenario_results_sha256": sha256(args.scenario_results),
-                   "scenarios": [{"scenario": row[0], "status": row[1], "exit_code": int(row[2]),
-                                  "expected": expected.get(row[0])} for row in scenario_rows]},
+                   "scenarios": [{"scenario": name, "status": status, "exit_code": code}
+                                 for name, (status, code) in sorted(observed_scenarios.items())]},
         "evidence_bindings": bindings_for(nodes, ["CORE1.CODE.ENGINE",
                                                   "CORE1.MODEL.EXECUTION-RECOVERY"]),
     }
     (args.out / "test-adapter-chain-receipt.json").write_text(
-        json.dumps(adapter, indent=2) + "\n")
+        json.dumps(adapter_receipt, indent=2) + "\n")
 
-    summary = json.loads(args.trace_summary.read_text())
-    expected = {"conformant": "TRACE_CONFORMANT", "missing-event": "TRACE_INCOMPLETE",
-                "stale": "STALE", "identity-tamper": "TRACE_DRIFTED",
-                "state-tamper": "TRACE_DRIFTED"}
-    observed = {name: summary["results"].get(name) for name in expected}
-    if observed != expected:
-        raise SystemExit(f"trace controls did not reach their required verdicts: {observed}")
-    trace = {
-        "schema": "core1-execution-receipt/v1",
-        "status": "PASS",
-        "exit_code": 0,
-        "toolchain": toolchain,
-        "executed_at": executed_at,
-        "summary": {"tests": len(expected), "pass": len(expected), "fail": 0},
+    trace_detail = json.loads(args.trace_receipt.read_text())
+    expected = trace_detail.get("expected") or {}
+    observed = {name: trace_detail.get("results", {}).get(name) for name in expected}
+    trace_ok = (observed == expected and not trace_detail.get("failed")
+                and observed.get("conformant") == "TRACE_CONFORMANT")
+    trace_receipt = {
+        **common, "status": receipt_status(trace_ok, args.trace_exit_code),
+        "exit_code": args.trace_exit_code,
+        "summary": {"tests": len(expected),
+                    "pass": sum(1 for name, want in expected.items() if observed.get(name) == want),
+                    "fail": sum(1 for name, want in expected.items() if observed.get(name) != want)},
         "source": {"trace_report_status": observed,
-                   "trace_report_sha256": sha256(args.trace_summary)},
+                   "trace_report_sha256": sha256(args.trace_receipt),
+                   "trace_stdout_sha256": sha256(args.trace_summary),
+                   "trace_check_receipt_sha256": sha256(args.trace_receipt),
+                   "collector_status": trace_detail.get("collector_status"),
+                   "initial_state": trace_detail.get("initial_state"),
+                   "identity": trace_detail.get("identity"),
+                   "row_count": trace_detail.get("row_count")},
         "evidence_bindings": bindings_for(nodes, ["CORE1.CODE.ENGINE",
                                                   "CORE1.MODEL.EXECUTION-RECOVERY",
                                                   "CORE1.MAP.SAME-ATTEMPT-PROJECTION",
                                                   "CORE1.VERIFIER.PRIMITIVES-TOOLS"]),
     }
-    (args.out / "trace-receipt.json").write_text(json.dumps(trace, indent=2) + "\n")
-    print(json.dumps({"receipts": ["test-observation-cas-receipt.json",
+    (args.out / "trace-receipt.json").write_text(json.dumps(trace_receipt, indent=2) + "\n")
+    print(json.dumps({"receipts": ["test-engine-dispatch-receipt.json",
+                                   "test-observation-cas-receipt.json",
                                    "test-adapter-chain-receipt.json", "trace-receipt.json"],
-                      "focused_tests": focused_pass, "scenarios": scenarios}, indent=1))
+                      "engine_tests": engine, "observation_tests": observation,
+                      "scenarios_ok": scenarios_ok, "trace_ok": trace_ok,
+                      "run_id": run_id, "tested_revision": tested_revision}, indent=1))
     return 0
 
 
