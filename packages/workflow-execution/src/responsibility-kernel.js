@@ -66,9 +66,13 @@ export function takeOverOnTimeout(rec) {
 }
 
 /**
- * CP1 失败登记意图（纯映射）：从 B-1 发现面/决策输出构造契约字段集合
- * （与 svc 侧 workflow_responsibility_records 列逐项一致；跨栈同一 JSON 契约）。
- * 不含任何 I/O；持久化由 svc 侧 responsibility_chain::register_failure 执行。
+ * CP1 失败登记意图（纯映射）：从 B-1 发现面/决策输出构造契约字段集合。
+ * 输出键 = svc 侧 workflow_responsibility_records 列名（snake_case），与 Rust
+ * `ResponsibilityRegistration` 字段逐项一致（跨栈同一 JSON wire 契约，可直接
+ * 反序列化）；不得携带任何表外字段。
+ *
+ * 契约硬守卫：delivery_failed 登记路径**恒** `effect_unknown`（复审 BLK-1）——
+ * trusted 绑定 redispatch（重入）而非登记；observed/missing 亦不得进入本通道。
  */
 export function toResponsibilityRegistration(attempt, decision) {
   if (!attempt || typeof attempt !== 'object') {
@@ -77,24 +81,21 @@ export function toResponsibilityRegistration(attempt, decision) {
   if (decision?.action !== 'open_durable_reconciliation_no_redispatch') {
     throw new TypeError(`workflow-execution: registration only for durable reconciliation (got ${decision?.action})`)
   }
+  if (decision?.evidence !== 'effect_unknown') {
+    throw new TypeError(`workflow-execution: registration requires effect_unknown evidence (got ${decision?.evidence})`)
+  }
   return {
-    workflowInstanceId: attempt.workflowInstanceId,
-    nodeVisitId: attempt.nodeVisitId ?? null,
-    dispatchIntentId: attempt.dispatchIntentId ?? null,
-    attemptId: attempt.attemptId ?? null,
+    workflow_instance_id: attempt.workflowInstanceId,
+    node_visit_id: attempt.nodeVisitId ?? null,
+    dispatch_intent_id: attempt.dispatchIntentId ?? null,
+    attempt_id: attempt.attemptId ?? null,
     generation: attempt.generation ?? 1,
-    recoveryOwnerRole: 'domain_owner',
-    waitReason: `delivery_failed:${attempt.reason ?? 'unknown'}`,
-    effectEvidence: decision.evidence, // 恒 effect_unknown（契约分级）
-    wakeEventId: null,
-    wakeCondition: null,
-    originalOpKey: `op:${attempt.nodeVisitId}:${attempt.dispatchIntentId}`, // 原任务键：严禁换键
-    nextEligibleAt: null,
-    detail: {
-      registerResponsibility: true,
-      eligibilityRollbackVia: 'original_dispatch_intent_id',
-      keyConstraint: 'original_op_key_only',
-      zeroNewPrompt: true,
-    },
+    recovery_owner_role: 'domain_owner',
+    wait_reason: `delivery_failed:${attempt.reason ?? 'unknown'}`,
+    effect_evidence: 'effect_unknown', // 契约分级固定（不接受 decision.evidence 原样透传）
+    wake_event_id: null,
+    wake_condition: null,
+    original_op_key: `op:${attempt.nodeVisitId}:${attempt.dispatchIntentId}`, // 原任务键：严禁换键
+    next_eligible_at: null,
   }
 }

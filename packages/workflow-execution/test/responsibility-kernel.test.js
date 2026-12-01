@@ -62,26 +62,39 @@ test('WPB-B2-JS lease arbitration: all 7 rows match the Lean baseline', () => {
   }
 })
 
-test('WPB-B2-JS four adversarial traces drive the kernel', () => {
-  const names = traces.adversarialTraces.map(s => s.scenario)
-  for (const required of ['ack_then_consumer_crash_reentry', 'double_consumer_race', 'late_ack_stale_epoch', 'unknown_attempt_redispatch']) {
-    assert.ok(names.includes(required), `trace ${required} present`)
+test('WPB-B2-JS four adversarial traces drive the kernel FROM trace steps (tamper-sensitive)', () => {
+  const byName = name => {
+    const trace = traces.adversarialTraces.find(s => s.scenario === name)
+    assert.ok(trace, `trace ${name} present`)
+    return trace
   }
-  // ① ACK 后崩溃重入：claim 0→1 → 超时接管 1→2（仅责任转移）
-  const c1 = claimOn({ state: 'pending', claimEpoch: 0, acSatisfied: false, responsible: false })
-  assert.equal(c1.claimEpoch, 1)
-  const t1 = takeOverOnTimeout(c1)
-  assert.equal(t1.claimEpoch, 2)
-  assert.equal(t1.state, 'claimed')
-  // ② 双消费者 claimOn 并发互斥
-  assert.equal(claimOn(c1), null)
-  // ③ 旧 epoch 迟到 ACK 拒绝
-  assert.equal(ack(t1, 1), null)
-  assert.notEqual(ack(t1, 2), null)
-  // ④ UNKNOWN 换键重发被阻断
-  const unknown = decide({ state: 'acked', claimEpoch: 3, acSatisfied: false, responsible: false }, 'effect_unknown')
-  assert.equal(unknown, 'open_durable_reconciliation_no_redispatch')
-  assert.notEqual(unknown, 'redispatch_original_key')
+  // ① ACK 后崩溃重入：epoch 直接取自 steps（claim epochBefore/After + takeover epochBefore/After）
+  const t1 = byName('ack_then_consumer_crash_reentry')
+  const claimStep = t1.steps.find(st => st.op === 'claim')
+  const takeStep = t1.steps.find(st => st.op === 'takeOverOnTimeout')
+  const c1 = claimOn({ state: 'pending', claimEpoch: claimStep.epochBefore, acSatisfied: false, responsible: false })
+  assert.equal(c1.claimEpoch, claimStep.epochAfter, 'claim epoch driven by trace step')
+  const taken = takeOverOnTimeout({ ...c1, claimEpoch: takeStep.epochBefore })
+  assert.equal(taken.claimEpoch, takeStep.epochAfter, 'takeover epoch driven by trace step')
+  assert.equal(taken.state, 'claimed', 'takeover = responsibility transfer only')
+  // ② 双消费者 claimOn 并发互斥：won 步骤 epochAfter / 第二者 result 取自 steps
+  const t2 = byName('double_consumer_race')
+  const wins = t2.steps.filter(st => st.op === 'claimOn' && st.result === 'won')
+  const rejects = t2.steps.filter(st => st.op === 'claimOn' && st.result === 'rejected')
+  assert.ok(wins.length >= 1 && rejects.length >= 1, 'trace carries won + rejected steps')
+  const wonRec = claimOn({ state: 'pending', claimEpoch: wins[0].claimEpochAfter - 1, acSatisfied: false, responsible: false })
+  assert.equal(wonRec.claimEpoch, wins[0].claimEpochAfter)
+  assert.equal(claimOn({ ...wonRec, state: rejects[0].from }), null, 'second consumer rejected per trace step')
+  // ③ 旧 epoch 迟到 ACK：ackEpoch/recordEpoch/result 取自 steps
+  const t3 = byName('late_ack_stale_epoch')
+  const ackStep = t3.steps.find(st => st.op === 'ack')
+  const applied = ack({ state: 'claimed', claimEpoch: ackStep.recordEpoch, acSatisfied: false, responsible: false }, ackStep.ackEpoch)
+  assert.equal(applied === null, ackStep.result === 'rejected', 'stale ack verdict driven by trace step')
+  // ④ UNKNOWN 换键重发被阻断：evidence/action 取自 steps
+  const t4 = byName('unknown_attempt_redispatch')
+  const decideStep = t4.steps.find(st => st.op === 'decide')
+  assert.equal(decide({ state: 'acked', claimEpoch: 3, acSatisfied: false, responsible: false }, decideStep.evidence), decideStep.action)
+  assert.notEqual(decideStep.action, 'redispatch_original_key')
 })
 
 test('WPB-B2-JS CP1 registration intent matches the cross-stack contract columns', () => {
@@ -95,16 +108,20 @@ test('WPB-B2-JS CP1 registration intent matches the cross-stack contract columns
   }
   const decision = { action: 'open_durable_reconciliation_no_redispatch', evidence: 'effect_unknown' }
   const reg = toResponsibilityRegistration(attempt, decision)
+  // 键集 = svc 侧 0033 列名（snake_case），与 Rust ResponsibilityRegistration 字段逐一对应；
+  // 不得有任何表外字段（复审 BLK-2：detail 已移除）
   assert.deepEqual(Object.keys(reg).sort(), [
-    'attemptId', 'detail', 'dispatchIntentId', 'effectEvidence', 'generation',
-    'nextEligibleAt', 'nodeVisitId', 'originalOpKey', 'recoveryOwnerRole',
-    'waitReason', 'wakeCondition', 'wakeEventId', 'workflowInstanceId',
+    'attempt_id', 'dispatch_intent_id', 'effect_evidence', 'generation',
+    'next_eligible_at', 'node_visit_id', 'original_op_key', 'recovery_owner_role',
+    'wait_reason', 'wake_condition', 'wake_event_id', 'workflow_instance_id',
   ])
-  assert.equal(reg.effectEvidence, 'effect_unknown')
-  assert.equal(reg.originalOpKey, `op:${attempt.nodeVisitId}:${attempt.dispatchIntentId}`, 'original key only')
-  assert.equal(reg.detail.eligibilityRollbackVia, 'original_dispatch_intent_id')
-  assert.equal(reg.detail.zeroNewPrompt, true)
-  assert.throws(() => toResponsibilityRegistration(attempt, { action: 'redispatch_original_key' }),
+  assert.equal(reg.effect_evidence, 'effect_unknown')
+  assert.equal(reg.original_op_key, `op:${attempt.nodeVisitId}:${attempt.dispatchIntentId}`, 'original key only')
+  // 契约硬守卫（BLK-1）：非 effect_unknown 证据一律拒绝进入登记通道
+  for (const evidence of ['trusted_not_executed', 'effect_observed', 'missing_precondition_or_auth']) {
+    assert.throws(() => toResponsibilityRegistration(attempt, { action: 'open_durable_reconciliation_no_redispatch', evidence }),
+      /registration requires effect_unknown/)
+  }
+  assert.throws(() => toResponsibilityRegistration(attempt, { action: 'redispatch_original_key', evidence: 'trusted_not_executed' }),
     /registration only for durable reconciliation/)
-  assert.ok(ACTIONS.includes(reg.detail === undefined ? '' : 'open_durable_reconciliation_no_redispatch'))
 })
