@@ -1,0 +1,462 @@
+{
+  "schema_version": 1,
+  "kind": "isolated-exact-generation-recovery-guard-validation",
+  "evaluated_at": "2026-12-01T09:51:11.135722+00:00",
+  "base_commit": "21696607eab1d1f22db6261c711533f021e34255",
+  "branch": "codex/workflow-g11-recovery-guard-20261201",
+  "environment": {
+    "node": "v26.7.0",
+    "os": "macOS arm64",
+    "source_copy": "/private/tmp/workflow-g11-recovery-guard-20261201-installed-copy",
+    "installed_code_source": "/Users/yanfenma/.local/libexec/agent-core/app-g11-s4-b3-f9849097",
+    "no_production_state_copied": true,
+    "actual_agent_process_spawn_count": 0
+  },
+  "tested_source_hashes": {
+    "packages/agent-router/src/operator-exact-generation-recovery.js": "e541b921485c472ea66b9b46087038704405a23d1e8e2b5540b547c37a2e782b",
+    "packages/agent-router/src/reconciliation/state-machine.js": "f12c451241727bb4151dbc2e35444225bc33eb6f8f508c96a5a88e4a1a5944ef",
+    "packages/agent-router/test/operator-recovery-proof-guard.test.js": "935608b86a3d85f2d3d2496c9001167aa84d039d39e33252739312f84c36b10e",
+    "packages/agent-router/test/operator-exact-generation-recovery.test.js": "94324d150ddddeed82d819c5d7d9b35a114e3c8ddce373e12eb7c735c3a8efec"
+  },
+  "commands": {
+    "guard": "/opt/homebrew/bin/node --test --test-reporter=tap packages/agent-router/test/operator-recovery-proof-guard.test.js packages/agent-router/test/operator-exact-generation-recovery.test.js",
+    "automatic": "/opt/homebrew/bin/node --test --test-reporter=tap packages/agent-router/test/process-lifecycle/auto-recovery-v3.test.js",
+    "no_replay": "/opt/homebrew/bin/node --test --test-reporter=tap packages/agent-router/test/process-lifecycle/unknown-fence-no-replay.test.js"
+  },
+  "runs": [
+    {
+      "name": "installed-base",
+      "exit_code": 1,
+      "tests": 9,
+      "pass": 0,
+      "fail": 9,
+      "scope": "Original installed source copy; all nine new guard expectations intentionally RED",
+      "log_path": "/private/tmp/workflow-g11-recovery-installed-base-20261201.log",
+      "log_sha256": "79c1608c18af9921508338efeee9667813698fc474677a651773880a0a84978a"
+    },
+    {
+      "name": "installed-fixed",
+      "exit_code": 0,
+      "tests": 13,
+      "pass": 13,
+      "fail": 0,
+      "scope": "Same nine real-store cases plus four entrypoint tests",
+      "log_path": "/private/tmp/workflow-g11-recovery-installed-fixed-20261201.log",
+      "log_sha256": "6c27bf87e46dc720fac6559f960229c71b6b8a6ddde872a8fecd506fd00deefd"
+    },
+    {
+      "name": "installed-automatic",
+      "exit_code": 0,
+      "tests": 18,
+      "pass": 18,
+      "fail": 0,
+      "scope": "Existing automatic recovery lifecycle tests",
+      "log_path": "/private/tmp/workflow-g11-recovery-installed-automatic-20261201.log",
+      "log_sha256": "06e4cc1dc9704d4ab15e299db18e22526924b8826554e3d072ee18c1132f4357"
+    },
+    {
+      "name": "installed-no-replay",
+      "exit_code": 1,
+      "tests": 3,
+      "pass": 2,
+      "fail": 1,
+      "scope": "Existing no-replay tests; one unchanged abandonment-projection mismatch",
+      "log_path": "/private/tmp/workflow-g11-recovery-installed-no-replay-20261201.log",
+      "log_sha256": "a3b33f3b2a69b16f1698a93205bd83407ad09df242e3a880688a89357aad6bda"
+    },
+    {
+      "name": "installed-no-replay-base",
+      "exit_code": 1,
+      "tests": 3,
+      "pass": 2,
+      "fail": 1,
+      "scope": "Unpatched installed dependency copy repeats the identical abandonment-projection mismatch",
+      "log_path": "/private/tmp/workflow-g11-recovery-installed-no-replay-base-20261201.log",
+      "log_sha256": "1ce909b4724be420a62e5d6aa51564d6f5298053154e3bf4338671bdfcb7f08c"
+    },
+    {
+      "name": "source-base",
+      "exit_code": 1,
+      "tests": 9,
+      "pass": 0,
+      "fail": 9,
+      "scope": "Historical Git whole-package run; four restart fixtures blocked by pre-existing storage incompatibility, not qualified as guard failures",
+      "log_path": "/private/tmp/workflow-g11-recovery-source-base-20261201.log",
+      "log_sha256": "11c5ed43b6fdd60ff5eb953af6d0baacb05c3414b78f7764cf9d8bcdbc38d4fa"
+    },
+    {
+      "name": "source-fixed",
+      "exit_code": 1,
+      "tests": 13,
+      "pass": 9,
+      "fail": 4,
+      "scope": "Historical Git whole-package run; same four restart fixture failures remain outside this two-file repair",
+      "log_path": "/private/tmp/workflow-g11-recovery-source-fixed-20261201.log",
+      "log_sha256": "fba3c7415fae7f7cee174caa1a80b47a84821ff31de63a1a0fd50ad954099a17"
+    }
+  ],
+  "original_installed_missing_proof_observation": {
+    "clear_calls": 1,
+    "ensure_running_calls": 0,
+    "error_code": "DURABLE_PROJECTION_INVALID",
+    "memory_snapshot_unchanged": true,
+    "all_fixture_durable_bytes_unchanged": true,
+    "admission_readiness_unchanged": true
+  },
+  "patched_missing_proof_observation": {
+    "clear_calls": 0,
+    "ensure_running_calls": 0,
+    "error_code": "TERMINATION_PROOF_UNAVAILABLE",
+    "memory_snapshot_unchanged": true,
+    "all_fixture_durable_bytes_unchanged": true
+  },
+  "observed_loaded_source_modules": [
+    {
+      "path": "packages/agent-provisioning/src/deployment-artifact.js",
+      "tested_sha256": "a7be3e535ec2a81af7f86616f83b1860dbcee0860ac5a24f579b0a32f272c1fb",
+      "installed_snapshot_sha256": "a7be3e535ec2a81af7f86616f83b1860dbcee0860ac5a24f579b0a32f272c1fb",
+      "installed_readback_sha256": "a7be3e535ec2a81af7f86616f83b1860dbcee0860ac5a24f579b0a32f272c1fb",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-provisioning/src/ensure-symlink.js",
+      "tested_sha256": "b61ba4808d6eba76c85edb5c364f6588e0fcb9f670040e1d8b3cce7c2999d063",
+      "installed_snapshot_sha256": "b61ba4808d6eba76c85edb5c364f6588e0fcb9f670040e1d8b3cce7c2999d063",
+      "installed_readback_sha256": "b61ba4808d6eba76c85edb5c364f6588e0fcb9f670040e1d8b3cce7c2999d063",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-provisioning/src/index.js",
+      "tested_sha256": "7d91c451e84846e365fe23182626060d5f950422d516613aefb66439a5255309",
+      "installed_snapshot_sha256": "7d91c451e84846e365fe23182626060d5f950422d516613aefb66439a5255309",
+      "installed_readback_sha256": "7d91c451e84846e365fe23182626060d5f950422d516613aefb66439a5255309",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-provisioning/src/plugin-artifact.js",
+      "tested_sha256": "0c7bf111402afa36e55d86f869be89d192a54bb7ae61a7c1c42c0a1a93472112",
+      "installed_snapshot_sha256": "0c7bf111402afa36e55d86f869be89d192a54bb7ae61a7c1c42c0a1a93472112",
+      "installed_readback_sha256": "0c7bf111402afa36e55d86f869be89d192a54bb7ae61a7c1c42c0a1a93472112",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-provisioning/src/repo-core-bridge.js",
+      "tested_sha256": "b85c7f574cec3e2564ba092426c4501ac09caf057b9c975669a1072ed3228f4b",
+      "installed_snapshot_sha256": "b85c7f574cec3e2564ba092426c4501ac09caf057b9c975669a1072ed3228f4b",
+      "installed_readback_sha256": "b85c7f574cec3e2564ba092426c4501ac09caf057b9c975669a1072ed3228f4b",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-provisioning/src/shared-codex.js",
+      "tested_sha256": "1355948d3c1c75bc641d65f0febffa1dd4db7e858d3454679bfad5e245e3c3c2",
+      "installed_snapshot_sha256": "1355948d3c1c75bc641d65f0febffa1dd4db7e858d3454679bfad5e245e3c3c2",
+      "installed_readback_sha256": "1355948d3c1c75bc641d65f0febffa1dd4db7e858d3454679bfad5e245e3c3c2",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/channel-conversation.js",
+      "tested_sha256": "18e787bc1950077e8eac811a212925cb7ab6cbd0b90167c655b5903c09d33c25",
+      "installed_snapshot_sha256": "18e787bc1950077e8eac811a212925cb7ab6cbd0b90167c655b5903c09d33c25",
+      "installed_readback_sha256": "18e787bc1950077e8eac811a212925cb7ab6cbd0b90167c655b5903c09d33c25",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/deadline-config.js",
+      "tested_sha256": "dde4a7a2c8c90f92d5944a32720407fc51a32fa3865b86178cba0ae542600485",
+      "installed_snapshot_sha256": "dde4a7a2c8c90f92d5944a32720407fc51a32fa3865b86178cba0ae542600485",
+      "installed_readback_sha256": "dde4a7a2c8c90f92d5944a32720407fc51a32fa3865b86178cba0ae542600485",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/ingress-authenticated.js",
+      "tested_sha256": "17dcedddf0b15c644e61c523e72619e5e93584d23c0e4cecd8e88320d5d4f95e",
+      "installed_snapshot_sha256": "17dcedddf0b15c644e61c523e72619e5e93584d23c0e4cecd8e88320d5d4f95e",
+      "installed_readback_sha256": "17dcedddf0b15c644e61c523e72619e5e93584d23c0e4cecd8e88320d5d4f95e",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/ingress-delivery.js",
+      "tested_sha256": "9237e4303aa8da805ddc271880604c15a9edb3f85fa83a3773f4bb554528d166",
+      "installed_snapshot_sha256": "9237e4303aa8da805ddc271880604c15a9edb3f85fa83a3773f4bb554528d166",
+      "installed_readback_sha256": "9237e4303aa8da805ddc271880604c15a9edb3f85fa83a3773f4bb554528d166",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/operator-exact-generation-recovery.js",
+      "tested_sha256": "e541b921485c472ea66b9b46087038704405a23d1e8e2b5540b547c37a2e782b",
+      "installed_snapshot_sha256": "bf13987ec0bf1f49a58914d53ba9add47c17722ab4dc27355b5c1ffc430534da",
+      "installed_readback_sha256": "bf13987ec0bf1f49a58914d53ba9add47c17722ab4dc27355b5c1ffc430534da",
+      "patched": true
+    },
+    {
+      "path": "packages/agent-router/src/parent-rpc-relay.js",
+      "tested_sha256": "1ac2e0e03a405d8d84a0dc52116c0b84318009726f8a0457032341d8875e021a",
+      "installed_snapshot_sha256": "1ac2e0e03a405d8d84a0dc52116c0b84318009726f8a0457032341d8875e021a",
+      "installed_readback_sha256": "1ac2e0e03a405d8d84a0dc52116c0b84318009726f8a0457032341d8875e021a",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/process-registry-route-gate.js",
+      "tested_sha256": "949343251aad7feda52b24c4856b3fae938dbc2e7486508ddea6a25665e7b566",
+      "installed_snapshot_sha256": "949343251aad7feda52b24c4856b3fae938dbc2e7486508ddea6a25665e7b566",
+      "installed_readback_sha256": "949343251aad7feda52b24c4856b3fae938dbc2e7486508ddea6a25665e7b566",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/process-registry-startup.js",
+      "tested_sha256": "675ae69f454a8a9c0ae27e549a2f404a10fbaee25e24d4befa8f7ac8e5ac3a49",
+      "installed_snapshot_sha256": "675ae69f454a8a9c0ae27e549a2f404a10fbaee25e24d4befa8f7ac8e5ac3a49",
+      "installed_readback_sha256": "675ae69f454a8a9c0ae27e549a2f404a10fbaee25e24d4befa8f7ac8e5ac3a49",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/process-registry.js",
+      "tested_sha256": "bcd54ccf670fed080fbd055d47d48584a3f5e9f2c31dcd54213e00ec4d6a5af4",
+      "installed_snapshot_sha256": "bcd54ccf670fed080fbd055d47d48584a3f5e9f2c31dcd54213e00ec4d6a5af4",
+      "installed_readback_sha256": "bcd54ccf670fed080fbd055d47d48584a3f5e9f2c31dcd54213e00ec4d6a5af4",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/process.js",
+      "tested_sha256": "b07a27f6b8ec9f43969f871ad17e0db2b8df8df23af72fff2f6b655aeb558e07",
+      "installed_snapshot_sha256": "b07a27f6b8ec9f43969f871ad17e0db2b8df8df23af72fff2f6b655aeb558e07",
+      "installed_readback_sha256": "b07a27f6b8ec9f43969f871ad17e0db2b8df8df23af72fff2f6b655aeb558e07",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/process/agent-process.js",
+      "tested_sha256": "473003ddfb1fc7b1d560863f6edce8feb8105a291d3155f70a49cbd9cde30088",
+      "installed_snapshot_sha256": "473003ddfb1fc7b1d560863f6edce8feb8105a291d3155f70a49cbd9cde30088",
+      "installed_readback_sha256": "473003ddfb1fc7b1d560863f6edce8feb8105a291d3155f70a49cbd9cde30088",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/process/env.js",
+      "tested_sha256": "f707934c54da1914aeb37eb91831395c87d3dbc0ead6424d11bdf0c615c0a136",
+      "installed_snapshot_sha256": "f707934c54da1914aeb37eb91831395c87d3dbc0ead6424d11bdf0c615c0a136",
+      "installed_readback_sha256": "f707934c54da1914aeb37eb91831395c87d3dbc0ead6424d11bdf0c615c0a136",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/process/event-correlation.js",
+      "tested_sha256": "47693d4d79af4e0643078e4f178bd341457b8418c07892d1a65d846f07af58bc",
+      "installed_snapshot_sha256": "47693d4d79af4e0643078e4f178bd341457b8418c07892d1a65d846f07af58bc",
+      "installed_readback_sha256": "47693d4d79af4e0643078e4f178bd341457b8418c07892d1a65d846f07af58bc",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/process/evidence-buffer.js",
+      "tested_sha256": "c5f1938bbc199927d6e2e9ddf30563ebcf61066b392bb175474a2b0118b8ecbc",
+      "installed_snapshot_sha256": "c5f1938bbc199927d6e2e9ddf30563ebcf61066b392bb175474a2b0118b8ecbc",
+      "installed_readback_sha256": "c5f1938bbc199927d6e2e9ddf30563ebcf61066b392bb175474a2b0118b8ecbc",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/process/index.js",
+      "tested_sha256": "ade2ecf1f1fdb94001d8cf10fd16da7a6b8116cbc759077e537519102454350b",
+      "installed_snapshot_sha256": "ade2ecf1f1fdb94001d8cf10fd16da7a6b8116cbc759077e537519102454350b",
+      "installed_readback_sha256": "ade2ecf1f1fdb94001d8cf10fd16da7a6b8116cbc759077e537519102454350b",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/process/ingress-failure.js",
+      "tested_sha256": "d3670623daef7e8382fe349beacb1c9c9a82bfa2f976bcec224f634bc479c91c",
+      "installed_snapshot_sha256": "d3670623daef7e8382fe349beacb1c9c9a82bfa2f976bcec224f634bc479c91c",
+      "installed_readback_sha256": "d3670623daef7e8382fe349beacb1c9c9a82bfa2f976bcec224f634bc479c91c",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/process/provider-errors.js",
+      "tested_sha256": "3e25f3269b39a0e253949c022d7845709a255d62d74fb2cb98750bc4766578b6",
+      "installed_snapshot_sha256": "3e25f3269b39a0e253949c022d7845709a255d62d74fb2cb98750bc4766578b6",
+      "installed_readback_sha256": "3e25f3269b39a0e253949c022d7845709a255d62d74fb2cb98750bc4766578b6",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/process/route-chain-evidence.js",
+      "tested_sha256": "b682c18dc244f22f11ccbe1f587ab7b0dda6487ccfda1f03c08d33575e5d65b9",
+      "installed_snapshot_sha256": "b682c18dc244f22f11ccbe1f587ab7b0dda6487ccfda1f03c08d33575e5d65b9",
+      "installed_readback_sha256": "b682c18dc244f22f11ccbe1f587ab7b0dda6487ccfda1f03c08d33575e5d65b9",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/process/rpc-channel.js",
+      "tested_sha256": "23810dad5218da19e67a9a3c1f13103eab8dc390e074e35ee9ed5ae4d84cb7ee",
+      "installed_snapshot_sha256": "23810dad5218da19e67a9a3c1f13103eab8dc390e074e35ee9ed5ae4d84cb7ee",
+      "installed_readback_sha256": "23810dad5218da19e67a9a3c1f13103eab8dc390e074e35ee9ed5ae4d84cb7ee",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/process/shutdown.js",
+      "tested_sha256": "159381ce7afdc1dfe11656973e6e0d00b4b59cb69ad2dbdab6f6e312f2829eab",
+      "installed_snapshot_sha256": "159381ce7afdc1dfe11656973e6e0d00b4b59cb69ad2dbdab6f6e312f2829eab",
+      "installed_readback_sha256": "159381ce7afdc1dfe11656973e6e0d00b4b59cb69ad2dbdab6f6e312f2829eab",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/process/spawn.js",
+      "tested_sha256": "add4e95e3318b98f8157c8c2dc3d5e29db219839a2b50484a2f5f3a7a8fc0063",
+      "installed_snapshot_sha256": "add4e95e3318b98f8157c8c2dc3d5e29db219839a2b50484a2f5f3a7a8fc0063",
+      "installed_readback_sha256": "add4e95e3318b98f8157c8c2dc3d5e29db219839a2b50484a2f5f3a7a8fc0063",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/process/state-machine.js",
+      "tested_sha256": "6e079adcc807c772e2a360db9c4e4efcd06070397ef196f53f9173ab9b643342",
+      "installed_snapshot_sha256": "6e079adcc807c772e2a360db9c4e4efcd06070397ef196f53f9173ab9b643342",
+      "installed_readback_sha256": "6e079adcc807c772e2a360db9c4e4efcd06070397ef196f53f9173ab9b643342",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/process/turn-execution.js",
+      "tested_sha256": "d1e5ec10b20599aeeff3c5adb040469777c9df02424b7122f938628b68549cc6",
+      "installed_snapshot_sha256": "d1e5ec10b20599aeeff3c5adb040469777c9df02424b7122f938628b68549cc6",
+      "installed_readback_sha256": "d1e5ec10b20599aeeff3c5adb040469777c9df02424b7122f938628b68549cc6",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/reconciliation-store.js",
+      "tested_sha256": "eb5ef8b3b4a0db0222d6529f16da1ba12a708b0e9099759448292ad585f9efcd",
+      "installed_snapshot_sha256": "eb5ef8b3b4a0db0222d6529f16da1ba12a708b0e9099759448292ad585f9efcd",
+      "installed_readback_sha256": "eb5ef8b3b4a0db0222d6529f16da1ba12a708b0e9099759448292ad585f9efcd",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/reconciliation/admin-abandonment.js",
+      "tested_sha256": "ea4bcefa281afa4b40549a76e67bf197ebc214f6f01c5193a7c9888fd757f70e",
+      "installed_snapshot_sha256": "ea4bcefa281afa4b40549a76e67bf197ebc214f6f01c5193a7c9888fd757f70e",
+      "installed_readback_sha256": "ea4bcefa281afa4b40549a76e67bf197ebc214f6f01c5193a7c9888fd757f70e",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/reconciliation/authority-capacity.js",
+      "tested_sha256": "a67373aa976ab7612063838fe154426880d9fd376ae586364487a0bb6e072812",
+      "installed_snapshot_sha256": "a67373aa976ab7612063838fe154426880d9fd376ae586364487a0bb6e072812",
+      "installed_readback_sha256": "a67373aa976ab7612063838fe154426880d9fd376ae586364487a0bb6e072812",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/reconciliation/capacity.js",
+      "tested_sha256": "237afe154801a0900209e68ddae47f1d7e0ca531594729209f16f687c73bb8b0",
+      "installed_snapshot_sha256": "237afe154801a0900209e68ddae47f1d7e0ca531594729209f16f687c73bb8b0",
+      "installed_readback_sha256": "237afe154801a0900209e68ddae47f1d7e0ca531594729209f16f687c73bb8b0",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/reconciliation/durable-file.js",
+      "tested_sha256": "30a47da3ef65316ac0021d160cb471e58e8e23a17a7e344f1b5d0342960d564e",
+      "installed_snapshot_sha256": "30a47da3ef65316ac0021d160cb471e58e8e23a17a7e344f1b5d0342960d564e",
+      "installed_readback_sha256": "30a47da3ef65316ac0021d160cb471e58e8e23a17a7e344f1b5d0342960d564e",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/reconciliation/index.js",
+      "tested_sha256": "a684504635d6b4997deccab1de3751ca49f4cb895bc43de41bb51bcdd12a2b93",
+      "installed_snapshot_sha256": "a684504635d6b4997deccab1de3751ca49f4cb895bc43de41bb51bcdd12a2b93",
+      "installed_readback_sha256": "a684504635d6b4997deccab1de3751ca49f4cb895bc43de41bb51bcdd12a2b93",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/reconciliation/ingress-correlation.js",
+      "tested_sha256": "ac33ff2964f8a434dcc931e1b16e56cd783c0b9c6a284f55207457d28fea53ca",
+      "installed_snapshot_sha256": "ac33ff2964f8a434dcc931e1b16e56cd783c0b9c6a284f55207457d28fea53ca",
+      "installed_readback_sha256": "ac33ff2964f8a434dcc931e1b16e56cd783c0b9c6a284f55207457d28fea53ca",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/reconciliation/query.js",
+      "tested_sha256": "26465304aaec5f62c036a234b04089fbb623eaf3b40fd350d3f1749671b8c995",
+      "installed_snapshot_sha256": "26465304aaec5f62c036a234b04089fbb623eaf3b40fd350d3f1749671b8c995",
+      "installed_readback_sha256": "26465304aaec5f62c036a234b04089fbb623eaf3b40fd350d3f1749671b8c995",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/reconciliation/quiescence-bundle.js",
+      "tested_sha256": "f2a724c2b0e5e00d5b81e1a5eb86efddc97365519fb75daa3321e5417e1694ed",
+      "installed_snapshot_sha256": "f2a724c2b0e5e00d5b81e1a5eb86efddc97365519fb75daa3321e5417e1694ed",
+      "installed_readback_sha256": "f2a724c2b0e5e00d5b81e1a5eb86efddc97365519fb75daa3321e5417e1694ed",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/reconciliation/quiescence-custody.js",
+      "tested_sha256": "0a64281ff4beb6aab0e91bb249f2b58c78715ee579148d6fd45632e4073edef8",
+      "installed_snapshot_sha256": "0a64281ff4beb6aab0e91bb249f2b58c78715ee579148d6fd45632e4073edef8",
+      "installed_readback_sha256": "0a64281ff4beb6aab0e91bb249f2b58c78715ee579148d6fd45632e4073edef8",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/reconciliation/startup-recovery.js",
+      "tested_sha256": "795c3cf863023d11f270ec2600bf350d0eaf04bd07c392503696ef57dba04963",
+      "installed_snapshot_sha256": "795c3cf863023d11f270ec2600bf350d0eaf04bd07c392503696ef57dba04963",
+      "installed_readback_sha256": "795c3cf863023d11f270ec2600bf350d0eaf04bd07c392503696ef57dba04963",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/reconciliation/state-machine.js",
+      "tested_sha256": "f12c451241727bb4151dbc2e35444225bc33eb6f8f508c96a5a88e4a1a5944ef",
+      "installed_snapshot_sha256": "8d09acb8e7811782445a5cca4d36041c2fc174433aa7e408f6fc2abef0588c5d",
+      "installed_readback_sha256": "8d09acb8e7811782445a5cca4d36041c2fc174433aa7e408f6fc2abef0588c5d",
+      "patched": true
+    },
+    {
+      "path": "packages/agent-router/src/reconciliation/store.js",
+      "tested_sha256": "2aa8f49679ec1c4dbc506926e0bd5b58a0070db29cf097747cf80177425830d5",
+      "installed_snapshot_sha256": "2aa8f49679ec1c4dbc506926e0bd5b58a0070db29cf097747cf80177425830d5",
+      "installed_readback_sha256": "2aa8f49679ec1c4dbc506926e0bd5b58a0070db29cf097747cf80177425830d5",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/route-chain-canary.js",
+      "tested_sha256": "ca228549abbbdfb4c7519641a8b5d6e08de7dca3ba5b72dac82f5ca562afc4b9",
+      "installed_snapshot_sha256": "ca228549abbbdfb4c7519641a8b5d6e08de7dca3ba5b72dac82f5ca562afc4b9",
+      "installed_readback_sha256": "ca228549abbbdfb4c7519641a8b5d6e08de7dca3ba5b72dac82f5ca562afc4b9",
+      "patched": false
+    },
+    {
+      "path": "packages/agent-router/src/route-chain.js",
+      "tested_sha256": "261e8ca076a768679b9fc79d3a91eebccec04af3050e26cec0a590f27d93cb7a",
+      "installed_snapshot_sha256": "261e8ca076a768679b9fc79d3a91eebccec04af3050e26cec0a590f27d93cb7a",
+      "installed_readback_sha256": "261e8ca076a768679b9fc79d3a91eebccec04af3050e26cec0a590f27d93cb7a",
+      "patched": false
+    }
+  ],
+  "v8_coverage_records": [
+    {
+      "run": "installed-fixed",
+      "path": "/private/tmp/workflow-g11-recovery-guard-20261201-installed-copy/coverage-installed-fixed/coverage-65351-1796118196391-0.json",
+      "sha256": "a989751730a5be1b159a5c3a980cb11248d86cfb86a12e32531e127c04eaae60"
+    },
+    {
+      "run": "installed-fixed",
+      "path": "/private/tmp/workflow-g11-recovery-guard-20261201-installed-copy/coverage-installed-fixed/coverage-65350-1796118195263-0.json",
+      "sha256": "c0498f8fbc8802cc8ffbbda4f725f91804388e7def092304e33b2101bd79c27b"
+    },
+    {
+      "run": "installed-automatic",
+      "path": "/private/tmp/workflow-g11-recovery-guard-20261201-installed-copy/coverage-installed-automatic/coverage-74611-1796118512307-0.json",
+      "sha256": "d861d75585bad10b5d0255e4277d988f04910cd6296ea468d2b2cfc3e38fc2fe"
+    },
+    {
+      "run": "installed-no-replay",
+      "path": "/private/tmp/workflow-g11-recovery-guard-20261201-installed-copy/coverage-installed-no-replay/coverage-74620-1796118512869-0.json",
+      "sha256": "68a60cbba9d7ad65e303a63772509bed1b7d895e0cd844d88d252c154e94a270"
+    }
+  ],
+  "limitations": [
+    "Two affected installed files match Git base; installed package as a whole does not",
+    "V8 observed module hashes bind only these executed test paths, not the full production dependency closure",
+    "Historical Git base has unrelated first-Agent issuance initialization and durable-reload defects; not a deployment candidate",
+    "Existing installed abandonment projection mismatch reproduced unchanged before and after patch",
+    "An exploratory combined suite including capacity-pressure tests exceeded 65 seconds; not counted as PASS and not used as release evidence",
+    "No production recovery, no real ensureRunning, no process restart, no full application deployment or business acceptance"
+  ],
+  "observed_test_definition_hashes": {
+    "packages/agent-router/test/operator-recovery-proof-guard.test.js": "935608b86a3d85f2d3d2496c9001167aa84d039d39e33252739312f84c36b10e",
+    "packages/agent-router/test/operator-exact-generation-recovery.test.js": "94324d150ddddeed82d819c5d7d9b35a114e3c8ddce373e12eb7c735c3a8efec",
+    "packages/agent-router/test/process-lifecycle/auto-recovery-v3.test.js": "c0bdf0375deb91bd9db6cc87d6eb63abee00211562db848d715d038df5847f13",
+    "packages/agent-router/test/process-lifecycle/helpers.js": "2efc6e62744d2636124606c9a460e2b73a58756e2e12a5888df3babdec33c25e",
+    "packages/agent-router/test/helpers/fake-child.js": "f6e39bfc0a5102964fc0eb306bd047a0c5467dbfbfa5fefc2d1e26a21d4a1062",
+    "packages/agent-router/test/process-lifecycle/unknown-fence-no-replay.test.js": "02b8ed093a9bdd1b938a05c3d3a1f3af054d902c3e2af0121ec215c324e46672"
+  },
+  "installed_readback_changed_modules": []
+}

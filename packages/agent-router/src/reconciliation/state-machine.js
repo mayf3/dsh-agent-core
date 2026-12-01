@@ -23,6 +23,23 @@ export const TERMINATION_EVIDENCE_TYPES = Object.freeze([
   'restart_quiescence_proven',
 ])
 
+function requiresRealExit(record) {
+  return record.terminationEvidence === 'child_real_exit'
+    || ['shutdown_committed', 'exit_observed', 'settled'].includes(record.reapClaim?.phase)
+}
+
+/** C-015/C-025: control-plane absence and operator authority are not evidence. */
+export function hasSettledTerminationProof(record) {
+  if (record?.state !== 'settled' || !TERMINATION_EVIDENCE_TYPES.includes(record.terminationEvidence)) return false
+  return !requiresRealExit(record)
+    || (Number.isSafeInteger(record.exitObservedAt) && record.exitObservedAt >= 0)
+}
+
+function hasRegistryCleanupProof(record) {
+  const lastCleanup = (record.attemptedActions ?? []).filter(action => action.action === 'registry_cleanup').at(-1)
+  return lastCleanup?.result === 'succeeded'
+}
+
 export const settlementMethods = {
   recordRecoveryAction(handle, { action, result, reasonCode }) {
     const record = this.requireRecord(handle)
@@ -154,20 +171,19 @@ export const settlementMethods = {
     return true
   },
 
-  markFenceCleared(handle, options = {}) {
+  markFenceCleared(handle) {
     const record = this.requireRecord(handle)
     if (record.fenceState === 'cleared') return false
-    // #707 fail-closed: a recovery-blocked record keeps its fence armed until
-    // it is properly settled. Clearing the fence over a blocked durable
-    // `state` produces a blocked+cleared combination that the durable read
-    // path rejects — the exact restart-bomb shape observed 2026-11-21
-    // (needs-radar/lobster). The AUTOMATIC cleanup paths are guarded; the
-    // AUTHENTICATED operator recovery (R22, receipted) is the legitimate
-    // channel and passes { operator: true }.
-    if (record.recoveryState === 'blocked' && options?.operator !== true) return false
+    // Reject before any mutation; the generic durable projection validator is
+    // a second boundary, not the source of termination/cleanup authority.
+    if (!hasSettledTerminationProof(record)) return false
+    if ((requiresRealExit(record) || record.recoveryState === 'blocked')
+        && !hasRegistryCleanupProof(record)) return false
     this.mutateRecord(record, (candidate) => {
       candidate.fenceState = 'cleared'
-      if (candidate.state === 'settled') candidate.nextSafeAction = 'send_new_request_after_reopened'
+      candidate.recoveryState = 'settled'
+      candidate.failureReason = null
+      candidate.nextSafeAction = 'send_new_request_after_reopened'
       candidate.attemptedActions = [...(candidate.attemptedActions ?? []), {
         action: 'fence_cleanup', result: 'succeeded', observedAtWallMs: Date.now(), reasonCode: 'exact_fence_cleared',
       }].slice(-32)
