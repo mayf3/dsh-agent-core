@@ -38,6 +38,23 @@ DONE_WHEN：本仓库新增切片从实际定义的转移推导结论；Lean 4.1
 
 `formal/ci/toolchain-linux.json` 记录官方 Lean 4.19.0 Linux release 的精确 URL、asset ID、尺寸与实测 SHA-256。安装脚本只向新目录写入，下载后先校验摘要再解包；复核器再次确认 Lean 版本。摘要是从官方 HTTPS 下载的实际字节计算的，不称为上游签名或可重复构建证明。
 
-## 集成与执行证据
+## Integrated proof review
 
-待切片完成后在此绑定最终提交、复核结果与 CI run。未执行的结果不记为 PASS。
+The initial MERGE_READY=NO above is the preflight snapshot. Root independently reviewed the complete model, verifier, source binding and conformance at `19abf8feed8e469d91bb7e922c47ce37d1cbe39f`, then ran the full CLI from that clean tree: exit 0. The 13 proof/implementation/tool inputs exactly match the author's committed slice and stayed unchanged during verification. Runtime packages and package manifests are unchanged from `85d754c4`.
+
+| Executed check | Result |
+| --- | --- |
+| Lean 4.19.0 explicit theorems, including helper lemmas | 34 |
+| All safe compiled declarations audited | 180 |
+| Generated unsafe/partial implementation helpers separately inventoried; no theorem excluded | 136 |
+| Actual logical axioms | propext, Quot.sound, Classical.choice only |
+| Lean vectors / real JavaScript helper comparisons | 1,279 / 2,558 |
+| Actual extracted tick / startup / reserve methods | 8 admissions per entrypoint; first 7 jobs distinct |
+| Helper / structural / invalid-Lean negative controls | 5 / 7 / 2, all detected |
+| Actual newcomer prefix, distinct from forall-n theorem | 128 steps |
+
+The source-level review is PASS_CONDITIONAL_SCHEDULER_MODEL_AND_BOUND_SOURCE_CHECKS with no open slice blockers. The proof derives rank descent from append and minimum selection, preserves the order of remaining batch candidates, and proves at most N-1 successful competing admissions. Fixed finite identity/tie-order epoch, retained append history, exclusive scheduling, continuous target admissibility, successful dependency operations and available future capacity remain explicit premises. No full JavaScript refinement, filesystem/lease proof, wall-clock SLA or business completion is claimed.
+
+The review closed ambient Lean path isolation, theorem exclusion and before/after source-hash checks. See [independent execution](../evidence/scheduler-proof-integration-20261201/verification.json), [semantic review](../evidence/scheduler-proof-integration-20261201/review.json), and [model/premises](../../formal/scheduler/README.md).
+
+The independently authored CI source review passed; see [CI source review](../evidence/scheduler-proof-integration-20261201/ci-source-review.json). Actual Linux CI and final PR readiness are recorded against the exact published head in PR715 Checks and its review record; they are not inferred from the local result.
