@@ -16,6 +16,7 @@ import {
   recordSlotAccounting,
 } from './watchdog/slot-accounting.js'
 import { MIN_REFIRE_GAP_MS } from './schedule.js'
+import { orderJobsByLastAdmission } from './admission-order.js'
 
 function jobSlotAccountingFloorMs(job, occurrences) {
   const activation = Number.isFinite(job.revisionActivatedAtMs) ? job.revisionActivatedAtMs : job.createdAtMs
@@ -262,7 +263,7 @@ export class Scheduler {
     // nothing. No consultation happens without the engine lease above.
     await this._reconcileTrustedOutcomes({ nowMs: now })
     const candidates = []
-    for (const job of this.doc.jobs) {
+    for (const job of orderJobsByLastAdmission(this.doc.jobs, this.doc.occurrences)) {
       try {
         if (!job.enabled) continue
         if (this.doc.fences[job.id] !== undefined) {
@@ -400,7 +401,7 @@ export class Scheduler {
     if (!(await this._assertEngineLeaseHeld())) return 0
     const now = this.nowMs()
     let count = 0
-    for (const job of this.doc.jobs) {
+    for (const job of orderJobsByLastAdmission(this.doc.jobs, this.doc.occurrences)) {
       if (this._inflight.size >= this.concurrency) break
       if (!job.enabled || this.doc.fences[job.id] !== undefined) continue
       if (hasNonTerminalOccurrence(this.doc.occurrences, job.id)) continue

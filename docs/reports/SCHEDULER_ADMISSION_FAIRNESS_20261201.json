@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "kind": "isolated-scheduler-validation",
+  "evaluated_at": "2026-12-01T09:25:13.900449+00:00",
+  "base_commit": "71d02e3c0d907d7b08f37fbefdb721b480bfab1b",
+  "branch": "codex/workflow-core-reliability-20261201",
+  "environment": {
+    "os": "macOS arm64",
+    "node": "v26.7.0",
+    "croner": "10.0.1",
+    "scope": "temporary JobStore fixtures with controlled invoker; no live Router or network"
+  },
+  "runs": [
+    {
+      "name": "base",
+      "exit_code": 1,
+      "tests": 5,
+      "pass": 0,
+      "fail": 5,
+      "log_path": "/private/tmp/workflow-core-fairness-base-20261201.log",
+      "log_sha256": "3c7bf1fbe1450af1b797af37947c18ae6d2ed9e776583957eb93cd4c7335e77e"
+    },
+    {
+      "name": "fixed",
+      "exit_code": 0,
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "log_path": "/private/tmp/workflow-core-fairness-fixed-20261201.log",
+      "log_sha256": "82d4448ed287014208a4f8b810bd91740e20680abc201488362ed653bee31a2a"
+    },
+    {
+      "name": "regression",
+      "exit_code": 0,
+      "tests": 130,
+      "pass": 130,
+      "fail": 0,
+      "log_path": "/private/tmp/workflow-core-fairness-regression-20261201.log",
+      "log_sha256": "afbeec999348afa33d14dedd6cf6efbcf88b37ef55ab3de670b077b522f4df4d"
+    }
+  ],
+  "tested_sources": {
+    "packages/scheduler/src/admission-order.js": "fd255c34041b0d7b00ca1b01dbc512dcc6ec4dd5564f03370804d5f1a5559b93",
+    "packages/scheduler/src/scheduler.js": "2bf2a01dfeddf07c9f398e7e5868a5f07bbd753fe5fde4b3fc9bd37f8a5600c3",
+    "packages/scheduler/test/admission-fairness.test.js": "4b7bad7d04b987e82c70fb91d3c452cd3422c892e8873780bd3972c0c5c99820"
+  },
+  "regression_test_files": [
+    "packages/scheduler/test/admission-fairness.test.js",
+    "packages/scheduler/test/scheduler.test.js",
+    "packages/scheduler/test/retry-stale-revision.test.js",
+    "packages/scheduler/test/store-v2.test.js",
+    "packages/scheduler/test/process-faults.test.js",
+    "packages/scheduler/test/slot-accounting.test.js",
+    "packages/scheduler/test/auto-reconcile.test.js",
+    "packages/scheduler/test/terminal-proof-containment.test.js",
+    "packages/scheduler/test/watchdog/late-outcome-selfheal.test.js",
+    "packages/scheduler/test/watchdog/normal-terminal-restart.test.js",
+    "packages/scheduler/test/watchdog/restart-convergence-matrix.test.js"
+  ],
+  "limitations": [
+    "No production installation or activation",
+    "No wall-clock SLA or Lean refinement claim",
+    "Tracked root node_modules symlink is unavailable; package-local ignored croner symlink uses installed croner 10.0.1 read-only",
+    "Fair ordering relies on retained authoritative occurrence array append order and the existing single scheduler admission model"
+  ]
+}
