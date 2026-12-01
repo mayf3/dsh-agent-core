@@ -293,7 +293,6 @@ export const rpcChannelMethods = {
             this.onStdinBroken(writeError)
           }
         })
-        opts.onWriteAttempted?.()
       } catch (syncError) {
         // Synchronous throw: PROVEN zero-byte rejection (C-004 not_admitted).
         const execution = entry.execution ?? null
@@ -317,6 +316,24 @@ export const rpcChannelMethods = {
           this.finishExecution(execution)
         }
         queueMicrotask(() => this.onStdinBroken(syncError))
+      }
+      // WPAC-1400 defect-2 (#1400): the post-write observation hook is NOT
+      // write provenance. It executes only after the stdin write call was
+      // entered, so its failure can never prove a zero-byte rejection — the
+      // bytes may already have reached the child. Keep the admission
+      // outcome unproven (C-004/C-017): reject this pending entry as
+      // outcome_unknown for prompts, and never settle the execution as
+      // not_admitted, never classify proven zero-byte, and never treat the
+      // hook failure as stream damage (no onStdinBroken).
+      try {
+        opts.onWriteAttempted?.()
+      } catch (hookError) {
+        const handle = entry.execution?.handle ?? null
+        const carrier = envelopeCarrier(entry.method === 'session/prompt' ? 'outcome_unknown' : 'failed',
+          handle, 'AGENT_PROCESS_PROMPT_WRITE_FAILED',
+          `post-write observation hook threw after the stdin write call was entered (agent ${this.agentId}): ${redactSensitiveText(String(hookError?.message ?? hookError))}`,
+          { source: 'post_write_hook_failed' })
+        if (!entry.settled) this.settlePendingEntry(entry, 'reject', carrier)
       }
     })
   },
