@@ -1,0 +1,10 @@
+{
+  "name": "g11-formal-fixture-dependencies",
+  "version": "0.0.0",
+  "private": true,
+  "dependencies": {
+    "@deepseek-ai/cosmokit": "1.8.2",
+    "@deepseek-ai/schemastery": "3.18.1",
+    "croner": "10.0.1"
+  }
+}

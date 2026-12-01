@@ -1,0 +1,41 @@
+{
+  "status": "reviewable",
+  "runtimeHead": "2cb8810759ee90a9988d8fdae68ff26d504cef62",
+  "authority": "AGENT_PROCESS_LIFECYCLE_HARDENING_V4@r0",
+  "scope": "G11 recovery plus public service and HTTP adapter binding; not application refinement",
+  "sources": {
+    ".agents/README.md": "b1eca5b821611fc3cbe5e60cc262cb5c9b25fe3694f8cf3914703102dd72d17d",
+    ".agents/local/README.md": "2cc63d4260f6050e2ff504bbb5f5aee24aaf61c5ed425a295810c50a74c71adc",
+    ".agents/skills/spec-governance/SKILL.md": "a26f27a6f37a40984d8f80be0eea67bcf99d5055b96d840a3116a58e9603be4f",
+    ".agents/skills/spec-governance/modes/PREFLIGHT.md": "394e5aaae58ae1b87afce978ecbc48929e5759d43a4031cffb754c6c9a6da1e2",
+    "AGENTS.md": "4cb49c5f6bbb6e0389505c9eb4efefbe7a7f128710731da9ff2ebbf4f5c61f9a",
+    "docs/AGENT_CORE_PRODUCT_ARCHITECTURE_V1.md": "c8d2627086cb202dcf0e70d9e0d0a9aeb174ea1d74b0b9cfd54339d28c33fe9b",
+    "docs/decisions/AGENT_WORKSPACE_SESSION_MODEL_V3.md": "2fcfaa333e48bcbe276e6dd6d2043fef784b6ddfd42c68ec7fd642a3d787b3d3",
+    "docs/specs/AGENT_PROCESS_LIFECYCLE_HARDENING_V4.md": "4bf8511905551ffae6d255844e893deb45dcd2844eed28078804b37f394eaf7a",
+    "docs/specs/HR_RESTART_LOST_FENCE_TRUSTED_RECOVERY_SPEC_V2.md": "638d8ac78ff6583bb85434ae7d780890687a57549f179378bca3fd16172e3a69",
+    "packages/agent-router/src/index.js": "bd19c4f1465fda669986adf1ff82416a70ddba5283a650f30c6bde0fcd952603",
+    "packages/agent-router/src/operator-exact-generation-recovery.js": "e541b921485c472ea66b9b46087038704405a23d1e8e2b5540b547c37a2e782b",
+    "packages/agent-router/src/process-registry.js": "4c444d2a3b6a9ab1c9b590df6554cf60b009dca44f22ca3b06f0d08f33e34640",
+    "packages/agent-router/src/process/agent-process.js": "473003ddfb1fc7b1d560863f6edce8feb8105a291d3155f70a49cbd9cde30088",
+    "packages/agent-router/src/process/event-correlation.js": "854cd7f7e900535b765a97d790ce34b8f5fcdb7812462f0b0181cf6430c8babd",
+    "packages/agent-router/src/process/spawn.js": "add4e95e3318b98f8157c8c2dc3d5e29db219839a2b50484a2f5f3a7a8fc0063",
+    "packages/agent-router/src/reconciliation/state-machine.js": "f12c451241727bb4151dbc2e35444225bc33eb6f8f508c96a5a88e4a1a5944ef",
+    "packages/agent-router/src/reconciliation/store.js": "8d3694c97688da8688dad0ebb79e275f5ef22ecae1358f48c44f2e06004e7ed1",
+    "packages/product-api/src/index.js": "1bdde69f58b272393abdcccd56ea54f35738f8c9c156025905ed02f3a14fa477"
+  },
+  "publicTests": [
+    "packages/agent-router/test/operator-public-entrypoint.test.js",
+    "packages/product-api/test/operator-recovery-public.test.js",
+    "packages/product-api/test/api.test.js"
+  ],
+  "publicInputs": [
+    "packages/agent-router/test/helpers/public-recovery-service.js",
+    "packages/agent-router/test/helpers/fake-child.js"
+  ],
+  "externalPackages": {
+    "@deepseek-ai/schemastery": "3.18.1",
+    "@deepseek-ai/cosmokit": "1.8.2",
+    "@standard-schema/spec": "1.1.0",
+    "croner": "10.0.1"
+  }
+}
