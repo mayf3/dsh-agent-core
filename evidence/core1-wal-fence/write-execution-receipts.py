@@ -64,10 +64,14 @@ def main() -> int:
     args = parser.parse_args()
 
     nodes = mapping_nodes(args.mapping)
-    missing = [n for n in nodes.values() if n.get("coordinate", {}).get("sha256") == "PIN_AT_RUN"
-               and n["id"].startswith(("CORE1.TEST", "CORE1.TRACE"))]
-    if missing:
-        raise SystemExit("mapping still has unresolved TEST/TRACE coordinates")
+    # Only the binding targets must be resolved; the TEST/TRACE coordinates
+    # point at the receipts this script is about to write.
+    unresolved = [identifier for n in nodes.values()
+                  for identifier in (n.get("bindings") or {})
+                  if (nodes.get(identifier, {}).get("coordinate") or {})
+                  .get("sha256") == "PIN_AT_RUN"]
+    if unresolved:
+        raise SystemExit(f"binding targets still unresolved: {sorted(set(unresolved))}")
     toolchain = f"node {args.node_version}; python {args.python_version}"
     executed_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     args.out.mkdir(parents=True, exist_ok=True)
