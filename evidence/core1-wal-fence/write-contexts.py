@@ -60,6 +60,11 @@ def main() -> int:
     graph_suffix = {"CORE.ASM.RESTART-WAL": "restart-wal",
                     "CORE.ASM.RECOVERY-RUNTIME": "recovery-runtime",
                     "CORE.ASM.ROUTER-READBACK": "router-readback"}
+    # The graph consumes the CORE1.* namespace; the probe profile keeps the
+    # legacy CORE.ASM.* ids. Contexts (and hence receipts) use the graph ids so
+    # the directed ASSUMPTION.current_probe_id link can resolve.
+    graph_assumption = {key: f"CORE1.ASM.{key.split('.')[-1]}"
+                        for key in kind_of_assumption}
     args.out.mkdir(parents=True, exist_ok=True)
     args.graph_out.mkdir(parents=True, exist_ok=True)
     written = []
@@ -68,7 +73,7 @@ def main() -> int:
         kind = kind_of_assumption[assumption]
         context = {
             "schema_version": "assumption-probe-context/v1",
-            "assumption_id": assumption,
+            "assumption_id": graph_assumption[assumption],
             "proposition": probe["proposition"],
             "owner": probe.get("owner", "dsh-agent-core workflow-execution owners"),
             "probe_id": probe["probe_id"],
@@ -77,7 +82,7 @@ def main() -> int:
             "environment_scope_hash": scope_hash,
             "failure_behavior": probe["failure_behavior"],
             "blind_spots": probe["blind_spots"],
-            "evidence_bindings": {f"CORE1.ASM.{assumption.split('.')[-1]}":
+            "evidence_bindings": {graph_assumption[assumption]:
                                   {"revision": args.head, "sha256": sha256(PROBES_JSON)},
                                   **source_bindings},
         }
