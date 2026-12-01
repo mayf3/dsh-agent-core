@@ -21,6 +21,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { completeCurrentActivationDetail } from '../test-support/current-activation-detail.js'
+import { expectedIdentity } from '../test-support/observation-identity.js'
 import { ExecutionLedger, createWorkflowExecutionEngine, deliveryFailedReentryCandidates, decideDeliveryReentry } from '../src/index.js'
 import { staleCandidates, runEndedCandidates } from '../src/terminal-attempt-operations.js'
 
@@ -114,8 +115,16 @@ test('WPB-B1 trace6 step2: production skip shape reproduced -- all four legacy l
   try {
     const attempt = await seededDeliveryFailedAttempt(fixture)
     const now = attempt.createdAtMs + 10_000
+    // 环 1/2：纯过滤器级（真实导入的 staleCandidates / runEndedCandidates）
     assert.equal(staleCandidates([attempt], 1000, now).length, 0, 'stale loop excludes (filter requires delivered)')
     assert.equal(runEndedCandidates([attempt], 1000, now).length, 0, 'run-ended loop excludes (filter requires run_ended_no_submission)')
+    // 环 3：ACTIVE 探测环——真实 engine.reconcileOnce 的 examined 计数（NEEDS_REVIEW 不入）
+    // 环 4：reconcileDeliveries 环——真实 engine.reconcileOnce 的 deliveryReconciliation 输出（无该 visit）
+    fixture.advanceClock(10_000)
+    const summary = await fixture.engine.reconcileOnce()
+    assert.equal(summary.examined, 0, 'ACTIVE probe loop examines zero attempts (NEEDS_REVIEW excluded)')
+    assert.equal((summary.deliveryReconciliation ?? []).filter(item => item.nodeVisitId === attempt.nodeVisitId).length, 0,
+      'reconcileDeliveries loop produces no evidence entry for the delivery_failed attempt')
     assert.equal(deliveryFailedReentryCandidates([attempt], 1000, now).length, 1, 'B-1 discovery surface is the ONLY legal discovery path')
   } finally { fixture.cleanup() }
 })
@@ -170,6 +179,77 @@ test('WPB-B1 engine discovery: reconcileOnce surfaces delivery_failed candidates
     assert.equal(attempt.phase, 'delivery_failed', 'state preserved for the B-2 responsibility chain')
     assert.equal(summary.settled.length, 0, 'no fabricated stale settlement')
   } finally { fixture.cleanup() }
+})
+
+// ── BLK-B1 回归：owner_assistance_resolved 来源的 delivery_failed 同样被发现 ──
+test('WPB-B1 owner-resume delivery failure: retryReason=owner_assistance_resolved is discovered (no contract exception)', async () => {
+  const VISIT2 = 'ad5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e77'
+  let now = 1_000_000
+  const dir = mkdtempSync(join(tmpdir(), 'wfe-b1-owner-'))
+  const ledger = new ExecutionLedger({ dir, clock: () => now })
+  const calls = { delivers: 0 }
+  const engine = createWorkflowExecutionEngine({
+    ledger,
+    clock: () => now,
+    config: { retryDelayMs: 100 },
+    log: { log: () => {}, warn: () => {}, error: () => {} },
+    fetchDuePage: async () => ({ ok: true, items: [{
+      dispatchIntentId: '2d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e33',
+      nodeVisitId: VISIT2,
+      workflowInstanceId: '4d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e55',
+      ownerPrincipalId: '5d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e66',
+      nextEligibleAt: '2026-09-09T01:00:00Z',
+      createdAt: '2026-09-09T00:00:00Z',
+      updatedAt: '2026-09-09T00:30:00Z',
+    }] }),
+    resolvePrincipalToAgent: async () => ({ ok: true, agentId: 'agt_target-agent' }),
+    deliverRun: async () => { calls.delivers += 1; return { ok: false, code: 'AGENT_PROCESS_PROMPT_WRITE_FAILED' } },
+    getTurnReconciliation: () => ({ state: 'settled' }),
+    resolveCallerCorrelation: () => ({ state: 'never_existed' }),
+    readInstanceDetail: async (req) => ({ ok: true, body: completeCurrentActivationDetail({
+      visibility: 'full',
+      detail: { instance: { workflow_state_version: 12 }, current_node_visit_id: VISIT2 },
+    }, { workflowInstanceId: req.workflowInstanceId, ownerPrincipalId: '5d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e66' }) }),
+    buildInstruction: (input) => `instruction:${input.attemptId}`,
+    readOwnerAssistanceResumeEvidence: async () => ({ ok: true, evidence: {
+      dispatchIntentId: '2d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e33', workflowInstanceId: '4d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e55',
+      nodeVisitId: VISIT2, ownerPrincipalId: '5d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e66',
+      activationState: 'ACTIVE', workflowStateVersion: 12,
+      assistanceCaseId: '6d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e77',
+      requestEventSequence: 10, resolutionEventSequence: 11,
+      requesterPrincipalId: '5d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e66', resolverPrincipalId: '7d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e88',
+      ingress: 'assignee', reason: null, lastAttemptId: null,
+    } }),
+  })
+  try {
+    // gen1：run 结束无提交（NEEDS_REVIEW / run_ended_no_submission）
+    await ledger.beginAttemptIfAbsent({
+      dispatchIntentId: '2d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e33', nodeVisitId: VISIT2,
+      workflowInstanceId: '4d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e55', ownerPrincipalId: '5d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e66',
+    }, async (planned, { recordDeliveryStarted }) => {
+      recordDeliveryStarted()
+      return { kind: 'run_delivered', agentId: 'agt_target-agent', requestId: planned.attemptId, sessionId: 'main', reconciliationHandle: 'turn:g1' }
+    }, undefined, async () => ({ preDeliveryWorkflowStateVersion: 1 }))
+    const gen1 = ledger.snapshot()[0]
+    await ledger.recordReconciled({ ...expectedIdentity(ledger.get(VISIT2)), nodeVisitId: VISIT2, expectedPhase: 'run_delivered', verdict: 'NEEDS_REVIEW',
+      judgment: 'run_ended_no_submission', reason: 'run ended without submission' })
+    ledger.maxAttemptsPerVisit = 1
+    // gen2：owner-resume 派发，写失败 → delivery_failed + retryReason owner_assistance_resolved
+    const poll = await engine.pollOnce()
+    assert.equal(poll.admissions[0]?.action, 'needs_review', 'owner resume admitted gen2 and its delivery failed (delivery_failed admission outcome)')
+    const gen2 = ledger.snapshot()[0]
+    assert.equal(gen2.retryReason, 'owner_assistance_resolved')
+    assert.equal(gen2.state, 'NEEDS_REVIEW')
+    assert.equal(gen2.phase, 'delivery_failed')
+    assert.equal(gen2.delivered, undefined)
+    // 发现面：BLK-B1 修复后必须包含它
+    now += 10_000
+    const summary = await engine.reconcileOnce()
+    const surfaced = summary.deliveryFailedReentry.filter(item => item.nodeVisitId === VISIT2)
+    assert.equal(surfaced.length, 1, 'owner-resume delivery_failed is discovered (no contract exception)')
+    assert.equal(surfaced[0].action, 'open_durable_reconciliation_no_redispatch')
+    assert.equal(calls.delivers, 1, 'no extra dispatch: exactly the gen2 failed attempt, zero new prompt after discovery')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
 // ── ledger 枚举面（修复前 undefined = 红） ─────────────────────────────

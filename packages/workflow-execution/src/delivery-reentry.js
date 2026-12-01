@@ -23,10 +23,12 @@ export function deliveryFailedReentryCandidates(attempts, minAgeMs, nowMs) {
   if (!Number.isInteger(nowMs)) {
     throw new TypeError('workflow-execution: deliveryFailedReentryCandidates requires an integer nowMs')
   }
+  // 注意：owner_assistance_resolved 重试来源的 delivery_failed 形态**不得排除**——
+  // 契约 rule2 对此类无例外（复审 BLK-B1：该可达形态在既有四条环中同样静默滞留，
+  // 本发现面是它进入责任链的唯一合法通道）。
   return attempts.filter(attempt => attempt.state === 'NEEDS_REVIEW'
     && attempt.phase === 'delivery_failed'
     && attempt.delivered === undefined
-    && attempt.retryReason !== 'owner_assistance_resolved'
     && Number.isInteger(attempt.createdAtMs)
     && nowMs - attempt.createdAtMs >= minAgeMs)
 }
