@@ -1,0 +1,10 @@
+file:///private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/support.mjs:8
+  catch { throw new Error(`CONFORMANCE:${label}: ${JSON.stringify({ actual, expected })}`) }
+                ^
+
+Error: CONFORMANCE:release-refusal-result: {"actual":true,"expected":false}
+    at equal (file:///private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/support.mjs:8:17)
+    at lifecycleCases (file:///private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/lifecycle.mjs:63:7)
+    at async file:///private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/conformance.mjs:31:14
+
+Node.js v26.7.0

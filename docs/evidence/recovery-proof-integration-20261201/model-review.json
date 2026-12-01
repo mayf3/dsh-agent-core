@@ -1,0 +1,29 @@
+{
+  "reviewer": "/root/lean_alignment",
+  "author": "/root/core_recovery",
+  "result": "MATHEMATICAL_MODEL_REVIEW_PASS_WITH_STATED_PREMISES",
+  "reviewed_head": "397bb4025bed96f7dda69b077422fd86d5fe9c00",
+  "reviewed_file_sha256": {
+    "formal/recovery/Recovery/Model.lean": "ac3b9631605d956970440aba395715ecdc3afab75b3f27cb38da5f0e4be8c4ca",
+    "formal/recovery/Recovery/Guard.lean": "53540c541fadd1ed1f24bc6df35e63c5e3920e1940c9f1977b3be4392d4fbdfb",
+    "formal/recovery/Recovery/Safety.lean": "5c24696af55943b7ab877b5e86cdc3a42655b5d23884562bf991a54a1f9f89e7",
+    "formal/recovery/Recovery/Lifecycle.lean": "709015da85f379493e7ec0790cb34d342f35eb016a3418f4f6a59dc1eb747120",
+    "formal/recovery/Recovery/Frame.lean": "718091b4a8f15d0610c3d11609dc03ad82255418a71513e9fd62e9cb37bdf086",
+    "docs/specs/AGENT_PROCESS_LIFECYCLE_HARDENING_V4.md": "4bf8511905551ffae6d255844e893deb45dcd2844eed28078804b37f394eaf7a"
+  },
+  "named_theorem_count": 59,
+  "findings": [
+    "Reachable invariants follow by event induction from initial and restartLost states.",
+    "Non-REAP trusted idle cleanup is allowed, whereas committed REAP retains matcher and fences until real exit.",
+    "Actual exit uses parsed outcome before fallback; registry failure retains fences.",
+    "Exact-subject frame uses fixed effective visibility, preserving V4 new-lineage exception."
+  ],
+  "boundaries": [
+    "Nat output models identity, not byte size or UTF-8/truncation limits.",
+    "Fixed visible projection does not prove new-lineage cut or admission projection.",
+    "wins <= 1 does not prove shutdown or emit counts.",
+    "Trusted/eligible/registrySuccess facts rely on existing evidence, callbacks and actual source binding.",
+    "Independent model review did not rerun G11 kernel; root execution is separate."
+  ],
+  "blockers": []
+}

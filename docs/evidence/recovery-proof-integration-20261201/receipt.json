@@ -1,0 +1,1332 @@
+{
+  "status": "PASS",
+  "startedUtc": "2026-12-01T12:08:09.765384+00:00",
+  "commands": [
+    {
+      "name": "lean-version",
+      "argv": [
+        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "--version"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery",
+      "exitCode": 0,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/lean-version.log",
+      "logSha256": "adae83ba7663543abb21a1527013239eb469a7dbff15bea8c52d90901b42cc65"
+    },
+    {
+      "name": "lean-prefix",
+      "argv": [
+        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "--print-prefix"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery",
+      "exitCode": 0,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/lean-prefix.log",
+      "logSha256": "0ad109aaef7909b3cad30e4d370de7d9e697f4e6cd54feda9525236384704bac"
+    },
+    {
+      "name": "node-version",
+      "argv": [
+        "/opt/homebrew/bin/node",
+        "--version"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery",
+      "exitCode": 0,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/node-version.log",
+      "logSha256": "fe9da612097c5b1f2808feef32b5685e7a19a607fd96c7d6abe1454f0edc7e1c"
+    },
+    {
+      "name": "source-head",
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core",
+      "exitCode": 0,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/source-head.log",
+      "logSha256": "a5c11a449114917e62fc6e78356e5f5aae76748a0088eb09b49b5524497263c2"
+    },
+    {
+      "name": "git-status-start",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain"
+      ],
+      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core",
+      "exitCode": 0,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/git-status-start.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "checker-selftest",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "checks/checker_selftest.py"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery",
+      "exitCode": 0,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/checker-selftest.log",
+      "logSha256": "3d70f385da92863b234dd5df8cfb5b5cb9dcae1f9e828b7a36232cbc680e0105"
+    },
+    {
+      "name": "compile-Model",
+      "argv": [
+        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "-j1",
+        "-DwarningAsError=true",
+        "-o",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/olean/Recovery/Model.olean",
+        "Recovery/Model.lean"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery",
+      "exitCode": 0,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/compile-Model.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "compile-Guard",
+      "argv": [
+        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "-j1",
+        "-DwarningAsError=true",
+        "-o",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/olean/Recovery/Guard.olean",
+        "Recovery/Guard.lean"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery",
+      "exitCode": 0,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/compile-Guard.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "compile-Safety",
+      "argv": [
+        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "-j1",
+        "-DwarningAsError=true",
+        "-o",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/olean/Recovery/Safety.olean",
+        "Recovery/Safety.lean"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery",
+      "exitCode": 0,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/compile-Safety.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "compile-Lifecycle",
+      "argv": [
+        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "-j1",
+        "-DwarningAsError=true",
+        "-o",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/olean/Recovery/Lifecycle.olean",
+        "Recovery/Lifecycle.lean"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery",
+      "exitCode": 0,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/compile-Lifecycle.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "compile-Frame",
+      "argv": [
+        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "-j1",
+        "-DwarningAsError=true",
+        "-o",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/olean/Recovery/Frame.olean",
+        "Recovery/Frame.lean"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery",
+      "exitCode": 0,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/compile-Frame.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "compile-Export",
+      "argv": [
+        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "-j1",
+        "-DwarningAsError=true",
+        "-o",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/olean/Recovery/Export.olean",
+        "Recovery/Export.lean"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery",
+      "exitCode": 0,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/compile-Export.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "axiom-audit",
+      "argv": [
+        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "-j1",
+        "-DwarningAsError=true",
+        "checks/Audit.lean"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery",
+      "exitCode": 0,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/axiom-audit.log",
+      "logSha256": "252a618d5600cbfc73a1b5bbaeb992806b418a270cebe3c17ccb303bdf25a1b6"
+    },
+    {
+      "name": "lean-oracle",
+      "argv": [
+        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "-j1",
+        "-DwarningAsError=true",
+        "--run",
+        "Recovery/Export.lean"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery",
+      "exitCode": 0,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/lean-oracle.log",
+      "logSha256": "2c3832c2291ecc1afb6315fffedf4a68c57951e90b55423c1941f2277ca0d050"
+    },
+    {
+      "name": "conformance",
+      "argv": [
+        "/opt/homebrew/bin/node",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/conformance.mjs",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/oracle.json",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/conformance.json"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery",
+      "exitCode": 0,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/conformance.log",
+      "logSha256": "013e19fe4acbb980bcbfc7f425c6994c067409b7bc22b22de8e88f8cf24c0f4f"
+    },
+    {
+      "name": "negative-operator_proof_removed",
+      "argv": [
+        "/opt/homebrew/bin/node",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/conformance.mjs",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/mutants/operator_proof_removed",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/oracle.json",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/operator_proof_removed.json"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery",
+      "exitCode": 1,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/negative-operator_proof_removed.log",
+      "logSha256": "91679d96fb7511c85f6541ccd56daf6f19a0b075d2178335a2e6fcb5031091f0"
+    },
+    {
+      "name": "negative-store_proof_removed",
+      "argv": [
+        "/opt/homebrew/bin/node",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/conformance.mjs",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/mutants/store_proof_removed",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/oracle.json",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/store_proof_removed.json"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery",
+      "exitCode": 1,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/negative-store_proof_removed.log",
+      "logSha256": "c07eaacc2d7c5a9b22b7180b81949afcc630c5f0247b2384a08a2c426adb1286"
+    },
+    {
+      "name": "negative-generation_match_removed",
+      "argv": [
+        "/opt/homebrew/bin/node",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/conformance.mjs",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/mutants/generation_match_removed",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/oracle.json",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/generation_match_removed.json"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery",
+      "exitCode": 1,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/negative-generation_match_removed.log",
+      "logSha256": "c2d7b7024bd3f27cd42d8fab0600e87d2b0fe668f6961c928caa236241f33ff1"
+    },
+    {
+      "name": "negative-committed_matcher_retention_removed",
+      "argv": [
+        "/opt/homebrew/bin/node",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/conformance.mjs",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/mutants/committed_matcher_retention_removed",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/oracle.json",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/committed_matcher_retention_removed.json"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery",
+      "exitCode": 1,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/negative-committed_matcher_retention_removed.log",
+      "logSha256": "a988bfa409f85396b5b8ff7f18329876500ca46f1d32aeba664695897e18a2bd"
+    },
+    {
+      "name": "negative-local_refusal_removed",
+      "argv": [
+        "/opt/homebrew/bin/node",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/conformance.mjs",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/mutants/local_refusal_removed",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/oracle.json",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/local_refusal_removed.json"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery",
+      "exitCode": 1,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/negative-local_refusal_removed.log",
+      "logSha256": "2b0f7814f30bc9739303476b6e07778ef7adaf94377df62b56b8aa2be16c0408"
+    },
+    {
+      "name": "negative-parsed_outcome_priority_removed",
+      "argv": [
+        "/opt/homebrew/bin/node",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/conformance.mjs",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/mutants/parsed_outcome_priority_removed",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/oracle.json",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/parsed_outcome_priority_removed.json"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery",
+      "exitCode": 1,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/negative-parsed_outcome_priority_removed.log",
+      "logSha256": "82668464acf855f0536a0311cbb1e13efdccfbe47d15e811a7988458c535f362"
+    },
+    {
+      "name": "negative-settle_once_removed",
+      "argv": [
+        "/opt/homebrew/bin/node",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/conformance.mjs",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/mutants/settle_once_removed",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/oracle.json",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/settle_once_removed.json"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery",
+      "exitCode": 1,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/negative-settle_once_removed.log",
+      "logSha256": "725a1fac530f481e5b2738e707c0a8df96aed5f4414b5ad3fb2113582f9ee856"
+    },
+    {
+      "name": "public-entry-conformance",
+      "argv": [
+        "/opt/homebrew/bin/node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-timeout=10000",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/packages/agent-router/test/operator-public-entrypoint.test.js",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/packages/product-api/test/operator-recovery-public.test.js",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/packages/product-api/test/api.test.js"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source",
+      "exitCode": 0,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/public-entry-conformance.log",
+      "logSha256": "b40712fc7029efbf54463f71aeaa6790ed1ba62675ce12bbf16f87b80dd232fa"
+    },
+    {
+      "name": "negative-public-service-shadow",
+      "argv": [
+        "/opt/homebrew/bin/node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-timeout=10000",
+        "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/mutants/public_service_shadow/packages/agent-router/test/operator-public-entrypoint.test.js"
+      ],
+      "cwd": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/mutants/public_service_shadow",
+      "exitCode": 1,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/negative-public-service-shadow.log",
+      "logSha256": "361d6e4e18ecb73ee909a0fe028df5c87b3803cbd8a00fd817376a1dfb6d5b22"
+    },
+    {
+      "name": "git-status-end",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain"
+      ],
+      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core",
+      "exitCode": 0,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/git-status-end.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "source-head-end",
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core",
+      "exitCode": 0,
+      "log": "/private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/logs/source-head-end.log",
+      "logSha256": "a5c11a449114917e62fc6e78356e5f5aae76748a0088eb09b49b5524497263c2"
+    }
+  ],
+  "scope": "bounded G11 recovery slice, not application refinement",
+  "inputsBefore": {
+    "packages/product-api/src/index.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/product-api/src/index.js",
+      "sha256": "1bdde69f58b272393abdcccd56ea54f35738f8c9c156025905ed02f3a14fa477"
+    },
+    "packages/product-api/src/history-auth.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/product-api/src/history-auth.js",
+      "sha256": "c632779322f13e85455820286a5f3828ac26d17ce9894c7b445dac4c579c76b2"
+    },
+    "packages/product-api/src/history-listener.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/product-api/src/history-listener.js",
+      "sha256": "c0d970daaaccfed8413bfcbf520a572d586db31623feae1a3b8db80157f5ffe0"
+    },
+    "packages/product-api/src/agent-process-admin-routes.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/product-api/src/agent-process-admin-routes.js",
+      "sha256": "81be1a2be2dc7c79a3bdb5301b4fbb05b8c9eccc3656250b3fa6ed6cd1966f21"
+    },
+    "packages/product-api/src/workflow-execution-routes.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/product-api/src/workflow-execution-routes.js",
+      "sha256": "fff8095040f2ee4946d6fcf083d3ceb47fad90d5a0868e92a5aca0e0d33b7ffc"
+    },
+    "packages/product-api/src/voice-transcription.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/product-api/src/voice-transcription.js",
+      "sha256": "bb253fe7f01458bc71d28e20f3eb49c58f3b6bec3342a2bb25c395daf1e3e256"
+    },
+    "packages/product-api/src/scheduler-health-routes.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/product-api/src/scheduler-health-routes.js",
+      "sha256": "8c04161f807f17aafb4a0cb265ea07b5f95a908b1ad735602f00f33c8a9ece5d"
+    },
+    "packages/scheduler/src/watchdog/health.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/scheduler/src/watchdog/health.js",
+      "sha256": "ab5aab07f6cdae61b173ab0c925d829c99416091985a8eb455ae90c798b625a3"
+    },
+    "packages/scheduler/src/job-model.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/scheduler/src/job-model.js",
+      "sha256": "1d5b8045244d883c2738c888ba32f49d8a1f10211953d5b0bdddad1167be1c86"
+    },
+    "packages/scheduler/src/schedule.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/scheduler/src/schedule.js",
+      "sha256": "be487dfe542bb0006ed5a3443c9cacf3fbf67a665451afbd356ca80fb23e1933"
+    },
+    "packages/scheduler/src/eligibility.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/scheduler/src/eligibility.js",
+      "sha256": "939863a5d706c74c9129a443b00445ea638dd7791c60609259ee80d11006627b"
+    },
+    "packages/scheduler/src/occurrence-model.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/scheduler/src/occurrence-model.js",
+      "sha256": "6db88f5cee57d8a217fabde4749ffd7bf677399f348208131b2e2f2309ee9292"
+    },
+    "packages/product-api/src/scheduler-routes.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/product-api/src/scheduler-routes.js",
+      "sha256": "6476db6c03e45429a8a0861b29a2c4a630b29f2ac39c01cde5876d8dce83aa5f"
+    },
+    "packages/product-api/src/conversation/http.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/product-api/src/conversation/http.js",
+      "sha256": "d854c53ceeb425ddc4c169eef28173b9e4213d5d79bb113ee2d9e5c04790ccd2"
+    },
+    "packages/product-api/src/conversation/protocol.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/product-api/src/conversation/protocol.js",
+      "sha256": "4b4dcdc0375dd175c719d08c622a48175e2c72d0b0aba1f4e511656b3506bbbd"
+    },
+    "packages/agent-router/src/reconciliation/store.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/store.js",
+      "sha256": "8d3694c97688da8688dad0ebb79e275f5ef22ecae1358f48c44f2e06004e7ed1"
+    },
+    "packages/agent-router/src/reconciliation/ingress-correlation.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/ingress-correlation.js",
+      "sha256": "ac33ff2964f8a434dcc931e1b16e56cd783c0b9c6a284f55207457d28fea53ca"
+    },
+    "packages/agent-router/src/reconciliation/durable-file.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/durable-file.js",
+      "sha256": "64e81b171e359a75524b1010f01281f0fe9cd93bf7f78ef2f97b527903de2aea"
+    },
+    "packages/agent-router/src/reconciliation/admin-abandonment.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/admin-abandonment.js",
+      "sha256": "83d356f7d29c8ec542ec22672a02262cdfa795471271575a81729d7c9229a46f"
+    },
+    "packages/agent-router/src/reconciliation/capacity.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/capacity.js",
+      "sha256": "237afe154801a0900209e68ddae47f1d7e0ca531594729209f16f687c73bb8b0"
+    },
+    "packages/agent-router/src/reconciliation/startup-recovery.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/startup-recovery.js",
+      "sha256": "795c3cf863023d11f270ec2600bf350d0eaf04bd07c392503696ef57dba04963"
+    },
+    "packages/agent-router/src/reconciliation/quiescence-bundle.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/quiescence-bundle.js",
+      "sha256": "f2a724c2b0e5e00d5b81e1a5eb86efddc97365519fb75daa3321e5417e1694ed"
+    },
+    "packages/agent-router/src/reconciliation/quiescence-custody.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/quiescence-custody.js",
+      "sha256": "0a64281ff4beb6aab0e91bb249f2b58c78715ee579148d6fd45632e4073edef8"
+    },
+    "packages/agent-router/src/reconciliation/authority-capacity.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/authority-capacity.js",
+      "sha256": "598f4b4d2a79c33ce453e617a97d95be2452803106073ece3488ea12455d16ec"
+    },
+    "packages/agent-router/src/reconciliation/query.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/query.js",
+      "sha256": "26465304aaec5f62c036a234b04089fbb623eaf3b40fd350d3f1749671b8c995"
+    },
+    "packages/agent-router/src/reconciliation/state-machine.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/state-machine.js",
+      "sha256": "f12c451241727bb4151dbc2e35444225bc33eb6f8f508c96a5a88e4a1a5944ef"
+    },
+    "packages/agent-router/src/process/spawn.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/process/spawn.js",
+      "sha256": "add4e95e3318b98f8157c8c2dc3d5e29db219839a2b50484a2f5f3a7a8fc0063"
+    },
+    "packages/agent-router/src/process/provider-errors.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/process/provider-errors.js",
+      "sha256": "3e25f3269b39a0e253949c022d7845709a255d62d74fb2cb98750bc4766578b6"
+    },
+    "packages/agent-router/src/process/state-machine.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/process/state-machine.js",
+      "sha256": "6e079adcc807c772e2a360db9c4e4efcd06070397ef196f53f9173ab9b643342"
+    },
+    "packages/agent-router/src/process/env.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/process/env.js",
+      "sha256": "d80e523341543ed1778327acfc5f80693d04b11c49cab82dd38893221023eb4e"
+    },
+    "packages/agent-provisioning/src/index.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-provisioning/src/index.js",
+      "sha256": "ba397d8cb92d56f11158400256097379edbea69271a6ac5fee471b56127eb0cf"
+    },
+    "packages/agent-provisioning/src/shared-codex.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-provisioning/src/shared-codex.js",
+      "sha256": "1355948d3c1c75bc641d65f0febffa1dd4db7e858d3454679bfad5e245e3c3c2"
+    },
+    "packages/agent-provisioning/src/repo-core-bridge.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-provisioning/src/repo-core-bridge.js",
+      "sha256": "b85c7f574cec3e2564ba092426c4501ac09caf057b9c975669a1072ed3228f4b"
+    },
+    "packages/agent-provisioning/src/ensure-symlink.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-provisioning/src/ensure-symlink.js",
+      "sha256": "b61ba4808d6eba76c85edb5c364f6588e0fcb9f670040e1d8b3cce7c2999d063"
+    },
+    "packages/agent-provisioning/src/plugin-artifact.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-provisioning/src/plugin-artifact.js",
+      "sha256": "0c7bf111402afa36e55d86f869be89d192a54bb7ae61a7c1c42c0a1a93472112"
+    },
+    "packages/agent-provisioning/src/deployment-artifact.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-provisioning/src/deployment-artifact.js",
+      "sha256": "a7be3e535ec2a81af7f86616f83b1860dbcee0860ac5a24f579b0a32f272c1fb"
+    },
+    "packages/agent-router/src/process/event-correlation.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/process/event-correlation.js",
+      "sha256": "854cd7f7e900535b765a97d790ce34b8f5fcdb7812462f0b0181cf6430c8babd"
+    },
+    "packages/agent-router/src/process/agent-process.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/process/agent-process.js",
+      "sha256": "473003ddfb1fc7b1d560863f6edce8feb8105a291d3155f70a49cbd9cde30088"
+    },
+    "packages/agent-router/src/process/shutdown.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/process/shutdown.js",
+      "sha256": "159381ce7afdc1dfe11656973e6e0d00b4b59cb69ad2dbdab6f6e312f2829eab"
+    },
+    "packages/agent-router/src/process/turn-execution.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/process/turn-execution.js",
+      "sha256": "d1e5ec10b20599aeeff3c5adb040469777c9df02424b7122f938628b68549cc6"
+    },
+    "packages/agent-router/src/process/evidence-buffer.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/process/evidence-buffer.js",
+      "sha256": "c5f1938bbc199927d6e2e9ddf30563ebcf61066b392bb175474a2b0118b8ecbc"
+    },
+    "packages/agent-router/src/process/rpc-channel.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/process/rpc-channel.js",
+      "sha256": "23810dad5218da19e67a9a3c1f13103eab8dc390e074e35ee9ed5ae4d84cb7ee"
+    },
+    "packages/agent-router/src/reconciliation/index.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/reconciliation/index.js",
+      "sha256": "8f8d56082e0513397ca89c3799c9bd745bbafa540050b7c4189bdb3f2a61a91f"
+    },
+    "packages/agent-router/src/process-registry.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/process-registry.js",
+      "sha256": "4c444d2a3b6a9ab1c9b590df6554cf60b009dca44f22ca3b06f0d08f33e34640"
+    },
+    "packages/agent-router/src/process-registry-startup.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/process-registry-startup.js",
+      "sha256": "675ae69f454a8a9c0ae27e549a2f404a10fbaee25e24d4befa8f7ac8e5ac3a49"
+    },
+    "packages/agent-router/src/process/index.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/process/index.js",
+      "sha256": "ade2ecf1f1fdb94001d8cf10fd16da7a6b8116cbc759077e537519102454350b"
+    },
+    "packages/agent-router/src/process-registry-route-gate.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/process-registry-route-gate.js",
+      "sha256": "949343251aad7feda52b24c4856b3fae938dbc2e7486508ddea6a25665e7b566"
+    },
+    "packages/agent-router/src/deadline-config.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/deadline-config.js",
+      "sha256": "dde4a7a2c8c90f92d5944a32720407fc51a32fa3865b86178cba0ae542600485"
+    },
+    "packages/agent-router/src/route-chain.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/route-chain.js",
+      "sha256": "261e8ca076a768679b9fc79d3a91eebccec04af3050e26cec0a590f27d93cb7a"
+    },
+    "packages/agent-router/src/route-chain-canary.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/route-chain-canary.js",
+      "sha256": "ca228549abbbdfb4c7519641a8b5d6e08de7dca3ba5b72dac82f5ca562afc4b9"
+    },
+    "packages/agent-router/src/process/route-chain-evidence.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/process/route-chain-evidence.js",
+      "sha256": "b682c18dc244f22f11ccbe1f587ab7b0dda6487ccfda1f03c08d33575e5d65b9"
+    },
+    "packages/agent-router/src/parent-rpc-relay.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/parent-rpc-relay.js",
+      "sha256": "1ac2e0e03a405d8d84a0dc52116c0b84318009726f8a0457032341d8875e021a"
+    },
+    "packages/agent-router/src/operator-exact-generation-recovery.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/operator-exact-generation-recovery.js",
+      "sha256": "e541b921485c472ea66b9b46087038704405a23d1e8e2b5540b547c37a2e782b"
+    },
+    "packages/agent-router/src/index.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/index.js",
+      "sha256": "bd19c4f1465fda669986adf1ff82416a70ddba5283a650f30c6bde0fcd952603"
+    },
+    "packages/agent-router/src/channel-conversation.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/channel-conversation.js",
+      "sha256": "18e787bc1950077e8eac811a212925cb7ab6cbd0b90167c655b5903c09d33c25"
+    },
+    "packages/agent-router/src/r28-recovery-state-machine.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/r28-recovery-state-machine.js",
+      "sha256": "f4936bfafb70b8f9cfa9d5af246105235ac0ec7fc2b3ae01b0e810e8a505af79"
+    },
+    "packages/agent-router/src/r30-escalation.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/r30-escalation.js",
+      "sha256": "51d2dffdb4b054241f591acfa87a74b62ce0f5482ceac9bde11feaa1abdd9ff1"
+    },
+    "packages/agent-router/src/r28-recovery-control.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/r28-recovery-control.js",
+      "sha256": "e66906cbc1c6c94a665f37690d0aac1f87164f762273eaddd25522234a8bb864"
+    },
+    "packages/agent-router/src/r22-reliability-observability.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/r22-reliability-observability.js",
+      "sha256": "9684f07af0128851487f8394a46490e471e2e0a444e82f29649b70f882037e2c"
+    },
+    "packages/agent-router/src/ingress-delivery.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/ingress-delivery.js",
+      "sha256": "01eab5d3e535f2b05fd15960e396376a2db339676a2a5f57993a189c868484f6"
+    },
+    "packages/agent-router/src/ingress-authenticated.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/ingress-authenticated.js",
+      "sha256": "17dcedddf0b15c644e61c523e72619e5e93584d23c0e4cecd8e88320d5d4f95e"
+    },
+    "packages/agent-router/src/process/ingress-failure.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/process/ingress-failure.js",
+      "sha256": "d3670623daef7e8382fe349beacb1c9c9a82bfa2f976bcec224f634bc479c91c"
+    },
+    "packages/agent-router/src/conversation/surface.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/conversation/surface.js",
+      "sha256": "08deaada5571030b5d4ce67f458d3b01cc06bdbf42b61d2197311240e4fe1210"
+    },
+    "packages/agent-router/src/conversation/source.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/conversation/source.js",
+      "sha256": "ea96a9d09eaadcc044a6f040abf8f96b323cc12260e2400ddd1a9683c87e341c"
+    },
+    "packages/agent-router/src/conversation/persistence.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/conversation/persistence.js",
+      "sha256": "0a980ab16302e728de14aa0480118b37df7fa9894e0fec059b2382c5016e6f20"
+    },
+    "packages/agent-router/src/binding-resolution.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/binding-resolution.js",
+      "sha256": "615f8cab77dbed9ff89e4c92cfaf7055afc028240b4525cb212ba60aaeb4f738"
+    },
+    "packages/agent-router/src/binding-store.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/binding-store.js",
+      "sha256": "4fe013a03dcbc0a6a8503c4a8ed83a869835557decc84a6b7b63ba9ef5194cf5"
+    },
+    "packages/agent-router/test/helpers/fake-child.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/test/helpers/fake-child.js",
+      "sha256": "f6e39bfc0a5102964fc0eb306bd047a0c5467dbfbfa5fefc2d1e26a21d4a1062"
+    },
+    "packages/agent-router/src/reconciliation-store.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/reconciliation-store.js",
+      "sha256": "eb5ef8b3b4a0db0222d6529f16da1ba12a708b0e9099759448292ad585f9efcd"
+    },
+    "packages/agent-router/src/process.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/src/process.js",
+      "sha256": "b07a27f6b8ec9f43969f871ad17e0db2b8df8df23af72fff2f6b655aeb558e07"
+    },
+    "packages/agent-router/test/helpers/public-recovery-service.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/test/helpers/public-recovery-service.js",
+      "sha256": "13511025ff961467cf7aa15774dad6523813e3c8448226b481a19a4fd9989ff4"
+    },
+    "packages/product-api/test/api.test.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/product-api/test/api.test.js",
+      "sha256": "8a0a5574fd7ff8ca31232e5179bb6f140c4ad64f4e195a39f51883dd9ea59f3c"
+    },
+    "packages/product-api/test/operator-recovery-public.test.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js",
+      "sha256": "191c349065f4e4ea3acbba0577b2bad0fd2bd33144dc9d2b2244f3373dba3994"
+    },
+    "packages/agent-router/test/operator-public-entrypoint.test.js": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js",
+      "sha256": "e22a59a08aa6227b281e4e3227cbf264ca3d761bdec0c6fb64b0852f546b8b56"
+    },
+    ".agents/README.md": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/.agents/README.md",
+      "sha256": "b1eca5b821611fc3cbe5e60cc262cb5c9b25fe3694f8cf3914703102dd72d17d"
+    },
+    ".agents/local/README.md": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/.agents/local/README.md",
+      "sha256": "2cc63d4260f6050e2ff504bbb5f5aee24aaf61c5ed425a295810c50a74c71adc"
+    },
+    ".agents/skills/spec-governance/SKILL.md": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/.agents/skills/spec-governance/SKILL.md",
+      "sha256": "a26f27a6f37a40984d8f80be0eea67bcf99d5055b96d840a3116a58e9603be4f"
+    },
+    ".agents/skills/spec-governance/modes/PREFLIGHT.md": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/.agents/skills/spec-governance/modes/PREFLIGHT.md",
+      "sha256": "394e5aaae58ae1b87afce978ecbc48929e5759d43a4031cffb754c6c9a6da1e2"
+    },
+    "AGENTS.md": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/AGENTS.md",
+      "sha256": "4cb49c5f6bbb6e0389505c9eb4efefbe7a7f128710731da9ff2ebbf4f5c61f9a"
+    },
+    "docs/AGENT_CORE_PRODUCT_ARCHITECTURE_V1.md": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/docs/AGENT_CORE_PRODUCT_ARCHITECTURE_V1.md",
+      "sha256": "c8d2627086cb202dcf0e70d9e0d0a9aeb174ea1d74b0b9cfd54339d28c33fe9b"
+    },
+    "docs/decisions/AGENT_WORKSPACE_SESSION_MODEL_V3.md": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/docs/decisions/AGENT_WORKSPACE_SESSION_MODEL_V3.md",
+      "sha256": "2fcfaa333e48bcbe276e6dd6d2043fef784b6ddfd42c68ec7fd642a3d787b3d3"
+    },
+    "docs/specs/AGENT_PROCESS_LIFECYCLE_HARDENING_V4.md": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/docs/specs/AGENT_PROCESS_LIFECYCLE_HARDENING_V4.md",
+      "sha256": "4bf8511905551ffae6d255844e893deb45dcd2844eed28078804b37f394eaf7a"
+    },
+    "docs/specs/HR_RESTART_LOST_FENCE_TRUSTED_RECOVERY_SPEC_V2.md": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/docs/specs/HR_RESTART_LOST_FENCE_TRUSTED_RECOVERY_SPEC_V2.md",
+      "sha256": "638d8ac78ff6583bb85434ae7d780890687a57549f179378bca3fd16172e3a69"
+    },
+    "package.json": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/package.json",
+      "sha256": "d57644033f2ed7458272262dedad91c1cabc86aa51bc75bcc1f35184029299cd"
+    },
+    "packages/agent-provisioning/package.json": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-provisioning/package.json",
+      "sha256": "6b4d085939c1a182a0e2661cf3f8001eea37f4aed290a573cf812eb460a5bef2"
+    },
+    "packages/agent-router/package.json": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/agent-router/package.json",
+      "sha256": "9622010ec44bed87f0e71fd7e6a5cac3427cd68b20e06c4bbaa93e1f99e79e15"
+    },
+    "packages/product-api/package.json": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/product-api/package.json",
+      "sha256": "a462648270153f4d26c07d5e06a483ec665e6c00142a8b548afe76fd6b89aaf2"
+    },
+    "packages/scheduler/package.json": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/packages/scheduler/package.json",
+      "sha256": "3ea454db4db55a3a035a63526a140b1353f1faf9f533ca9fdcc96748ab8aa45a"
+    },
+    "formal/recovery/.gitignore": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/.gitignore",
+      "sha256": "0827356a9efef603fefb298e3e7c71041afcbf6b3ee383176f82f7f3d3ccb66d"
+    },
+    "formal/recovery/README.md": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/README.md",
+      "sha256": "ffa6ede5e5dc53dcc28ea7706ed8f2e7cd20c3bb14fcf971c56ca66910664f65"
+    },
+    "formal/recovery/Recovery/Export.lean": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/Recovery/Export.lean",
+      "sha256": "a974e10f427842cbcdb9e54fe1bed6d22049bd82c613a18ce406902499b14cde"
+    },
+    "formal/recovery/Recovery/Frame.lean": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/Recovery/Frame.lean",
+      "sha256": "718091b4a8f15d0610c3d11609dc03ad82255418a71513e9fd62e9cb37bdf086"
+    },
+    "formal/recovery/Recovery/Guard.lean": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/Recovery/Guard.lean",
+      "sha256": "53540c541fadd1ed1f24bc6df35e63c5e3920e1940c9f1977b3be4392d4fbdfb"
+    },
+    "formal/recovery/Recovery/Lifecycle.lean": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/Recovery/Lifecycle.lean",
+      "sha256": "709015da85f379493e7ec0790cb34d342f35eb016a3418f4f6a59dc1eb747120"
+    },
+    "formal/recovery/Recovery/Model.lean": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/Recovery/Model.lean",
+      "sha256": "ac3b9631605d956970440aba395715ecdc3afab75b3f27cb38da5f0e4be8c4ca"
+    },
+    "formal/recovery/Recovery/Safety.lean": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/Recovery/Safety.lean",
+      "sha256": "5c24696af55943b7ab877b5e86cdc3a42655b5d23884562bf991a54a1f9f89e7"
+    },
+    "formal/recovery/binding.json": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/binding.json",
+      "sha256": "6476f3d9d0f705f55467708a1a51f2ee0da057dee21e7dd69146de56d65b762c"
+    },
+    "formal/recovery/checks/Audit.lean": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/checks/Audit.lean",
+      "sha256": "ce52a2b120114887f7edcd511a8ac738d837dc0722085b2fdd7284c1716c64aa"
+    },
+    "formal/recovery/checks/audit.py": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/checks/audit.py",
+      "sha256": "7615918fdbad09b25cee926e0f19ab9d62b30e961ea0099111fd73437ec95599"
+    },
+    "formal/recovery/checks/binding.py": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/checks/binding.py",
+      "sha256": "0aaa03e2dc744d44521774108f96f6a6de31eb6d70d57a876876e66564d8d564"
+    },
+    "formal/recovery/checks/checker_selftest.py": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/checks/checker_selftest.py",
+      "sha256": "721c12f1858b0b21468bd27433c12f9cd27af27fb799ea9b6f5b05c962e1fd91"
+    },
+    "formal/recovery/checks/conformance.mjs": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/checks/conformance.mjs",
+      "sha256": "655002d4341b7797884aa219873d5df715a258acc662f82ee823fa77ea007285"
+    },
+    "formal/recovery/checks/guards.mjs": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/checks/guards.mjs",
+      "sha256": "a82c71514181c5f2368adf8d0a4ea214f4b614843c87d811bfc5b632b026aa29"
+    },
+    "formal/recovery/checks/http_binding.py": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/checks/http_binding.py",
+      "sha256": "c94fe37b6a22bb6c583ad3d213d344c7a665c14bb30823c2d13885f9bc3f570b"
+    },
+    "formal/recovery/checks/lifecycle.mjs": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/checks/lifecycle.mjs",
+      "sha256": "a7eafae6777e25c71a6c248e0f2fa523ab659ebd8fb5f2f4f8a4a6cf8dfe7b61"
+    },
+    "formal/recovery/checks/runtime.py": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/checks/runtime.py",
+      "sha256": "85963dd8c0c22c1b7d60efe5f135de1894a14761dd54f48ad6b9ab78c0679842"
+    },
+    "formal/recovery/checks/snapshot.py": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/checks/snapshot.py",
+      "sha256": "86094b5c56d7f2c2c0b524272c274566be88bb0e91bee2975cdc18f86cff6bfe"
+    },
+    "formal/recovery/checks/support.mjs": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/checks/support.mjs",
+      "sha256": "c4b2a4028fc1219d2567eee289e8a5d980b33195bc7b4847748c7a2b6c9b34a8"
+    },
+    "formal/recovery/dependencies/package-lock.json": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/dependencies/package-lock.json",
+      "sha256": "d56c231f79a7e77d85c4d9c37e3edd091b07adeae28491fd9b5ebbebc6211556"
+    },
+    "formal/recovery/dependencies/package.json": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/dependencies/package.json",
+      "sha256": "10830bd7b7525d281f071d0e15d89e905c8f2949ebc0aa78982ab01b655f5936"
+    },
+    "formal/recovery/verify.py": {
+      "path": "/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core/formal/recovery/verify.py",
+      "sha256": "b6827d1b6b5dc0b28602123f82042b227c15d3fba8cf71905488875fd6bdf29c"
+    },
+    "node_modules/@deepseek-ai/schemastery/LICENSE": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/schemastery/LICENSE",
+      "sha256": "034fb52b1d57360ecbae6cb1632a88f86fd7c3d3f5631a5f082710203dda0be7"
+    },
+    "node_modules/@deepseek-ai/schemastery/README.md": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/schemastery/README.md",
+      "sha256": "6c6a5aa9dd09487305f0fd9b617c246e3c3c637ab88d95bb71dafb168d395abc"
+    },
+    "node_modules/@deepseek-ai/schemastery/lib/index.cjs": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/schemastery/lib/index.cjs",
+      "sha256": "a4034371ae52de7a8f03ec151bfb5fbc799ef725acb6acf8b5d419262a15c09b"
+    },
+    "node_modules/@deepseek-ai/schemastery/lib/index.mjs": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/schemastery/lib/index.mjs",
+      "sha256": "d23d1f48ea69800c68fc8be592f5d1074c9c764b22f35a1d40b84f5eab39ac00"
+    },
+    "node_modules/@deepseek-ai/schemastery/lib/types/index.d.ts": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/schemastery/lib/types/index.d.ts",
+      "sha256": "ac6e88d0b94b9613253276f1af84b3abfa1630c794c5de640a9a6c4cdc0de427"
+    },
+    "node_modules/@deepseek-ai/schemastery/lib/types/index.d.ts.map": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/schemastery/lib/types/index.d.ts.map",
+      "sha256": "be656c47e9717c1ef310e9420be6d579237c922d0a457c9ad162fd3e3136e08e"
+    },
+    "node_modules/@deepseek-ai/schemastery/package.json": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/schemastery/package.json",
+      "sha256": "ddfb27064e006d4c6db679f76728b08c071079fd28ef6abd6f358477088c9a10"
+    },
+    "node_modules/@deepseek-ai/schemastery/src/index.ts": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/schemastery/src/index.ts",
+      "sha256": "cf8a4de0481969a1a6d44eac390015f3494be1ce19b84d4fcfb7e93e5072cee5"
+    },
+    "node_modules/@deepseek-ai/cosmokit/LICENSE": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/LICENSE",
+      "sha256": "034fb52b1d57360ecbae6cb1632a88f86fd7c3d3f5631a5f082710203dda0be7"
+    },
+    "node_modules/@deepseek-ai/cosmokit/README.md": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/README.md",
+      "sha256": "678493e135cd1b040759548a9090e936872db2d12e6e67986555cf0295385ec1"
+    },
+    "node_modules/@deepseek-ai/cosmokit/lib/index.js": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/lib/index.js",
+      "sha256": "a024ad32ead85dd6708cedd5b56acacb578e048e8f71e78b20ed56053ac7beb4"
+    },
+    "node_modules/@deepseek-ai/cosmokit/lib/types/array.d.ts": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/lib/types/array.d.ts",
+      "sha256": "f63b6a79179ea0f70902e1c9d8c98b3fd457b124c7c5dcb3adccc4fae5a8c5b6"
+    },
+    "node_modules/@deepseek-ai/cosmokit/lib/types/array.d.ts.map": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/lib/types/array.d.ts.map",
+      "sha256": "76e7996107ba6d4ea97eebe33c825e85f53392fd9b21e87248d0030903f5cdf1"
+    },
+    "node_modules/@deepseek-ai/cosmokit/lib/types/index.d.ts": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/lib/types/index.d.ts",
+      "sha256": "c13b5d8130dd6e460525a992cd04da1811205fab493c6c79c5ad7f85ed664497"
+    },
+    "node_modules/@deepseek-ai/cosmokit/lib/types/index.d.ts.map": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/lib/types/index.d.ts.map",
+      "sha256": "4b5dd746ffc7b9948f388a4cc0891be0ad54dc1382c5d5f983d22e38590abfe0"
+    },
+    "node_modules/@deepseek-ai/cosmokit/lib/types/misc.d.ts": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/lib/types/misc.d.ts",
+      "sha256": "b3ffb1d306130b143d309b7621dc0f94446bf0d0721a5aeaae92f1112c3a852c"
+    },
+    "node_modules/@deepseek-ai/cosmokit/lib/types/misc.d.ts.map": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/lib/types/misc.d.ts.map",
+      "sha256": "7fd470887c2b1a2c86c5b149fdfddc90d7a00bea047547391ad6d169d1bc468f"
+    },
+    "node_modules/@deepseek-ai/cosmokit/lib/types/string.d.ts": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/lib/types/string.d.ts",
+      "sha256": "018925218746fd81518276960ee5eaaf7664f7ac0a1bc01d6604903254186ced"
+    },
+    "node_modules/@deepseek-ai/cosmokit/lib/types/string.d.ts.map": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/lib/types/string.d.ts.map",
+      "sha256": "6f10c183f6f0c7aac796f6fd0ae3b16b30d455a86d7d2018ecf3641093adeeac"
+    },
+    "node_modules/@deepseek-ai/cosmokit/lib/types/time.d.ts": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/lib/types/time.d.ts",
+      "sha256": "2fb4faf4cb90b96c83a3282f6cad6eafd3395a251ae2d193a0a27c63cf4dfc78"
+    },
+    "node_modules/@deepseek-ai/cosmokit/lib/types/time.d.ts.map": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/lib/types/time.d.ts.map",
+      "sha256": "afad91a505bd82c857a69ad72718e59d4a08f05c35493854ac000ace760a3a51"
+    },
+    "node_modules/@deepseek-ai/cosmokit/lib/types/types.d.ts": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/lib/types/types.d.ts",
+      "sha256": "c9c65015cc5c42972ba3505e316608b930bfdef9b50c6e3a69f6f12c741ee8b6"
+    },
+    "node_modules/@deepseek-ai/cosmokit/lib/types/types.d.ts.map": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/lib/types/types.d.ts.map",
+      "sha256": "1d12248504de56ea37ef59a6f2e6a0c1b4b6a062e44a00224d08e2598d667434"
+    },
+    "node_modules/@deepseek-ai/cosmokit/package.json": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/package.json",
+      "sha256": "492373fe08ca0acb4050e210c9ccd68cc839929d95babe9a8eae7b29aa3574e1"
+    },
+    "node_modules/@deepseek-ai/cosmokit/src/array.ts": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/src/array.ts",
+      "sha256": "cf4de899ecffd66a90d8cef6f4c7d127d31f77f776d8e173d41c30d2d7632cf7"
+    },
+    "node_modules/@deepseek-ai/cosmokit/src/index.ts": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/src/index.ts",
+      "sha256": "51dd173c70001d7d7891d3aab7e26594da65f7cb6671253f6d457ac889326b3c"
+    },
+    "node_modules/@deepseek-ai/cosmokit/src/misc.ts": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/src/misc.ts",
+      "sha256": "117617943074ea57c15f216905dacd2f6d1c4c2ff16586f97a7a7a87dbf2141f"
+    },
+    "node_modules/@deepseek-ai/cosmokit/src/string.ts": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/src/string.ts",
+      "sha256": "5564272b3e15e49235cbe3a8b453f27306baf282d23a893982841670f65d3c04"
+    },
+    "node_modules/@deepseek-ai/cosmokit/src/time.ts": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/src/time.ts",
+      "sha256": "49957c4608465a1fbd738186a92c47fffcd1fc4ba59dbf89524f8a773fe16fe2"
+    },
+    "node_modules/@deepseek-ai/cosmokit/src/types.ts": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@deepseek-ai/cosmokit/src/types.ts",
+      "sha256": "09d72a91052105e88500bfb99a8e8ce0c9ebf6f6e7df569053e114bc77aa019c"
+    },
+    "node_modules/@standard-schema/spec/LICENSE": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@standard-schema/spec/LICENSE",
+      "sha256": "653b779005a3a4d64a7288c940f7b9a0e8f0b1e0375f6aa6af9473caf131e564"
+    },
+    "node_modules/@standard-schema/spec/README.md": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@standard-schema/spec/README.md",
+      "sha256": "1abba96482ed100b7b4e61277e7700aa7d1b4e06e433626f39d89cd620e0efa7"
+    },
+    "node_modules/@standard-schema/spec/dist/index.cjs": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@standard-schema/spec/dist/index.cjs",
+      "sha256": "68eba92bc1637688388d7adc1fe5aa748b27c7101ad40123e64135bb5e9ed8e7"
+    },
+    "node_modules/@standard-schema/spec/dist/index.d.cts": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@standard-schema/spec/dist/index.d.cts",
+      "sha256": "bdd14f07b4eca0b4b5203b85b8dbc4d084c749fa590bee5ea613e1641dcd3b29"
+    },
+    "node_modules/@standard-schema/spec/dist/index.d.ts": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@standard-schema/spec/dist/index.d.ts",
+      "sha256": "bdd14f07b4eca0b4b5203b85b8dbc4d084c749fa590bee5ea613e1641dcd3b29"
+    },
+    "node_modules/@standard-schema/spec/dist/index.js": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@standard-schema/spec/dist/index.js",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "node_modules/@standard-schema/spec/package.json": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/@standard-schema/spec/package.json",
+      "sha256": "58e5bd75ddd0684c88b07cd799585cc72a37fd6efb8ab0c936d49e230d5164fb"
+    },
+    "node_modules/croner/LICENSE": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/croner/LICENSE",
+      "sha256": "d1c89d2de9ab5785f68c69473d5e10f1ff0e5dbacef88e2aecbd6eaf89b63003"
+    },
+    "node_modules/croner/README.md": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/croner/README.md",
+      "sha256": "25c1138dd5aadb9e451562742cd49fcf17c4933141f113f119dd9aad8ecf21a7"
+    },
+    "node_modules/croner/dist/croner.cjs": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/croner/dist/croner.cjs",
+      "sha256": "00b9a0fa32bcbcab444841945b471e1555ed2faa84abe653bd80190b025b568c"
+    },
+    "node_modules/croner/dist/croner.d.cts": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/croner/dist/croner.d.cts",
+      "sha256": "1136376b82d89db60df9b74d647f7f4047599339d555a609da9310c154323bf0"
+    },
+    "node_modules/croner/dist/croner.d.ts": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/croner/dist/croner.d.ts",
+      "sha256": "1136376b82d89db60df9b74d647f7f4047599339d555a609da9310c154323bf0"
+    },
+    "node_modules/croner/dist/croner.js": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/croner/dist/croner.js",
+      "sha256": "a2eb1f669c605d4775116947209c91dfec4afdcc76fe8407134938bf5a09a600"
+    },
+    "node_modules/croner/dist/croner.umd.js": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/croner/dist/croner.umd.js",
+      "sha256": "0d55da4f90b684bcbc867da09efdb4ccca0a60507675c8b66fb344de1bd434a6"
+    },
+    "node_modules/croner/package.json": {
+      "path": "/private/tmp/g11-fixture-deps-20261201-tvusf1qz/node_modules/croner/package.json",
+      "sha256": "8dacc66c293f46a9e9d36987b7d22f7c851b0654e6a1b7a0113fcbdac5403250"
+    },
+    "tool:lean": {
+      "path": "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+      "sha256": "5c1fe58db7d10b1cd0ddff1a1cbc49db2396fff9c6c983cc3b49f1c5c1ae241b"
+    },
+    "tool:node": {
+      "path": "/opt/homebrew/bin/node",
+      "sha256": "1ef99ea25fe70c9b67e7efe768ef8ee22148d3cabc703db6131b57aeb617d040"
+    },
+    "tool:python": {
+      "path": "/opt/homebrew/opt/python@3.15/bin/python3.15",
+      "sha256": "0f407a0ac747337b659538c9560e4fdd48b354dbdbe0a143276b56ee23899fb7"
+    },
+    "tool:lean-compiler": {
+      "path": "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+      "sha256": "5c1fe58db7d10b1cd0ddff1a1cbc49db2396fff9c6c983cc3b49f1c5c1ae241b"
+    }
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": {
+      "version": "3.18.1",
+      "files": [
+        "node_modules/@deepseek-ai/schemastery/LICENSE",
+        "node_modules/@deepseek-ai/schemastery/README.md",
+        "node_modules/@deepseek-ai/schemastery/lib/index.cjs",
+        "node_modules/@deepseek-ai/schemastery/lib/index.mjs",
+        "node_modules/@deepseek-ai/schemastery/lib/types/index.d.ts",
+        "node_modules/@deepseek-ai/schemastery/lib/types/index.d.ts.map",
+        "node_modules/@deepseek-ai/schemastery/package.json",
+        "node_modules/@deepseek-ai/schemastery/src/index.ts"
+      ],
+      "declaredDependencies": {
+        "@standard-schema/spec": "^1.1.0",
+        "@deepseek-ai/cosmokit": "^1.8.2"
+      },
+      "packageJsonSha256": "ddfb27064e006d4c6db679f76728b08c071079fd28ef6abd6f358477088c9a10"
+    },
+    "@deepseek-ai/cosmokit": {
+      "version": "1.8.2",
+      "files": [
+        "node_modules/@deepseek-ai/cosmokit/LICENSE",
+        "node_modules/@deepseek-ai/cosmokit/README.md",
+        "node_modules/@deepseek-ai/cosmokit/lib/index.js",
+        "node_modules/@deepseek-ai/cosmokit/lib/types/array.d.ts",
+        "node_modules/@deepseek-ai/cosmokit/lib/types/array.d.ts.map",
+        "node_modules/@deepseek-ai/cosmokit/lib/types/index.d.ts",
+        "node_modules/@deepseek-ai/cosmokit/lib/types/index.d.ts.map",
+        "node_modules/@deepseek-ai/cosmokit/lib/types/misc.d.ts",
+        "node_modules/@deepseek-ai/cosmokit/lib/types/misc.d.ts.map",
+        "node_modules/@deepseek-ai/cosmokit/lib/types/string.d.ts",
+        "node_modules/@deepseek-ai/cosmokit/lib/types/string.d.ts.map",
+        "node_modules/@deepseek-ai/cosmokit/lib/types/time.d.ts",
+        "node_modules/@deepseek-ai/cosmokit/lib/types/time.d.ts.map",
+        "node_modules/@deepseek-ai/cosmokit/lib/types/types.d.ts",
+        "node_modules/@deepseek-ai/cosmokit/lib/types/types.d.ts.map",
+        "node_modules/@deepseek-ai/cosmokit/package.json",
+        "node_modules/@deepseek-ai/cosmokit/src/array.ts",
+        "node_modules/@deepseek-ai/cosmokit/src/index.ts",
+        "node_modules/@deepseek-ai/cosmokit/src/misc.ts",
+        "node_modules/@deepseek-ai/cosmokit/src/string.ts",
+        "node_modules/@deepseek-ai/cosmokit/src/time.ts",
+        "node_modules/@deepseek-ai/cosmokit/src/types.ts"
+      ],
+      "declaredDependencies": {},
+      "packageJsonSha256": "492373fe08ca0acb4050e210c9ccd68cc839929d95babe9a8eae7b29aa3574e1"
+    },
+    "@standard-schema/spec": {
+      "version": "1.1.0",
+      "files": [
+        "node_modules/@standard-schema/spec/LICENSE",
+        "node_modules/@standard-schema/spec/README.md",
+        "node_modules/@standard-schema/spec/dist/index.cjs",
+        "node_modules/@standard-schema/spec/dist/index.d.cts",
+        "node_modules/@standard-schema/spec/dist/index.d.ts",
+        "node_modules/@standard-schema/spec/dist/index.js",
+        "node_modules/@standard-schema/spec/package.json"
+      ],
+      "declaredDependencies": {},
+      "packageJsonSha256": "58e5bd75ddd0684c88b07cd799585cc72a37fd6efb8ab0c936d49e230d5164fb"
+    },
+    "croner": {
+      "version": "10.0.1",
+      "files": [
+        "node_modules/croner/LICENSE",
+        "node_modules/croner/README.md",
+        "node_modules/croner/dist/croner.cjs",
+        "node_modules/croner/dist/croner.d.cts",
+        "node_modules/croner/dist/croner.d.ts",
+        "node_modules/croner/dist/croner.js",
+        "node_modules/croner/dist/croner.umd.js",
+        "node_modules/croner/package.json"
+      ],
+      "declaredDependencies": {},
+      "packageJsonSha256": "8dacc66c293f46a9e9d36987b7d22f7c851b0654e6a1b7a0113fcbdac5403250"
+    }
+  },
+  "tools": {
+    "lean": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+    "node": "v26.7.0",
+    "python": "3.15.2 (main, Oct 25 2026, 16:57:51) [Clang 21.0.0 (clang-2100.3.34.2)]"
+  },
+  "sourceHead": "0f1e8365e0138f227e485efe598d48c0792e797b",
+  "gitStatusAtStart": "",
+  "dirtyAtStart": false,
+  "checkerSelftest": {
+    "status": "PASS",
+    "sourceAndAuditGateChecks": 22,
+    "publicShadowGateChecks": 4
+  },
+  "proofImports": {
+    "Model": [
+      "Std"
+    ],
+    "Guard": [
+      "Recovery.Model"
+    ],
+    "Safety": [
+      "Recovery.Guard"
+    ],
+    "Lifecycle": [
+      "Recovery.Safety"
+    ],
+    "Frame": [
+      "Recovery.Lifecycle"
+    ],
+    "Export": [
+      "Recovery.Frame",
+      "Lean.Data.Json"
+    ]
+  },
+  "audit": {
+    "safeDeclarations": 461,
+    "generatedRuntimeDeclarations": 633,
+    "moduleCounts": {
+      "Recovery.Export": 138,
+      "Recovery.Model": 772,
+      "Recovery.Lifecycle": 17,
+      "Recovery.Guard": 29,
+      "Recovery.Frame": 73,
+      "Recovery.Safety": 65
+    },
+    "allowedAxioms": [
+      "propext",
+      "Quot.sound",
+      "Classical.choice"
+    ],
+    "usedAxioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "mode": "one union transitive closure rooted at every safe compiled declaration",
+    "inventorySha256": "c02bd9ddf90473c63bb420c729e7143ee7a162e1ad989e79cf320d0d018e4879"
+  },
+  "oracleSha256": "2c3832c2291ecc1afb6315fffedf4a68c57951e90b55423c1941f2277ca0d050",
+  "binding": {
+    "functions": 23,
+    "sources": {
+      "packages/agent-router/src/operator-exact-generation-recovery.js": "e541b921485c472ea66b9b46087038704405a23d1e8e2b5540b547c37a2e782b",
+      "packages/agent-router/src/reconciliation/state-machine.js": "f12c451241727bb4151dbc2e35444225bc33eb6f8f508c96a5a88e4a1a5944ef",
+      "packages/agent-router/src/process/event-correlation.js": "854cd7f7e900535b765a97d790ce34b8f5fcdb7812462f0b0181cf6430c8babd",
+      "packages/agent-router/src/process/spawn.js": "add4e95e3318b98f8157c8c2dc3d5e29db219839a2b50484a2f5f3a7a8fc0063",
+      "packages/agent-router/src/process-registry.js": "4c444d2a3b6a9ab1c9b590df6554cf60b009dca44f22ca3b06f0d08f33e34640",
+      "packages/agent-router/src/index.js": "bd19c4f1465fda669986adf1ff82416a70ddba5283a650f30c6bde0fcd952603",
+      "packages/agent-router/src/process/agent-process.js": "473003ddfb1fc7b1d560863f6edce8feb8105a291d3155f70a49cbd9cde30088",
+      "packages/agent-router/src/reconciliation/store.js": "8d3694c97688da8688dad0ebb79e275f5ef22ecae1358f48c44f2e06004e7ed1",
+      "packages/product-api/src/index.js": "1bdde69f58b272393abdcccd56ea54f35738f8c9c156025905ed02f3a14fa477"
+    },
+    "publicServiceBinding": "PASS",
+    "methodComposition": "checked on actual production prototypes"
+  },
+  "conformance": {
+    "guard": {
+      "rows": 2352,
+      "checks": 16466
+    },
+    "operator": {
+      "cases": 13
+    },
+    "lifecycle": {
+      "oracleScenarios": 12,
+      "realChildSpawns": 0
+    },
+    "limits": [
+      "synthetic transaction/query adapter",
+      "fake child only",
+      "no application refinement",
+      "no OS/tool termination or crash durability proof"
+    ]
+  },
+  "negativeControls": [
+    {
+      "name": "operator_proof_removed",
+      "mutatedFile": "packages/agent-router/src/operator-exact-generation-recovery.js",
+      "preimageSha256": "e541b921485c472ea66b9b46087038704405a23d1e8e2b5540b547c37a2e782b",
+      "mutantSha256": "e2f8bfe78f34cfe8789366fea9522376ac11461629b4acda03949af656a4e1e8",
+      "exitCode": 1,
+      "observedFailure": "operator-no-proof"
+    },
+    {
+      "name": "store_proof_removed",
+      "mutatedFile": "packages/agent-router/src/reconciliation/state-machine.js",
+      "preimageSha256": "f12c451241727bb4151dbc2e35444225bc33eb6f8f508c96a5a88e4a1a5944ef",
+      "mutantSha256": "c7be2f82b75c795a474a1c8a6aa8d508b53f577c778ccd70a0ea424f68c1a36e",
+      "exitCode": 1,
+      "observedFailure": "store-clear-matrix"
+    },
+    {
+      "name": "generation_match_removed",
+      "mutatedFile": "packages/agent-router/src/operator-exact-generation-recovery.js",
+      "preimageSha256": "e541b921485c472ea66b9b46087038704405a23d1e8e2b5540b547c37a2e782b",
+      "mutantSha256": "419aade8a97660abd52d67819bc20f6a8449e148b119adb226f58bd3d35996f0",
+      "exitCode": 1,
+      "observedFailure": "operator-exact-generation"
+    },
+    {
+      "name": "committed_matcher_retention_removed",
+      "mutatedFile": "packages/agent-router/src/process/event-correlation.js",
+      "preimageSha256": "854cd7f7e900535b765a97d790ce34b8f5fcdb7812462f0b0181cf6430c8babd",
+      "mutantSha256": "698bcc0d9a38194ae4b0b9bd31b76c347b4c8f5aa3d33c334e2b2225ed7415f8",
+      "exitCode": 1,
+      "observedFailure": "lifecycle-before-real-exit"
+    },
+    {
+      "name": "local_refusal_removed",
+      "mutatedFile": "packages/agent-router/src/process/event-correlation.js",
+      "preimageSha256": "854cd7f7e900535b765a97d790ce34b8f5fcdb7812462f0b0181cf6430c8babd",
+      "mutantSha256": "ad864ce6221b0d81e61ab13f9321671143760488d3786ee104a3eefef4c12ce0",
+      "exitCode": 1,
+      "observedFailure": "release-refusal-result"
+    },
+    {
+      "name": "parsed_outcome_priority_removed",
+      "mutatedFile": "packages/agent-router/src/process/spawn.js",
+      "preimageSha256": "add4e95e3318b98f8157c8c2dc3d5e29db219839a2b50484a2f5f3a7a8fc0063",
+      "mutantSha256": "70869839ae4b564192660c04f7703a00f6f25fafd94bd4c8b7c93dfdbef65777",
+      "exitCode": 1,
+      "observedFailure": "lifecycle-after-real-exit"
+    },
+    {
+      "name": "settle_once_removed",
+      "mutatedFile": "packages/agent-router/src/reconciliation/state-machine.js",
+      "preimageSha256": "f12c451241727bb4151dbc2e35444225bc33eb6f8f508c96a5a88e4a1a5944ef",
+      "mutantSha256": "d7a0184ac96c7c78ad761dd7012eae5d66fd470e023732e52d4c5cd2f38fde4f",
+      "exitCode": 1,
+      "observedFailure": "settle-once-rejects-second-winner"
+    },
+    {
+      "name": "public_service_shadow",
+      "mutatedFile": "packages/agent-router/src/index.js",
+      "preimageSha256": "bd19c4f1465fda669986adf1ff82416a70ddba5283a650f30c6bde0fcd952603",
+      "mutantSha256": "de4eec259fa2c3dc91a8ba8434dfb680db612f58e0a0c2e4a09b3522fb021e30",
+      "exitCode": 1,
+      "observedFailure": "live-REAP guard assertion",
+      "semanticEvidence": {
+        "rawCleared": true,
+        "slotBefore": "REAP",
+        "slotAfter": "EMPTY",
+        "fence": "active"
+      }
+    }
+  ],
+  "publicTests": {
+    "packages/agent-router/test/operator-public-entrypoint.test.js": "e22a59a08aa6227b281e4e3227cbf264ca3d761bdec0c6fb64b0852f546b8b56",
+    "packages/product-api/test/operator-recovery-public.test.js": "191c349065f4e4ea3acbba0577b2bad0fd2bd33144dc9d2b2244f3373dba3994",
+    "packages/product-api/test/api.test.js": "8a0a5574fd7ff8ca31232e5179bb6f140c4ad64f4e195a39f51883dd9ea59f3c"
+  },
+  "loadedCode": {
+    "formal/recovery/checks/conformance.mjs": "655002d4341b7797884aa219873d5df715a258acc662f82ee823fa77ea007285",
+    "formal/recovery/checks/support.mjs": "c4b2a4028fc1219d2567eee289e8a5d980b33195bc7b4847748c7a2b6c9b34a8",
+    "formal/recovery/checks/guards.mjs": "a82c71514181c5f2368adf8d0a4ea214f4b614843c87d811bfc5b632b026aa29",
+    "formal/recovery/checks/lifecycle.mjs": "a7eafae6777e25c71a6c248e0f2fa523ab659ebd8fb5f2f4f8a4a6cf8dfe7b61",
+    "packages/agent-router/src/reconciliation/state-machine.js": "f12c451241727bb4151dbc2e35444225bc33eb6f8f508c96a5a88e4a1a5944ef",
+    "packages/agent-router/src/process/event-correlation.js": "854cd7f7e900535b765a97d790ce34b8f5fcdb7812462f0b0181cf6430c8babd",
+    "packages/agent-router/src/process/provider-errors.js": "3e25f3269b39a0e253949c022d7845709a255d62d74fb2cb98750bc4766578b6",
+    "packages/agent-router/src/process/state-machine.js": "6e079adcc807c772e2a360db9c4e4efcd06070397ef196f53f9173ab9b643342",
+    "packages/agent-router/src/process/spawn.js": "add4e95e3318b98f8157c8c2dc3d5e29db219839a2b50484a2f5f3a7a8fc0063",
+    "packages/agent-provisioning/src/index.js": "ba397d8cb92d56f11158400256097379edbea69271a6ac5fee471b56127eb0cf",
+    "packages/agent-provisioning/src/shared-codex.js": "1355948d3c1c75bc641d65f0febffa1dd4db7e858d3454679bfad5e245e3c3c2",
+    "packages/agent-provisioning/src/plugin-artifact.js": "0c7bf111402afa36e55d86f869be89d192a54bb7ae61a7c1c42c0a1a93472112",
+    "packages/agent-provisioning/src/deployment-artifact.js": "a7be3e535ec2a81af7f86616f83b1860dbcee0860ac5a24f579b0a32f272c1fb",
+    "packages/agent-provisioning/src/ensure-symlink.js": "b61ba4808d6eba76c85edb5c364f6588e0fcb9f670040e1d8b3cce7c2999d063",
+    "packages/agent-provisioning/src/repo-core-bridge.js": "b85c7f574cec3e2564ba092426c4501ac09caf057b9c975669a1072ed3228f4b",
+    "packages/agent-router/src/process/env.js": "d80e523341543ed1778327acfc5f80693d04b11c49cab82dd38893221023eb4e",
+    "packages/agent-router/src/reconciliation/store.js": "8d3694c97688da8688dad0ebb79e275f5ef22ecae1358f48c44f2e06004e7ed1",
+    "packages/agent-router/src/reconciliation/capacity.js": "237afe154801a0900209e68ddae47f1d7e0ca531594729209f16f687c73bb8b0",
+    "packages/agent-router/src/reconciliation/query.js": "26465304aaec5f62c036a234b04089fbb623eaf3b40fd350d3f1749671b8c995",
+    "packages/agent-router/src/reconciliation/authority-capacity.js": "598f4b4d2a79c33ce453e617a97d95be2452803106073ece3488ea12455d16ec",
+    "packages/agent-router/src/reconciliation/startup-recovery.js": "795c3cf863023d11f270ec2600bf350d0eaf04bd07c392503696ef57dba04963",
+    "packages/agent-router/src/reconciliation/quiescence-custody.js": "0a64281ff4beb6aab0e91bb249f2b58c78715ee579148d6fd45632e4073edef8",
+    "packages/agent-router/src/reconciliation/quiescence-bundle.js": "f2a724c2b0e5e00d5b81e1a5eb86efddc97365519fb75daa3321e5417e1694ed",
+    "packages/agent-router/src/reconciliation/admin-abandonment.js": "83d356f7d29c8ec542ec22672a02262cdfa795471271575a81729d7c9229a46f",
+    "packages/agent-router/src/reconciliation/durable-file.js": "64e81b171e359a75524b1010f01281f0fe9cd93bf7f78ef2f97b527903de2aea",
+    "packages/agent-router/src/reconciliation/ingress-correlation.js": "ac33ff2964f8a434dcc931e1b16e56cd783c0b9c6a284f55207457d28fea53ca",
+    "packages/agent-router/src/process/agent-process.js": "473003ddfb1fc7b1d560863f6edce8feb8105a291d3155f70a49cbd9cde30088",
+    "packages/agent-router/src/reconciliation/index.js": "8f8d56082e0513397ca89c3799c9bd745bbafa540050b7c4189bdb3f2a61a91f",
+    "packages/agent-router/src/process/evidence-buffer.js": "c5f1938bbc199927d6e2e9ddf30563ebcf61066b392bb175474a2b0118b8ecbc",
+    "packages/agent-router/src/process/rpc-channel.js": "23810dad5218da19e67a9a3c1f13103eab8dc390e074e35ee9ed5ae4d84cb7ee",
+    "packages/agent-router/src/process/turn-execution.js": "d1e5ec10b20599aeeff3c5adb040469777c9df02424b7122f938628b68549cc6",
+    "packages/agent-router/src/process/shutdown.js": "159381ce7afdc1dfe11656973e6e0d00b4b59cb69ad2dbdab6f6e312f2829eab",
+    "packages/agent-router/src/operator-exact-generation-recovery.js": "e541b921485c472ea66b9b46087038704405a23d1e8e2b5540b547c37a2e782b",
+    "packages/product-api/test/operator-recovery-public.test.js": "191c349065f4e4ea3acbba0577b2bad0fd2bd33144dc9d2b2244f3373dba3994",
+    "packages/product-api/src/index.js": "1bdde69f58b272393abdcccd56ea54f35738f8c9c156025905ed02f3a14fa477",
+    "packages/product-api/src/conversation/http.js": "d854c53ceeb425ddc4c169eef28173b9e4213d5d79bb113ee2d9e5c04790ccd2",
+    "packages/product-api/src/conversation/protocol.js": "4b4dcdc0375dd175c719d08c622a48175e2c72d0b0aba1f4e511656b3506bbbd",
+    "node_modules/@deepseek-ai/schemastery/lib/index.mjs": "d23d1f48ea69800c68fc8be592f5d1074c9c764b22f35a1d40b84f5eab39ac00",
+    "node_modules/@deepseek-ai/cosmokit/lib/index.js": "a024ad32ead85dd6708cedd5b56acacb578e048e8f71e78b20ed56053ac7beb4",
+    "packages/product-api/src/scheduler-routes.js": "6476db6c03e45429a8a0861b29a2c4a630b29f2ac39c01cde5876d8dce83aa5f",
+    "packages/product-api/src/scheduler-health-routes.js": "8c04161f807f17aafb4a0cb265ea07b5f95a908b1ad735602f00f33c8a9ece5d",
+    "packages/scheduler/src/watchdog/health.js": "ab5aab07f6cdae61b173ab0c925d829c99416091985a8eb455ae90c798b625a3",
+    "packages/scheduler/src/occurrence-model.js": "6db88f5cee57d8a217fabde4749ffd7bf677399f348208131b2e2f2309ee9292",
+    "packages/scheduler/src/eligibility.js": "939863a5d706c74c9129a443b00445ea638dd7791c60609259ee80d11006627b",
+    "packages/scheduler/src/schedule.js": "be487dfe542bb0006ed5a3443c9cacf3fbf67a665451afbd356ca80fb23e1933",
+    "node_modules/croner/dist/croner.js": "a2eb1f669c605d4775116947209c91dfec4afdcc76fe8407134938bf5a09a600",
+    "packages/scheduler/src/job-model.js": "1d5b8045244d883c2738c888ba32f49d8a1f10211953d5b0bdddad1167be1c86",
+    "packages/product-api/src/voice-transcription.js": "bb253fe7f01458bc71d28e20f3eb49c58f3b6bec3342a2bb25c395daf1e3e256",
+    "packages/agent-router/test/helpers/public-recovery-service.js": "13511025ff961467cf7aa15774dad6523813e3c8448226b481a19a4fd9989ff4",
+    "packages/agent-router/src/process.js": "b07a27f6b8ec9f43969f871ad17e0db2b8df8df23af72fff2f6b655aeb558e07",
+    "packages/agent-router/src/process/index.js": "ade2ecf1f1fdb94001d8cf10fd16da7a6b8116cbc759077e537519102454350b",
+    "packages/agent-router/src/index.js": "bd19c4f1465fda669986adf1ff82416a70ddba5283a650f30c6bde0fcd952603",
+    "packages/agent-router/src/deadline-config.js": "dde4a7a2c8c90f92d5944a32720407fc51a32fa3865b86178cba0ae542600485",
+    "packages/agent-router/src/binding-store.js": "4fe013a03dcbc0a6a8503c4a8ed83a869835557decc84a6b7b63ba9ef5194cf5",
+    "packages/agent-router/src/process-registry.js": "4c444d2a3b6a9ab1c9b590df6554cf60b009dca44f22ca3b06f0d08f33e34640",
+    "packages/agent-router/src/parent-rpc-relay.js": "1ac2e0e03a405d8d84a0dc52116c0b84318009726f8a0457032341d8875e021a",
+    "packages/agent-router/src/route-chain.js": "261e8ca076a768679b9fc79d3a91eebccec04af3050e26cec0a590f27d93cb7a",
+    "packages/agent-router/src/process/route-chain-evidence.js": "b682c18dc244f22f11ccbe1f587ab7b0dda6487ccfda1f03c08d33575e5d65b9",
+    "packages/agent-router/src/route-chain-canary.js": "ca228549abbbdfb4c7519641a8b5d6e08de7dca3ba5b72dac82f5ca562afc4b9",
+    "packages/agent-router/src/process-registry-route-gate.js": "949343251aad7feda52b24c4856b3fae938dbc2e7486508ddea6a25665e7b566",
+    "packages/agent-router/src/process-registry-startup.js": "675ae69f454a8a9c0ae27e549a2f404a10fbaee25e24d4befa8f7ac8e5ac3a49",
+    "packages/agent-router/src/binding-resolution.js": "615f8cab77dbed9ff89e4c92cfaf7055afc028240b4525cb212ba60aaeb4f738",
+    "packages/agent-router/src/channel-conversation.js": "18e787bc1950077e8eac811a212925cb7ab6cbd0b90167c655b5903c09d33c25",
+    "packages/agent-router/src/conversation/surface.js": "08deaada5571030b5d4ce67f458d3b01cc06bdbf42b61d2197311240e4fe1210",
+    "packages/agent-router/src/conversation/source.js": "ea96a9d09eaadcc044a6f040abf8f96b323cc12260e2400ddd1a9683c87e341c",
+    "packages/agent-router/src/conversation/persistence.js": "0a980ab16302e728de14aa0480118b37df7fa9894e0fec059b2382c5016e6f20",
+    "packages/agent-router/src/ingress-delivery.js": "01eab5d3e535f2b05fd15960e396376a2db339676a2a5f57993a189c868484f6",
+    "packages/agent-router/src/process/ingress-failure.js": "d3670623daef7e8382fe349beacb1c9c9a82bfa2f976bcec224f634bc479c91c",
+    "packages/agent-router/src/ingress-authenticated.js": "17dcedddf0b15c644e61c523e72619e5e93584d23c0e4cecd8e88320d5d4f95e",
+    "packages/agent-router/src/r22-reliability-observability.js": "9684f07af0128851487f8394a46490e471e2e0a444e82f29649b70f882037e2c",
+    "packages/agent-router/src/r28-recovery-control.js": "e66906cbc1c6c94a665f37690d0aac1f87164f762273eaddd25522234a8bb864",
+    "packages/agent-router/src/r28-recovery-state-machine.js": "f4936bfafb70b8f9cfa9d5af246105235ac0ec7fc2b3ae01b0e810e8a505af79",
+    "packages/agent-router/src/r30-escalation.js": "51d2dffdb4b054241f591acfa87a74b62ce0f5482ceac9bde11feaa1abdd9ff1",
+    "packages/agent-router/test/helpers/fake-child.js": "f6e39bfc0a5102964fc0eb306bd047a0c5467dbfbfa5fefc2d1e26a21d4a1062",
+    "packages/agent-router/src/reconciliation-store.js": "eb5ef8b3b4a0db0222d6529f16da1ba12a708b0e9099759448292ad585f9efcd",
+    "packages/product-api/test/api.test.js": "8a0a5574fd7ff8ca31232e5179bb6f140c4ad64f4e195a39f51883dd9ea59f3c",
+    "packages/agent-router/test/operator-public-entrypoint.test.js": "e22a59a08aa6227b281e4e3227cbf264ca3d761bdec0c6fb64b0852f546b8b56"
+  },
+  "gitStatusAtEnd": "",
+  "sourceHeadAtEnd": "0f1e8365e0138f227e485efe598d48c0792e797b",
+  "inputIntegrity": "all original and snapshot inputs unchanged before/after",
+  "finishedUtc": "2026-12-01T12:08:42.910878+00:00"
+}

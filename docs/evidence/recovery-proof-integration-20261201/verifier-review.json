@@ -1,0 +1,33 @@
+{
+  "reviewer": "/root/scheduler_code",
+  "author": "/root/core_recovery",
+  "result": "PASS_VERIFIER_SOURCE_REVIEW",
+  "source_hashes": {
+    "verify.py": "b6827d1b6b5dc0b28602123f82042b227c15d3fba8cf71905488875fd6bdf29c",
+    "checks/audit.py": "7615918fdbad09b25cee926e0f19ab9d62b30e961ea0099111fd73437ec95599",
+    "checks/Audit.lean": "ce52a2b120114887f7edcd511a8ac738d837dc0722085b2fdd7284c1716c64aa",
+    "checks/snapshot.py": "86094b5c56d7f2c2c0b524272c274566be88bb0e91bee2975cdc18f86cff6bfe",
+    "checks/binding.py": "0aaa03e2dc744d44521774108f96f6a6de31eb6d70d57a876876e66564d8d564",
+    "checks/runtime.py": "85963dd8c0c22c1b7d60efe5f135de1894a14761dd54f48ad6b9ab78c0679842",
+    "checks/http_binding.py": "c94fe37b6a22bb6c583ad3d213d344c7a665c14bb30823c2d13885f9bc3f570b",
+    "checks/checker_selftest.py": "721c12f1858b0b21468bd27433c12f9cd27af27fb799ea9b6f5b05c962e1fd91"
+  },
+  "sorted_compact_hash_map_sha256": "c56e0528367f2ad9b1442243b9a6b522b751193dfebbc81fc44441252f0d4ea8",
+  "candidate_receipt_sha256": "5bc5f4db5a7c9b210dc604d61ad82e890f4c9e7d640c4d34e8569b9995fca3d4",
+  "delta_receipt_sha256": "008106d393c54e42cc07262538214393afea934a099f33de9170d6b09b074115",
+  "closed_blocker": "The public-shadow negative must fail by the exact live-REAP ERR_ASSERTION with typed rawCleared=true, REAP->EMPTY and durable fence active facts. ENOENT/timeouts alone cannot count.",
+  "checks": [
+    "All safe compiled declarations selected by defining module are roots of complete union transitive axiom audit.",
+    "No theorem exclusion or safe custom axiom accepted; only standard three allowed axioms.",
+    "Proof source disallows meta/kernel escapes; duplicate audit records rejected.",
+    "Fresh sources, olean, true locked dependencies; sanitized search and Node environments.",
+    "All source/snapshot input hashes rechecked; V8 external or unbound file rejected.",
+    "Actual candidate logs and 160 input/77 loaded hashes independently recomputed.",
+    "Three-file delta and 22+4 checker checks verified without changing runtime or model."
+  ],
+  "limits": [
+    "Candidate full run used pre-strengthened validator and dirty proof tree; final consolidated run is root responsibility.",
+    "No independent Linux, whole-app, deployment, or full JavaScript refinement assertion."
+  ],
+  "blockers": []
+}

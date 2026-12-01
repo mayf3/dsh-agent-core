@@ -1,0 +1,10 @@
+file:///private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/support.mjs:8
+  catch { throw new Error(`CONFORMANCE:${label}: ${JSON.stringify({ actual, expected })}`) }
+                ^
+
+Error: CONFORMANCE:store-clear-matrix: {"actual":true,"expected":false}
+    at equal (file:///private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/support.mjs:8:17)
+    at guardMatrix (file:///private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/guards.mjs:21:5)
+    at file:///private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/conformance.mjs:29:10
+
+Node.js v26.7.0

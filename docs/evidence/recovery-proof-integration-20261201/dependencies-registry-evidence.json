@@ -1,0 +1,180 @@
+{
+  "observed_at": "2026-12-01T11:36:23.920607+00:00",
+  "registry": "https://registry.npmjs.org/",
+  "authorization_header_sent": false,
+  "ambient_proxy_configuration_used": false,
+  "packages": [
+    {
+      "name": "@deepseek-ai/schemastery",
+      "version": "3.18.1",
+      "dependencies": {
+        "@deepseek-ai/cosmokit": "^1.8.2",
+        "@standard-schema/spec": "^1.1.0"
+      },
+      "optionalDependencies": null,
+      "peerDependencies": null,
+      "engines": null,
+      "os": null,
+      "cpu": null,
+      "scripts": null,
+      "type": "module",
+      "main": "lib/index.cjs",
+      "exports": {
+        ".": {
+          "types": "./lib/types/index.d.ts",
+          "import": "./lib/index.mjs",
+          "require": "./lib/index.cjs"
+        },
+        "./src/*": "./src/*",
+        "./package.json": "./package.json"
+      },
+      "dist": {
+        "shasum": "b5a37462550431408c94fb0fc31fd8a2a5471576",
+        "tarball": "https://registry.npmjs.org/@deepseek-ai/schemastery/-/schemastery-3.18.1.tgz",
+        "fileCount": 8,
+        "integrity": "sha512-Qn0FCSwCQnpnj6SB31I6i2sIKgKWnkbJM8O0EU91Gv2UsYVvtZTl6IA0sCwk2e2MZf5S8w5hpq9QkeVvK9qwxg==",
+        "signatures": [
+          {
+            "sig": "MEYCIQDiDY040T+cakC5XLybi7F3CR0rxB4x6FzJmfsEr35hFwIhALT6D5SMk+Nt07JGAY/2lsEqP7V5L1sXcwikjjrT/etm",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          }
+        ],
+        "unpackedSize": 108021
+      },
+      "url": "https://registry.npmjs.org/%40deepseek-ai%2Fschemastery/3.18.1",
+      "status": 200
+    },
+    {
+      "name": "@deepseek-ai/cosmokit",
+      "version": "1.8.2",
+      "dependencies": null,
+      "optionalDependencies": null,
+      "peerDependencies": null,
+      "engines": null,
+      "os": null,
+      "cpu": null,
+      "scripts": null,
+      "type": "module",
+      "main": "lib/index.js",
+      "exports": {
+        ".": {
+          "types": "./lib/types/index.d.ts",
+          "default": "./lib/index.js"
+        },
+        "./src/*": "./src/*",
+        "./package.json": "./package.json"
+      },
+      "dist": {
+        "shasum": "25f030c6b688de810d8f7c06bc7c96d9b91e2e50",
+        "tarball": "https://registry.npmjs.org/@deepseek-ai/cosmokit/-/cosmokit-1.8.2.tgz",
+        "fileCount": 22,
+        "integrity": "sha512-muBOKtSrUKU5m/xpq8ZXWL6hQ/jgd4PhU2PqH97bcxIiLEJfNwZOGQEx4t/aS/GgxRAR+ra9pMHPMtTHU4sqqA==",
+        "signatures": [
+          {
+            "sig": "MEUCICSNHTi+KVpBM34IwkzsI3dqp+Js3xn1V59QphI0V4XuAiEAz5q8vNRyw2bjeo6YmSltGszxmiVlMmNm1+WCZYz5cQw=",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          }
+        ],
+        "unpackedSize": 53033
+      },
+      "url": "https://registry.npmjs.org/%40deepseek-ai%2Fcosmokit/1.8.2",
+      "status": 200
+    },
+    {
+      "name": "croner",
+      "version": "10.0.1",
+      "dependencies": null,
+      "optionalDependencies": null,
+      "peerDependencies": null,
+      "engines": {
+        "node": ">=18.0"
+      },
+      "os": null,
+      "cpu": null,
+      "scripts": null,
+      "type": "module",
+      "main": "./dist/croner.cjs",
+      "exports": {
+        ".": {
+          "import": {
+            "types": "./dist/croner.d.ts",
+            "default": "./dist/croner.js"
+          },
+          "browser": "./dist/croner.umd.js",
+          "require": {
+            "types": "./dist/croner.d.cts",
+            "default": "./dist/croner.cjs"
+          }
+        },
+        "./package.json": "./package.json"
+      },
+      "dist": {
+        "shasum": "4eb92806c99539146dbe2f3ee3907e319cb2847a",
+        "tarball": "https://registry.npmjs.org/croner/-/croner-10.0.1.tgz",
+        "fileCount": 8,
+        "integrity": "sha512-ixNtAJndqh173VQ4KodSdJEI6nuioBWI0V1ITNKhZZsO0pEMoDxz539T4FTTbSZ/xIOSuDnzxLVRqBVSvPNE2g==",
+        "signatures": [
+          {
+            "sig": "MEQCIEGT7PZjoQLLFbXK2/Dmu+vFcp8MI0HPs7KAPzt1lmUrAiBg21ABhV7qkEfetrSdHy7WT0fr/a1svA2k+wQHUM8GaA==",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          }
+        ],
+        "unpackedSize": 154686
+      },
+      "url": "https://registry.npmjs.org/croner/10.0.1",
+      "status": 200
+    },
+    {
+      "name": "@standard-schema/spec",
+      "version": "1.1.0",
+      "dependencies": null,
+      "optionalDependencies": null,
+      "peerDependencies": null,
+      "engines": null,
+      "os": null,
+      "cpu": null,
+      "scripts": {
+        "lint": "pnpm biome lint ./src",
+        "build": "tsup",
+        "check": "pnpm biome check ./src",
+        "format": "pnpm biome format --write ./src"
+      },
+      "type": "module",
+      "main": "./dist/index.js",
+      "exports": {
+        ".": {
+          "import": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+          },
+          "require": {
+            "types": "./dist/index.d.cts",
+            "default": "./dist/index.cjs"
+          },
+          "standard-schema-spec": "./src/index.ts"
+        }
+      },
+      "dist": {
+        "shasum": "a79b55dbaf8604812f52d140b2c9ab41bc150bb8",
+        "tarball": "https://registry.npmjs.org/@standard-schema/spec/-/spec-1.1.0.tgz",
+        "fileCount": 7,
+        "integrity": "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==",
+        "signatures": [
+          {
+            "sig": "MEQCIGdCUE4g1c6RO81SGehjWNra28GX4mcyQ77hk1CGKESMAiBiyPqcj8S2TGWwYdiiDGoeurLutzxBTPQRNVt0c/IfUQ==",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          }
+        ],
+        "attestations": {
+          "url": "https://registry.npmjs.org/-/npm/v1/attestations/@standard-schema%2fspec@1.1.0",
+          "provenance": {
+            "predicateType": "https://slsa.dev/provenance/v1"
+          }
+        },
+        "unpackedSize": 22634
+      },
+      "url": "https://registry.npmjs.org/%40standard-schema%2Fspec/1.1.0",
+      "status": 200
+    }
+  ]
+}

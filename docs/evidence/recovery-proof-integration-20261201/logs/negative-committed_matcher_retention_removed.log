@@ -1,0 +1,10 @@
+file:///private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/support.mjs:8
+  catch { throw new Error(`CONFORMANCE:${label}: ${JSON.stringify({ actual, expected })}`) }
+                ^
+
+Error: CONFORMANCE:lifecycle-before-real-exit: {"actual":{"settled":true,"outcome":"terminated_without_outcome","finalOutput":0,"exitObserved":false,"fence":true,"localFence":true,"matcher":false,"wins":1},"expected":{"wins":0,"settled":false,"outcome":null,"matcher":true,"localFence":true,"finalOutput":null,"fence":true,"exitObserved":false}}
+    at equal (file:///private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/support.mjs:8:17)
+    at lifecycleCases (file:///private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/lifecycle.mjs:75:5)
+    at async file:///private/tmp/g11-proof-root-review-20261201-q3q6qltc/evidence/source/formal/recovery/checks/conformance.mjs:31:14
+
+Node.js v26.7.0
