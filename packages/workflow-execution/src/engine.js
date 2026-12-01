@@ -12,6 +12,7 @@ import { createReadbackOperations } from './recovery/readback.js'
 import { normalizeDueIntent, judgeSettleFromDetail, judgeAttempt, judgeStaleFromDetail } from './judgment.js'
 import { createOwnerAssistanceResumeOperations } from './owner-assistance-resume-engine.js'
 import { createAttemptLimitEscalation, createTerminalAttemptOperations, staleCandidates, runEndedCandidates } from './terminal-attempt-operations.js'
+import { deliveryFailedReentryCandidates, decideDeliveryReentry } from './delivery-reentry.js'
 import { reconcileDeliveryEvidence } from './projection.js'
 import { createAdmissionBudget } from './ledger-admission.js'
 export const DEFAULT_POLL_INTERVAL_MS = 30_000
@@ -196,6 +197,13 @@ export function createWorkflowExecutionEngine({
 
   /** CTR-SRE-002: caller owns the age gate; business evidence comes from the target Agent read. */
   async function judgeStale(attempt) {
+    // WPB-B1（delivered 字段边界规则 3 的纵深防御）：无 delivered 证据的
+    // attempt（delivery_failed 形态）严禁进入 stale-settle 探测路径——显式
+    // unavailable 返回，绝不隐式解引用（历史缺陷：undefined.agentId 抛错被
+    // catch 仅记日志而永久跳过）。
+    if (attempt.delivered === undefined) {
+      return { kind: 'unavailable', reason: 'delivery_failed_has_no_delivered_evidence' }
+    }
     const read = await readInstanceDetail({ agentId: attempt.delivered.agentId, workflowInstanceId: attempt.workflowInstanceId })
     if (!read.ok) {
       return { kind: 'unavailable', reason: `stale_check_unavailable: instance detail read failed (${read.code})` }
@@ -214,7 +222,7 @@ export function createWorkflowExecutionEngine({
 
   /** Reconcile ACTIVE attempts; blocked recovery uses the shared safe gate. */
   async function reconcileOnce() {
-    const summary = { examined: 0, settled: [], needsReview: [], running: 0, blocked: 0, staleReentry: [], staleObservations: [] }
+    const summary = { examined: 0, settled: [], needsReview: [], running: 0, blocked: 0, staleReentry: [], staleObservations: [], deliveryFailedReentry: [] }
     let candidates = await ledger.snapshotFresh(), refreshCandidates = false
     for (const attempt of candidates.filter(attempt => attempt.state === 'ACTIVE')) {
       if (attempt.phase !== 'planned' || attempt.retryReason !== 'owner_assistance_resolved') continue
@@ -309,6 +317,18 @@ export function createWorkflowExecutionEngine({
       } catch (error) {
         log.error?.(`workflow-execution: run-ended continuation check error for ${attempt.nodeVisitId}: ${error?.message ?? error}`)
       }
+    }
+    // WPB-B1（阶段 1.2）：delivery_failed NEEDS_REVIEW 候选的合法发现面——
+    // 四条既有恢复环（ACTIVE 探测 / stale / run-ended / reconcileDeliveries）
+    // 的过滤器全部排除该形态（静默孤儿 = Lean N1）。本环零状态写入：纯决策核
+    // 恒判 effect_unknown → open_durable_reconciliation_no_redispatch，由 B-2
+    // 责任链消费（责任登记 + eligibility 经原 dispatch_intent_id/原 op-key 回卷）。
+    if (refreshCandidates) candidates = await ledger.snapshotFresh()
+    for (const attempt of deliveryFailedReentryCandidates(candidates, retryDelayMs, clock())) {
+      if (readbacks.owns(attempt)) continue
+      const decision = decideDeliveryReentry(attempt)
+      summary.deliveryFailedReentry.push({ nodeVisitId: attempt.nodeVisitId, ...decision })
+      log.warn?.(`workflow-execution: delivery_failed re-entry candidate surfaced for ${attempt.nodeVisitId} (${decision.action}; zero new prompt -- B-2 responsibility chain consumes)`)
     }
     // Re-read terminal delivery_unverified too: late original receipts remain
     // discoverable on every existing startup/poll, with no terminal writes.
