@@ -283,6 +283,14 @@ export async function composeProductionRuntime(options = {}) {
     log.warn(`feishu credentials not configured (FEISHU_CREDS_PATH=${feishuCredsPath ?? '(unset)'}); channel OFF — delivery-requesting jobs will be marked not-delivered`)
   }
 
+  // WPB R2-A port（B3 原序修正 r6）：观察者先于 Router 创建（getAttempt 惰性
+  // 引用后置的 workflowExecution；applyRouter 仅捕获引用，不在此刻调用）。
+  // WPB R2-A port：观察者先于 Router 交付包装创建（getAttempt 惰性引用 workflowExecution）。
+  const recoveryObserver = createRecoveryFailureObserver({
+    config: recoveryFailureExportConfig(opts.recoveryFailureExport),
+    getAttempt: (nodeVisitId) => workflowExecution.ledger.get(nodeVisitId),
+    log,
+  })
   const router = applyRouter(ctx, {
     // WPB R2-A port（B3）：Router 侧未绑定 ingress 失败 → 恢复观察。
     reportRecoveryIngressFailure: recoveryObserver?.unboundIngressFailure,
@@ -355,12 +363,6 @@ export async function composeProductionRuntime(options = {}) {
     layout,
   })
 
-  // WPB R2-A port：观察者先于 Router 交付包装创建（getAttempt 惰性引用 workflowExecution）。
-  const recoveryObserver = createRecoveryFailureObserver({
-    config: recoveryFailureExportConfig(opts.recoveryFailureExport),
-    getAttempt: (nodeVisitId) => workflowExecution.ledger.get(nodeVisitId),
-    log,
-  })
   const { invoker, deliver, store, history, schedulerHealth, schedulerAutoReconcile } = await prepareSchedulerRuntime({ ctx, opts, layout, router, definition, feishu, writeEvidence, log, recoveryObserver })
 
   // Shared trusted Broker configuration is also consumed by principal
