@@ -317,6 +317,7 @@ export function apply(ctx, config) {
     resolveChannelConversation: bindingResolution.resolveChannelConversation,
     resolveEffectiveWorkspace: bindingResolution.resolveEffectiveWorkspace,
     registerAuthenticatedIngress: (opts, correlation) => authenticatedIngressOpts.set(opts, correlation),
+    reportRecoveryIngressFailure: cfg.reportRecoveryIngressFailure,
     resolveCallerWaitMs,
   })
 

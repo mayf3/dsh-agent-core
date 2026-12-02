@@ -181,6 +181,7 @@ export function applyLedgerEvent(attempts, event) {
       }
       current.phase = 'delivery_started'
       current.deliveryStartedAtMs = event.atMs
+      if (event.recoveryObservation !== undefined) current.recoveryObservation = event.recoveryObservation
       return
     case 'resolution_blocked':
       if (current?.state !== 'ACTIVE') terminalRefusal(current, event)
@@ -392,14 +393,16 @@ export function ownerResumePlanIsValid(current, event, generation, sameIdentity)
  * patch ({ kind, ... }) for #recordForActive to stamp and append.
  */
 
-export function buildDeliveryStartedEvent(current, nodeVisitId) {
+export function buildDeliveryStartedEvent(current, nodeVisitId, observation) {
   if (current.deliveryStartedAtMs !== undefined) {
     throw new Error(`workflow-execution: corrupt ledger — delivery_started twice for nodeVisit ${nodeVisitId.toLowerCase()}`)
   }
   if (current.phase !== 'planned' && current.phase !== 'resolution_blocked') {
     throw new Error(`workflow-execution: refusing delivery_started for nodeVisit ${nodeVisitId.toLowerCase()} — phase ${current.phase} is already in the delivery domain`)
   }
-  return { kind: 'delivery_started' }
+  // WPB R2-A port（B3 recovery-observation）：可选红acted观察随 delivery_started
+  // 同一 fsync 落盘；缺席字段保持既有事件逐字节兼容。
+  return observation === undefined ? { kind: 'delivery_started' } : { kind: 'delivery_started', recoveryObservation: observation }
 }
 
 export function buildResolutionBlockedEvent(current, nodeVisitId, code) {

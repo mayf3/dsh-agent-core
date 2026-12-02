@@ -23,4 +23,9 @@ export { EFFECT_EVIDENCE, R_STATE, ACTIONS, decide as decideResponsibilityAction
 export { executionStateFor, projectExecutionTraces, projectExecutionTrace } from './projection.js'
 export { ATTENTION_STATES, ATTENTION_REASONS, projectExecutionAttention } from './attention.js'
 export { createForumProjection } from './forum-projection.js'
+// WPB R2-A port（B3 运行控制）：admission pause / dependency backoff / recovery observation。
+export { workflowEffectId } from './effect-identity.js'
+export { AdmissionPauseControl } from './admission-control.js'
+export { createDependencyBackoff } from './dependency-backoff.js'
+export { matchesRecoveryObservation } from './recovery-observation.js'
 export { normalizeProgressCheckpoint, PROGRESS_CHECKPOINT_LIMITS } from './progress.js'

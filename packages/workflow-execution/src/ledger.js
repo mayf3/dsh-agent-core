@@ -135,7 +135,7 @@ export class ExecutionLedger {
       attempt: id => this.#attempt(id), applyEvent: e => this.#applyEvent(e),
       appendEvent: e => this.#appendEvent(e), terminalGuard: (a, e) => this.#terminalGuard(a, e),
       recordForActive: (id, build) => this.#recordForActive(id, build),
-      recordDeliveryStarted: id => this.#recordDeliveryStarted(id),
+      recordDeliveryStarted: (id, observation) => this.#recordDeliveryStarted(id, observation),
       recordRunDelivered: (id, fields) => this.#recordRunDelivered(id, fields),
       recordDeliveryFailed: (id, reason) => this.#recordDeliveryFailed(id, reason),
       recordResolutionBlocked: (id, code) => this.#recordResolutionBlocked(id, code),
@@ -301,8 +301,8 @@ export class ExecutionLedger {
   /** V2 CTR-WAE-012: durable WRITE-AHEAD INTENT before any router.deliver
    *  invocation. Allowed from the pre-delivery phases only; at-most-one is
    *  enforced by the projection (second = corrupt fail-loud). */
-  async recordDeliveryStarted({ nodeVisitId }) {
-    return this.mutate(() => this.#recordDeliveryStarted(nodeVisitId))
+  async recordDeliveryStarted({ nodeVisitId, observation }) {
+    return this.mutate(() => this.#recordDeliveryStarted(nodeVisitId, observation))
   }
 
   /** V2 CTR-WAE-011: the recoverable-blocked live phase for a resolution-
@@ -372,8 +372,8 @@ export class ExecutionLedger {
     return current
   }
 
-  #recordDeliveryStarted(nodeVisitId) {
-    const patch = buildDeliveryStartedEvent(this.#precheckActive(nodeVisitId, 'delivery_started'), nodeVisitId)
+  #recordDeliveryStarted(nodeVisitId, observation) {
+    const patch = buildDeliveryStartedEvent(this.#precheckActive(nodeVisitId, 'delivery_started'), nodeVisitId, observation)
     return this.#recordForActive(nodeVisitId, (event) => Object.assign(event, patch))
   }
 
