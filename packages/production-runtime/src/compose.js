@@ -44,6 +44,8 @@ import { mountBrokerGateway } from './broker-composition.js'
 import { prepareSchedulerRuntime } from './scheduler/composition-runtime.js'
 import { mountIdentityCapabilityRuntime } from './identity/capability-runtime.js'
 import { mountWorkflowCapabilityRuntime } from './workflow/capability-runtime.js'
+// WPB R2-A port（B3）：恢复失败观察者（gate5b-redacted-facts/v1，evidence-only）。
+import { createRecoveryFailureObserver, recoveryFailureExportConfig } from './recovery-failure-observer.js'
 import { mountConversationRuntime } from '../../product-api/src/conversation/runtime.js'
 import { apply as applyProductApi } from '../../product-api/src/index.js'
 import { mountProductApiAdmission } from './identity/product-api-admission.js'
@@ -282,6 +284,8 @@ export async function composeProductionRuntime(options = {}) {
   }
 
   const router = applyRouter(ctx, {
+    // WPB R2-A port（B3）：Router 侧未绑定 ingress 失败 → 恢复观察。
+    reportRecoveryIngressFailure: recoveryObserver?.unboundIngressFailure,
     bindingsStoreFile: layout.bindingsStore, reconciliationStoreFile: layout.turnRecoveryStore,
     ...(opts.productApi?.conversation?.enabled === true ? {conversationSourceDir:join(layout.controlDir,'native-conversation','source')} : {}),
     defaultAgentId: defaultAgent.id,
@@ -351,7 +355,13 @@ export async function composeProductionRuntime(options = {}) {
     layout,
   })
 
-  const { invoker, deliver, store, history, schedulerHealth, schedulerAutoReconcile } = await prepareSchedulerRuntime({ ctx, opts, layout, router, definition, feishu, writeEvidence, log })
+  // WPB R2-A port：观察者先于 Router 交付包装创建（getAttempt 惰性引用 workflowExecution）。
+  const recoveryObserver = createRecoveryFailureObserver({
+    config: recoveryFailureExportConfig(opts.recoveryFailureExport),
+    getAttempt: (nodeVisitId) => workflowExecution.ledger.get(nodeVisitId),
+    log,
+  })
+  const { invoker, deliver, store, history, schedulerHealth, schedulerAutoReconcile } = await prepareSchedulerRuntime({ ctx, opts, layout, router, definition, feishu, writeEvidence, log, recoveryObserver })
 
   // Shared trusted Broker configuration is also consumed by principal
   // resolution below; neither value is ever accepted from model arguments.
@@ -369,7 +379,7 @@ export async function composeProductionRuntime(options = {}) {
   agentSessionRuntime.mount(ctx); mountExecutionHistoryRuntime(ctx, { layout, broker: opts.broker, log })
 
   mountIdentityCapabilityRuntime({ ctx, definition, brokerCredentialsFile, brokerAuthServiceOrigin, workflowServiceOrigin })
-  const workflowExecution = mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts })
+  const workflowExecution = mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts, recoveryObserver })
 
   const scheduler = new Scheduler({
     store,

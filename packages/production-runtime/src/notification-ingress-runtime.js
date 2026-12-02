@@ -33,11 +33,17 @@ export function mountNotificationIngressRuntime({ ctx, config, layout, env = pro
  *  AGENT_CORE_AGENT_SESSION_MESSAGING_V1 R4: the trusted control-plane
  *  arguments (messageOrigin) pass through UNCHANGED — evidence wraps, it
  *  never rewrites the admission call. */
-export function wireNotificationIngressDeliveryEvidence(router, writeEvidence) {
+export function wireNotificationIngressDeliveryEvidence(router, writeEvidence, recoveryObserver) {
   const deliverRouterOwned = router.deliver
   router.deliver = async (req, ...rest) => {
+    let observedRouterReturn = false
     try {
       const result = await deliverRouterOwned.call(router, req, ...rest)
+      observedRouterReturn = true
+      // WPB R2-A port（B3）：outcome_unknown/异常即恢复观察信号（evidence-only）。
+      if (result?.status === 'outcome_unknown' || result?.envelope === 'outcome_unknown') {
+        recoveryObserver?.workflowFailure(req, rest[0])
+      }
       const proc = router.registrySnapshot().find((p) => p.agentId === req?.agentId)
       writeEvidence({
         kind: 'deliver',
@@ -54,6 +60,7 @@ export function wireNotificationIngressDeliveryEvidence(router, writeEvidence) {
       })
       return result
     } catch (error) {
+      if (!observedRouterReturn) recoveryObserver?.workflowFailure(req, rest[0])
       writeEvidence({
         kind: 'deliver',
         pid: process.pid,

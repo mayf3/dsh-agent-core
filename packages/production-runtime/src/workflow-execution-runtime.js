@@ -39,11 +39,18 @@
  * and start() logs the honest disabled line — it never fakes liveness.
  */
 
-import { ExecutionLedger, createWorkflowExecutionEngine, createForumProjection, DEFAULT_MAX_ATTEMPTS_PER_VISIT } from '../../workflow-execution/src/index.js'
+import { AdmissionPauseControl, createDependencyBackoff, ExecutionLedger, createWorkflowExecutionEngine, createForumProjection, DEFAULT_MAX_ATTEMPTS_PER_VISIT } from '../../workflow-execution/src/index.js'
 import { normalizeDueIntent } from '../../workflow-execution/src/judgment.js'
 import { wakeDomainOwnerAssistanceReview } from './workflow/owner-assistance-review-wake.js'
 
 export const WORKFLOW_EXECUTION_POLLER_AGENT_ID_ENV = 'WORKFLOW_EXECUTION_POLLER_AGENT_ID'
+// WPB R2-A port（B3 档 3a 运行控制）：system poller 显式开关/专用身份 + dueWake + pollGovern。
+const SYSTEM_POLLER_ENABLED_ENV = 'WORKFLOW_EXECUTION_SYSTEM_POLLER_ENABLED'
+const SYSTEM_POLLER_AGENT_ID_ENV = 'WORKFLOW_EXECUTION_SYSTEM_POLLER_AGENT_ID'
+const DUE_WAKE_ENABLED_ENV = 'WORKFLOW_DUE_WAKE_ENABLED'
+const POLL_GOVERN_ENABLED_ENV = 'POLL_GOVERN_ENABLED'
+const enabledFlag = (configValue, envName) => configValue ?? process.env[envName] === '1'
+const isAgentId = (value) => typeof value === 'string' && /^agt_[A-Za-z0-9_-]+$/.test(value)
 export const WORKFLOW_STALE_NO_PROGRESS_MS_ENV = 'DSH_WORKFLOW_STALE_NO_PROGRESS_MS'
 export const WORKFLOW_MAX_ATTEMPTS_PER_VISIT_ENV = 'DSH_WORKFLOW_MAX_ATTEMPTS_PER_VISIT'
 export const WORKFLOW_RETRY_DELAY_MS_ENV = 'DSH_WORKFLOW_RETRY_DELAY_MS'
@@ -149,7 +156,8 @@ export async function wakeDomainOwnerAssistance(payload) {
   }
 }
 
-export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config = {} }) {
+// recoveryObserver：B3 recovery-failure-observer 实例（prepare/reconcile）。
+export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config = {}, recoveryObserver }) {
   if (ctx === undefined || layout === undefined || router === undefined || log === undefined) {
     throw new TypeError('workflow-execution-runtime: ctx, layout, router and log are required')
   }
@@ -190,8 +198,24 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
       name: 'maxAttemptsPerVisit',
     }),
   })
+  // WPB R2-A port：itops 暂停控制（持久化 admission-control.json；仅阻断新 admission）。
+  const admissionControl = new AdmissionPauseControl({ file: `${layout.workflowExecutionDir}/admission-control.json` })
   const pollerAgentId = config.pollerAgentId ?? process.env[WORKFLOW_EXECUTION_POLLER_AGENT_ID_ENV]
-  const enabled = typeof pollerAgentId === 'string' && pollerAgentId !== ''
+  const legacyEnabled = typeof pollerAgentId === 'string' && pollerAgentId !== ''
+  const useSystemPoller = enabledFlag(config.dedicatedPollerEnabled, SYSTEM_POLLER_ENABLED_ENV) === true
+  const dedicatedAgentId = config.systemPollerAgentId ?? process.env[SYSTEM_POLLER_AGENT_ID_ENV]
+  const systemReady = isAgentId(dedicatedAgentId)
+    && dedicatedAgentId !== pollerAgentId && dedicatedAgentId !== 'agt_hr-agent'
+  const enabled = useSystemPoller ? systemReady : legacyEnabled
+  const dueCaller = useSystemPoller ? dedicatedAgentId : pollerAgentId
+  const dueWakeEnabled = enabledFlag(config.dueWakeEnabled, DUE_WAKE_ENABLED_ENV) === true
+  const pollGovernEnabled = enabledFlag(config.pollGovernEnabled, POLL_GOVERN_ENABLED_ENV) === true
+  const errors = { ok: false, code: 'poller_unconfigured' }
+  const resolveFor = async (callerAgentId, principalId, access = principalAccess) => {
+    const res = await access.handlers.agent_resolve_principal.resolve({ principalId }, { callerAgentId })
+    if (!res.ok) return { ok: false, code: res.error?.code ?? 'resolve_failed', detail: res.error?.detail }
+    return { ok: true, agentId: res.result.agentId }
+  }
   const staleNoProgressThresholdMs = resolveStaleNoProgressThresholdMs({
     configValue: config.staleNoProgressThresholdMs,
     envValue: process.env[WORKFLOW_STALE_NO_PROGRESS_MS_ENV],
@@ -231,11 +255,31 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
 
   const engine = createWorkflowExecutionEngine({
     ledger,
+    // WPB R2-A port：运行控制注入（pause/pollGovern/recovery observation）。
+    admissionControl,
+    prepareRecoveryObservation: recoveryObserver?.prepare,
+    reconcileFailureObservation: recoveryObserver?.reconcile,
+    ...(pollGovernEnabled ? {
+      prepareAdmission: (() => {
+        const check = createDependencyBackoff({
+          dir: `${layout.workflowExecutionDir}/dependency-backoff`,
+          callerAgentId: dueCaller,
+          readCredentialMetadata: config.readCredentialMetadata ?? (() => ({ entry: 'UNKNOWN' })),
+        })
+        return ({ intent }) => check({
+          intent,
+          resolvePrincipalToAgent: (principalId) => enabled
+            ? resolveFor(dueCaller, principalId, config.preAdmissionPrincipalAccess)
+            : errors,
+        })
+      })(),
+    } : {}),
     log,
     config: {
       automaticRecoveryEnabled: enabled,
       ...(config.maxAdmissionsPerPoll === undefined ? {} : { maxAdmissionsPerPoll: config.maxAdmissionsPerPoll }),
       staleNoProgressThresholdMs,
+      coalesceTrailing: dueWakeEnabled,
       ...(retryDelayMs === undefined ? {} : { retryDelayMs }),
     },
     // WPB-B2 G2：第四环发现面跨进程登记（poller 身份取令牌；失败仅降级日志）。
@@ -258,7 +302,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
       if (afterDispatchIntentId !== undefined) args.afterDispatchIntentId = afterDispatchIntentId
       const res = await gateway.execute(
         { capabilityId: 'workflow_dispatch_intents', operation: 'list_ready', args },
-        { agentId: pollerAgentId },
+        { agentId: dueCaller },
       )
       if (!res.ok) return { ok: false, code: res.error?.code ?? 'dispatch_intents_failed', detail: res.error?.detail }
       const items = res.result?.items
@@ -278,11 +322,11 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
       }
       return { ok: true, items: dueItems }
     },
-    resolvePrincipalToAgent: async (principalId) => {
-      const res = await principalAccess.handlers.agent_resolve_principal.resolve({ principalId }, { callerAgentId: pollerAgentId })
-      if (!res.ok) return { ok: false, code: res.error?.code ?? 'resolve_failed', detail: res.error?.detail }
-      return { ok: true, agentId: res.result.agentId }
-    },
+    resolvePrincipalToAgent: (principalId) => !useSystemPoller || enabled ? resolveFor(dueCaller, principalId) : errors,
+    // WPB R2-A port：system-poller 模式下恢复路径走 legacy poller 身份。
+    ...(useSystemPoller ? {
+      resolveRecoveryPrincipalToAgent: (principalId) => legacyEnabled ? resolveFor(pollerAgentId, principalId) : errors,
+    } : {}),
     deliverRun: async ({ requestId, agentId, message, messageOrigin }) => {
       try {
         const receipt = await router.deliver({ requestId, agentId, sessionMode: 'main', message }, { messageOrigin })
@@ -336,14 +380,14 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
       return { ok: true, body: res.result }
     },
     readOwnerAssistanceResumeEvidence: async (args) => {
-      if (!enabled || typeof assistanceResumeEvidenceAccess !== 'function') return { ok: false, code: 'poller_unconfigured' }
+      if (!legacyEnabled || typeof assistanceResumeEvidenceAccess !== 'function') return { ok: false, code: 'poller_unconfigured' }
       return assistanceResumeEvidenceAccess({ callerAgentId: pollerAgentId, ...args })
     },
     // WORKFLOW_EXECUTION_CONTROL_V1 CTR-WEC1-005: the ONE escalation seam —
     // svc-workflow's system execution-escalation ingress, called as the
     // poller principal (GLOBAL_SCHEDULER_READ bound server-side).
     escalateAttemptLimit: async (payload) => {
-      if (!enabled) return { ok: false, code: 'poller_unconfigured' }
+      if (!legacyEnabled) return { ok: false, code: 'poller_unconfigured' }
       const res = await gateway.execute(
         {
           capabilityId: 'workflow_execution_escalation',
@@ -388,7 +432,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
     dir: layout.workflowExecutionDir,
     log,
     resolveThread: async ({ workflowInstanceId }) => {
-      if (!enabled) return { ok: false, code: 'poller_unconfigured' }
+      if (!legacyEnabled) return { ok: false, code: 'poller_unconfigured' }
       const res = await gateway.execute(
         {
           // WORKFLOW_EXECUTION_CONTROL_V1 CTR-WEC1-007: the canonical-thread
@@ -406,7 +450,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
       return { ok: true, threadId: typeof thread?.id === 'string' ? thread.id : null }
     },
     loadPostedKeys: async ({ threadId }) => {
-      if (!enabled) return { ok: false, code: 'poller_unconfigured' }
+      if (!legacyEnabled) return { ok: false, code: 'poller_unconfigured' }
       const res = await gateway.execute(
         {
           capabilityId: 'forum_read_transcript',
@@ -428,7 +472,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
       }
     },
     postMessage: async ({ threadId, content, kind, metadata }) => {
-      if (!enabled) return { ok: false, code: 'poller_unconfigured' }
+      if (!legacyEnabled) return { ok: false, code: 'poller_unconfigured' }
       const res = await gateway.execute(
         {
           // CTR-WEC1-007: messages are ordinary reviewer-safe comments via
@@ -443,11 +487,20 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
     },
   })
 
+  let recoveryOnlyTimer
+  let recoveryOnlyRun
+  function scanWhenPollerDisabled() {
+    if (recoveryObserver?.reconcile === undefined || recoveryOnlyRun !== undefined) return
+    recoveryOnlyRun = recoveryObserver.reconcile(ledger).finally(() => { recoveryOnlyRun = undefined })
+  }
+
   return {
     engine,
     ledger,
     pollerAgentId,
     enabled,
+    dueCaller,
+    dueWakeEnabled,
     staleNoProgressThresholdMs,
     forumProjection,
     wakeOwnerAssistance,
@@ -460,15 +513,27 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
      * internal accepted-rule authorization, with durable blocked checks.
      */
     recoverAttempt: (args) => engine.recoverAttempt(args),
+    // WPB R2-A port：dueWake（latency-only kick）+ itops 运行控制面透出。
+    wakeDue: () => enabled && dueWakeEnabled ? engine.kick() : { ok: false, code: 'not_ready' },
+    pauseAdmission: (reason) => engine.pauseAdmission(reason),
+    resumeAdmission: () => engine.resumeAdmission(),
+    admissionStatus: () => engine.admissionStatus(),
     /** Start the poll loop (+ forum projection); no-op, honestly logged, when unconfigured. */
     start({ intervalMs } = {}) {
       if (!enabled) {
-        log.warn(`workflow-execution: poller disabled — no ${WORKFLOW_EXECUTION_POLLER_AGENT_ID_ENV} configured (ledger at ${layout.workflowExecutionDir} stays evidence-only)`)
+        // WPB R2-A port：poller 关闭时 shadow 重建扫描照常（本地、不依赖 Auth）。
+        if (recoveryObserver?.reconcile !== undefined && recoveryOnlyTimer === undefined) {
+          scanWhenPollerDisabled()
+          recoveryOnlyTimer = setInterval(scanWhenPollerDisabled, intervalMs ?? 30_000)
+          recoveryOnlyTimer.unref?.()
+        }
+        if (legacyEnabled) forumProjection.start()
+        log.warn(`workflow-execution: poller disabled — unconfigured ${useSystemPoller ? SYSTEM_POLLER_AGENT_ID_ENV : WORKFLOW_EXECUTION_POLLER_AGENT_ID_ENV} (ledger at ${layout.workflowExecutionDir} stays evidence-only)`)
         return
       }
       engine.start({ ...(intervalMs === undefined ? {} : { intervalMs }) })
-      forumProjection.start()
-      log.log(`workflow-execution: poller enabled (agent ${pollerAgentId}, due feed limit ${DUE_FEED_LIMIT})`)
+      if (legacyEnabled) forumProjection.start()
+      log.log(`workflow-execution: poller enabled (agent ${dueCaller}, due feed limit ${DUE_FEED_LIMIT})`)
     },
     stop() {
       // DSH_SHUTDOWN_CONTRACT (Phase A): the engine's stop() returns the
@@ -480,7 +545,11 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
       // projection loop stops with it (synchronous timer clear).
       const draining = engine.stop()
       forumProjection.stop()
-      return draining
+      if (recoveryOnlyTimer !== undefined) {
+        clearInterval(recoveryOnlyTimer)
+        recoveryOnlyTimer = undefined
+      }
+      return recoveryOnlyRun === undefined ? draining : Promise.all([draining, recoveryOnlyRun])
     },
   }
 }
