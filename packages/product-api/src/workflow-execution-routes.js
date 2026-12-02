@@ -185,6 +185,7 @@ export async function handleWorkflowExecutionRequest({ req, url, access, verifie
       nodeVisitId: requireUuidBodyField(body, 'nodeVisitId'),
       dispatchIntentId: requireUuidBodyField(body, 'dispatchIntentId'),
     })
+    if (kick?.ok === false) throw new HttpError(503, 'not_ready', 'workflow poll trigger is unavailable')
     // The kick result carries no semantics beyond latency: kicked vs
     // coalesced are both successes, and the payload is not echoed back.
     return { status: 200, body: { ok: true, ...(kick?.coalesced ? { coalesced: true } : { kicked: true }) } }
