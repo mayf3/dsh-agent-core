@@ -330,6 +330,24 @@ export function apply(ctx, config = {}) {
         }
         return
       }
+      // WPB R2-A port（B3）：due-wake 独立分发（loopback+digest 鉴权，no-payload）。
+      if (url.pathname === '/internal/workflow/due-wake'
+        && typeof ctx.get('workflowExecutionAccess')?.wakeDue === 'function') {
+        try {
+          const { handleWorkflowDueWakeRequest } = await import('./workflow-execution-routes.js')
+          const { status, body } = handleWorkflowDueWakeRequest({
+            req,
+            url,
+            access: ctx.get('workflowExecutionAccess') ?? null,
+            wakeTokenSha256: ctx.get('workflowDueWakeTokenSha256'),
+          })
+          res.setHeader('Cache-Control', 'no-store')
+          json(res, status, body)
+        } catch (error) {
+          json(res, error?.status ?? 500, errorBody(error?.code ?? 'internal', error?.status ? error.message : 'internal error'))
+        }
+        return
+      }
       if (url.pathname === '/workflow-execution/traces'
         || url.pathname === '/workflow-execution/kicks'
         || url.pathname === '/workflow-execution/owner-assistance-wakes'
@@ -345,6 +363,8 @@ export function apply(ctx, config = {}) {
             url,
             access: ctx.get('workflowExecutionAccess') ?? null,
             verifier: ctx.get('schedulerTokenVerifier') ?? null,
+            // WPB R2-A port（B3）：仅暴露高熵 bearer 的摘要，子进程拿不到凭据本体。
+            wakeTokenSha256: ctx.get('workflowDueWakeTokenSha256') ?? '',
           })
           json(res, status, body)
         } catch (error) {
