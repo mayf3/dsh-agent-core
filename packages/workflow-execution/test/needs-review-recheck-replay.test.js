@@ -76,3 +76,56 @@ test('12-round recheck chain (legacy production shape) replays without drift', (
   }
   assert.equal(attempts.get(VISIT).state, 'NEEDS_REVIEW')
 })
+
+// WPB-P1 r7 P2 补强（GOAL-WPBC-POST-CUTOVER-CLEANUP）：守卫负向/边界单测。
+
+function needsReview(attempts) {
+  planned(attempts)
+  applyLedgerEvent(attempts, { kind: 'delivery_started', nodeVisitId: VISIT, atMs: 1_100 })
+  applyLedgerEvent(attempts, { kind: 'delivery_failed', nodeVisitId: VISIT, atMs: 1_200, reason: 'delivery_rejected:legacy' })
+}
+
+test('recheck started rejects a non-wfreconcile- identity prefix', () => {
+  const attempts = new Map()
+  needsReview(attempts)
+  for (const bad of ['wfreconciles-1', 'WFRECONCILE-2', 'reconcile-3', '']) {
+    assert.throws(() => applyLedgerEvent(attempts, {
+      kind: 'needs_review_recheck_started', nodeVisitId: VISIT,
+      reconciliationAttemptId: bad, count: 1,
+      workflowStateVersion: 2, nextEligibleAtMs: 1_300, atMs: 1_400,
+    }), (error) => /invalid reconciliation attempt identity/.test(error?.message))
+  }
+})
+
+test('recheck started rejects count 0 / negative / non-integer', () => {
+  const attempts = new Map()
+  needsReview(attempts)
+  for (const bad of [0, -1, 1.5, Number.NaN]) {
+    assert.throws(() => applyLedgerEvent(attempts, {
+      kind: 'needs_review_recheck_started', nodeVisitId: VISIT,
+      reconciliationAttemptId: 'wfreconcile-c', count: bad,
+      workflowStateVersion: 2, nextEligibleAtMs: 1_300, atMs: 1_400,
+    }), (error) => /invalid reconciliation attempt count/.test(error?.message))
+  }
+})
+
+test('recheck result without a prior started (no reconciliation) refuses', () => {
+  const attempts = new Map()
+  needsReview(attempts)
+  assert.throws(() => applyLedgerEvent(attempts, {
+    kind: 'needs_review_recheck_result', nodeVisitId: VISIT,
+    reconciliationAttemptId: 'wfreconcile-never', outcome: 'no_transition', atMs: 1_500,
+  }), (error) => /refusing needs_review_recheck_result/.test(error?.message))
+})
+
+test('result without observedWorkflowStateVersion omits the key (exact shape)', () => {
+  const attempts = new Map()
+  needsReview(attempts)
+  applyLedgerEvent(attempts, { kind: 'needs_review_recheck_started', nodeVisitId: VISIT, reconciliationAttemptId: 'wfreconcile-o', count: 1, workflowStateVersion: 2, nextEligibleAtMs: 1_300, atMs: 1_400 })
+  applyLedgerEvent(attempts, { kind: 'needs_review_recheck_result', nodeVisitId: VISIT, reconciliationAttemptId: 'wfreconcile-o', outcome: 'no_transition', reason: 'unchanged', observedWorkflowStateVersion: undefined, atMs: 1_500 })
+  const rec = attempts.get(VISIT).reconciliation
+  assert.equal(rec.outcome, 'no_transition')
+  assert.equal(rec.completedAtMs, 1_500)
+  assert.equal('observedWorkflowStateVersion' in rec, false)
+  assert.deepEqual([...Object.keys(rec)].sort(), ['completedAtMs', 'count', 'nextEligibleAtMs', 'outcome', 'reason', 'reconciliationAttemptId', 'startedAtMs', 'workflowStateVersion'])
+})
