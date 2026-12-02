@@ -228,7 +228,8 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
   })
 
   const wakeOwnerAssistance = async (payload) => {
-    if (!enabled) return { ok: false, code: 'poller_unconfigured' }
+    // WPB R2-A 偏差声明①（对齐 B3）：wake 以 legacy poller 身份投递；system-only 象限关闭。
+    if (!legacyEnabled) return { ok: false, code: 'poller_unconfigured' }
     return wakeDomainOwnerAssistance({
       router,
       principalAccess,

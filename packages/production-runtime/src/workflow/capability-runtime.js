@@ -41,6 +41,11 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
   // trigger (latency only; the poll loop stays the correctness path).
   mountWorkflowProgressRuntime({ ctx, ledger: workflowExecution.ledger, log })
 
+  // WPB R2-A port（B3 F12 触发面）：dueWake 摘要与 itops 暂停面。
+  if (workflowExecution.dueWakeEnabled) {
+    ctx.provide('workflowDueWakeTokenSha256', process.env.WORKFLOW_DUE_WAKE_TOKEN_SHA256 ?? '')
+  }
+
   const inspectProjection = project => workflowExecution.ledger.inspectFresh((attempts, ledgerRead) => {
     const result = project(attempts)
     return result !== null && ledgerRead.tailIncomplete ? { ...result, ledgerRead } : result
@@ -57,6 +62,11 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
       return workflowExecution.engine.kick()
     },
     ownerAssistanceWake: (payload) => workflowExecution.wakeOwnerAssistance(payload),
+    // WPB R2-A port：itops Scheduler-occurrence 控制面（无 Agent/Broker 工具暴露）。
+    ...(workflowExecution.dueWakeEnabled ? { wakeDue: workflowExecution.wakeDue } : {}),
+    pauseAdmission: (reason) => workflowExecution.pauseAdmission(reason),
+    resumeAdmission: () => workflowExecution.resumeAdmission(),
+    admissionStatus: () => workflowExecution.admissionStatus(),
   })
 
   return workflowExecution

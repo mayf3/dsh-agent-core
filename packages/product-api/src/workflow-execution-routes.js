@@ -28,6 +28,44 @@
  * Error envelope = the product-api frozen { error: { code, message } }.
  */
 
+// WPB R2-A port（B3 F12 触发面）：loopback-only + token 摘要鉴权的 dueWake。
+import { createHash, timingSafeEqual } from 'node:crypto'
+
+export const WORKFLOW_DUE_WAKE_PATH = '/internal/workflow/due-wake'
+const WAKE_DIGEST = /^[0-9a-f]{64}$/
+const WAKE_BEARER = /^Bearer ([A-Za-z0-9._~-]{32,256})$/
+
+function loopbackAddress(address) {
+  return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1'
+}
+
+/** The bearer is scoped by construction to this one no-payload operation. */
+export function handleWorkflowDueWakeRequest({ req, url, access, wakeTokenSha256 }) {
+  if (typeof access?.wakeDue !== 'function') throw new HttpError(404, 'not_found', 'wake is disabled')
+  if (req.method !== 'POST' || url.pathname !== WORKFLOW_DUE_WAKE_PATH) {
+    throw new HttpError(404, 'not_found', 'no such wake endpoint')
+  }
+  if (!loopbackAddress(req.socket?.remoteAddress)) {
+    throw new HttpError(403, 'forbidden', 'wake requires a local peer')
+  }
+  if (typeof wakeTokenSha256 !== 'string' || !WAKE_DIGEST.test(wakeTokenSha256)) {
+    throw new HttpError(503, 'not_ready', 'wake authentication is not configured')
+  }
+  const supplied = WAKE_BEARER.exec(req.headers?.authorization ?? '')
+  const digest = supplied && createHash('sha256').update(supplied[1]).digest()
+  if (!digest || !timingSafeEqual(digest, Buffer.from(wakeTokenSha256, 'hex'))) {
+    throw new HttpError(401, 'unauthenticated', 'wake authentication failed')
+  }
+  if (url.search !== '' || req.headers['transfer-encoding'] !== undefined
+    || req.headers.expect !== undefined
+    || (req.headers['content-length'] !== undefined && req.headers['content-length'] !== '0')) {
+    throw new HttpError(400, 'invalid_arguments', 'wake requires an empty request')
+  }
+  const result = access.wakeDue()
+  if (!result?.ok) throw new HttpError(503, 'not_ready', 'due scan is unavailable')
+  return { status: 202, body: { accepted: true } }
+}
+
 const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/
 const SHA256_RE = /^[0-9a-f]{64}$/i
 const REVIEW_WAKE_PHASE = 'GOVERNANCE_CHILD_REVIEW'
@@ -142,7 +180,11 @@ function readJsonBody(req) {
  * @param {{verify:Function}|null} input.verifier - the shared scheduler token verifier seam.
  * @returns {Promise<{status:number, body:object}>}
  */
-export async function handleWorkflowExecutionRequest({ req, url, access, verifier }) {
+export async function handleWorkflowExecutionRequest({ req, url, access, verifier, wakeTokenSha256 }) {
+  // WPB R2-A port：due-wake 先于 Bearer 闸（自带 loopback+digest 鉴权，no-payload）。
+  if (req.method === 'POST' && url.pathname === WORKFLOW_DUE_WAKE_PATH) {
+    return handleWorkflowDueWakeRequest({ req, url, access, wakeTokenSha256 })
+  }
   await verifyToken(verifier, req)
   const path = url.pathname.replace(/\/+$/, '') || url.pathname
 
