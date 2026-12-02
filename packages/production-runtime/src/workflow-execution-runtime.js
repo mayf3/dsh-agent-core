@@ -156,6 +156,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
   const gateway = ctx.get('brokerGateway')
   const principalAccess = ctx.get('agentPrincipalResolutionAccess')
   const assistanceResumeEvidenceAccess = ctx.get('workflowAssistanceResumeEvidenceAccess')
+  const responsibilityRegistrationAccess = ctx.get('workflowResponsibilityRegistrationAccess')
   // Runtime-owned Workflow execution context: the exact Router turn is bound
   // to the trusted workflow_execution provenance at delivery time. Fixed
   // Operations and Progress Checkpoints both resolve this mapping; model args
@@ -237,6 +238,10 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
       staleNoProgressThresholdMs,
       ...(retryDelayMs === undefined ? {} : { retryDelayMs }),
     },
+    // WPB-B2 G2：第四环发现面跨进程登记（poller 身份取令牌；失败仅降级日志）。
+    ...(typeof responsibilityRegistrationAccess === 'function' && enabled
+      ? { registerResponsibility: (registration) => responsibilityRegistrationAccess({ agentId: pollerAgentId, registration }) }
+      : {}),
     // WORKFLOW_STALE_REENTRY_V1 r2: no router seam is injected — the r1
     // resolveStaleTurn pass-through was removed per independent review. The
     // engine's quiescence gate reads the EXISTING router seams
