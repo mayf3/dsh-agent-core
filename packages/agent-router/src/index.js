@@ -83,6 +83,12 @@ import { createWebsiteInquiryAdmission } from './process/website-inquiry-admissi
 import { channelConversationId } from './channel-conversation.js'
 import { SWITCH_RPC_METHOD, BROKER_RPC_METHOD } from './parent-rpc-relay.js'
 import { provisionAgentHome } from '../../agent-provisioning/src/index.js'
+// WPB R2-A port（B3 r 线运行控制，Owner 2026-12-02 硬收口）：R22 可观测/操作员恢复、R28 安全自愈与状态机、R30 治理升级。
+import { ProcessHealthWatch, snapshotAgentProcessHealth } from './r22-reliability-observability.js'
+import { operatorExactGenerationRecovery } from './operator-exact-generation-recovery.js'
+import { RecoveryRecurrenceMonitor, createSafeRecoveryCallback } from './r28-recovery-control.js'
+import { executeR28Recovery, R28_STATES } from './r28-recovery-state-machine.js'
+import { createFileRecoveryHistoryStore, GovernanceEscalationDispatcher } from './r30-escalation.js'
 
 /** Stable plugin name referenced by bundle patches. */
 export const name = 'agent-router'
@@ -195,6 +201,10 @@ export function apply(ctx, config) {
   const store = new BindingStore({ storeFile })
   const recoveryFile = typeof cfg.reconciliationStoreFile === 'string'
     && cfg.reconciliationStoreFile !== '' ? cfg.reconciliationStoreFile : null
+  // WPB R2-A port：R28 恢复历史（可执行状态机续跑面）。
+  const recoveryHistoryStore = recoveryFile
+    ? createFileRecoveryHistoryStore(`${recoveryFile}.r28-history.jsonl`)
+    : null
   /** Per-agent process factory: default AgentProcess, injectable in tests. */
   const authenticatedIngressOpts = new WeakMap()
   const ingressCorrelationLookup = (opts) => authenticatedIngressOpts.get(opts) ?? null
@@ -246,6 +256,8 @@ export function apply(ctx, config) {
    * turn reconciliation (C-018). One store per control-plane runtime epoch.
    */
   const reconciliationStore = new TurnReconciliationStore({ persistenceFile: recoveryFile })
+  // WPB R2-A port：R30 治理升级派发（依赖未配置=诚实不投递，fail-honest）。
+  const escalationDispatcher = new GovernanceEscalationDispatcher({ deps: cfg.r30EscalationDeps, stateStore: reconciliationStore })
   // RQ-005/007: privileged launcher authority has not been bootstrapped in a
   // plain-process startup. Environment values cannot establish its nonce,
   // binary, or live FDs; this production composition is deliberately
@@ -280,6 +292,46 @@ export function apply(ctx, config) {
     switchAgent: bindingResolution.switchAgentFromTurn,
     getBrokerGateway: () => ctx.get('brokerGateway'),
   })
+  // WPB R2-A port（R22/R28）：观察真实子进程生命周期；仅在 registry 证明 EMPTY 非持有槽时
+  // 自动恢复，任何不安全/失败恢复一律升级（绝不启发式清围栏）。
+  const recurrenceMonitor = new RecoveryRecurrenceMonitor({
+    thresholdMs: Number.isSafeInteger(cfg.recoveryEscalationThresholdMs)
+      ? cfg.recoveryEscalationThresholdMs : 5 * 60 * 1000,
+    escalate: async event => {
+      const result = await escalationDispatcher.dispatch(event)
+      if (!result.delivered) log.error(`agent recovery escalation delivery failed ${JSON.stringify({ ...event, result })}`)
+    },
+  })
+  const safeRecovery = createSafeRecoveryCallback({
+    registrySnapshot: () => registry.registrySnapshot(),
+    lifecycleSlotSnapshot: registry.lifecycleSlotSnapshot,
+    recover: ({ agentId, generation }) => operatorExactGenerationRecovery(
+      { agentId, generation }, {
+        reconciliationStore,
+        registrySnapshot: () => registry.registrySnapshot(),
+        lifecycleSlotSnapshot: registry.lifecycleSlotSnapshot,
+        ensureRunning: registry.ensureRunning,
+        audit: async event => log.error(`agent recovery audit ${JSON.stringify(event)}`),
+      }),
+    escalate: async event => recurrenceMonitor.observe(event),
+  })
+  const processHealthWatch = new ProcessHealthWatch({
+    snapshot: () => snapshotAgentProcessHealth({
+      registrySnapshot: registry.registrySnapshot(),
+      lifecycleSlotSnapshot: registry.lifecycleSlotSnapshot,
+      agentIds: agentDefinition.listAgents().map(agent => agent.id),
+      reconciliationStore,
+    }),
+    alert: async event => log.error(`agent process health alert ${JSON.stringify(event)}`),
+    recover: safeRecovery,
+    faultStore: reconciliationStore,
+  })
+  const processHealthIntervalMs = Number.isSafeInteger(cfg.processHealthIntervalMs)
+    && cfg.processHealthIntervalMs >= 1000 ? cfg.processHealthIntervalMs : 15_000
+  const processHealthTimer = setInterval(() => {
+    processHealthWatch.check().catch(error => log.error(`agent process health check failed ${error?.message ?? error}`))
+  }, processHealthIntervalMs)
+  processHealthTimer.unref?.()
   /**
    * The unified ordered route-attempt chain executor
    * (AGT_CTO_AGENT_ORDERED_ROUTE_CHAIN_IMPL_V2 CTR-I2-005): the ONE seam
@@ -384,6 +436,26 @@ export function apply(ctx, config) {
      *  EMPTY lifecycle slot after a restart is not termination evidence. */
     stuckFenceWithoutDurableExitEvidenceForAgent: (agentId) => reconciliationStore.stuckFenceWithoutDurableExitEvidenceForAgent?.(agentId) ?? null,
     ensureRunning: registry.ensureRunning,
+    /** WPB R2-A port（R22 操作员/管理面）：仅限精确 agentId+generation。 */
+    operatorExactGenerationRecovery: (request, options = {}) => operatorExactGenerationRecovery(request, {
+      reconciliationStore,
+      registrySnapshot: () => registry.registrySnapshot(),
+      lifecycleSlotSnapshot: registry.lifecycleSlotSnapshot,
+      ensureRunning: registry.ensureRunning,
+      audit: options.audit,
+    }),
+    /** WPB R2-A port（R22 只读投影）：admin/ops 进程健康诊断。 */
+    processHealthSnapshot: () => snapshotAgentProcessHealth({
+      registrySnapshot: registry.registrySnapshot(),
+      lifecycleSlotSnapshot: registry.lifecycleSlotSnapshot,
+      agentIds: agentDefinition.listAgents().map(agent => agent.id),
+      reconciliationStore,
+    }),
+    /** WPB R2-A port（R28 可执行恢复状态机）：Workflow 副作用由可信部署缝注入。 */
+    runR28Recovery: (request, deps = cfg.workflowRecoveryDeps) => {
+      if (deps === undefined) throw Object.assign(new Error('workflow recovery dependencies are not configured'), { code: 'R28_WORKFLOW_RECOVERY_UNAVAILABLE' })
+      return executeR28Recovery({ ...request, deps: { ...deps, historyStore: deps.historyStore ?? recoveryHistoryStore } })
+    },
     /** Route-aware registry gate (DEC-IMPL-004) behind the chain executor —
      *  published for test/ops surface parity with ensureRunning. */
     ensureRunningForRoute: registry.ensureRunningForRoute,
