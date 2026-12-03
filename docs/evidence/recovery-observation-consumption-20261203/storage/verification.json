@@ -1,0 +1,49 @@
+{
+  "revision": "372d5896d130812ec265e7097b62c63f55d4c536",
+  "node": "v25.6.1",
+  "sources": {
+    "packages/notification-ingress/package.json": "84e72dd5b9d129a05edb0b97ff80010306c1db1b8a45b1732b02f9635ae8e6df",
+    "packages/notification-ingress/src/idempotency.js": "28cc72da4d71d782fbc5384b138a5648eb4da42141725739f61bf1eb0928da92",
+    "packages/notification-ingress/src/idempotency-record.js": "2b0b118637c5e03bc308daadf5e3b72157b5707e6e1c3c6328f28b5e4bf0ef8d",
+    "packages/notification-ingress/src/idempotency-persistence.js": "42a075d0e16d0168b23e5801076e757998ec30bc10824c7841b020e0a73428e7",
+    "packages/notification-ingress/src/wire-response.js": "2a3240753ea122dbcbbf35006209ba4e7418dbb984494508e8abdf974855ac80"
+  },
+  "sourceSequence": "idempotency-persistence.js:94–109 serialize, mkdir, open EXCL, write UTF-8, ftruncate to serialized.length, fsync file, close, rename, open parent, attempt fsync parent, close",
+  "scope": "Temporary local files. Sender, network, service startup, power failure and directory-sync errors were not exercised.",
+  "requirement": "C-IDM-003/004/010a require a durable readable reservation and same-key restart recovery. This checks the B representation at the storage boundary.",
+  "affectedRefinement": "IngressComposition.crash_windows_merge assumes restart can load the retained reserved/inFlight key. The Chinese sample fails before migration. This does not demonstrate a second Router call.",
+  "samples": [
+    {
+      "name": "ascii",
+      "requestId": "notice01",
+      "reserve": "new",
+      "ramBeforeReopen": "reserved",
+      "serializedUtf16Units": 394,
+      "serializedUtf8Bytes": 394,
+      "fileBytes": 394,
+      "fullUtf8BytesMatch": true,
+      "missingTailBytes": 0,
+      "fileJsonValid": true,
+      "persistedState": "reserved",
+      "reopenedMatches": true,
+      "reopenedState": "outcome_unknown",
+      "reopenedError": null
+    },
+    {
+      "name": "chinese",
+      "requestId": "例行通知",
+      "reserve": "new",
+      "ramBeforeReopen": "reserved",
+      "serializedUtf16Units": 386,
+      "serializedUtf8Bytes": 402,
+      "fileBytes": 386,
+      "fullUtf8BytesMatch": false,
+      "missingTailBytes": 16,
+      "fileJsonValid": false,
+      "persistedState": null,
+      "reopenedMatches": false,
+      "reopenedState": null,
+      "reopenedError": "IDEMPOTENCY_STORE_CORRUPT"
+    }
+  ]
+}
