@@ -1,0 +1,36 @@
+{
+  "consumer_graph_theorems_at_B": [
+    0,
+    1
+  ],
+  "handler_comparisons": 24,
+  "host_timer_points": 4,
+  "implementation_revision": "372d5896d130812ec265e7097b62c63f55d4c536",
+  "new_named_model_theorems": 39,
+  "new_named_model_theorems_by_namespace": {
+    "NotificationDeadline": 9,
+    "RecoveryObservation": 9,
+    "Responsibility": 21
+  },
+  "observation_comparisons": 7,
+  "primitives": "4c96b8c3e1d9494941d1737d4f86106d1037377b",
+  "product_refinement": "OPEN",
+  "receipt_sha256": {
+    "core1/receipt.json": "80666c6876e5457b4b67534460793cb69582d82ce57e853ed8f0c1f8530ab942",
+    "deadline/verification.json": "5377eef702227941a7a8e0d9e3db86a1180bb9fa62d8850ed85eed96da080cbc",
+    "observation.json": "1c378b0c01269f8fa580228e28b82bd66afad91b7ba1cb1aeaa4b3621016f129",
+    "responsibility/verification.json": "4af2772dd64d0ee9f19294571c30a516ff6d4a201f0faed6a33e609a09ab4c74"
+  },
+  "rejected_core1_binding_controls": 7,
+  "rejected_deadline_mutants": 3,
+  "research_graph_product_acceptance": [
+    0,
+    3
+  ],
+  "research_graph_theorems": [
+    1,
+    1
+  ],
+  "responsibility_crash_comparisons": 2,
+  "reused_consumer_theorem": "AgentWorkflow.ExecutionRecovery.begin_delivery_requires_clear_fence"
+}
