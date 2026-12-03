@@ -1,0 +1,62 @@
+{
+  "consumer_source_sha256": "e5b73b6a03576ab5505292781d8899d8c7f510b255f2d5e7fda49e4692d5469b",
+  "consumer_theorem_axioms": {
+    "journal_result_on_two_windows": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "omitted_crash_is_counterexample": [],
+    "retained_phase_cannot_decode_call": [
+      "Classical.choice"
+    ],
+    "retained_phase_forces_abstention": [],
+    "with_entry_count_can_decode_call": [
+      "Classical.choice"
+    ],
+    "workflow_handle_forces_abstention": []
+  },
+  "dsh_evidence_revision": "4c42d07804a3f417b9ea82486130b0ba8760b201",
+  "matched_vectors": {
+    "EMPTY": "noMatch",
+    "W2": "known/false",
+    "W2+W3": "conflict",
+    "W2+journal": "known/false",
+    "W3+journal": "known/true"
+  },
+  "observation_sha256": "1c378b0c01269f8fa580228e28b82bd66afad91b7ba1cb1aeaa4b3621016f129",
+  "primitives_revision": "a85d641a112a5de413fb7a28d7ba351835d1955f",
+  "scope": "research consumer; production adoption OPEN",
+  "upstream_audited_input_count": 34,
+  "upstream_compiled_theorems": {
+    "PrimitiveCore.Abstraction.collision_forces_abstention": {
+      "axioms": [],
+      "kind": "theorem",
+      "module": "PrimitiveCore.Abstraction"
+    },
+    "PrimitiveCore.Abstraction.collision_prevents_query_factorization": {
+      "axioms": [
+        "Classical.choice"
+      ],
+      "kind": "theorem",
+      "module": "PrimitiveCore.Abstraction"
+    },
+    "PrimitiveCore.Abstraction.fiberConstant_iff_factorsThrough": {
+      "axioms": [
+        "Classical.choice"
+      ],
+      "kind": "theorem",
+      "module": "PrimitiveCore.Abstraction"
+    },
+    "PrimitiveCore.FiniteObservation.known_sound_on_covered_fiber": {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "kind": "theorem",
+      "module": "PrimitiveCore.FiniteObservation"
+    }
+  },
+  "wrong_theorem_typecheck": "REJECTED"
+}
