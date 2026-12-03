@@ -1,0 +1,36 @@
+{
+  "revision": "372d5896d130812ec265e7097b62c63f55d4c536",
+  "node": "v25.6.1",
+  "observations": {
+    "default": {
+      "config_accepted": true,
+      "configured_ms": 300000,
+      "disk_before_router_gate_release": "reserved",
+      "first_http_status": 200,
+      "response": "delivered",
+      "disk_after_release": "delivered",
+      "reopened": "delivered",
+      "late_settled_events": 0,
+      "duplicate_response": "delivered",
+      "router_calls": 1
+    },
+    "overflow": {
+      "config_accepted": true,
+      "configured_ms": 2147483648,
+      "disk_before_router_gate_release": "outcome_unknown",
+      "first_http_status": 200,
+      "response": "outcome_unknown",
+      "disk_after_release": "outcome_unknown",
+      "reopened": "outcome_unknown",
+      "late_settled_events": 1,
+      "duplicate_response": "outcome_unknown",
+      "router_calls": 1
+    }
+  },
+  "warnings": [
+    {
+      "name": "TimeoutOverflowWarning",
+      "message": "2147483648 does not fit into a 32-bit signed integer.\nTimeout duration was set to 1."
+    }
+  ]
+}

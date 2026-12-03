@@ -1,0 +1,89 @@
+{
+  "axioms_by_theorem": {
+    "blind_retry_cannot_ensure_one": [
+      "propext",
+      "Quot.sound"
+    ],
+    "crash_phase_cannot_classify_call": [
+      "propext"
+    ],
+    "crash_phase_requires_unknown": [],
+    "crash_witness": [],
+    "differing_facts_force_unknown": [],
+    "factors_iff_agreement": [
+      "propext"
+    ],
+    "http_and_count_require_unknown": [],
+    "reading_outcome_field_is_sufficient": [],
+    "workflow_fields_cannot_confirm_normal_return": []
+  },
+  "full_reopened_record_equal": true,
+  "implementation_revision": "372d5896d130812ec265e7097b62c63f55d4c536",
+  "input_sha256": {
+    "docs/evidence/formal-continuation-20261203/Observation.lean": "09e607b99f41e29c04811aab4ace7fb90ae9b1a6db9f1d8eefbc364af0096686",
+    "docs/evidence/formal-continuation-20261203/check_observation.py": "577a729b35cc25453b8a4a146977e897993f3fd0a74eda849e87aca6b9c8ee08",
+    "docs/evidence/formal-continuation-20261203/workflow-observe.mjs": "edd046dab99db7a31182bd89db720a04fa82aabb7ff1d3d01f4a9e2a98872497",
+    "docs/evidence/repository-foundations-20261202/composition/Ingress.lean": "fc85cb1cfe6b268c0cd3c02f8d8aa055bea4813a9d2e12aa7ef303a6fde0f73b",
+    "docs/evidence/repository-foundations-20261202/composition/observe.mjs": "7a7be3b767cd10583bc35edf1cf56cf6ed3f5d6645976970710411ee720b23f8",
+    "docs/evidence/repository-foundations-20261202/notification-deadline/replay.mjs": "ff350f89dd91cb3378fbc1d49401cac623d6ad205859d611ec951bc935c79a6b"
+  },
+  "lean_version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+  "matched_vectors": {
+    "W2": "outcome_unknown|0",
+    "W3": "outcome_unknown|1",
+    "default": "200|1|true",
+    "overflow": "200|1|false",
+    "returned": "admitted|run_delivered|turn:fixture|true",
+    "unknownWithHandle": "admitted|run_delivered|turn:fixture|false",
+    "unknownWithoutHandle": "needs_review|delivery_failed|none|false"
+  },
+  "node": "v25.6.1",
+  "notification_source_tree": "57abf4603799ed462b130e4398ea1a8edc8ac504",
+  "packages_tree": "9b766809ddf9d5a02ada2027c790027d55daa505",
+  "reopened_record": {
+    "callerPrincipalId": "fixture",
+    "createdAt": "2026-01-01T00:00:00.000Z",
+    "history": [
+      {
+        "at": "2026-01-01T00:00:00.000Z",
+        "from": "reserved",
+        "reason": "restart_unresolved",
+        "to": "outcome_unknown"
+      }
+    ],
+    "outcomeUnknown": {
+      "source": "restart_unresolved"
+    },
+    "payloadHash": "4fbf630dac934f57b8cdee63fee4e6ba77e7326ea1425bc953d19c8fcda64e4d",
+    "requestId": "req_fixture",
+    "state": "outcome_unknown",
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  "router_count_source": "independent fixture Router-entry journal",
+  "workflow_observations": {
+    "returned": {
+      "action": "admitted",
+      "calls": 1,
+      "event": "run_delivered",
+      "handle": "turn:fixture",
+      "has_message_id": true,
+      "router_returned_normally": true
+    },
+    "unknownWithHandle": {
+      "action": "admitted",
+      "calls": 1,
+      "event": "run_delivered",
+      "handle": "turn:fixture",
+      "has_message_id": false,
+      "router_returned_normally": false
+    },
+    "unknownWithoutHandle": {
+      "action": "needs_review",
+      "calls": 1,
+      "event": "delivery_failed",
+      "handle": null,
+      "has_message_id": false,
+      "router_returned_normally": false
+    }
+  }
+}
