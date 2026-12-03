@@ -12,7 +12,7 @@ import { createReadbackOperations } from './recovery/readback.js'
 import { normalizeDueIntent, judgeSettleFromDetail, judgeAttempt, judgeStaleFromDetail } from './judgment.js'
 import { createOwnerAssistanceResumeOperations } from './owner-assistance-resume-engine.js'
 import { createAttemptLimitEscalation, createTerminalAttemptOperations, staleCandidates, runEndedCandidates } from './terminal-attempt-operations.js'
-import { deliveryFailedReentryCandidates, decideDeliveryReentry } from './delivery-reentry.js'
+import { classifyDeliveryFailure, deliveryFailedReentryCandidates, decideDeliveryReentry } from './delivery-reentry.js'
 import { toResponsibilityRegistration } from './responsibility-kernel.js'
 import { reconcileDeliveryEvidence } from './projection.js'
 import { createAdmissionBudget } from './ledger-admission.js'
@@ -126,7 +126,28 @@ export function createWorkflowExecutionEngine({
         // crash after the invocation can never look like "never invoked".
         // WPB R2-A port：可选红acted观察与围栏共享同一 fsync（B3 recovery-observation）。
         recordDeliveryStarted(prepareRecoveryObservation?.(attempt, request))
-        const delivery = await deliverRun(request)
+        // WPBC-L3A T1：截点前拒单（trusted_not_executed 白名单）→ 有界回卷重派。
+        // 同一 attempt / 同一 requestId / 同一 op-key；delivery_started 只落一次；
+        // 至多 MAX_DELIVERY_REWINDS 次额外重试，防止死循环。写后失联（非白名单）
+        // 一律不重试，走既有 effect_unknown 责任链。
+        const MAX_DELIVERY_REWINDS = 2
+        const REWIND_BASE_DELAY_MS = 250
+        let delivery = await deliverRun(request)
+        if (!delivery.ok) {
+          let rewinds = 0
+          while (rewinds < MAX_DELIVERY_REWINDS
+            && classifyDeliveryFailure({ phase: 'delivery_failed', reason: `delivery_rejected:${delivery.code}` }) === 'trusted_not_executed') {
+            rewinds += 1
+            await new Promise(resolve => setTimeout(resolve, REWIND_BASE_DELAY_MS * rewinds))
+            delivery = await deliverRun(request)
+            if (delivery.ok) {
+              log.warn?.(`workflow-execution: trusted pre-exec rejection rewound and redispatched for ${attempt.nodeVisitId} (rewind ${rewinds}/${MAX_DELIVERY_REWINDS})`)
+            }
+          }
+          if (!delivery.ok && rewinds > 0) {
+            log.error?.(`workflow-execution: trusted pre-exec rewind exhausted for ${attempt.nodeVisitId} after ${rewinds} bounded retries (${delivery.code}) — parking without B-2 responsibility registration`)
+          }
+        }
         if (!delivery.ok) return { kind: 'delivery_failed', reason: `delivery_rejected:${delivery.code}` }
         // CTR-SRE-002: best-effort target-Agent dispatch baseline inside the admission lock.
         const workflowStateVersionAtDispatch = await readbacks.sampleDispatch(attempt, resolved.agentId)
