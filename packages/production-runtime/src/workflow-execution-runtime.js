@@ -40,6 +40,7 @@
  */
 
 import { AdmissionPauseControl, createDependencyBackoff, ExecutionLedger, createWorkflowExecutionEngine, createForumProjection, DEFAULT_MAX_ATTEMPTS_PER_VISIT } from '../../workflow-execution/src/index.js'
+import { resolveCredentialMetadata } from '../../broker/src/credential-store.js'
 import { normalizeDueIntent } from '../../workflow-execution/src/judgment.js'
 import { wakeDomainOwnerAssistanceReview } from './workflow/owner-assistance-review-wake.js'
 
@@ -265,7 +266,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
         const check = createDependencyBackoff({
           dir: `${layout.workflowExecutionDir}/dependency-backoff`,
           callerAgentId: dueCaller,
-          readCredentialMetadata: config.readCredentialMetadata ?? (() => ({ entry: 'UNKNOWN' })),
+          readCredentialMetadata: config.readCredentialMetadata ?? ((agentId) => resolveCredentialMetadata(agentId)),
         })
         return ({ intent }) => check({
           intent,
