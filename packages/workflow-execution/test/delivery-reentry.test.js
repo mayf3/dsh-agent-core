@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url'
 
 import { completeCurrentActivationDetail } from '../test-support/current-activation-detail.js'
 import { expectedIdentity } from '../test-support/observation-identity.js'
-import { ExecutionLedger, createWorkflowExecutionEngine, deliveryFailedReentryCandidates, decideDeliveryReentry } from '../src/index.js'
+import { ExecutionLedger, createWorkflowExecutionEngine, deliveryFailedReentryCandidates, decideDeliveryReentry, classifyDeliveryFailure } from '../src/index.js'
 import { staleCandidates, runEndedCandidates } from '../src/terminal-attempt-operations.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -280,5 +280,90 @@ test('WPB-B1 guard: resolution_blocked historical reclassification is untouched'
     assert.equal(attempt.phase, 'resolution_blocked')
     assert.equal(deliveryFailedReentryCandidates([attempt], 0, Number.MAX_SAFE_INTEGER).length, 0,
       'resolution_blocked is NOT a delivery_failed reentry candidate (existing recovery boundary preserved)')
+  } finally { fixture.cleanup() }
+})
+
+// ── WPBC-L3A T1：截点前拒单 trusted_not_executed 分级 + 有界回卷重派 ─────
+
+test('L3A T1 classification: pre-exec rejection allowlist is closed and precise', () => {
+  const attempt = (reason) => ({ state: 'NEEDS_REVIEW', phase: 'delivery_failed', delivered: undefined, reason, createdAtMs: 1 })
+  for (const code of ['AGENT_PROCESS_TURN_FENCED', 'AGENT_PROCESS_RECOVERY_STARTUP_BLOCKED', 'credential_unavailable']) {
+    assert.equal(classifyDeliveryFailure(attempt(`delivery_rejected:${code}`)), 'trusted_not_executed', `${code} must be trusted_not_executed`)
+  }
+  for (const reason of [
+    'delivery_rejected:AGENT_PROCESS_PROMPT_WRITE_FAILED',
+    'delivery_rejected:AGENT_PROCESS_EXITED',
+    'delivery_rejected:turn_deadline_exceeded',
+    'delivery_rejected:transport_failure',
+    'engine_error:TypeError:boom',
+    'delivery_unverified: owner-resume continuation failed',
+    undefined,
+  ]) {
+    assert.equal(classifyDeliveryFailure(attempt(reason)), 'effect_unknown', `must stay effect_unknown: ${String(reason)}`)
+  }
+  assert.equal(classifyDeliveryFailure(null), 'effect_unknown')
+})
+
+test('L3A T1 decision: trusted pre-exec attempt parks without B-2 responsibility pollution', () => {
+  const attempt = { state: 'NEEDS_REVIEW', phase: 'delivery_failed', delivered: undefined, reason: 'delivery_rejected:AGENT_PROCESS_TURN_FENCED', createdAtMs: 1 }
+  const decision = decideDeliveryReentry(attempt)
+  assert.equal(decision.action, 'trusted_not_executed_rewind_exhausted')
+  assert.equal(decision.evidence, 'trusted_not_executed')
+  assert.equal(decision.detail.registerResponsibility, false, '不得污染 B-2 责任表')
+  assert.equal(decision.detail.zeroNewPrompt, true, '停车后零新 prompt')
+  assert.equal(decision.detail.boundedRewindExhausted, true)
+})
+
+test('L3A T1 engine: TURN_FENCED is rewound in place then admitted (single attempt, ≤1 exec)', async () => {
+  let deliverCalls = 0
+  const fixture = makeFixture({
+    deliver: () => {
+      deliverCalls += 1
+      return deliverCalls < 3 ? { ok: false, code: 'AGENT_PROCESS_TURN_FENCED' } : { ok: true, sessionId: 'main', messageId: 'msg-1' }
+    },
+  })
+  try {
+    const outcome = await fixture.engine.pollOnce()
+    assert.equal(outcome.admissions.length, 1)
+    assert.equal(outcome.admissions[0].action, 'admitted', JSON.stringify(outcome.admissions[0]))
+    assert.equal(deliverCalls, 3, '两次有界回卷 + 一次成功投递')
+    const attempts = fixture.ledger.snapshot()
+    assert.equal(attempts.length, 1, '同一 attempt 原地回卷（execCount ≤ 1，不新开 attempt）')
+    assert.equal(attempts[0].state, 'ACTIVE')
+    assert.equal(attempts[0].phase, 'run_delivered')
+    assert.equal(attempts[0].reason, undefined, '成功投递后不得留下 delivery_failed 痕迹')
+    assert.equal(attempts[0].delivered.agentId, 'agt_target-agent')
+  } finally { fixture.cleanup() }
+})
+
+test('L3A T1 engine: bounded rewind exhausts (2 extra tries) and parks as trusted without responsibility', async () => {
+  const fixture = makeFixture({
+    deliver: () => ({ ok: false, code: 'AGENT_PROCESS_TURN_FENCED' }),
+  })
+  try {
+    const outcome = await fixture.engine.pollOnce()
+    assert.equal(outcome.admissions.length, 1)
+    assert.equal(outcome.admissions[0].action, 'needs_review')
+    assert.equal(fixture.calls.delivers.length, 3, '至多 1 次初始 + 2 次有界回卷（防死循环）')
+    const [attempt] = fixture.ledger.snapshot()
+    assert.equal(attempt.state, 'NEEDS_REVIEW')
+    assert.equal(attempt.phase, 'delivery_failed')
+    assert.equal(attempt.reason, 'delivery_rejected:AGENT_PROCESS_TURN_FENCED')
+    const decision = decideDeliveryReentry({ ...attempt, createdAtMs: attempt.createdAtMs ?? 0 })
+    assert.equal(decision.action, 'trusted_not_executed_rewind_exhausted')
+    assert.equal(decision.detail.registerResponsibility, false)
+  } finally { fixture.cleanup() }
+})
+
+test('L3A T1 engine: post-cutover failures are never rewound or redispatched', async () => {
+  const fixture = makeFixture() // 默认 deliver = PROMPT_WRITE_FAILED（写后失联形态）
+  try {
+    const outcome = await fixture.engine.pollOnce()
+    assert.equal(outcome.admissions.length, 1)
+    assert.equal(outcome.admissions[0].action, 'needs_review')
+    assert.equal(fixture.calls.delivers.length, 1, '非白名单错误严禁重试（at-most-once）')
+    const [attempt] = fixture.ledger.snapshot()
+    assert.equal(attempt.reason, REAL_REASON)
+    assert.equal(decideDeliveryReentry(attempt).action, 'open_durable_reconciliation_no_redispatch')
   } finally { fixture.cleanup() }
 })

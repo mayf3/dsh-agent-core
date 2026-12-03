@@ -17,7 +17,7 @@ export { ExecutionLedger, attemptIdFor, ATTEMPT_STATES, STALE_NO_PROGRESS_JUDGME
 export { normalizeDueIntent, judgeSettleFromDetail, judgeAttempt, judgeDispatchVersionFromDetail, judgeStaleFromDetail } from './judgment.js'
 export { buildExecutionInstruction } from './instruction.js'
 export { createWorkflowExecutionEngine, DEFAULT_POLL_INTERVAL_MS, DEFAULT_MAX_ADMISSIONS_PER_POLL, DEFAULT_STALE_NO_PROGRESS_THRESHOLD_MS, DEFAULT_RETRY_DELAY_MS, DUE_PAGE_LIMIT } from './engine.js'
-export { deliveryFailedReentryCandidates, decideDeliveryReentry } from './delivery-reentry.js'
+export { deliveryFailedReentryCandidates, decideDeliveryReentry, classifyDeliveryFailure } from './delivery-reentry.js'
 export { ResponsibilityTransport } from './responsibility-transport.js'
 export { EFFECT_EVIDENCE, R_STATE, ACTIONS, decide as decideResponsibilityAction, claimOn, ack as ackResponsibility, takeOverOnTimeout, toResponsibilityRegistration } from './responsibility-kernel.js'
 export { executionStateFor, projectExecutionTraces, projectExecutionTrace } from './projection.js'
