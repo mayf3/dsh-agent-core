@@ -42,6 +42,7 @@ function buildT3GuardFromEnv() {
   }
   const kMax = Number(process.env.T7_K_MAX ?? 5)
   const timeoutMs = Number(process.env.T7_ORACLE_TIMEOUT_MS ?? 5000)
+  console.log(`[t3-guard] client-side T7 guard mounted (bin=${bin}, kMax=${kMax}, timeoutMs=${timeoutMs})`)
   return createT3OracleGuard({
     oracleBin: bin, kMax, timeoutMs,
     log: (msg) => console.log(`[broker-gateway] ${msg}`),
