@@ -29,5 +29,19 @@ export async function mountSchedulerHistoryRuntime({ ctx, layout, schedulerAuth,
         log: { warn: (...args) => log.warn('[scheduler-auth]', ...args) },
       })
     : null)
+  // WPBC-L3A T4 通道对齐：workflow-execution 路由（kicks/traces/owner-assistance-
+  // wakes/attention）使用独立可配置观众——现网机读身份（svc-workflow 的 wake/
+  // kick 客户端）只能铸造 aud=svc-workflow 的 workflow.execute JWT；该 seam
+  // 让这组路由按 WORKFLOW_EXECUTION_AUTH_AUDIENCE 校验（未配置时回退 scheduler
+  // 观众，保持既有行为）。/scheduler/* 契约路由不受影响。
+  const weAudience = env.WORKFLOW_EXECUTION_AUTH_AUDIENCE ?? audience
+  ctx.provide('workflowExecutionTokenVerifier', jwksUrl && issuer && weAudience
+    ? createJwksTokenVerifier({
+        jwksUrl,
+        issuer,
+        audience: weAudience,
+        log: { warn: (...args) => log.warn('[workflow-execution-auth]', ...args) },
+      })
+    : null)
   return history
 }
