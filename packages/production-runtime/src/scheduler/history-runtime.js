@@ -48,7 +48,9 @@ export async function mountSchedulerHistoryRuntime({ ctx, layout, schedulerAuth,
   // 的 RS256 token 是今天即可铸造的现网机读身份，authsvc 本身零改动）。
   // 未配置 → null → product-api 挂载点回退 schedulerTokenVerifier，保持
   // AGENT_PROCESS_ADMIN_TURN_ABANDONMENT_V1 既有行为不变。
-  const adminAudience = env.ADMIN_TURN_ABANDONMENT_AUTH_AUDIENCE
+  const adminAudience = typeof env.ADMIN_TURN_ABANDONMENT_AUTH_AUDIENCE === 'string'
+    ? env.ADMIN_TURN_ABANDONMENT_AUTH_AUDIENCE.trim()
+    : undefined
   ctx.provide('adminTurnAbandonmentTokenVerifier', adminAudience && jwksUrl && issuer
     ? createJwksTokenVerifier({
         jwksUrl,

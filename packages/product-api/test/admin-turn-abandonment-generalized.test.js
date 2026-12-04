@@ -75,7 +75,6 @@ test('①A targets env: every listed agent is accepted, unlisted stay 403 (audit
   const root = mkdtempSync(join(tmpdir(), 'admin-entry-generalized-'))
   const { rig, oldHandle } = await restartLostRig(t, root)
   const { base } = await mount(t, { routerFacade: rig })
-  const before = mutationProbe(rig)
   t.after(() => withEnv({ ADMIN_TURN_ABANDONMENT_TARGETS: undefined, ADMIN_TURN_ABANDONMENT_PRINCIPALS: undefined }, () => {}))
 
   withEnv({
@@ -117,7 +116,6 @@ test('①A targets env: every listed agent is accepted, unlisted stay 403 (audit
   } finally {
     delete process.env.ADMIN_TURN_ABANDONMENT_TARGETS
   }
-  void before
 })
 
 test('①A principals env: additional authorized pairs work; identities outside stay 403; scope alone is not authority', async (t) => {
