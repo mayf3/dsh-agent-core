@@ -8,6 +8,7 @@
  */
 
 import { statSync } from 'node:fs'
+import { createT3OracleGuard } from '../../broker/src/capabilities/workflow/t3-oracle-guard.js'
 import { apply as applyBroker } from '../../broker/src/index.js'
 
 /**
@@ -30,7 +31,7 @@ function buildT3GuardFromEnv() {
     return undefined
   }
   try {
-    const stat = fsStatSync(bin)
+    const stat = statSync(bin)
     if (!stat.isFile() || !(stat.mode & 0o111)) {
       console.warn(`[t3-guard] T7_ORACLE_BIN is not an executable file (${bin}) — client-side T7 guard not mounted`)
       return undefined
