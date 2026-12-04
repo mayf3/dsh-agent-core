@@ -131,13 +131,15 @@ test('structural: the metadata seam core never calls loadCredentialFor()', () =>
   assert.ok(!/^export function resolveCredentialMetadataWith/m.test(source))
 })
 
-test('structural: the seam is referenced nowhere else (CHILD/MODEL_TOOL/RPC exposure = 0)', () => {
+test('structural: the seam is referenced only by trusted parent runtime (CHILD/MODEL_TOOL/RPC exposure = 0)', () => {
   const references = []
   const allowed = new Set([
     join(REPO, 'packages', 'broker', 'src', 'credential-store.js'),
     join(REPO, 'packages', 'broker', 'test', 'credential-metadata.test.js'),
     join(REPO, 'packages', 'broker', 'test', 'credential-metadata-seam.test.js'),
     join(REPO, 'packages', 'broker', 'test', 'credential-metadata-side-effects.test.js'),
+    // WPB-B3 trusted parent-runtime dependency readiness gate (never exposed to child/model/RPC).
+    join(REPO, 'packages', 'production-runtime', 'src', 'workflow-execution-runtime.js'),
   ])
   const walk = (dir) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
