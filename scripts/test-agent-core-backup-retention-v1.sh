@@ -27,16 +27,13 @@
 #   AC10 metadata never misattributes the successor commit (source_commit=unknown)
 #   AC11 no Runtime/Router/Scheduler/Kernel/product-semantics files changed
 #
-# Usage: ./scripts/test-agent-core-backup-retention-v1.sh
+# Usage: ./scripts/test-agent-core-backup-retention-v1.sh [<retention-base> <retention-head>]
+# With no revisions, the filesystem tests run and AC11 is NOT_VERIFIED (exit 2).
+# Original implementation + review fix: 6b4f50582..b7a110918.
 # =============================================================================
 set -uo pipefail
 
 THIS_DIR="$(cd "$(dirname "$0")" && pwd)"
-OPS="$THIS_DIR/agent-core-backup-ops.sh"
-DEPLOY="$THIS_DIR/trusted-cp-deploy-install.sh"
-
-# the only repo paths this feature touches
-EXPECTED_CHANGED_FILES="scripts/trusted-cp-deploy-install.sh scripts/agent-core-backup-ops.sh scripts/test-agent-core-backup-retention-v1.sh"
 
 PASS=0; FAIL=0
 ok()   { echo "  PASS: $1"; PASS=$((PASS+1)); }
@@ -44,8 +41,14 @@ bad()  { echo "  FAIL: $1" >&2; FAIL=$((FAIL+1)); }
 
 NORMAL_RETENTION=3
 
-T="$(mktemp -d /tmp/retention-test.XXXXXX)"
+T="$(mktemp -d /tmp/retention-test.XXXXXX)" || exit 1
 trap 'rm -rf "$T"' EXIT
+# Exercise one snapshot so the Git binding identifies the bytes the fixture used.
+tested_scripts="$T/scripts"
+mkdir "$tested_scripts" && cp -p "$THIS_DIR/agent-core-backup-ops.sh" \
+  "$THIS_DIR/trusted-cp-deploy-install.sh" "$tested_scripts/" || exit 1
+OPS="$tested_scripts/agent-core-backup-ops.sh"
+DEPLOY="$tested_scripts/trusted-cp-deploy-install.sh"
 LX="$T/liblx"
 ROOT="$LX/agent-core"
 mkdir -p "$ROOT"
@@ -224,16 +227,27 @@ for n in 1 2 3 4 5 6; do
   mkdir -p "$R3.bak-20260816-15$(printf '%02d' $((10+n))01)"
   "$OPS" "$R3" --write-predecessor "$R3.bak-20260816-15$(printf '%02d' $((10+n))01)" >/dev/null
 done
-# all 6 are normal predeploy (no assertion -> none pinned). make the two OLDEST
-# eligible un-readable so rm fails; eligible = 151101..151601 (6), keep newest 3
-# (151401,151501,151601), try to delete 151101,151201,151301. block 151101/151201.
-chmod 500 "$R3.bak-20260816-151101" "$R3.bak-20260816-151201"
+# Deny deletion of the oldest eligible backup. This injection also works as root.
+mkdir "$F3/bin"
+cat > "$F3/bin/rm" <<'EOF'
+#!/bin/bash
+if [[ "${!#}" = "$FIXTURE_BLOCKED_BACKUP" ]]; then exit 1; fi
+exec /bin/rm "$@"
+EOF
+chmod +x "$F3/bin/rm"
+printf 'verified fixture release\n' > "$F3/expected-release"
+cp "$F3/expected-release" "$R3/installed-release"
+blocked="$R3.bak-20260816-151101"
 prune_log="$(mktemp "$T/prunelog.XXXXXX")"
-"$OPS" "$R3" --prune --verified-success >"$prune_log" 2>&1; rc7="$?"
+FIXTURE_BLOCKED_BACKUP="$blocked" PATH="$F3/bin:$PATH" "$OPS" "$R3" --prune --verified-success >"$prune_log" 2>&1; rc7="$?"
 grep -qi 'WARNING.*prune FAILED' "$prune_log" && ok "AC7 prune failure emits a LOUD warning" || bad "AC7 expected loud warning not found"
-[ "$rc7" != "0" ] && ok "AC7 prune partial-failure returns non-zero (loud, so operator notices)" || bad "AC7 prune failure returned 0 silently"
-ok "AC7 prune partial-failure does not invalidate the (already declared) successful deployment [no rollback triggered]"
-chmod 700 "$R3.bak-20260816-151101" "$R3.bak-20260816-151201" 2>/dev/null
+[ "$rc7" = "1" ] && [ -d "$blocked" ] && [ ! -e "$R3.bak-20260816-151201" ] \
+  && ok "AC7 partial failure signals the operator, retains the failed backup and prunes another eligible one" \
+  || bad "AC7 unexpected partial-prune result (exit=$rc7)"
+cmp -s "$F3/expected-release" "$R3/installed-release" \
+  && ok "AC7 verified fixture release is still installed after partial prune" || bad "AC7 installed release changed"
+"$OPS" "$R3" --prune --verified-success >/dev/null && [ ! -e "$blocked" ] \
+  && ok "AC7 next successful prune retries the failed backup" || bad "AC7 retry did not prune the old backup"
 
 # ---------------------------------------------------------------------------
 # Fix 2 — unknown/missing/malformed metadata + pinned=true-without-marker all
@@ -242,7 +256,6 @@ chmod 700 "$R3.bak-20260816-151101" "$R3.bak-20260816-151201" 2>/dev/null
 echo "== Fix2 unknown/missing/malformed metadata + pinned=true-without-marker -> KEEP =="
 F4="$(mktemp -d "$T/fix2.XXXXXX")"
 R4="$F4/agent-core"; mkdir -p "$R4"
-# one normal (status=predeploy) to satisfy "at least one" and exercise delete of the OLDEST eligible
 mk_meta() { # mk_meta <backup> <key...>  (empty args => no status / malformed handled below)
   local b="$1"; shift
   { printf 'backup_id=%s\n' "$(basename "$b" | sed 's/^agent-core\.bak-//')"
@@ -252,7 +265,6 @@ mk_meta() { # mk_meta <backup> <key...>  (empty args => no status / malformed ha
     for kv in "$@"; do printf '%s\n' "$kv"; done
   } > "$b/.backup-meta"
 }
-N_KEEP=0 # (kept for reference; no placeholder)
 # one normal (status=predeploy) — the ONLY eligible backup, so nothing gets pruned
 mkdir -p "$R4.bak-20260816-160001"; mk_meta "$R4.bak-20260816-160001" "pinned=false" "status=predeploy"
 # unknown status value
@@ -268,11 +280,10 @@ mkdir -p "$R4.bak-20260816-160005"; mk_meta "$R4.bak-20260816-160005" "pinned=fa
 mkdir -p "$R4.bak-20260816-160006"; mk_meta "$R4.bak-20260816-160006" "pinned=true" "status=predeploy"
 [ ! -e "$R4.bak-20260816-160006/.pinned" ] && ok "Fix2 fixture: pinned=true-without-marker setup (no marker file present)" || bad "Fix2 fixture: marker unexpectedly present"
 
-before_fix2="$(find "$R4" -maxdepth 1 -type d -name 'agent-core.bak-*' 2>/dev/null | wc -l)"
-"$OPS" "$R4" --prune --verified-success >/dev/null 2>&1
-after_fix2="$(find "$R4" -maxdepth 1 -type d -name 'agent-core.bak-*' 2>/dev/null | wc -l)"
-[ "$after_fix2" -eq "$before_fix2" ] && ok "Fix2 verified prune removed NOTHING (all unknown/missing/malformed/rollback/pinned=true kept)" \
-  || bad "Fix2 verified prune deleted $((before_fix2-after_fix2)) backup(s) that must be KEEP"
+count_fix2_backups() { find "$F4" -maxdepth 1 -type d -name 'agent-core.bak-*' | wc -l; }
+[ "$(count_fix2_backups)" -eq 6 ] && ok "Fix2 starts with six backup directories" || bad "Fix2 initial backup count differs from six"
+"$OPS" "$R4" --prune --verified-success >/dev/null && ok "Fix2 verified prune succeeded" || bad "Fix2 verified prune failed"
+[ "$(count_fix2_backups)" -eq 6 ] && ok "Fix2 still has six backup directories after prune" || bad "Fix2 post-prune backup count differs from six"
 [ -d "$R4.bak-20260816-160002" ] && ok "Fix2 unknown status -> KEEP (AUTO_PRUNE=NO)" || bad "Fix2 unknown status was pruned"
 [ -d "$R4.bak-20260816-160003" ] && ok "Fix2 missing status -> KEEP" || bad "Fix2 missing status was pruned"
 [ -d "$R4.bak-20260816-160004" ] && ok "Fix2 malformed metadata -> KEEP" || bad "Fix2 malformed metadata was pruned"
@@ -305,21 +316,67 @@ V "$R5" "$R5.bak-20260816-170002" >/dev/null 2>&1
 # AC11 scope guard: only the expected implementation files changed.
 # ---------------------------------------------------------------------------
 echo "== AC11 no runtime/router/scheduler/kernel/product change =="
-repo="$(cd "$THIS_DIR" && git rev-parse --show-toplevel 2>/dev/null)"
-if [ -n "$repo" ]; then
-  ok "AC11 repo at $(cd "$repo" && git rev-parse --short HEAD)" || true
+check_ac11_scope() {
+  local repo="$1" tested_dir="$4" base head file expected actual changed=0
+  [ -n "$repo" ] && [ -n "$2" ] && [ -n "$3" ] || return 2
+  base="$(git -C "$repo" rev-parse --verify --end-of-options "$2^{commit}")" || return 2
+  head="$(git -C "$repo" rev-parse --verify --end-of-options "$3^{commit}")" || return 2
+  echo "  AC11 range $base..$head"
+  git -C "$repo" diff --name-only --no-renames -z "$base" "$head" -- > "$T/ac11-paths" || return 2
+  while IFS= read -r -d '' file; do
+    changed=1
+    case "$file" in
+      scripts/trusted-cp-deploy-install.sh|scripts/agent-core-backup-ops.sh|scripts/test-agent-core-backup-retention-v1.sh) ;;
+      *) printf '  AC11 out-of-scope path: %q\n' "$file"; return 1 ;;
+    esac
+  done < "$T/ac11-paths"
+  [ "$changed" -eq 1 ] || return 2
+  for file in agent-core-backup-ops.sh trusted-cp-deploy-install.sh; do
+    expected="$(git -C "$repo" rev-parse --verify "$head:scripts/$file")" || return 2
+    actual="$(git -C "$repo" hash-object --no-filters "$tested_dir/$file")" || return 2
+    echo "  AC11 scripts/$file head_blob=$expected tested_blob=$actual"
+    [ "$actual" = "$expected" ] || return 2
+  done
+}
+
+# Exercise the gate with real commits, independently of the requested range.
+scope_fixture="$T/scope-repo"
+scope_git() { git -C "$scope_fixture" -c user.name=fixture -c user.email=fixture@localhost -c commit.gpgSign=false "$@"; }
+mkdir -p "$scope_fixture/scripts" "$scope_fixture/packages" "$T/scope-bytes"
+if scope_git init -q && scope_git commit -q --allow-empty -m base \
+  && touch "$scope_fixture/scripts/"{agent-core-backup-ops,trusted-cp-deploy-install}.sh \
+  && cp "$scope_fixture/scripts/"*.sh "$T/scope-bytes/" && scope_git add scripts \
+  && scope_git commit -qm helper && scope_git mv scripts/agent-core-backup-ops.sh packages/runtime.js \
+  && scope_git commit -qm runtime; then
+  check_ac11_scope "$scope_fixture" HEAD~2 HEAD~1 "$T/scope-bytes" && ok "AC11 fixture accepts allowed paths and matching bytes" || bad "AC11 rejected matching fixture"
+  check_ac11_scope "$scope_fixture" HEAD~1 HEAD "$T/scope-bytes"; scope_rc=$?
+  [ "$scope_rc" -eq 1 ] && ok "AC11 fixture rejects rename into product path" || bad "AC11 missed out-of-scope rename"
+  echo 'different tested bytes' >> "$T/scope-bytes/trusted-cp-deploy-install.sh"
+  check_ac11_scope "$scope_fixture" HEAD~2 HEAD~1 "$T/scope-bytes"; scope_rc=$?
+  [ "$scope_rc" -eq 2 ] && ok "AC11 fixture with mismatched script bytes is unverified" || bad "AC11 did not detect mismatched bytes"
 else
-  echo "  (not a git checkout; AC11 fixture mode)"
-  ok "AC11 (fixture mode) — only the two scripts are exercised; no runtime/router/scheduler/kernel code touched"
+  bad "AC11 could not create independent Git fixture"
 fi
+
+repo="$(git -C "$THIS_DIR" rev-parse --show-toplevel 2>/dev/null)"
+ac11=2
+if [ "$#" -eq 2 ]; then check_ac11_scope "$repo" "$1" "$2" "$tested_scripts"; ac11=$?; fi
+case "$ac11" in
+  0) ok "AC11 only retention paths changed and both tested scripts match the specified head" ;;
+  1) bad "AC11 change outside retention implementation scope" ;;
+  2) echo "  AC11 = NOT_VERIFIED (requires a valid, nonempty range and tested scripts matching head)" ;;
+esac
 
 # ---------------------------------------------------------------------------
 echo
 echo "== RESULT: $PASS passed, $FAIL failed =="
-if [ "$FAIL" -eq 0 ]; then
+if [ "$FAIL" -gt 0 ]; then
+  echo "AGENT_CORE_BACKUP_RETENTION_V1_TESTS = FAIL"
+  exit 1
+elif [ "$ac11" -eq 0 ]; then
   echo "AGENT_CORE_BACKUP_RETENTION_V1_TESTS = PASS"
   exit 0
 else
-  echo "AGENT_CORE_BACKUP_RETENTION_V1_TESTS = FAIL"
-  exit 1
+  echo "AGENT_CORE_BACKUP_RETENTION_V1_TESTS = NOT_VERIFIED (AC11)"
+  exit 2
 fi
