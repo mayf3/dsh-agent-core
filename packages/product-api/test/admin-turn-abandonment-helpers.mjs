@@ -145,11 +145,14 @@ function hrRig(root, epoch) {
   return facade
 }
 
-async function mount(t, { routerFacade, verifier = createStubTokenVerifier(principals()) } = {}) {
+async function mount(t, { routerFacade, verifier = createStubTokenVerifier(principals()), adminVerifier } = {}) {
   const services = new Map([
     ['agentRouter', routerFacade],
     ['agentDefinition', { listAgents: () => [] }],
     ['schedulerTokenVerifier', verifier],
+    // WPBC-UNFENCE ①A: optional deployment-configured admin verifier seam
+    // (index.js prefers it over schedulerTokenVerifier when provided).
+    ...(adminVerifier !== undefined ? [['adminTurnAbandonmentTokenVerifier', adminVerifier]] : []),
   ])
   const ctx = fakeCtx(services)
   const api = applyProductApi(ctx, { port: 0 })

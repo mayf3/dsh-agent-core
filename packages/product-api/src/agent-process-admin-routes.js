@@ -23,8 +23,21 @@
  * NOT authority: no request-supplied field can grant reset power. The gate
  * runs FIRST; every denial is zero-mutation.
  *
- * Target scope is PINNED to agt_hr-agent: any other agentId is refused
- * before any store mutation.
+ * Target scope is deployment-authorized (WPBC-UNFENCE ①A, Owner-approved
+ * 2026-12-04): `ADMIN_TURN_ABANDONMENT_TARGETS` (JSON array of agentIds,
+ * default ["agt_hr-agent"] = the original spec pin) bounds which agentId may
+ * be abandoned; a caller-supplied agentId outside the list is refused before
+ * any store mutation. The privileged authority list is likewise deployment
+ * config: `ADMIN_TURN_ABANDONMENT_PRINCIPALS` (JSON array of
+ * {principalId, agentId}, default [the exact canonical CTO pair below]).
+ * Malformed or empty env values fail closed to the legacy defaults — config
+ * errors can never widen the surface. Every other fail-closed semantic
+ * (live-execution 409, STARTUP/REAP 409, acceptUnprovenTerminationRisk
+ * audit stamp, declaration scope registry + 32 budget, no-replay) is
+ * unchanged. The verifier seam is resolved at the mount site (index.js):
+ * `adminTurnAbandonmentTokenVerifier` when provided (deployment sets its
+ * audience via ADMIN_TURN_ABANDONMENT_AUTH_AUDIENCE — authsvc itself is
+ * never modified), else the legacy `schedulerTokenVerifier`.
  *
  * Review r4130766489 handling: an administrator declaration is NOT evidence
  * that an old execution exited. When the registry still identifies a LIVE
@@ -51,21 +64,53 @@
  * Error envelope = the product-api frozen { error: { code, message } }.
  */
 
-const ADMIN_RESET_AGENT = 'agt_hr-agent'
+// WPBC-UNFENCE ①A (Owner-approved 2026-12-04): deployment-config-driven
+// targets/authorities. Defaults are the ORIGINAL spec pin byte-for-byte
+// (HR only + canonical CTO pair) so an unconfigured deployment behaves
+// exactly like AGENT_PROCESS_ADMIN_TURN_ABANDONMENT_V1; malformed env fails
+// closed to the same defaults (config errors never widen the surface).
+function parseJsonEnvList(name, validate, fallback) {
+  const raw = process.env[name]
+  if (raw === undefined || raw.trim() === '') return fallback
+  try {
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed) && parsed.length > 0 && parsed.every(validate)) return parsed
+  } catch { /* malformed config falls back */ }
+  return fallback
+}
 
-// Owner-designated sole privileged authority for HR reset/resume: the
-// canonical current CTO (研发总监) machine identity, bound EXACTLY by the
-// accepted bootstrap authority's Principal UUID + canonical agentId. The
-// authsvc-signed token is the canonical identity mapping (`sub` + `agent_id`
-// are asserted by the issuer, never caller input) — any mismatch fails
-// closed. Exactly ONE pair is authorized: the legacy OpenClaw-era
-// `cto-agent` / `3e2439d2-…` pair (a historical scheduler-fixture identity)
-// is deliberately NOT accepted alongside it. No display names, no
-// scope-derived admin role (workflow.admin alone is explicitly NOT authority
-// here), no human-OpenID allowlist, no generalized RBAC: this is one narrow
-// delegated owner/recovery capability for exactly one operation.
-const AUTHORIZED_RESET_PRINCIPAL_ID = '4e5a4578-0645-4133-bd35-b80e453dfee9'
-const AUTHORIZED_RESET_AGENT_ID = 'agt_cto-agent'
+const AGENT_ID_PATTERN = /^agt_[a-z0-9][a-z0-9-]*$/
+const PRINCIPAL_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+
+function adminResetTargets() {
+  return parseJsonEnvList(
+    'ADMIN_TURN_ABANDONMENT_TARGETS',
+    (v) => typeof v === 'string' && AGENT_ID_PATTERN.test(v),
+    ['agt_hr-agent'],
+  )
+}
+
+function adminResetPairs() {
+  return parseJsonEnvList(
+    'ADMIN_TURN_ABANDONMENT_PRINCIPALS',
+    (v) => v !== null && typeof v === 'object'
+      && typeof v.principalId === 'string' && PRINCIPAL_UUID_PATTERN.test(v.principalId)
+      && typeof v.agentId === 'string' && AGENT_ID_PATTERN.test(v.agentId),
+    [{ principalId: '4e5a4578-0645-4133-bd35-b80e453dfee9', agentId: 'agt_cto-agent' }],
+  )
+}
+
+/** Ops/test visibility: the effective deployment config (never secrets). */
+export function adminTurnAbandonmentConfig() {
+  return { targets: adminResetTargets(), authorities: adminResetPairs() }
+}
+
+// Authority binding (①A): the effective privileged pairs come from
+// deployment config via adminResetPairs() above; the canonical CTO pair is
+// the byte-exact default. `workflow.admin` scope alone is NOT authority
+// (Owner decision, spec D3): only an exact principalId+agentId pair from the
+// effective list passes, and the identity comes from the authsvc-signed
+// token, never caller input.
 
 class HttpError extends Error {
   constructor(status, code, message) {
@@ -83,10 +128,11 @@ async function verifyAdminToken(verifier, req) {
   }
   try {
     const principal = await verifier.verify(match[1].trim())
-    if (principal?.principalId !== AUTHORIZED_RESET_PRINCIPAL_ID
-        || principal?.agentId !== AUTHORIZED_RESET_AGENT_ID) {
+    const authorized = adminResetPairs().some(
+      (pair) => principal?.principalId === pair.principalId && principal?.agentId === pair.agentId)
+    if (!authorized) {
       throw new HttpError(403, 'forbidden',
-        'turn abandonment is reserved for the exact canonical CTO recovery principal (principal UUID + agentId must both match)')
+        'turn abandonment is reserved for the deployment-authorized recovery principals (principal UUID + agentId must both match an authorized pair)')
     }
     return principal
   } catch (error) {
@@ -108,10 +154,11 @@ function requireTargetAgent(agentId) {
   if (typeof agentId !== 'string' || agentId.trim() === '') {
     throw new HttpError(400, 'invalid_arguments', 'agentId must be a non-empty string')
   }
-  // The reset operation exists for exactly one target; a caller-supplied
-  // agentId never widens it.
-  if (agentId !== ADMIN_RESET_AGENT) {
-    throw new HttpError(403, 'forbidden', `turn abandonment is pinned to ${ADMIN_RESET_AGENT}`)
+  // Caller-supplied agentId never widens the deployment-authorized target
+  // list; anything outside it is refused before any store mutation (①A).
+  const targets = adminResetTargets()
+  if (!targets.includes(agentId)) {
+    throw new HttpError(403, 'forbidden', `turn abandonment targets are limited to: ${targets.join(', ')}`)
   }
   return agentId
 }

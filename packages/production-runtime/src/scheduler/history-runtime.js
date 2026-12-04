@@ -43,5 +43,19 @@ export async function mountSchedulerHistoryRuntime({ ctx, layout, schedulerAuth,
         log: { warn: (...args) => log.warn('[workflow-execution-auth]', ...args) },
       })
     : null)
+  // WPBC-UNFENCE ①A：admin turn-abandonment 入口的独立可配置观众
+  // （ADMIN_TURN_ABANDONMENT_AUTH_AUDIENCE；现网部署为 svc-workflow——该观众
+  // 的 RS256 token 是今天即可铸造的现网机读身份，authsvc 本身零改动）。
+  // 未配置 → null → product-api 挂载点回退 schedulerTokenVerifier，保持
+  // AGENT_PROCESS_ADMIN_TURN_ABANDONMENT_V1 既有行为不变。
+  const adminAudience = env.ADMIN_TURN_ABANDONMENT_AUTH_AUDIENCE
+  ctx.provide('adminTurnAbandonmentTokenVerifier', adminAudience && jwksUrl && issuer
+    ? createJwksTokenVerifier({
+        jwksUrl,
+        issuer,
+        audience: adminAudience,
+        log: { warn: (...args) => log.warn('[admin-abandonment-auth]', ...args) },
+      })
+    : null)
   return history
 }

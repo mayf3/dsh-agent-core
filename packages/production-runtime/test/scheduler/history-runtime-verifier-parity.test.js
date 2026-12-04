@@ -84,3 +84,32 @@ test('verifier parity: schedulerAuth opts fall through to env per field', async 
   })
   assert.ok(ctx.get('schedulerTokenVerifier'), 'opts + env combined triple constructs the verifier')
 })
+
+// WPBC-UNFENCE ①A: the admin turn-abandonment entry gets its OWN verifier
+// seam (ADMIN_TURN_ABANDONMENT_AUTH_AUDIENCE); unset → null (the product-api
+// mount falls back to schedulerTokenVerifier = frozen V1 behavior), set →
+// verifier constructed with exactly that audience. authsvc is never touched.
+test('①A admin seam: audience unset -> null (legacy fallback)', async () => {
+  const ctx = createPluginContext()
+  await mountSchedulerHistoryRuntime({
+    ctx, layout: await fixture(), schedulerAuth: undefined,
+    env: { SCHEDULER_AUTH_JWKS_URL: JWKS_URL, SCHEDULER_AUTH_ISSUER: ISSUER, SCHEDULER_AUTH_AUDIENCE: AUDIENCE },
+    log: silentLog,
+  })
+  assert.equal(ctx.get('adminTurnAbandonmentTokenVerifier'), null, 'unset admin audience = legacy fallback seam')
+})
+
+test('①A admin seam: audience set -> dedicated verifier constructed', async () => {
+  const ctx = createPluginContext()
+  await mountSchedulerHistoryRuntime({
+    ctx, layout: await fixture(), schedulerAuth: undefined,
+    env: {
+      SCHEDULER_AUTH_JWKS_URL: JWKS_URL, SCHEDULER_AUTH_ISSUER: ISSUER, SCHEDULER_AUTH_AUDIENCE: AUDIENCE,
+      ADMIN_TURN_ABANDONMENT_AUTH_AUDIENCE: 'svc-workflow',
+    },
+    log: silentLog,
+  })
+  const admin = ctx.get('adminTurnAbandonmentTokenVerifier')
+  assert.ok(admin, 'admin audience constructs the dedicated verifier')
+  assert.equal(typeof admin.verify, 'function')
+})

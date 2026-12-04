@@ -378,19 +378,22 @@ export function apply(ctx, config = {}) {
         return
       }
       if (url.pathname === '/agent-process/turn-abandonment') {
-        // HR_RESET_AND_RESUME_V1 authenticated administrator entry: the
-        // EXISTING authsvc verifier seam + the EXISTING fleet admin scope
-        // workflow.admin, pinned to agt_hr-agent. Gate first; every denial
-        // is zero-mutation. The router service is a hard inject here, but
-        // the verifier follows the same request-time resolution discipline
-        // as the gated families above.
+        // HR_RESET_AND_RESUME_V1 authenticated administrator entry, generalized
+        // by WPBC-UNFENCE ①A (Owner-approved 2026-12-04): targets/authorities
+        // are deployment config (defaults = the original spec pin + canonical
+        // CTO pair, byte-exact). The verifier follows the same request-time
+        // resolution discipline as the gated families above: the deployment-
+        // configured admin verifier takes precedence (its audience comes from
+        // ADMIN_TURN_ABANDONMENT_AUTH_AUDIENCE — authsvc itself is never
+        // modified), absent → legacy schedulerTokenVerifier. Gate first;
+        // every denial is zero-mutation.
         try {
           const { handleAgentProcessAdminRequest } = await import('./agent-process-admin-routes.js')
           const { status, body } = await handleAgentProcessAdminRequest({
             req,
             url,
             router,
-            verifier: ctx.get('schedulerTokenVerifier') ?? null,
+            verifier: ctx.get('adminTurnAbandonmentTokenVerifier') ?? ctx.get('schedulerTokenVerifier') ?? null,
           })
           json(res, status, body)
         } catch (error) {
