@@ -362,7 +362,10 @@ export function apply(ctx, config = {}) {
             req,
             url,
             access: ctx.get('workflowExecutionAccess') ?? null,
-            verifier: ctx.get('schedulerTokenVerifier') ?? null,
+            // WPBC-L3A T4：workflow-execution 路由优先使用独立观众验证器
+            // （WORKFLOW_EXECUTION_AUTH_AUDIENCE），未配置时回退 scheduler。
+            verifier: ctx.get('workflowExecutionTokenVerifier')
+              ?? ctx.get('schedulerTokenVerifier') ?? null,
             // WPB R2-A port（B3）：仅暴露高熵 bearer 的摘要，子进程拿不到凭据本体。
             wakeTokenSha256: ctx.get('workflowDueWakeTokenSha256') ?? '',
           })
