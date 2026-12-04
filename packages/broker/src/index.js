@@ -403,4 +403,5 @@ export function apply(ctx, config = {}) {
     process.stderr.write('[broker] fixture broker_self_assert_test registered\n')
   }
 }
+export { createBrokerGateway } from './gateway.js'
 export { createT3OracleGuard } from './capabilities/workflow/t3-oracle-guard.js'
