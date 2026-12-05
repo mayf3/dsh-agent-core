@@ -92,13 +92,14 @@ export class IdempotencyPersistence {
 
   persistSync() {
     const serialized = this.serializeDocument()
+    const bytes = Buffer.from(serialized, 'utf8')
     mkdirSync(dirname(this.storeFile), { recursive: true, mode: PRIVATE_DIRECTORY_MODE })
     const tmp = `${this.storeFile}.tmp-${process.pid}-${randomUUID()}`
     let fd
     try {
       fd = openSync(tmp, constants.O_CREAT | constants.O_EXCL | constants.O_WRONLY, PRIVATE_FILE_MODE)
-      writeFileSync(fd, serialized, 'utf8')
-      ftruncateSync(fd, serialized.length)
+      writeFileSync(fd, bytes)
+      ftruncateSync(fd, bytes.length)
       fsyncSync(fd)
       closeSync(fd)
       fd = undefined
