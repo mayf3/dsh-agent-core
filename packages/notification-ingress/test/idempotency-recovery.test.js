@@ -91,9 +91,10 @@ test('C-IDM-009 AC-IDM-04 F-14 W3: crash DURING the Router call (in-flight HTTP)
     headers: { 'content-type': 'application/json', authorization: basic(FORUM.clientId, FORUM.clientSecret) },
     body: JSON.stringify(VALID_BODY),
   }).catch((error) => ({ killed: true, error: String(error) }))
-  await new Promise((resolve) => setTimeout(resolve, 250)) // reserve committed + router hanging
+  const entered = await rig.waitForMarker('router-entered')
+  assert.equal(entered.requestId, VALID_BODY.requestId)
   await rig.sigkill()
-  await inflight
+  assert.equal((await inflight).killed, true, 'SIGKILL interrupts the in-flight HTTP request')
 
   // The durable state is `reserved` (admission unprovable).
   assert.equal(recordOf(root)?.state, 'reserved')

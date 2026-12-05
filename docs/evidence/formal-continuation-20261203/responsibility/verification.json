@@ -1,0 +1,164 @@
+{
+  "model": "research protocol, not deployed",
+  "coordinate": "372d5896d130812ec265e7097b62c63f55d4c536",
+  "kernel_theorems": 21,
+  "model_sha256": "a0668580765edb3368f84f408f5094deae70fcc0a857fa845b505fdda0170629",
+  "axioms": [
+    "'Responsibility.preserved' depends on axioms: [propext]",
+    "'Responsibility.reachableSafe' depends on axioms: [propext]",
+    "'Responsibility.responsibilityCovered' depends on axioms: [propext]",
+    "'Responsibility.foreignKeyRefused' does not depend on any axioms",
+    "'Responsibility.noRepeatSend' depends on axioms: [propext, Quot.sound]",
+    "'Responsibility.lostAckRestart' does not depend on any axioms",
+    "'Responsibility.noPrematureClose' depends on axioms: [propext]",
+    "'Responsibility.deliverThenHandoff' does not depend on any axioms",
+    "'Responsibility.positiveTrace' does not depend on any axioms",
+    "'Responsibility.beforeFailure' does not depend on any axioms",
+    "'Responsibility.afterFenceBeforeSend' does not depend on any axioms",
+    "'Responsibility.persists' does not depend on any axioms",
+    "'Responsibility.eventuallyHandoff' depends on axioms: [propext, Quot.sound]",
+    "'Responsibility.forgedClosureViolatesSafety' does not depend on any axioms",
+    "'Responsibility.replayViolatesSafety' depends on axioms: [propext, Quot.sound]",
+    "'Responsibility.otherKeyUnchanged' depends on axioms: [propext]",
+    "'Responsibility.everyKeySafe' depends on axioms: [propext]",
+    "'Responsibility.ackAloneInsufficient' does not depend on any axioms",
+    "'Responsibility.revokedBlocksHandoff' does not depend on any axioms",
+    "'Responsibility.beforeCommitWitness' does not depend on any axioms",
+    "'Responsibility.afterCommitWitness' does not depend on any axioms"
+  ],
+  "lean_witness_vectors": {
+    "before-commit": [
+      true,
+      1,
+      0,
+      false
+    ],
+    "after-commit": [
+      true,
+      1,
+      1,
+      false
+    ]
+  },
+  "vector_order": [
+    "WAL",
+    "sends",
+    "commits",
+    "ACK"
+  ],
+  "node": "v25.6.1",
+  "engine_tests": [
+    "CORE-1 engine: WAL fence is durable before Router and the delivery is recorded",
+    "CORE-1 engine: a failed durable append keeps the obligation and dispatches zero times",
+    "CORE-1 engine: a failed directory sync before the fence dispatches zero times"
+  ],
+  "archive_coordinate": "04e07015513e49334b87c479caac5664f4bd4d99",
+  "archive_scenarios": {
+    "before-wal": {
+      "verdict": "TRACE_CONFORMANT",
+      "router_requests": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "final_phase": "runDelivered"
+    },
+    "after-wal": {
+      "verdict": "UNKNOWN",
+      "router_requests": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "final_phase": "needsReview"
+    },
+    "lost-ack": {
+      "verdict": "UNKNOWN",
+      "router_requests": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "final_phase": "needsReview"
+    },
+    "normal-success": {
+      "verdict": "TRACE_CONFORMANT",
+      "router_requests": [
+        0,
+        1
+      ],
+      "final_phase": "runDelivered"
+    }
+  },
+  "archive_causal_trace_events": 4,
+  "keyed_consumer_fixture": {
+    "before-commit": {
+      "sender_events": [
+        "attempt_planned",
+        "delivery_started"
+      ],
+      "transport_boundary_calls": 1,
+      "same_key_rows_on_reopen": 0,
+      "consumer_duplicate_rechecked": false,
+      "conflicting_payload_rejected": false,
+      "vector": [
+        true,
+        1,
+        0,
+        false
+      ],
+      "consumer_and_sender_exit": "SIGKILL",
+      "ack_returned": false
+    },
+    "after-commit": {
+      "sender_events": [
+        "attempt_planned",
+        "delivery_started"
+      ],
+      "transport_boundary_calls": 1,
+      "same_key_rows_on_reopen": 1,
+      "consumer_duplicate_rechecked": true,
+      "conflicting_payload_rejected": true,
+      "vector": [
+        true,
+        1,
+        1,
+        false
+      ],
+      "consumer_and_sender_exit": "SIGKILL",
+      "ack_returned": false
+    },
+    "ack-control": {
+      "sender_events": [
+        "attempt_planned",
+        "delivery_started",
+        "run_delivered"
+      ],
+      "transport_boundary_calls": 1,
+      "same_key_rows_on_reopen": 1,
+      "consumer_duplicate_rechecked": false,
+      "conflicting_payload_rejected": false,
+      "vector": [
+        true,
+        1,
+        1,
+        true
+      ],
+      "consumer_and_sender_exit": "normal",
+      "ack_returned": true
+    }
+  },
+  "consumer_and_authenticated_ack": "SQLite synthetic peer, protocol proofs conditional on external authority",
+  "fixture_sha256": {
+    "sender_fixture.mjs": "56e3690437488323da44ee5ace216867793d06275fb25dea709d49981815b4fb",
+    "consumer_fixture.py": "ebcecb52b6760e5e7d3f2cb2565347f1bdc7802bb464fab138bff9377be6bc5c"
+  },
+  "original_product_AC": "NOT_RUN"
+}

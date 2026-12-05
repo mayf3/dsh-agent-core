@@ -1,0 +1,898 @@
+[
+  {
+    "step": 0,
+    "population": 2,
+    "selected": "new-1",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 1,
+    "population": 3,
+    "selected": "new-2",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 2,
+    "population": 4,
+    "selected": "new-3",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 3,
+    "population": 5,
+    "selected": "new-4",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 4,
+    "population": 6,
+    "selected": "new-5",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 5,
+    "population": 7,
+    "selected": "new-6",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 6,
+    "population": 8,
+    "selected": "new-7",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 7,
+    "population": 9,
+    "selected": "new-8",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 8,
+    "population": 10,
+    "selected": "new-9",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 9,
+    "population": 11,
+    "selected": "new-10",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 10,
+    "population": 12,
+    "selected": "new-11",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 11,
+    "population": 13,
+    "selected": "new-12",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 12,
+    "population": 14,
+    "selected": "new-13",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 13,
+    "population": 15,
+    "selected": "new-14",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 14,
+    "population": 16,
+    "selected": "new-15",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 15,
+    "population": 17,
+    "selected": "new-16",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 16,
+    "population": 18,
+    "selected": "new-17",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 17,
+    "population": 19,
+    "selected": "new-18",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 18,
+    "population": 20,
+    "selected": "new-19",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 19,
+    "population": 21,
+    "selected": "new-20",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 20,
+    "population": 22,
+    "selected": "new-21",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 21,
+    "population": 23,
+    "selected": "new-22",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 22,
+    "population": 24,
+    "selected": "new-23",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 23,
+    "population": 25,
+    "selected": "new-24",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 24,
+    "population": 26,
+    "selected": "new-25",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 25,
+    "population": 27,
+    "selected": "new-26",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 26,
+    "population": 28,
+    "selected": "new-27",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 27,
+    "population": 29,
+    "selected": "new-28",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 28,
+    "population": 30,
+    "selected": "new-29",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 29,
+    "population": 31,
+    "selected": "new-30",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 30,
+    "population": 32,
+    "selected": "new-31",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 31,
+    "population": 33,
+    "selected": "new-32",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 32,
+    "population": 34,
+    "selected": "new-33",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 33,
+    "population": 35,
+    "selected": "new-34",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 34,
+    "population": 36,
+    "selected": "new-35",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 35,
+    "population": 37,
+    "selected": "new-36",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 36,
+    "population": 38,
+    "selected": "new-37",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 37,
+    "population": 39,
+    "selected": "new-38",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 38,
+    "population": 40,
+    "selected": "new-39",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 39,
+    "population": 41,
+    "selected": "new-40",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 40,
+    "population": 42,
+    "selected": "new-41",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 41,
+    "population": 43,
+    "selected": "new-42",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 42,
+    "population": 44,
+    "selected": "new-43",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 43,
+    "population": 45,
+    "selected": "new-44",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 44,
+    "population": 46,
+    "selected": "new-45",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 45,
+    "population": 47,
+    "selected": "new-46",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 46,
+    "population": 48,
+    "selected": "new-47",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 47,
+    "population": 49,
+    "selected": "new-48",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 48,
+    "population": 50,
+    "selected": "new-49",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 49,
+    "population": 51,
+    "selected": "new-50",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 50,
+    "population": 52,
+    "selected": "new-51",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 51,
+    "population": 53,
+    "selected": "new-52",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 52,
+    "population": 54,
+    "selected": "new-53",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 53,
+    "population": 55,
+    "selected": "new-54",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 54,
+    "population": 56,
+    "selected": "new-55",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 55,
+    "population": 57,
+    "selected": "new-56",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 56,
+    "population": 58,
+    "selected": "new-57",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 57,
+    "population": 59,
+    "selected": "new-58",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 58,
+    "population": 60,
+    "selected": "new-59",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 59,
+    "population": 61,
+    "selected": "new-60",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 60,
+    "population": 62,
+    "selected": "new-61",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 61,
+    "population": 63,
+    "selected": "new-62",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 62,
+    "population": 64,
+    "selected": "new-63",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 63,
+    "population": 65,
+    "selected": "new-64",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 64,
+    "population": 66,
+    "selected": "new-65",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 65,
+    "population": 67,
+    "selected": "new-66",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 66,
+    "population": 68,
+    "selected": "new-67",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 67,
+    "population": 69,
+    "selected": "new-68",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 68,
+    "population": 70,
+    "selected": "new-69",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 69,
+    "population": 71,
+    "selected": "new-70",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 70,
+    "population": 72,
+    "selected": "new-71",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 71,
+    "population": 73,
+    "selected": "new-72",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 72,
+    "population": 74,
+    "selected": "new-73",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 73,
+    "population": 75,
+    "selected": "new-74",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 74,
+    "population": 76,
+    "selected": "new-75",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 75,
+    "population": 77,
+    "selected": "new-76",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 76,
+    "population": 78,
+    "selected": "new-77",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 77,
+    "population": 79,
+    "selected": "new-78",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 78,
+    "population": 80,
+    "selected": "new-79",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 79,
+    "population": 81,
+    "selected": "new-80",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 80,
+    "population": 82,
+    "selected": "new-81",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 81,
+    "population": 83,
+    "selected": "new-82",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 82,
+    "population": 84,
+    "selected": "new-83",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 83,
+    "population": 85,
+    "selected": "new-84",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 84,
+    "population": 86,
+    "selected": "new-85",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 85,
+    "population": 87,
+    "selected": "new-86",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 86,
+    "population": 88,
+    "selected": "new-87",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 87,
+    "population": 89,
+    "selected": "new-88",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 88,
+    "population": 90,
+    "selected": "new-89",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 89,
+    "population": 91,
+    "selected": "new-90",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 90,
+    "population": 92,
+    "selected": "new-91",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 91,
+    "population": 93,
+    "selected": "new-92",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 92,
+    "population": 94,
+    "selected": "new-93",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 93,
+    "population": 95,
+    "selected": "new-94",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 94,
+    "population": 96,
+    "selected": "new-95",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 95,
+    "population": 97,
+    "selected": "new-96",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 96,
+    "population": 98,
+    "selected": "new-97",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 97,
+    "population": 99,
+    "selected": "new-98",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 98,
+    "population": 100,
+    "selected": "new-99",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 99,
+    "population": 101,
+    "selected": "new-100",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 100,
+    "population": 102,
+    "selected": "new-101",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 101,
+    "population": 103,
+    "selected": "new-102",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 102,
+    "population": 104,
+    "selected": "new-103",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 103,
+    "population": 105,
+    "selected": "new-104",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 104,
+    "population": 106,
+    "selected": "new-105",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 105,
+    "population": 107,
+    "selected": "new-106",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 106,
+    "population": 108,
+    "selected": "new-107",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 107,
+    "population": 109,
+    "selected": "new-108",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 108,
+    "population": 110,
+    "selected": "new-109",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 109,
+    "population": 111,
+    "selected": "new-110",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 110,
+    "population": 112,
+    "selected": "new-111",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 111,
+    "population": 113,
+    "selected": "new-112",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 112,
+    "population": 114,
+    "selected": "new-113",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 113,
+    "population": 115,
+    "selected": "new-114",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 114,
+    "population": 116,
+    "selected": "new-115",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 115,
+    "population": 117,
+    "selected": "new-116",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 116,
+    "population": 118,
+    "selected": "new-117",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 117,
+    "population": 119,
+    "selected": "new-118",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 118,
+    "population": 120,
+    "selected": "new-119",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 119,
+    "population": 121,
+    "selected": "new-120",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 120,
+    "population": 122,
+    "selected": "new-121",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 121,
+    "population": 123,
+    "selected": "new-122",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 122,
+    "population": 124,
+    "selected": "new-123",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 123,
+    "population": 125,
+    "selected": "new-124",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 124,
+    "population": 126,
+    "selected": "new-125",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 125,
+    "population": 127,
+    "selected": "new-126",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 126,
+    "population": 128,
+    "selected": "new-127",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  },
+  {
+    "step": 127,
+    "population": 129,
+    "selected": "new-128",
+    "targetRankBefore": 1,
+    "targetRankAfter": 0
+  }
+]
