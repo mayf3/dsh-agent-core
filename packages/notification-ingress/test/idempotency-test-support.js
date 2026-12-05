@@ -119,11 +119,15 @@ export function recordOf(root, clientId = FORUM.clientId, requestId = VALID_BODY
 // ── child-process crash rig (real SIGKILL) ─────────────────────────────────
 
 export const CHILD_CODE = `
-const { writeFileSync, readFileSync, mkdirSync } = await import('node:fs')
+const { writeFileSync, readFileSync, mkdirSync, renameSync } = await import('node:fs')
 const { pathToFileURL } = await import('node:url')
 const mode = process.env.NI_MODE
 const root = process.env.NI_ROOT
-const marker = (name, data) => writeFileSync(root + '/marker-' + name + '.json', JSON.stringify(data))
+const marker = (name, data) => {
+  const path = root + '/marker-' + name + '.json'
+  writeFileSync(path + '.tmp', JSON.stringify(data))
+  renameSync(path + '.tmp', path)
+}
 const { NotificationIdempotencyStore } = await import(process.env.NI_STORE_URL)
 const hang = () => setInterval(() => {}, 60000)
 
@@ -156,7 +160,10 @@ if (mode === 'service' || mode === 'service-hang') {
   const router = {
     deliver: (payload) => new Promise((resolve, reject) => {
       routerCalls.push(payload)
-      if (process.env.NI_MODE === 'service-hang') return // never settles: W3
+      if (mode === 'service-hang') {
+        marker('router-entered', { requestId: payload.requestId })
+        return // never settles: W3
+      }
       resolve({ accepted: true, sessionId: payload.sessionMode === 'fresh' ? 'ses_fresh_1' : 'main' })
     }),
   }
@@ -195,17 +202,20 @@ export async function runCrashChild(t, mode, root, { client = FORUM.clientId, re
       try { child.kill('SIGKILL') } catch { /* already dead */ }
     }
   })
-  const readyPath = join(root, 'marker-ready.json')
-  const ready = await waitForFile(readyPath, 15000)
-  assert.equal(ready, true, `crash child (${mode}) never became ready; stderr: ${stderr.slice(-500)}`)
+  async function waitForMarker(name) {
+    const path = join(root, `marker-${name}.json`)
+    const present = await waitForFile(path, 15000)
+    assert.ok(present, `crash child (${mode}) missing marker ${name}; stderr: ${stderr.slice(-500)}`)
+    return JSON.parse(readFileSync(path, 'utf8'))
+  }
+  await waitForMarker('ready')
   return {
     child,
+    waitForMarker,
     async sigkill() {
-      child.kill('SIGKILL')
-      await new Promise((resolveExit) => {
-        if (child.exitCode !== null) resolveExit()
-        else child.once('exit', resolveExit)
-      })
+      assert.ok(child.kill('SIGKILL'), 'failed to signal the crash child')
+      const signal = await new Promise((resolve) => child.once('exit', (_code, signal) => resolve(signal)))
+      assert.equal(signal, 'SIGKILL')
     },
     readMarker: (name) => JSON.parse(readFileSync(join(root, `marker-${name}.json`), 'utf8')),
   }
