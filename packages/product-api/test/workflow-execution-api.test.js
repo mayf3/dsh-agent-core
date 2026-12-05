@@ -229,6 +229,19 @@ test('CTR-WEC1-006 kicks: valid kick 200 (kicked), never echoes the payload; mal
   assert.equal(get.status, 404)
 })
 
+test('CTR-WEC1-006 kick reports not ready when the disabled poller declines the trigger', async (t) => {
+  const { base } = await mount(t, {
+    access: { kick: () => ({ ok: false, code: 'poller_unconfigured' }) },
+  })
+  const res = await call(base, '/workflow-execution/kicks', {
+    token: OK_TOKEN,
+    method: 'POST',
+    body: { workflowInstanceId: INSTANCE, nodeVisitId: VISIT, dispatchIntentId: INTENT },
+  })
+  assert.equal(res.status, 503)
+  assert.equal(res.body.error.code, 'not_ready')
+})
+
 test('owner-assistance wake: closed body + workflow.execute gate + retryable runtime failure', async (t) => {
   const { base, access } = await mount(t)
   const body = {
