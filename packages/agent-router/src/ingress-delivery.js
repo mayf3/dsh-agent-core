@@ -39,8 +39,18 @@ export function createIngressDelivery({
   routeChain, resolveAgentRef, resolveAgentById, resolveChannelConversation, resolveEffectiveWorkspace,
   registerAuthenticatedIngress,
   resolveCallerWaitMs,
+  // WPB R2-A port（B3）：未绑定/无凭据 ingress 失败的恢复观察信号（evidence-only）。
+  reportRecoveryIngressFailure,
 }) {
   const deliveries = []
+  function noteUnboundFailure(authenticatedFeishu) {
+    if (!authenticatedFeishu) return
+    try {
+      reportRecoveryIngressFailure?.()
+    } catch {
+      // Observe-only evidence cannot rewrite the legacy ingress result.
+    }
+  }
   const lateReplies = createLateReplyDelivery({ reconciliationStore, routeChain, feishu, log })
   const recoveryAdmission = createRecoveryAdmission(reconciliationStore, routeChain)
   /**
@@ -155,6 +165,7 @@ export function createIngressDelivery({
           await feishu.reply(feishu.replyTargetFor(ingress).replyTo(ingress.messageId), reply, { ux: { rendering: 'markdown', autoMentionTriggerSender: true } })
           log.log(`reply sent back to ${ingress.conversationId.slice(0, 12)}...`)
         } catch (error) {
+          noteUnboundFailure(authenticatedFeishu)
           const deterministicCodes = new Set(['permission_denied', 'format_error', 'target_revoked', 'rate_limited'])
           const replyDelivery = deterministicCodes.has(error?.code) ? 'failed' : 'unknown'
           const receiptText = replyDelivery === 'unknown'
@@ -187,6 +198,7 @@ export function createIngressDelivery({
       }
       return executionResult
     } catch (error) {
+      noteUnboundFailure(authenticatedFeishu)
       if (isFeishuEntry && turnStarted && !error?.fencedBy && isOutcomeUnknown(error)) {
         lateReplies.watch(error, { agentId: binding?.activeAgentId, sessionId: binding?.activeSessionId, target: lateReplyTarget })
       }
