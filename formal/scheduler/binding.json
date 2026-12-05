@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "base_commit": "85d754c4184e5d1de362a5110ac646665e203e1b",
+  "scope": "Admission ordering, two selection sites, occurrence reservation append, method attachment",
+  "source_sha256": {
+    "packages/scheduler/src/admission-order.js": "fd255c34041b0d7b00ca1b01dbc512dcc6ec4dd5564f03370804d5f1a5559b93",
+    "packages/scheduler/src/scheduler.js": "2bf2a01dfeddf07c9f398e7e5868a5f07bbd753fe5fde4b3fc9bd37f8a5600c3",
+    "packages/scheduler/src/occurrence-reservation.js": "495fecb34a442ad4dd94ef441fa13fd556a028de064bd2a3f25f82e70f522038",
+    "packages/scheduler/src/occurrence.js": "d1dd7a07c02d90b5f4954b0b3e6d7625b5a53c538618b2e7a1e09148ef6da856"
+  },
+  "formal_toolchain": "Lean 4.19.0 (stdlib only)",
+  "claim_kind": "bounded source qualification plus executable conformance; not semantic refinement"
+}
