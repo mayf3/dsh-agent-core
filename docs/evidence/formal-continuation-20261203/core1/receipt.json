@@ -1,0 +1,302 @@
+{
+  "baseline_counts_covered_total": {
+    "acceptance": [
+      0,
+      3
+    ],
+    "assumptions": [
+      3,
+      3
+    ],
+    "mappings": [
+      6,
+      6
+    ],
+    "models": [
+      1,
+      1
+    ],
+    "probes": [
+      3,
+      3
+    ],
+    "proofs": [
+      0,
+      1
+    ],
+    "properties": [
+      0,
+      0
+    ],
+    "refinement": [
+      0,
+      0
+    ],
+    "requirements": [
+      4,
+      4
+    ],
+    "tests": [
+      3,
+      3
+    ],
+    "theorems": [
+      0,
+      1
+    ],
+    "traces": [
+      1,
+      1
+    ],
+    "transitions": [
+      5,
+      5
+    ]
+  },
+  "compiled_record": {
+    "axioms": [
+      "propext"
+    ],
+    "kind": "theorem",
+    "module": "AgentWorkflow.ExecutionRecovery"
+  },
+  "consumer": "372d5896d130812ec265e7097b62c63f55d4c536",
+  "experiments": {
+    "absent_symbol": {
+      "acceptance": [
+        0,
+        3
+      ],
+      "diagnostics": [
+        "SYMBOL_NOT_FOUND"
+      ],
+      "kernel_evidence_status": "STALE",
+      "kernel_gaps": [
+        "target coordinate invalid: RESEARCH.THM.BEGIN-DELIVERY-CLEAR",
+        "Lean audit does not attest the linked declaration"
+      ],
+      "native_validate_exit": 1,
+      "proofs": [
+        0,
+        1
+      ],
+      "properties": [
+        0,
+        1
+      ],
+      "requested_property_bound": false,
+      "supplemental_binding_errors": [
+        "REQUIREMENT_SYMBOL_MISMATCH"
+      ],
+      "theorems": [
+        0,
+        1
+      ]
+    },
+    "bound": {
+      "acceptance": [
+        0,
+        3
+      ],
+      "diagnostics": [],
+      "kernel_evidence_status": "VERIFIED",
+      "kernel_gaps": [],
+      "native_validate_exit": 0,
+      "proofs": [
+        1,
+        1
+      ],
+      "properties": [
+        1,
+        1
+      ],
+      "requested_property_bound": true,
+      "supplemental_binding_errors": [],
+      "theorems": [
+        1,
+        1
+      ]
+    },
+    "coherent_revision_relabel": {
+      "acceptance": [
+        0,
+        3
+      ],
+      "diagnostics": [],
+      "kernel_evidence_status": "VERIFIED",
+      "kernel_gaps": [],
+      "native_validate_exit": 0,
+      "proofs": [
+        1,
+        1
+      ],
+      "properties": [
+        1,
+        1
+      ],
+      "requested_property_bound": false,
+      "supplemental_binding_errors": [
+        "UPSTREAM_GIT_REVISION_MISMATCH"
+      ],
+      "theorems": [
+        1,
+        1
+      ]
+    },
+    "different_audited_theorem": {
+      "acceptance": [
+        0,
+        3
+      ],
+      "diagnostics": [],
+      "kernel_evidence_status": "VERIFIED",
+      "kernel_gaps": [],
+      "native_validate_exit": 0,
+      "proofs": [
+        1,
+        1
+      ],
+      "properties": [
+        1,
+        1
+      ],
+      "requested_property_bound": false,
+      "supplemental_binding_errors": [
+        "REQUIREMENT_SYMBOL_MISMATCH"
+      ],
+      "theorems": [
+        1,
+        1
+      ]
+    },
+    "missing_compiled_theorem": {
+      "acceptance": [
+        0,
+        3
+      ],
+      "diagnostics": [],
+      "kernel_evidence_status": "UNKNOWN",
+      "kernel_gaps": [
+        "named theorem is absent from the compiled audit"
+      ],
+      "native_validate_exit": 0,
+      "proofs": [
+        0,
+        1
+      ],
+      "properties": [
+        0,
+        1
+      ],
+      "requested_property_bound": false,
+      "supplemental_binding_errors": [
+        "FRESH_KERNEL_RECEIPT_MISMATCH"
+      ],
+      "theorems": [
+        0,
+        1
+      ]
+    },
+    "missing_property_link": {
+      "acceptance": [
+        0,
+        3
+      ],
+      "diagnostics": [],
+      "kernel_evidence_status": "VERIFIED",
+      "kernel_gaps": [],
+      "native_validate_exit": 0,
+      "proofs": [
+        1,
+        1
+      ],
+      "properties": [
+        0,
+        1
+      ],
+      "requested_property_bound": false,
+      "supplemental_binding_errors": [
+        "MISSING_REQUIREMENT_PROOF_PATH"
+      ],
+      "theorems": [
+        1,
+        1
+      ]
+    },
+    "wrong_digest": {
+      "acceptance": [
+        0,
+        3
+      ],
+      "diagnostics": [
+        "SOURCE_HASH_MISMATCH"
+      ],
+      "kernel_evidence_status": "STALE",
+      "kernel_gaps": [
+        "target coordinate invalid: RESEARCH.THM.BEGIN-DELIVERY-CLEAR"
+      ],
+      "native_validate_exit": 1,
+      "proofs": [
+        0,
+        1
+      ],
+      "properties": [
+        0,
+        1
+      ],
+      "requested_property_bound": false,
+      "supplemental_binding_errors": [
+        "PINNED_SOURCE_HASH_MISMATCH"
+      ],
+      "theorems": [
+        0,
+        1
+      ]
+    },
+    "wrong_revision": {
+      "acceptance": [
+        0,
+        3
+      ],
+      "diagnostics": [
+        "COORDINATE_REVISION_MISMATCH"
+      ],
+      "kernel_evidence_status": "STALE",
+      "kernel_gaps": [
+        "target coordinate invalid: RESEARCH.THM.BEGIN-DELIVERY-CLEAR"
+      ],
+      "native_validate_exit": 1,
+      "proofs": [
+        0,
+        1
+      ],
+      "properties": [
+        0,
+        1
+      ],
+      "requested_property_bound": false,
+      "supplemental_binding_errors": [
+        "UPSTREAM_GIT_REVISION_MISMATCH"
+      ],
+      "theorems": [
+        0,
+        1
+      ]
+    }
+  },
+  "fresh_chain_receipts": 71,
+  "kernel_receipt": {
+    "compiled_declarations_audited": 1822,
+    "git_source_digests_checked": 32,
+    "lean": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+    "selection": "agent-workflow",
+    "sha256": "a19e19916f12ef7bc7ac9870c91014131865c360fbeac3362a09eb23129b8ea4",
+    "theorems_audited": 107
+  },
+  "primitives": "4c96b8c3e1d9494941d1737d4f86106d1037377b",
+  "requirement": "CORE1.REQ.WAL",
+  "schema": "core1-research-consumer-proof/v1",
+  "source": "domains/agent-workflow/lean/AgentWorkflow/ExecutionRecovery.lean",
+  "source_sha256": "35163771f51801a15ed4d9aaf441b52c427be98a4d6e57fcd7d566a039b8f1dc",
+  "theorem": "AgentWorkflow.ExecutionRecovery.begin_delivery_requires_clear_fence"
+}

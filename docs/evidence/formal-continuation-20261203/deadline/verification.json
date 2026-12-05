@@ -1,0 +1,85 @@
+{
+  "status": "PASS",
+  "revision": "372d5896d130812ec265e7097b62c63f55d4c536",
+  "lean": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+  "node": "v25.6.1",
+  "source_blobs": {
+    "docs/specs/NOTIFICATION_INGRESS_SERVICE_AUTH_AND_IDEMPOTENCY_V1.md": "7731bdffa5e95a7a3f8c9fbeaca1d5cdf798cb5b",
+    "packages/notification-ingress/src/auth.js": "f11ae4ce1e1dfd01b4527a1aa82d7989a8ffcd9c",
+    "packages/notification-ingress/src/deliver-handler.js": "909bb07ca56a767940bb51336833d5b35f25ce46",
+    "packages/notification-ingress/src/idempotency.js": "2e29803ba63fe3871a7ae76dba84b5cb350fa0db",
+    "packages/notification-ingress/src/idempotency-persistence.js": "c47802fd10490ca6e20f1383f2652b3467273d38",
+    "packages/notification-ingress/src/idempotency-record.js": "3f1ea21959a49a1af725f288042242cc7c1af3eb",
+    "packages/notification-ingress/src/wire-response.js": "1ee0eafa2b44630d7b6b9153e938fdcb04901808"
+  },
+  "model_sha256": "6d8a46e15ffdc95934feb8302d11da4ebb72659c98b158c8d731fb209570faf9",
+  "observer_sha256": "a7dc9e3d89d8c1cba3711914f3ef64736a378d0c02fd3820e82e6abeab3d9ca5",
+  "embedded_node_source_sha256": {
+    "timers": "23e988eb60371fea0b5eb8a7aeb8a50665fea00483a9f6eb8f3742fe3c2c2b27",
+    "internal_timers": "3b5e3c4fa7230bb688d9400c8726c52cdde346ff46f480a5847660c0f79d29d3"
+  },
+  "axiom_audit": [
+    "'NotificationDeadline.within_range_exact' depends on axioms: [propext]",
+    "'NotificationDeadline.above_range_falls_to_one' depends on axioms: [propext]",
+    "'NotificationDeadline.faithful_iff' depends on axioms: [propext]",
+    "'NotificationDeadline.early_threshold_witness' depends on axioms: [propext]",
+    "'NotificationDeadline.boundary_changes' does not depend on any axioms",
+    "'NotificationDeadline.step_retains' does not depend on any axioms",
+    "'NotificationDeadline.settled_retains_winner' does not depend on any axioms",
+    "'NotificationDeadline.first_event_wins' does not depend on any axioms",
+    "'NotificationDeadline.both_tie_orders' does not depend on any axioms"
+  ],
+  "native_delay_ms": {
+    "1": 1,
+    "300000": 300000,
+    "2147483647": 2147483647,
+    "2147483648": 1
+  },
+  "native_warning": [
+    [
+      "TimeoutOverflowWarning",
+      "2147483648 does not fit into a 32-bit signed integer.\nTimeout duration was set to 1."
+    ]
+  ],
+  "controlled_races": {
+    "1/accepted/deadline-first": "outcome_unknown/router_deadline/200/1",
+    "1/accepted/router-first": "delivered/-/200/0",
+    "1/refused/deadline-first": "outcome_unknown/router_deadline/200/1",
+    "1/refused/router-first": "failed_no_admission/-/404/0",
+    "1/ambiguous/deadline-first": "outcome_unknown/router_deadline/200/1",
+    "1/ambiguous/router-first": "outcome_unknown/router_error/200/0",
+    "300000/accepted/deadline-first": "outcome_unknown/router_deadline/200/1",
+    "300000/accepted/router-first": "delivered/-/200/0",
+    "300000/refused/deadline-first": "outcome_unknown/router_deadline/200/1",
+    "300000/refused/router-first": "failed_no_admission/-/404/0",
+    "300000/ambiguous/deadline-first": "outcome_unknown/router_deadline/200/1",
+    "300000/ambiguous/router-first": "outcome_unknown/router_error/200/0",
+    "2147483647/accepted/deadline-first": "outcome_unknown/router_deadline/200/1",
+    "2147483647/accepted/router-first": "delivered/-/200/0",
+    "2147483647/refused/deadline-first": "outcome_unknown/router_deadline/200/1",
+    "2147483647/refused/router-first": "failed_no_admission/-/404/0",
+    "2147483647/ambiguous/deadline-first": "outcome_unknown/router_deadline/200/1",
+    "2147483647/ambiguous/router-first": "outcome_unknown/router_error/200/0",
+    "2147483648/accepted/deadline-first": "outcome_unknown/router_deadline/200/1",
+    "2147483648/accepted/router-first": "delivered/-/200/0",
+    "2147483648/refused/deadline-first": "outcome_unknown/router_deadline/200/1",
+    "2147483648/refused/router-first": "failed_no_admission/-/404/0",
+    "2147483648/ambiguous/deadline-first": "outcome_unknown/router_deadline/200/1",
+    "2147483648/ambiguous/router-first": "outcome_unknown/router_error/200/0"
+  },
+  "forwarded_parameter_matches": 24,
+  "replayed_native_handler_sha256": "f4f18704a0c186cd83926a59c11004293c5e277f881f3f68baa8a7d0ca4bab99",
+  "rejected_mutants": {
+    "clamp_forwarded_request": {
+      "changed_projection": "forwarded",
+      "differing_cases": 6
+    },
+    "record_deadline_as_delivered": {
+      "changed_projection": "races",
+      "differing_cases": 12
+    },
+    "raise_inclusive_maximum": {
+      "failed_theorem": "NotificationDeadline.boundary_changes"
+    }
+  }
+}
