@@ -50,6 +50,7 @@ import { createIdentityResolver } from './identity.js'
 import { targets as defaultTargets, buildTargetMap } from './targets.js'
 import { BROKER_RPC_METHOD, SCHEDULER_MUTATIONS, createRelayHandlers } from './relay.js'
 import { createBrokerGateway } from './gateway.js'
+import { createT3OracleGuard } from './capabilities/workflow/t3-oracle-guard.js'
 import { maybeRegisterAuthoringFileEntry } from './authoring-file-entry.js'
 import { createSelfAssertFixtureTool } from './fixtures/self-assert.js'
 import { manifest as calculatorManifest, handlers as calculatorHandlers } from './calculator.manifest.js'
@@ -403,3 +404,5 @@ export function apply(ctx, config = {}) {
     process.stderr.write('[broker] fixture broker_self_assert_test registered\n')
   }
 }
+export { createBrokerGateway } from './gateway.js'
+export { createT3OracleGuard } from './capabilities/workflow/t3-oracle-guard.js'

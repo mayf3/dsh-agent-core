@@ -214,7 +214,7 @@ export async function continuePlannedOwnerResume(ledger, io, nodeVisitId, verify
     const current = io.attempt(nodeVisitId)
     const result = await continuePlannedOwnerResumeMutation({
       current, verify, complete,
-      recordDeliveryStarted: () => io.recordDeliveryStarted(nodeVisitId),
+      recordDeliveryStarted: (observation) => io.recordDeliveryStarted(nodeVisitId, observation),
       recordRunDelivered: (fields) => io.recordRunDelivered(nodeVisitId, fields),
       recordDeliveryFailed: (reason) => io.recordDeliveryFailed(nodeVisitId, reason),
       recordResolutionBlocked: (code) => io.recordResolutionBlocked(nodeVisitId, code),
@@ -246,7 +246,7 @@ export async function mutateWithRecord(ledger, io, nodeVisitId, fn) {
       recoveryAuthorized: guard((authorityRef, audit) => io.recordRecoveryAuthorized(nodeVisitId, authorityRef, audit)),
       recoveryChecked: guard((fields) => io.recordRecoveryCheck(nodeVisitId, fields)),
       resolutionBlocked: guard((code) => io.recordResolutionBlocked(nodeVisitId, code)),
-      deliveryStarted: guard(() => io.recordDeliveryStarted(nodeVisitId)),
+      deliveryStarted: guard((observation) => io.recordDeliveryStarted(nodeVisitId, observation)),
       recoveryRefused: guard((authorityRef, refused, audit) => io.recordRecoveryRefused(nodeVisitId, authorityRef, refused, audit)),
       runDelivered: guard((fields) => io.recordRunDelivered(nodeVisitId, fields)),
       deliveryFailed: guard((reason) => io.recordDeliveryFailed(nodeVisitId, reason)),

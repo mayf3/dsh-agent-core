@@ -181,6 +181,7 @@ export function applyLedgerEvent(attempts, event) {
       }
       current.phase = 'delivery_started'
       current.deliveryStartedAtMs = event.atMs
+      if (event.recoveryObservation !== undefined) current.recoveryObservation = event.recoveryObservation
       return
     case 'resolution_blocked':
       if (current?.state !== 'ACTIVE') terminalRefusal(current, event)
@@ -294,6 +295,36 @@ export function applyLedgerEvent(attempts, event) {
       current.phase = 'delivery_failed'
       current.reason = event.reason
       return
+    // WPB-P1 legacy-ledger replay compat (B3 parity): the production ledger
+    // (attempts.jsonl) carries B3-era needs-review recheck reconciliation
+    // events. The candidate model does not project a `judgment` field, so
+    // B3's `run_ended_no_submission` precondition reduces to the projected
+    // NEEDS_REVIEW state check; the reconciliation payload projects additively
+    // and is never written by the candidate's own live path.
+    case 'needs_review_recheck_started':
+      if (current?.state !== 'NEEDS_REVIEW') {
+        throw new Error(`workflow-execution: refusing needs_review_recheck_started for nodeVisit ${nodeVisitId} — not a NEEDS_REVIEW attempt`)
+      }
+      if (typeof event.reconciliationAttemptId !== 'string' || !event.reconciliationAttemptId.startsWith('wfreconcile-')) {
+        throw new Error('workflow-execution: invalid reconciliation attempt identity')
+      }
+      if (!Number.isInteger(event.count) || event.count < 1) {
+        throw new Error('workflow-execution: invalid reconciliation attempt count')
+      }
+      current.reconciliation = {
+        reconciliationAttemptId: event.reconciliationAttemptId,
+        count: event.count,
+        workflowStateVersion: event.workflowStateVersion,
+        nextEligibleAtMs: event.nextEligibleAtMs,
+        startedAtMs: event.atMs,
+      }
+      return
+    case 'needs_review_recheck_result':
+      if (current?.state !== 'NEEDS_REVIEW' || current.reconciliation?.reconciliationAttemptId !== event.reconciliationAttemptId) {
+        throw new Error(`workflow-execution: refusing needs_review_recheck_result for nodeVisit ${nodeVisitId} — stale reconciliation identity`)
+      }
+      current.reconciliation = { ...current.reconciliation, outcome: event.outcome, reason: event.reason, ...(event.observedWorkflowStateVersion === undefined ? {} : { observedWorkflowStateVersion: event.observedWorkflowStateVersion }), completedAtMs: event.atMs }
+      return
     case 'reconciled':
       if (current?.state !== 'ACTIVE') terminalRefusal(current, event)
       if (event.verdict === 'ACTIVE') {
@@ -392,14 +423,16 @@ export function ownerResumePlanIsValid(current, event, generation, sameIdentity)
  * patch ({ kind, ... }) for #recordForActive to stamp and append.
  */
 
-export function buildDeliveryStartedEvent(current, nodeVisitId) {
+export function buildDeliveryStartedEvent(current, nodeVisitId, observation) {
   if (current.deliveryStartedAtMs !== undefined) {
     throw new Error(`workflow-execution: corrupt ledger — delivery_started twice for nodeVisit ${nodeVisitId.toLowerCase()}`)
   }
   if (current.phase !== 'planned' && current.phase !== 'resolution_blocked') {
     throw new Error(`workflow-execution: refusing delivery_started for nodeVisit ${nodeVisitId.toLowerCase()} — phase ${current.phase} is already in the delivery domain`)
   }
-  return { kind: 'delivery_started' }
+  // WPB R2-A port（B3 recovery-observation）：可选红acted观察随 delivery_started
+  // 同一 fsync 落盘；缺席字段保持既有事件逐字节兼容。
+  return observation === undefined ? { kind: 'delivery_started' } : { kind: 'delivery_started', recoveryObservation: observation }
 }
 
 export function buildResolutionBlockedEvent(current, nodeVisitId, code) {

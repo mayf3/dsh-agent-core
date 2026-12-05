@@ -330,6 +330,24 @@ export function apply(ctx, config = {}) {
         }
         return
       }
+      // WPB R2-A port（B3）：due-wake 独立分发（loopback+digest 鉴权，no-payload）。
+      if (url.pathname === '/internal/workflow/due-wake'
+        && typeof ctx.get('workflowExecutionAccess')?.wakeDue === 'function') {
+        try {
+          const { handleWorkflowDueWakeRequest } = await import('./workflow-execution-routes.js')
+          const { status, body } = handleWorkflowDueWakeRequest({
+            req,
+            url,
+            access: ctx.get('workflowExecutionAccess') ?? null,
+            wakeTokenSha256: ctx.get('workflowDueWakeTokenSha256'),
+          })
+          res.setHeader('Cache-Control', 'no-store')
+          json(res, status, body)
+        } catch (error) {
+          json(res, error?.status ?? 500, errorBody(error?.code ?? 'internal', error?.status ? error.message : 'internal error'))
+        }
+        return
+      }
       if (url.pathname === '/workflow-execution/traces'
         || url.pathname === '/workflow-execution/kicks'
         || url.pathname === '/workflow-execution/owner-assistance-wakes'
@@ -344,7 +362,12 @@ export function apply(ctx, config = {}) {
             req,
             url,
             access: ctx.get('workflowExecutionAccess') ?? null,
-            verifier: ctx.get('schedulerTokenVerifier') ?? null,
+            // WPBC-L3A T4：workflow-execution 路由优先使用独立观众验证器
+            // （WORKFLOW_EXECUTION_AUTH_AUDIENCE），未配置时回退 scheduler。
+            verifier: ctx.get('workflowExecutionTokenVerifier')
+              ?? ctx.get('schedulerTokenVerifier') ?? null,
+            // WPB R2-A port（B3）：仅暴露高熵 bearer 的摘要，子进程拿不到凭据本体。
+            wakeTokenSha256: ctx.get('workflowDueWakeTokenSha256') ?? '',
           })
           json(res, status, body)
         } catch (error) {
@@ -355,19 +378,22 @@ export function apply(ctx, config = {}) {
         return
       }
       if (url.pathname === '/agent-process/turn-abandonment') {
-        // HR_RESET_AND_RESUME_V1 authenticated administrator entry: the
-        // EXISTING authsvc verifier seam + the EXISTING fleet admin scope
-        // workflow.admin, pinned to agt_hr-agent. Gate first; every denial
-        // is zero-mutation. The router service is a hard inject here, but
-        // the verifier follows the same request-time resolution discipline
-        // as the gated families above.
+        // HR_RESET_AND_RESUME_V1 authenticated administrator entry, generalized
+        // by WPBC-UNFENCE ①A (Owner-approved 2026-12-04): targets/authorities
+        // are deployment config (defaults = the original spec pin + canonical
+        // CTO pair, byte-exact). The verifier follows the same request-time
+        // resolution discipline as the gated families above: the deployment-
+        // configured admin verifier takes precedence (its audience comes from
+        // ADMIN_TURN_ABANDONMENT_AUTH_AUDIENCE — authsvc itself is never
+        // modified), absent → legacy schedulerTokenVerifier. Gate first;
+        // every denial is zero-mutation.
         try {
           const { handleAgentProcessAdminRequest } = await import('./agent-process-admin-routes.js')
           const { status, body } = await handleAgentProcessAdminRequest({
             req,
             url,
             router,
-            verifier: ctx.get('schedulerTokenVerifier') ?? null,
+            verifier: ctx.get('adminTurnAbandonmentTokenVerifier') ?? ctx.get('schedulerTokenVerifier') ?? null,
           })
           json(res, status, body)
         } catch (error) {
