@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { NotificationIdempotencyStore } from '../src/idempotency.js'
+import { NotificationIdempotencyStore, canonicalPayloadHash } from '../src/idempotency.js'
 import {
   FORUM, STORE_URL, VALID_BODY, WORKFLOW, basic, deliver, makeRoot, mount, okFetch,
   readStoreDoc, recordOf, runCrashChild, stubRouter,
@@ -111,6 +111,40 @@ test('C-IDM-009 AC-IDM-04 F-14 W3: crash DURING the Router call (in-flight HTTP)
   assert.equal(router.calls.length, 0)
 })
 
+test('C-IDM-003 C-IDM-012: multi-byte UTF-8 requestIds (CJK, supplementary emoji, escapes) persist exact bytes and survive reopen', async (t) => {
+  const cases = [
+    ['ascii', 'notice01'],
+    ['chinese', '例行通知'],
+    ['emoji-and-cjk', '🚀通知-αβ'],
+    ['json-escapes', 'line1\n"quoted"\\例行'],
+  ]
+  for (const [label, requestId] of cases) {
+    const root = makeRoot(t)
+    const body = { ...VALID_BODY, requestId }
+    const payloadHash = canonicalPayloadHash(body)
+    const store = new NotificationIdempotencyStore({ storeFile: root.storeFile, sweepIntervalMs: 0 })
+    try {
+      const reserved = await store.reserve({ callerPrincipalId: FORUM.clientId, requestId, payloadHash })
+      assert.equal(reserved.outcome, 'new', `${label}: initial reserve succeeds`)
+      const expected = Buffer.from(store.serializeDocument(), 'utf8')
+      const actual = readFileSync(root.storeFile)
+      assert.equal(actual.length, expected.length, `${label}: persisted byte length matches UTF-8 buffer length`)
+      assert.deepEqual(actual, expected, `${label}: persisted bytes match serialized UTF-8 buffer`)
+    } finally {
+      store.stop()
+    }
+
+    const reopened = new NotificationIdempotencyStore({ storeFile: root.storeFile, sweepIntervalMs: 0 })
+    try {
+      const migrated = reopened.lookup(FORUM.clientId, requestId)
+      assert.equal(migrated?.requestId, requestId, `${label}: exact requestId survives reopen`)
+      assert.equal(migrated?.state, 'outcome_unknown', `${label}: reserved record sweeps cleanly to outcome_unknown`)
+    } finally {
+      reopened.stop()
+    }
+  }
+})
+
 test('C-IDM-009 AC-IDM-04 F-14 W4: Router ACCEPTED, crash BEFORE the terminal write -> outcome_unknown (no auto-completion)', async (t) => {
   const root = makeRoot(t)
   const rig = await runCrashChild(t, 'w4', root.root)
@@ -130,4 +164,38 @@ test('C-IDM-009 AC-IDM-04 F-14 W4: Router ACCEPTED, crash BEFORE the terminal wr
   assert.equal(retry.status, 200)
   assert.equal(retry.body.outcome, 'outcome_unknown')
   assert.equal(router.calls.length, 0)
+})
+
+test('C-IDM-003 C-IDM-012: multi-byte UTF-8 requestIds (CJK, supplementary emoji, escapes) persist exact bytes and survive reopen', async (t) => {
+  const cases = [
+    ['ascii', 'notice01'],
+    ['chinese', '例行通知'],
+    ['emoji-and-cjk', '🚀通知-αβ'],
+    ['json-escapes', 'line1\n"quoted"\\例行'],
+  ]
+  for (const [label, requestId] of cases) {
+    const root = makeRoot(t)
+    const body = { ...VALID_BODY, requestId }
+    const payloadHash = canonicalPayloadHash(body)
+    const store = new NotificationIdempotencyStore({ storeFile: root.storeFile, sweepIntervalMs: 0 })
+    try {
+      const reserved = await store.reserve({ callerPrincipalId: FORUM.clientId, requestId, payloadHash })
+      assert.equal(reserved.outcome, 'new', `${label}: initial reserve succeeds`)
+      const expected = Buffer.from(store.serializeDocument(), 'utf8')
+      const actual = readFileSync(root.storeFile)
+      assert.equal(actual.length, expected.length, `${label}: persisted byte length matches UTF-8 buffer length`)
+      assert.deepEqual(actual, expected, `${label}: persisted bytes match serialized UTF-8 buffer`)
+    } finally {
+      store.stop()
+    }
+
+    const reopened = new NotificationIdempotencyStore({ storeFile: root.storeFile, sweepIntervalMs: 0 })
+    try {
+      const migrated = reopened.lookup(FORUM.clientId, requestId)
+      assert.equal(migrated?.requestId, requestId, `${label}: exact requestId survives reopen`)
+      assert.equal(migrated?.state, 'outcome_unknown', `${label}: reserved record sweeps cleanly to outcome_unknown`)
+    } finally {
+      reopened.stop()
+    }
+  }
 })
