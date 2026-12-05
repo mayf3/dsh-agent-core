@@ -12,6 +12,8 @@ import { createReadbackOperations } from './recovery/readback.js'
 import { normalizeDueIntent, judgeSettleFromDetail, judgeAttempt, judgeStaleFromDetail } from './judgment.js'
 import { createOwnerAssistanceResumeOperations } from './owner-assistance-resume-engine.js'
 import { createAttemptLimitEscalation, createTerminalAttemptOperations, staleCandidates, runEndedCandidates } from './terminal-attempt-operations.js'
+import { classifyDeliveryFailure, deliveryFailedReentryCandidates, decideDeliveryReentry } from './delivery-reentry.js'
+import { toResponsibilityRegistration } from './responsibility-kernel.js'
 import { reconcileDeliveryEvidence } from './projection.js'
 import { createAdmissionBudget } from './ledger-admission.js'
 export const DEFAULT_POLL_INTERVAL_MS = 30_000
@@ -44,10 +46,23 @@ export function createWorkflowExecutionEngine({
   readOwnerAssistanceResumeEvidence,
   escalateAttemptLimit: escalateAttemptLimitDep,
   buildInstruction = buildExecutionInstruction,
+  registerResponsibility,
+  // WPB R2-A port（B3 运行控制）：admission pause / dependency gate / recovery observation。
+  prepareAdmission,
+  prepareRecoveryObservation,
+  reconcileFailureObservation,
+  admissionControl = null,
+  resolveRecoveryPrincipalToAgent = resolvePrincipalToAgent,
   log = {},
   clock = () => Date.now(),
   config = {},
 }) {
+  const control = admissionControl ?? {
+    isPaused: () => false,
+    pause: () => ({ paused: true }),
+    resume: () => ({ paused: false }),
+    status: () => ({ paused: false }),
+  }
   for (const [name, fn] of Object.entries({ ledger, fetchDuePage, resolvePrincipalToAgent, deliverRun, getTurnReconciliation, readInstanceDetail })) {
     if (fn === undefined) throw new TypeError(`workflow-execution: engine dep ${name} is required`)
   }
@@ -83,7 +98,7 @@ export function createWorkflowExecutionEngine({
    * precedes Router invocation and post-invocation failures remain terminal.
    * CTR-SRE-004: unproven quiescence defers before mint, preserving eligibility.
    */
-  async function admitDueIntent(rawIntent, recordAttemptResult = () => {}) {
+  async function admitDueIntent(rawIntent, recordAttemptResult = () => {}, preparedAgent) {
     const attemptResult = await ledger.beginAttemptIfAbsent({
       dispatchIntentId: rawIntent.dispatchIntentId,
       nodeVisitId: rawIntent.nodeVisitId,
@@ -91,7 +106,8 @@ export function createWorkflowExecutionEngine({
       ownerPrincipalId: rawIntent.ownerPrincipalId,
     }, async (attempt, { recordDeliveryStarted }) => {
       try {
-        const resolved = await resolvePrincipalToAgent(rawIntent.ownerPrincipalId)
+        // WPB R2-A port：依赖门已就绪时复用其解析结果（B3 preparedAgent 语义）。
+        const resolved = preparedAgent ?? await resolvePrincipalToAgent(rawIntent.ownerPrincipalId)
         if (!resolved.ok) return { kind: 'resolution_blocked', code: resolved.code }
         const requestId = attempt.attemptId
         const message = buildInstruction({
@@ -100,15 +116,38 @@ export function createWorkflowExecutionEngine({
           dispatchIntentId: attempt.dispatchIntentId,
           attemptId: attempt.attemptId,
         })
-        // THE write-ahead fence: durable before ANY router.deliver call, so a
-        // crash after the invocation can never look like "never invoked".
-        recordDeliveryStarted()
-        const delivery = await deliverRun({
+        const request = {
           requestId,
           agentId: resolved.agentId,
           message,
           messageOrigin: provenanceFor(attempt),
-        })
+        }
+        // THE write-ahead fence: durable before ANY router.deliver call, so a
+        // crash after the invocation can never look like "never invoked".
+        // WPB R2-A port：可选红acted观察与围栏共享同一 fsync（B3 recovery-observation）。
+        recordDeliveryStarted(prepareRecoveryObservation?.(attempt, request))
+        // WPBC-L3A T1：截点前拒单（trusted_not_executed 白名单）→ 有界回卷重派。
+        // 同一 attempt / 同一 requestId / 同一 op-key；delivery_started 只落一次；
+        // 至多 MAX_DELIVERY_REWINDS 次额外重试，防止死循环。写后失联（非白名单）
+        // 一律不重试，走既有 effect_unknown 责任链。
+        const MAX_DELIVERY_REWINDS = 2
+        const REWIND_BASE_DELAY_MS = 250
+        let delivery = await deliverRun(request)
+        if (!delivery.ok) {
+          let rewinds = 0
+          while (rewinds < MAX_DELIVERY_REWINDS
+            && classifyDeliveryFailure({ phase: 'delivery_failed', reason: `delivery_rejected:${delivery.code}` }) === 'trusted_not_executed') {
+            rewinds += 1
+            await new Promise(resolve => setTimeout(resolve, REWIND_BASE_DELAY_MS * rewinds))
+            delivery = await deliverRun(request)
+            if (delivery.ok) {
+              log.warn?.(`workflow-execution: trusted pre-exec rejection rewound and redispatched for ${attempt.nodeVisitId} (rewind ${rewinds}/${MAX_DELIVERY_REWINDS})`)
+            }
+          }
+          if (!delivery.ok && rewinds > 0) {
+            log.error?.(`workflow-execution: trusted pre-exec rewind exhausted for ${attempt.nodeVisitId} after ${rewinds} bounded retries (${delivery.code}) — parking without B-2 responsibility registration`)
+          }
+        }
         if (!delivery.ok) return { kind: 'delivery_failed', reason: `delivery_rejected:${delivery.code}` }
         // CTR-SRE-002: best-effort target-Agent dispatch baseline inside the admission lock.
         const workflowStateVersionAtDispatch = await readbacks.sampleDispatch(attempt, resolved.agentId)
@@ -196,6 +235,13 @@ export function createWorkflowExecutionEngine({
 
   /** CTR-SRE-002: caller owns the age gate; business evidence comes from the target Agent read. */
   async function judgeStale(attempt) {
+    // WPB-B1（delivered 字段边界规则 3 的纵深防御）：无 delivered 证据的
+    // attempt（delivery_failed 形态）严禁进入 stale-settle 探测路径——显式
+    // unavailable 返回，绝不隐式解引用（历史缺陷：undefined.agentId 抛错被
+    // catch 仅记日志而永久跳过）。
+    if (attempt.delivered === undefined) {
+      return { kind: 'unavailable', reason: 'delivery_failed_has_no_delivered_evidence' }
+    }
     const read = await readInstanceDetail({ agentId: attempt.delivered.agentId, workflowInstanceId: attempt.workflowInstanceId })
     if (!read.ok) {
       return { kind: 'unavailable', reason: `stale_check_unavailable: instance detail read failed (${read.code})` }
@@ -214,7 +260,9 @@ export function createWorkflowExecutionEngine({
 
   /** Reconcile ACTIVE attempts; blocked recovery uses the shared safe gate. */
   async function reconcileOnce() {
-    const summary = { examined: 0, settled: [], needsReview: [], running: 0, blocked: 0, staleReentry: [], staleObservations: [] }
+    // WPB R2-A port：reconcile 前故障观察导出（B3 reconcileFailureObservation）。
+    if (reconcileFailureObservation !== undefined) await reconcileFailureObservation(ledger)
+    const summary = { examined: 0, settled: [], needsReview: [], running: 0, blocked: 0, staleReentry: [], staleObservations: [], deliveryFailedReentry: [] }
     let candidates = await ledger.snapshotFresh(), refreshCandidates = false
     for (const attempt of candidates.filter(attempt => attempt.state === 'ACTIVE')) {
       if (attempt.phase !== 'planned' || attempt.retryReason !== 'owner_assistance_resolved') continue
@@ -310,6 +358,30 @@ export function createWorkflowExecutionEngine({
         log.error?.(`workflow-execution: run-ended continuation check error for ${attempt.nodeVisitId}: ${error?.message ?? error}`)
       }
     }
+    // WPB-B1（阶段 1.2）：delivery_failed NEEDS_REVIEW 候选的合法发现面——
+    // 四条既有恢复环（ACTIVE 探测 / stale / run-ended / reconcileDeliveries）
+    // 的过滤器全部排除该形态（静默孤儿 = Lean N1）。本环零状态写入：纯决策核
+    // 恒判 effect_unknown → open_durable_reconciliation_no_redispatch，由 B-2
+    // 责任链消费（责任登记 + eligibility 经原 dispatch_intent_id/原 op-key 回卷）。
+    if (refreshCandidates) candidates = await ledger.snapshotFresh()
+    for (const attempt of deliveryFailedReentryCandidates(candidates, retryDelayMs, clock())) {
+      if (readbacks.owns(attempt)) continue
+      const decision = decideDeliveryReentry(attempt)
+      summary.deliveryFailedReentry.push({ nodeVisitId: attempt.nodeVisitId, ...decision })
+      // WPB-B2 阶段 2B G2：发现面升级为跨进程登记（若装配了传输缝）。
+      // 硬不变量保留：登记失败仅降级为日志（发现面永不丢失）、零新 prompt。
+      if (typeof registerResponsibility === 'function') {
+        try {
+          const registration = toResponsibilityRegistration(attempt, decision)
+          await registerResponsibility(registration)
+          summary.deliveryFailedReentryRegistrations =
+            (summary.deliveryFailedReentryRegistrations ?? 0) + 1
+        } catch (error) {
+          log.warn?.(`workflow-execution: responsibility registration deferred for ${attempt.nodeVisitId}: ${error?.message ?? error}`)
+        }
+      }
+      log.warn?.(`workflow-execution: delivery_failed re-entry candidate surfaced for ${attempt.nodeVisitId} (${decision.action}; zero new prompt -- B-2 responsibility chain consumes)`)
+    }
     // Re-read terminal delivery_unverified too: late original receipts remain
     // discoverable on every existing startup/poll, with no terminal writes.
     summary.recoveries = await reconcileBlocked()
@@ -326,6 +398,10 @@ export function createWorkflowExecutionEngine({
   }
   async function _pollOnceImpl() {
     const reconciled = await reconcileOnce()
+    // WPB R2-A port：itops 暂停 = 仅阻断新 admission（reconcile/settle 照常）。
+    if (control.isPaused()) {
+      return { ok: true, paused: true, reconciled, admissions: [], skipped: [], pages: 0, admissionBudget: { paused: true } }
+    }
     const admissions = []
     const skipped = []
     let pages = 0
@@ -380,8 +456,33 @@ export function createWorkflowExecutionEngine({
           boundSkipped += 1
           continue
         }
+        // WPB R2-A port：依赖就绪门（B3 prepareAdmission/dependency-backoff）——
+        // 未就绪即推迟，绝不 mint；门内已解析的 agent 身份复用入 admission。
+        if (control.isPaused()) {
+          admissions.push({ action: 'paused', nodeVisitId: normalized.intent.nodeVisitId })
+          continue
+        }
+        let prepared
+        if (prepareAdmission !== undefined) {
+          let dependency
+          try { dependency = await prepareAdmission({ intent: normalized.intent, resolvePrincipalToAgent }) }
+          catch { dependency = { ready: false, reason: 'dependency_state_unavailable' } }
+          if (dependency?.ready !== true || control.isPaused()) {
+            admissions.push({
+              action: 'deferred_dependency',
+              nodeVisitId: normalized.intent.nodeVisitId,
+              reason: dependency?.ready === true ? 'admission_paused' : dependency?.reason ?? 'dependency_unknown',
+              ...(dependency?.nextCheckAt === undefined ? {} : { nextCheckAt: dependency.nextCheckAt }),
+            })
+            budget.recordResult('deferred_dependency')
+            continue
+          }
+          if (typeof dependency.agentId === 'string' && dependency.agentId !== '') {
+            prepared = { ok: true, agentId: dependency.agentId }
+          }
+        }
         try {
-          const result = await admitDueIntent(normalized.intent, budget.recordCreated)
+          const result = await admitDueIntent(normalized.intent, budget.recordCreated, prepared)
           admissions.push(result)
           budget.recordResult(result.action)
         } catch (error) {
@@ -437,7 +538,8 @@ export function createWorkflowExecutionEngine({
   const { recoverAttempt, reconcileBlocked } = createRecoveryOperation({
     clock, config,
     ledger,
-    resolvePrincipalToAgent,
+    // WPB R2-A port：system-poller 模式下恢复路径用 legacy poller 身份（B3 resolveRecoveryPrincipalToAgent）。
+    resolvePrincipalToAgent: resolveRecoveryPrincipalToAgent,
     deliverRun,
     readInstanceDetail,
     resolveCallerCorrelation,
@@ -451,6 +553,10 @@ export function createWorkflowExecutionEngine({
     reconcileDeliveries,
     admitDueIntent,
     recoverAttempt,
+    /** WPB R2-A port：itops 运行控制面（仅阻断新 admission；持久化于 admission-control.json）。 */
+    pauseAdmission: (reason) => control.pause(reason),
+    resumeAdmission: () => control.resume(),
+    admissionStatus: () => control.status(),
     /** CTR-WEC1-006: coalesce kicks with the single-flight poll; a lost kick is harmless. */
     kick() {
       if (ticking || inflight !== null) return { ok: true, coalesced: true }

@@ -85,6 +85,7 @@ export function createBrokerGateway({
   localHandlerResolver,
   auditDenial,
   resolveWorkflowProvenance,
+  t3Guard,
   log = () => {},
 }) {
   const targetMap = buildTargetMap(targets)
@@ -391,6 +392,28 @@ export function createBrokerGateway({
             ? { code: 'mutation_outcome_unknown', detail: 'scheduler mutation outcome is unknown; inspect current state before any manual retry' }
             : { code: 'internal_error', detail: 'local capability failed before commit' },
         }
+      }
+    }
+
+    // ── WPBC-T7: Lean oracle double-enforcement (client-side pre-flight). ─
+    // Blocks escalate_to_human BEFORE any HTTP reaches svc-workflow when the
+    // proven oracle (certified_preflight check-escalate) returns
+    // t3_escalation_locked. Passthrough (unknown node / oracle degraded /
+    // allow) defers to the AUTHORITATIVE server-side guard.
+    if (t3Guard && manifest.id === 'workflow_assistance_action' && operation === 'escalate_to_human') {
+      try {
+        const verdict = await t3Guard.escalateToHuman(localArgs)
+        if (verdict?.decision === 'blocked') {
+          return {
+            ok: false,
+            error: {
+              code: verdict.refusal.code,
+              detail: `T7 oracle: node=${verdict.refusal.effect ? `effect=${verdict.refusal.effect}, ` : ''}rounds=${verdict.refusal.rounds}/${verdict.refusal.kMax} — ${verdict.refusal.hint}`,
+            },
+          }
+        }
+      } catch (error) {
+        log(`[broker-gateway] t3-guard failed (${error?.message ?? error}); deferring to server-side T7 guard`)
       }
     }
 
