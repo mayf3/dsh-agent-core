@@ -1,0 +1,38 @@
+/private/tmp/scheduler-proof-root-review-20261201-8dckfw41/negative-constant-admission-age.lean:38:27: error: unsolved goals
+case snoc
+job : Nat
+prior : History
+admitted : Nat
+ih : List.foldl (scanStep job) (0, 0) prior.toList = (prior.length, latest prior job)
+⊢ (if admitted = job then prior.length + 1 else latest prior job) = if admitted = job then 1 else latest prior job
+/private/tmp/scheduler-proof-root-review-20261201-8dckfw41/negative-constant-admission-age.lean:110:2: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  d ≥ 0
+  c ≥ 0
+  c - d ≥ 1
+  b ≥ 2
+  a ≥ 0
+  a - b ≥ 0
+where
+ a := ↑h.length
+ b := ↑(latest h target)
+ c := ↑target
+ d := ↑competitor
+/private/tmp/scheduler-proof-root-review-20261201-8dckfw41/negative-constant-admission-age.lean:119:4: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  d ≥ 0
+  c ≥ 0
+  c - d ≥ 1
+  b ≥ 2
+  a ≥ 0
+  a - b ≥ 0
+where
+ a := ↑h.length
+ b := ↑(latest h target)
+ c := ↑target
+ d := ↑competitor
+/private/tmp/scheduler-proof-root-review-20261201-8dckfw41/negative-constant-admission-age.lean:322:4: error: unsolved goals
+case pos
+n : Nat
+ih : latest (newcomerHistory n) (n + 1) = if n + 1 ≤ n then n + 1 + 1 else 0
+⊢ False

@@ -1,0 +1,370 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "started_utc": "2026-12-01T10:59:38.912451+00:00",
+  "root": "/Users/yanfenma/.codex/worktrees/workflow-core-admission-proof-20261201/dsh-agent-core",
+  "output": "/private/tmp/scheduler-admission-proof-final-20261201-iulejca7",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "python": "3.15.2 (main, Oct 25 2026, 16:57:51) [Clang 21.0.0 (clang-2100.3.34.2)]",
+  "scope": "PR715 scheduler admission-order finite stable-population proof slice",
+  "effect_boundary": "isolated source reads, local Lean/Node processes, output files only",
+  "commands": [
+    {
+      "argv": [
+        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "--version"
+      ],
+      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-admission-proof-20261201/dsh-agent-core",
+      "exit_code": 0,
+      "duration_seconds": 0.901,
+      "log": "lean-version.log",
+      "log_sha256": "adae83ba7663543abb21a1527013239eb469a7dbff15bea8c52d90901b42cc65",
+      "expected_success": true
+    },
+    {
+      "argv": [
+        "/opt/homebrew/Cellar/node/26.7.0/bin/node",
+        "--version"
+      ],
+      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-admission-proof-20261201/dsh-agent-core",
+      "exit_code": 0,
+      "duration_seconds": 0.047,
+      "log": "node-version.log",
+      "log_sha256": "fe9da612097c5b1f2808feef32b5685e7a19a607fd96c7d6abe1454f0edc7e1c",
+      "expected_success": true
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-admission-proof-20261201/dsh-agent-core",
+      "exit_code": 0,
+      "duration_seconds": 0.036,
+      "log": "git-head.log",
+      "log_sha256": "55460a6e5cb3fedc031dd361f755d3cd100a340b14e9e21a3c9ce2af83594e5b",
+      "expected_success": true
+    },
+    {
+      "argv": [
+        "git",
+        "status",
+        "--short"
+      ],
+      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-admission-proof-20261201/dsh-agent-core",
+      "exit_code": 0,
+      "duration_seconds": 0.072,
+      "log": "git-status.log",
+      "log_sha256": "4eeab72ba2dea18100dacf6fbafc48e59aacf06d373eb9ebc090762ded773f90",
+      "expected_success": true
+    },
+    {
+      "argv": [
+        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "-DwarningAsError=true",
+        "-o",
+        "/private/tmp/scheduler-admission-proof-final-20261201-iulejca7/build/Admission.olean",
+        "/Users/yanfenma/.codex/worktrees/workflow-core-admission-proof-20261201/dsh-agent-core/formal/scheduler/Admission.lean"
+      ],
+      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-admission-proof-20261201/dsh-agent-core",
+      "exit_code": 0,
+      "duration_seconds": 3.377,
+      "log": "compile-Admission.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_success": true
+    },
+    {
+      "argv": [
+        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "-DwarningAsError=true",
+        "-o",
+        "/private/tmp/scheduler-admission-proof-final-20261201-iulejca7/build/Conformance.olean",
+        "/Users/yanfenma/.codex/worktrees/workflow-core-admission-proof-20261201/dsh-agent-core/formal/scheduler/Conformance.lean"
+      ],
+      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-admission-proof-20261201/dsh-agent-core",
+      "exit_code": 0,
+      "duration_seconds": 0.436,
+      "log": "compile-Conformance.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_success": true
+    },
+    {
+      "argv": [
+        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "-DwarningAsError=true",
+        "/Users/yanfenma/.codex/worktrees/workflow-core-admission-proof-20261201/dsh-agent-core/formal/scheduler/Audit.lean"
+      ],
+      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-admission-proof-20261201/dsh-agent-core",
+      "exit_code": 0,
+      "duration_seconds": 6.241,
+      "log": "axiom-audit.log",
+      "log_sha256": "6889d565a80ac6d1132e54deba053a9da58e617a07df420b242837d1c301b38b",
+      "expected_success": true
+    },
+    {
+      "argv": [
+        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "-DwarningAsError=true",
+        "--run",
+        "/Users/yanfenma/.codex/worktrees/workflow-core-admission-proof-20261201/dsh-agent-core/formal/scheduler/Conformance.lean"
+      ],
+      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-admission-proof-20261201/dsh-agent-core",
+      "exit_code": 0,
+      "duration_seconds": 0.517,
+      "log": "vectors.jsonl",
+      "log_sha256": "8f4739fca36f6da3ec83298389c94f4445bb7688c8ff8eb61d54c33651d0fb0c",
+      "expected_success": true
+    },
+    {
+      "argv": [
+        "/opt/homebrew/Cellar/node/26.7.0/bin/node",
+        "/Users/yanfenma/.codex/worktrees/workflow-core-admission-proof-20261201/dsh-agent-core/formal/scheduler/check-conformance.mjs",
+        "--root",
+        "/Users/yanfenma/.codex/worktrees/workflow-core-admission-proof-20261201/dsh-agent-core",
+        "--vectors",
+        "/private/tmp/scheduler-admission-proof-final-20261201-iulejca7/vectors.jsonl",
+        "--slices",
+        "/private/tmp/scheduler-admission-proof-final-20261201-iulejca7/slices.json",
+        "--out",
+        "/private/tmp/scheduler-admission-proof-final-20261201-iulejca7"
+      ],
+      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-admission-proof-20261201/dsh-agent-core",
+      "exit_code": 0,
+      "duration_seconds": 0.116,
+      "log": "conformance.log",
+      "log_sha256": "ebed6fbbcf2df5be0fc4820ebbe2097e5ecb23813ed73e7210746851c68e9a95",
+      "expected_success": true
+    },
+    {
+      "argv": [
+        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "-DwarningAsError=true",
+        "--root",
+        "/private/tmp/scheduler-admission-proof-final-20261201-iulejca7",
+        "/private/tmp/scheduler-admission-proof-final-20261201-iulejca7/negative-constant-admission-age.lean"
+      ],
+      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-admission-proof-20261201/dsh-agent-core",
+      "exit_code": 1,
+      "duration_seconds": 1.311,
+      "log": "negative-constant-admission-age.log",
+      "log_sha256": "6dcc4a0582f62f67f1cf644f888c10548e7ae47e828ca67edb20b4a7973eb0bc",
+      "expected_success": false
+    },
+    {
+      "argv": [
+        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "-DwarningAsError=true",
+        "--root",
+        "/private/tmp/scheduler-admission-proof-final-20261201-iulejca7",
+        "/private/tmp/scheduler-admission-proof-final-20261201-iulejca7/negative-false-N-minus-two-bound.lean"
+      ],
+      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-admission-proof-20261201/dsh-agent-core",
+      "exit_code": 1,
+      "duration_seconds": 1.317,
+      "log": "negative-false-N-minus-two-bound.log",
+      "log_sha256": "4acd2896c33a7535d26ca22426f82036b3beb7e140c30f940e98fa6f78a505d0",
+      "expected_success": false
+    }
+  ],
+  "toolchain": {
+    "lean": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+    "node": "v26.7.0",
+    "lean_binary_sha256": "5c1fe58db7d10b1cd0ddff1a1cbc49db2396fff9c6c983cc3b49f1c5c1ae241b",
+    "node_binary_sha256": "1ef99ea25fe70c9b67e7efe768ef8ee22148d3cabc703db6131b57aeb617d040"
+  },
+  "git_head_at_verification": "85d754c4184e5d1de362a5110ac646665e203e1b",
+  "git_status_at_verification": [
+    "?? formal/"
+  ],
+  "structural_negative_controls": [
+    {
+      "mutation": "tick-bypasses-helper",
+      "detected": true,
+      "reason": "Expected one executable anchor, found 0: for (const job of orderJobsByLastAdmission(this.doc.jobs, this.doc.occurrences)) {"
+    },
+    {
+      "mutation": "startup-bypasses-helper",
+      "detected": true,
+      "reason": "Expected one executable anchor, found 0: for (const job of orderJobsByLastAdmission(this.doc.jobs, this.doc.occurrences)) {"
+    },
+    {
+      "mutation": "tick-refresh-removed",
+      "detected": true,
+      "reason": "Expected one executable anchor, found 0: await this.load()"
+    },
+    {
+      "mutation": "tick-reverses-candidates",
+      "detected": true,
+      "reason": "Candidate order mutated after the pre-scan"
+    },
+    {
+      "mutation": "prepend-occurrence",
+      "detected": true,
+      "reason": "Expected one executable anchor, found 0: latest.occurrences.push(record)"
+    },
+    {
+      "mutation": "reserve-method-disconnected",
+      "detected": true,
+      "reason": "Expected one executable anchor, found 0: _reserve: reserveOccurrence"
+    },
+    {
+      "mutation": "comment-cannot-spoof-tick-wiring",
+      "detected": true,
+      "reason": "Expected one executable anchor, found 0: for (const job of orderJobsByLastAdmission(this.doc.jobs, this.doc.occurrences)) {"
+    }
+  ],
+  "source_sha256": {
+    "packages/scheduler/src/admission-order.js": "fd255c34041b0d7b00ca1b01dbc512dcc6ec4dd5564f03370804d5f1a5559b93",
+    "packages/scheduler/src/scheduler.js": "2bf2a01dfeddf07c9f398e7e5868a5f07bbd753fe5fde4b3fc9bd37f8a5600c3",
+    "packages/scheduler/src/occurrence-reservation.js": "495fecb34a442ad4dd94ef441fa13fd556a028de064bd2a3f25f82e70f522038",
+    "packages/scheduler/src/occurrence.js": "d1dd7a07c02d90b5f4954b0b3e6d7625b5a53c538618b2e7a1e09148ef6da856",
+    "formal/scheduler/Admission.lean": "7f5dafa39092844a099ecfa7007fbcbca72750b917cce58c39891eacd737168e",
+    "formal/scheduler/Conformance.lean": "0ac24e39d86248025a5f3819c8bc92a15edf415c0ace22ffa597618b7ef7fecd",
+    "formal/scheduler/Audit.lean": "1b88f821e48d623d775d357ef7d566dbbdaafa34ca32a3556e21e5e48e03da99",
+    "formal/scheduler/verify.py": "03e31f80f65b45cb0223e321e6b79b0562473fbf28466d36439bb600a651882f",
+    "formal/scheduler/binding.py": "e6c152b68941131c7d01c1c76cbccb0af208310e8a54222a2b165be4934c6ad4",
+    "formal/scheduler/binding.json": "b1f7a46cc7d41b18ba4d59c903f0f7ad28f4bb537be4b55751a17a61ef3632f2",
+    "formal/scheduler/check-conformance.mjs": "df5d1ecc86ba554d6a2a81223131e60ea9511e69656012fac868e5af099934b9",
+    "formal/scheduler/README.md": "29eebf5ea370d74073900bfe82b7eaa3a9afccaeafaa5c210bc9cc2388c08dd8",
+    "formal/scheduler/lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea"
+  },
+  "proof_audit": {
+    "all_safe_compiled_declarations": 180,
+    "generated_unsafe_or_partial_implementation_helpers": 136,
+    "theorems": [
+      "scan_is_latest",
+      "length_is_array_length",
+      "latest_le_length",
+      "never_admitted_iff_zero",
+      "signed_comparator_equivalent",
+      "ahead_irrefl",
+      "noLater_refl",
+      "noLater_total",
+      "noLater_trans",
+      "ahead_of_noLater_ne",
+      "admitted_moves_behind",
+      "ahead_after_append",
+      "remaining_pair_unchanged",
+      "latest_appendMany_unchanged",
+      "batch_remaining_order_unchanged",
+      "rank_does_not_increase",
+      "rank_strictly_decreases",
+      "rank_le_length",
+      "rank_lt_population",
+      "oldest_none_iff",
+      "oldest_correct",
+      "zero_rank_selected_target",
+      "competing_admissions_bounded_by_rank",
+      "at_most_N_minus_one_competing_admissions",
+      "fresh_before_returning",
+      "newcomer_history_length",
+      "newcomer_latest",
+      "newcomer_ahead_iff",
+      "rank_zero_of_none_ahead",
+      "rank_append",
+      "newcomer_served_population_rank_zero",
+      "newcomer_waiting_rank_one",
+      "newcomer_selected_forever",
+      "newcomer_replenishes_rank"
+    ],
+    "logical_axioms_used": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "source_owned_axioms": 0,
+    "proof_escapes": 0
+  },
+  "conformance": {
+    "status": "PASS",
+    "vectorsFromLean": 1279,
+    "comparisons": 2558,
+    "helperMutations": [
+      {
+        "mutation": "recent-first",
+        "detected": true
+      },
+      {
+        "mutation": "reverse-definition-tie",
+        "detected": true
+      },
+      {
+        "mutation": "never-run-last",
+        "detected": true
+      },
+      {
+        "mutation": "first-occurrence-wins",
+        "detected": true
+      },
+      {
+        "mutation": "wall-clock-age",
+        "detected": true
+      }
+    ],
+    "actualSourceMethodChecks": [
+      {
+        "mode": "tick",
+        "successfulAdmissions": 8,
+        "firstSevenUnique": true,
+        "chronologicalAppend": true
+      },
+      {
+        "mode": "startup",
+        "successfulAdmissions": 8,
+        "firstSevenUnique": true,
+        "chronologicalAppend": true
+      }
+    ],
+    "reservationDedupAndRefusalPreserveLength": true,
+    "newcomerPrefixSteps": 128,
+    "limitations": "Bounded executable observations; extracted methods use successful in-memory dependency seams. Not JS semantic refinement, real store durability, exclusive lease verification or wall-clock liveness."
+  },
+  "lean_negative_controls": [
+    "constant-admission-age",
+    "false-N-minus-two-bound"
+  ],
+  "source_sha256_at_end": {
+    "packages/scheduler/src/admission-order.js": "fd255c34041b0d7b00ca1b01dbc512dcc6ec4dd5564f03370804d5f1a5559b93",
+    "packages/scheduler/src/scheduler.js": "2bf2a01dfeddf07c9f398e7e5868a5f07bbd753fe5fde4b3fc9bd37f8a5600c3",
+    "packages/scheduler/src/occurrence-reservation.js": "495fecb34a442ad4dd94ef441fa13fd556a028de064bd2a3f25f82e70f522038",
+    "packages/scheduler/src/occurrence.js": "d1dd7a07c02d90b5f4954b0b3e6d7625b5a53c538618b2e7a1e09148ef6da856",
+    "formal/scheduler/Admission.lean": "7f5dafa39092844a099ecfa7007fbcbca72750b917cce58c39891eacd737168e",
+    "formal/scheduler/Conformance.lean": "0ac24e39d86248025a5f3819c8bc92a15edf415c0ace22ffa597618b7ef7fecd",
+    "formal/scheduler/Audit.lean": "1b88f821e48d623d775d357ef7d566dbbdaafa34ca32a3556e21e5e48e03da99",
+    "formal/scheduler/verify.py": "03e31f80f65b45cb0223e321e6b79b0562473fbf28466d36439bb600a651882f",
+    "formal/scheduler/binding.py": "e6c152b68941131c7d01c1c76cbccb0af208310e8a54222a2b165be4934c6ad4",
+    "formal/scheduler/binding.json": "b1f7a46cc7d41b18ba4d59c903f0f7ad28f4bb537be4b55751a17a61ef3632f2",
+    "formal/scheduler/check-conformance.mjs": "df5d1ecc86ba554d6a2a81223131e60ea9511e69656012fac868e5af099934b9",
+    "formal/scheduler/README.md": "29eebf5ea370d74073900bfe82b7eaa3a9afccaeafaa5c210bc9cc2388c08dd8",
+    "formal/scheduler/lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea"
+  },
+  "input_hashes_stable": true,
+  "limitations": [
+    "Model theorem plus finite executable conformance and structural binding, not JavaScript semantic refinement.",
+    "Stable finite population/definition ordinals, append-preserved history, exclusive scheduler and successful operations are explicit boundary premises.",
+    "Continuous target eligibility, future polls and available capacity are needed to turn an admission-count bound into eventual admission; no wall-clock SLA is proved.",
+    "Source method observations use in-memory dependency seams, not real lease, filesystem durability or external invoker execution."
+  ],
+  "finished_utc": "2026-12-01T10:59:53.947390+00:00",
+  "output_sha256": {
+    "axiom-audit.log": "6889d565a80ac6d1132e54deba053a9da58e617a07df420b242837d1c301b38b",
+    "build/Admission.olean": "c428aa838cada044b733389a2326657d9d8400d23c2e0d65ebb8ac85ae96bee1",
+    "build/Conformance.olean": "a9a00b880bd94d5c2544786c0da94587abf852cf2e28b9a5d3ff90807b2e1a4f",
+    "compile-Admission.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "compile-Conformance.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "conformance.json": "84492645d51e2fb38b1d5a3202a8f52995a3fa65206ba6e236c47608abd0224a",
+    "conformance.log": "ebed6fbbcf2df5be0fc4820ebbe2097e5ecb23813ed73e7210746851c68e9a95",
+    "git-head.log": "55460a6e5cb3fedc031dd361f755d3cd100a340b14e9e21a3c9ce2af83594e5b",
+    "git-status.log": "4eeab72ba2dea18100dacf6fbafc48e59aacf06d373eb9ebc090762ded773f90",
+    "lean-version.log": "adae83ba7663543abb21a1527013239eb469a7dbff15bea8c52d90901b42cc65",
+    "negative-constant-admission-age.lean": "df4e1959e6e0f9c473f7d626795c202995fcd604b3a1ddb836fa5d805f98b2dc",
+    "negative-constant-admission-age.log": "6dcc4a0582f62f67f1cf644f888c10548e7ae47e828ca67edb20b4a7973eb0bc",
+    "negative-false-N-minus-two-bound.lean": "ad5e524f00ab70cdc810a3778278755ecfdffe7c27f65f3c9c7d13118fdbc935",
+    "negative-false-N-minus-two-bound.log": "4acd2896c33a7535d26ca22426f82036b3beb7e140c30f940e98fa6f78a505d0",
+    "newcomer-prefix.json": "c53ea8af62a81c89de54c6bcefbaabbb0eb904687a28a112a930fbe27d922426",
+    "node-version.log": "fe9da612097c5b1f2808feef32b5685e7a19a607fd96c7d6abe1454f0edc7e1c",
+    "slices.json": "99e37ca452870dbbe7012f3e1fd206ea809a03ba04c9fe30c4806b76d5f2cab2",
+    "vectors.jsonl": "8f4739fca36f6da3ec83298389c94f4445bb7688c8ff8eb61d54c33651d0fb0c"
+  }
+}
