@@ -206,7 +206,7 @@ async function commitPlan(ledger, io, { dispatchIntentId, nodeVisitId, workflowI
   // inside this same locked mutation. There is no invocation-to-record
   // crash window: any delivery attempt must first leave this trace.
   const completion = await complete({ ...io.attempt(nodeVisitId) }, {
-    recordDeliveryStarted: () => { io.recordDeliveryStarted(nodeVisitId) },
+    recordDeliveryStarted: (observation) => { io.recordDeliveryStarted(nodeVisitId, observation) },
   })
   recordDeliveryCompletion({ completion, nodeVisitId,
     recordRunDelivered: (fields) => io.recordRunDelivered(nodeVisitId, fields),

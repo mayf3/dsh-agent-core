@@ -4,6 +4,7 @@ import { requestAccessToken } from '../../../broker/src/transport.js'
 import { createAgentDirectoryAccess, createAgentPrincipalResolutionAccess, createAgentPrincipalReverseResolutionAccess } from '../../../agent-identity-capabilities/index.js'
 import { createWorkflowHumanPrincipalProjectionAccess } from './workflow-human-principal-projection.js'
 import { provideOwnerAssistanceResumeEvidenceAccess } from '../workflow/owner-assistance-resume-evidence.js'
+import { provideWorkflowResponsibilityRegistrationAccess } from '../workflow/responsibility-registration.js'
 
 /** Mount the existing trusted identity providers without changing their contracts. */
 export function mountIdentityCapabilityRuntime({ ctx, definition, brokerCredentialsFile, brokerAuthServiceOrigin, workflowServiceOrigin }) {
@@ -100,4 +101,6 @@ export function mountIdentityCapabilityRuntime({ ctx, definition, brokerCredenti
   }))
 
   provideOwnerAssistanceResumeEvidenceAccess({ ctx, workflowOrigin: workflowServiceOrigin, brokerCredentialsFile, brokerAuthServiceOrigin })
+  // WPB-B2 G2: 责任链登记 seam（engine 第四环发现→跨进程 CP1）。
+  provideWorkflowResponsibilityRegistrationAccess({ ctx, workflowOrigin: workflowServiceOrigin, brokerCredentialsFile, brokerAuthServiceOrigin })
 }

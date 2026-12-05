@@ -10,7 +10,7 @@ import { projectExecutionTrace } from '../../../workflow-execution/src/projectio
 import { projectExecutionAttention } from '../../../workflow-execution/src/attention.js'
 
 /** Mount the existing execution capabilities and their Workflow projections. */
-export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts }) {
+export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts, recoveryObserver }) {
   // AGENT_CORE_DEVELOPMENT_EXECUTION_SURFACE_V1: shared local coding-executor
   // capability. Additive and agent-agnostic; refuses honestly (config_missing)
   // until the Operator provisions dev-execution/{repos.json,backend.json}.
@@ -30,6 +30,8 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts 
     router,
     log,
     ...(opts.workflowExecution === undefined ? {} : { config: opts.workflowExecution }),
+    // WPB R2-A port：recovery-failure-observer 透传（B3 compose 语义）。
+    ...(recoveryObserver === undefined ? {} : { recoveryObserver }),
   })
 
   // WORKFLOW_EXECUTION_CONTROL_V1 (CTR-WEC1-003/006): the product-api
@@ -38,6 +40,11 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts 
   // traces = cross-process-fresh read model; kick = one coalesced poll
   // trigger (latency only; the poll loop stays the correctness path).
   mountWorkflowProgressRuntime({ ctx, ledger: workflowExecution.ledger, log })
+
+  // WPB R2-A port（B3 F12 触发面）：dueWake 摘要与 itops 暂停面。
+  if (workflowExecution.dueWakeEnabled) {
+    ctx.provide('workflowDueWakeTokenSha256', process.env.WORKFLOW_DUE_WAKE_TOKEN_SHA256 ?? '')
+  }
 
   const inspectProjection = project => workflowExecution.ledger.inspectFresh((attempts, ledgerRead) => {
     const result = project(attempts)
@@ -55,6 +62,11 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts 
       return workflowExecution.engine.kick()
     },
     ownerAssistanceWake: (payload) => workflowExecution.wakeOwnerAssistance(payload),
+    // WPB R2-A port：itops Scheduler-occurrence 控制面（无 Agent/Broker 工具暴露）。
+    ...(workflowExecution.dueWakeEnabled ? { wakeDue: workflowExecution.wakeDue } : {}),
+    pauseAdmission: (reason) => workflowExecution.pauseAdmission(reason),
+    resumeAdmission: () => workflowExecution.resumeAdmission(),
+    admissionStatus: () => workflowExecution.admissionStatus(),
   })
 
   return workflowExecution

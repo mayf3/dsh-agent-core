@@ -7,12 +7,12 @@ import { mountConfiguredSchedulerHealthRuntime } from './health-runtime.js'
 import { wireNotificationIngressDeliveryEvidence } from '../notification-ingress-runtime.js'
 
 /** Prepare the existing scheduler services in production composition order. */
-export async function prepareSchedulerRuntime({ ctx, opts, layout, router, definition, feishu, writeEvidence, log }) {
+export async function prepareSchedulerRuntime({ ctx, opts, layout, router, definition, feishu, writeEvidence, log, recoveryObserver }) {
   // ── scheduler engine over the production store (existing seams only) ─────
   const invoker = createObservedSchedulerInvoker({ router, definition, writeEvidence, runtimeGeneration: opts.runtimeGeneration ?? process.env.AGENT_CORE_DEPLOYED_SHA })
 
   // Admission observability remains a wrap around Router-owned delivery.
-  wireNotificationIngressDeliveryEvidence(router, writeEvidence)
+  wireNotificationIngressDeliveryEvidence(router, writeEvidence, recoveryObserver)
 
   const deliver = feishu !== undefined
     ? createFeishuDeliver(feishu)
