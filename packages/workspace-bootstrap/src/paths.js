@@ -50,14 +50,8 @@ export const DSH_AGENTS_HOME_ENV = 'DSH_AGENTS_HOME'
  */
 export const MAX_AGENT_ID_LENGTH = 200
 
-/**
- * Invalid agentId characters. A segment may never contain a path separator
- * (so it cannot inject `/`, `\`), nor leading/trailing/embedded dots or
- * spaces (so it cannot smuggle `..`, hide as `.`/`..`, or look like a hidden
- * file), nor a NUL. The surviving alphabet is a strict subset of what both
- * Windows and POSIX accept in a single path component.
- */
-export const INVALID_AGENT_ID_RE = /[\u0000/\\ .]/
+/** Agent and workspace path components share the alphabet in WorkspaceIdValidation. */
+export const INVALID_AGENT_ID_RE = /[^A-Za-z0-9_-]/
 
 /**
  * Expand a `~` / `~/` prefix (and a `~\` on Windows) against the OS home.
@@ -151,10 +145,7 @@ export function resolveDshHome(agentId, configuredAgentsHome, env = process.env)
  * Rejects (rather than silently reshaping) input that:
  *   - is not a non-empty string (null / undefined / numbers / objects);
  *   - is empty or whitespace-only;
- *   - contains any character that could act as a path separator or traversal
- *     device: NUL, `/`, `\`, `.`, or space — these block `..`, `.`/`..`
- *     components, hidden-file smuggling, injected separators, and trailing
- *     spaces/dots that Windows would silently strip;
+ *   - contains a character outside the ASCII letters, digits, hyphen and underscore;
  *   - is absolute (a leading separator is impossible once `/` is banned, but
  *     the check is listed for clarity and as a guard against future edits);
  *   - is longer than {@link MAX_AGENT_ID_LENGTH}.

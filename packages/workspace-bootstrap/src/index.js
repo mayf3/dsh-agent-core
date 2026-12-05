@@ -139,7 +139,7 @@ export const WORKSPACE_ID_INVALID = 'WORKSPACE_ID_INVALID'
  * @returns {string} the absolute workspace path.
  */
 export function resolveWorkspacePath(workspaceId, configuredWorkspaceRoot, env = process.env) {
-  return resolveWorkspace(workspaceId, configuredWorkspaceRoot, env)
+  return resolveWorkspace(validateWorkspaceId(workspaceId), configuredWorkspaceRoot, env)
 }
 
 /**
@@ -291,8 +291,7 @@ export async function ensure(agentId, options = {}) {
  * @returns `{ workspace }` — the resolved absolute workspace root.
  */
 export async function ensureWorkspace(workspaceId, options = {}) {
-  validateWorkspaceId(workspaceId)
-  const workspace = resolveWorkspace(workspaceId, options.workspaceRoot)
+  const workspace = resolveWorkspacePath(workspaceId, options.workspaceRoot)
   await mkdir(workspace, { recursive: true })
   await seedWorkspaceFiles(workspace, options.seedFiles ?? ['AGENTS.md'])
   return { workspace }

@@ -50,6 +50,9 @@ const INVALID_IDS = [
   '/abs',         // absolute path
   'a.b',          // embedded dot
   'a b',          // embedded space
+  'sales:west',   // punctuation outside the allowed alphabet
+  '销售组',        // non-ASCII letters
+  'a\tb',         // embedded whitespace
   'a\0b',         // NUL
   '',             // empty
   'x'.repeat(201), // overlong (> MAX_AGENT_ID_LENGTH = 200)

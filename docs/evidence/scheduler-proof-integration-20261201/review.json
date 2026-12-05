@@ -1,0 +1,25 @@
+{
+  "reviewer": "/root",
+  "author": "/root/scheduler_code",
+  "result": "PASS_CONDITIONAL_SCHEDULER_MODEL_AND_BOUND_SOURCE_CHECKS",
+  "review_target_head": "19abf8feed8e469d91bb7e922c47ce37d1cbe39f",
+  "source_commits": [
+    "89c4eb97e4bacb0b77e93b6eb4a595a678ff2b1f",
+    "b77832c3c9eb97952849b0f3de68a00a0c5b3b53"
+  ],
+  "same_13_inputs_as_author": true,
+  "runtime_delta_from_85d754": [],
+  "closed_review_findings": [
+    "Ambient Lean search paths cleared",
+    "No theorem can be excluded as generated unsafe helper",
+    "All bound inputs rehashed at end"
+  ],
+  "semantic_review": [
+    "Append implies exact removal from ahead set; rank decrease not assumed",
+    "Oldest selector correctness and batch remainder order proved",
+    "Finite bound counts successful admissions; continuous eligibility/capacity and stable epoch remain premises",
+    "Newcomer theorem and actual finite prefix retain their distinct evidential meaning"
+  ],
+  "open_blockers": [],
+  "linux_ci": "Separate PR check; not inferred from local run"
+}

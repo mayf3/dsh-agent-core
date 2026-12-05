@@ -207,21 +207,29 @@ test('C-IDM-006 AC-IDM-02 F-12: same key + different payload -> 409 CONFLICT, or
 
 // ── C-IDM-007 / AC-IDM-08 / F-23 — single-flight ───────────────────────────
 
-test('C-IDM-007 AC-IDM-08 F-23: concurrent same-key requests -> ONE Router call, ONE shared terminal outcome', async (t) => {
+test('C-IDM-007 AC-IDM-08 F-23: concurrent same-key requests -> ONE Router call, ONE shared terminal outcome', { timeout: 30000 }, async (t) => {
   const root = makeRoot(t)
-  let release
-  const gate = new Promise((resolveGate) => { release = resolveGate })
-  const router = stubRouter(async (payload) => {
-    await gate // hold the first attempt so joiners pile up on the single-flight
+  const count = 8
+  const allReserved = Promise.withResolvers()
+  const reservations = []
+  const router = stubRouter(async () => {
+    // The released handlers get to join the in-flight owner before it settles.
+    await new Promise((resolve) => setImmediate(resolve))
     return { accepted: true, sessionId: 'main' }
   })
-  const { base } = await mount(t, { root, router })
+  const { api, base } = await mount(t, { root, router })
+  const reserve = api.store.reserve.bind(api.store)
+  t.mock.method(api.store, 'reserve', async (input) => {
+    const result = await reserve(input)
+    reservations.push(result.outcome)
+    if (reservations.length === count) allReserved.resolve()
+    // Hold the responses AFTER the real store transaction releases its lock.
+    await allReserved.promise
+    return result
+  })
 
-  const attempts = [...Array(8)].map(() => deliver(base, {}))
-  await new Promise((resolve) => setTimeout(resolve, 80))
-  release()
-  const results = await Promise.all(attempts)
-
+  const results = await Promise.all(Array.from({ length: count }, () => deliver(base, {})))
+  assert.deepEqual(reservations.sort(), ['new', ...Array(count - 1).fill('reserved')])
   assert.equal(router.calls.length, 1, 'exactly one Router call for the burst')
   for (const { status, body } of results) {
     assert.equal(status, 200)
