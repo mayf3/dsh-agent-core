@@ -8,7 +8,7 @@
     "parent_pid": 43098,
     "runtime_source": "/usr/local/libexec/agent-core/app",
     "runtime_root": "/Users/authsvc/.agent-core",
-    "cwd": "~/user/.openclaw/groups/workspace-oc_95bd40ab17712fe0f3a7cf7eb6f4e24a",
+    "cwd": "~/user/.openclaw/groups/workspace-oc_000000000000000000000000f126ba2b",
     "proof": "ps parent plus lsof cwd, matching old Binding canonical BIP workspace; no process environment or session content read"
   },
   "old_http_listener": {

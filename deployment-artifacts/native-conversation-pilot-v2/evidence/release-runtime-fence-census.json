@@ -21,8 +21,8 @@
     "mode": "0o600",
     "bip_binding_metadata": [
       {
-        "key": "feishu:oc_95bd40ab17712fe0f3a7cf7eb6f4e24a",
-        "channelConversationId": "feishu:oc_95bd40ab17712fe0f3a7cf7eb6f4e24a",
+        "key": "feishu:oc_000000000000000000000000f126ba2b",
+        "channelConversationId": "feishu:oc_000000000000000000000000f126ba2b",
         "activeAgentId": "agt_build-in-public-agent",
         "activeSessionId": "main",
         "workspace": null
