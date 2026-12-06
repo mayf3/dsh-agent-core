@@ -40,7 +40,7 @@ owners:
 | 进程 | 用户 | root | 端口 | 角色 |
 |---|---|---|---|---|
 | pid 3380 `production-runtime.mjs --root /Users/authsvc/.agent-core` | authsvc | `/Users/authsvc/.agent-core` | 8790 ingress | **canonical 工具执行域**（LaunchDaemon `system/ai.agent-core.runtime`，`AGENT_CORE_DEPLOYED_SHA=d602b592…`，持 credentials file；scheduler 生产 store=`/Users/authsvc/.agent-core/scheduler/jobs.json` 即 `AGENTCORE_EXPECTED_STORE`） |
-| pid 31322 `production-dsh-agent-core/scripts/production-runtime.mjs --root ~/user/.agent-core` | user | `~/.agent-core` | 127.0.0.1:8787 product API、8791 ingress、**100.103.205.36:8789 history** | GUI 产品面（飞书 HR 面历史沿革）；8789=T48 history backend overlay（wrapper 注释 "T48 history backend bounded overlay controlled deploy 2026-09-15"，`PRODUCT_API_HISTORY_ENABLED=1`，fail-closed 403 实测） |
+| pid 31322 `production-dsh-agent-core/scripts/production-runtime.mjs --root ~/user/.agent-core` | user | `~/.agent-core` | 127.0.0.1:8787 product API、8791 ingress、**100.64.0.42:8789 history** | GUI 产品面（飞书 HR 面历史沿革）；8789=T48 history backend overlay（wrapper 注释 "T48 history backend bounded overlay controlled deploy 2026-09-15"，`PRODUCT_API_HISTORY_ENABLED=1`，fail-closed 403 实测） |
 | pid 60339 `…--root ~/user/.agent-core-scheduler-v2` | user | `~/.agent-core-scheduler-v2` | 8795 ingress | scheduler-v2，jobs.json 冻结于 09-07，engine idle |
 
 关键读面事实（影响查询层设计）：
