@@ -28,7 +28,8 @@ const WORKTREE = join(HERE, '..')
 const CREDS_PATH = process.env.PR_CREDS
   ?? '/private/tmp/pr46-ux-final-canary-20260822/feishu-test-app-creds.json'
 const OUT_DIR = process.env.PR_OUT ?? '/private/tmp/feishu-processing-reaction-phaseA'
-const GROUP = process.env.PR_GROUP ?? 'oc_89ed845a1bd3b36b55318d0aa06b7bc9'
+const GROUP = process.env.PR_GROUP
+if (!GROUP) throw new Error('Set PR_GROUP to the target test chat')
 const PRODUCTION_APP_IDS = new Set(['cli_a9d7abdf05385cd3'])
 const EMOJI = 'Typing'
 

@@ -10,10 +10,10 @@
  *   - FEISHU_AUTO_MENTION_TRIGGER_SENDER=false  (reply must NOT auto-@)
  *
  * Bindings (all explicit prebound, V2 prebound-only ingress gate):
- *   feishu:oc_326b43e5777dccb90948f1202f86f2e2                       -> agt_reaction_canary (P2P)
- *   feishu:oc_89ed845a1bd3b36b55318d0aa06b7bc9                       -> agt_reaction_canary (bound group)
- *   feishu:oc_89ed845a1bd3b36b55318d0aa06b7bc9:topic:omt_19ecc7eccc8f9a43 -> agt_reaction_canary (bound topic)
- *   feishu:oc_f41a7267c64deacdcb0dea65099e1dad:topic:omt_19ecdcf4ef4f5b83 -> agt_reaction_fail (failure-test topic)
+ *   feishu:oc_0000000000000000000000007745e223                       -> agt_reaction_canary (P2P)
+ *   feishu:oc_000000000000000000000000ee0c40a8                       -> agt_reaction_canary (bound group)
+ *   feishu:oc_000000000000000000000000ee0c40a8:topic:synthetic-topic -> agt_reaction_canary (bound topic)
+ *   feishu:oc_00000000000000000000000006b753cd:topic:synthetic-topic -> agt_reaction_fail (failure-test topic)
  *
  * agt_reaction_fail uses a NONEXISTENT zai model -> every turn fails
  * deterministically -> Router failure receipt -> reaction must STILL be
@@ -48,10 +48,11 @@ const HEARTBEAT_MS = 5 * 60 * 1000
 const PRODUCTION_APP_IDS = new Set(['cli_a9d7abdf05385cd3'])
 const CANARY_AGENT = 'agt_reaction_canary'
 const FAIL_AGENT = 'agt_reaction_fail'
-const P2P = 'oc_326b43e5777dccb90948f1202f86f2e2'
-const GROUP = 'oc_89ed845a1bd3b36b55318d0aa06b7bc9'
-const TOPIC = `${GROUP}:topic:omt_19ecc7eccc8f9a43`
-const FAIL_TOPIC = 'oc_f41a7267c64deacdcb0dea65099e1dad:topic:omt_19ecdcf4ef4f5b83'
+const P2P = process.env.PR_P2P
+const GROUP = process.env.PR_GROUP
+const TOPIC = process.env.PR_TOPIC
+const FAIL_TOPIC = process.env.PR_FAIL_TOPIC
+if (![P2P, GROUP, TOPIC, FAIL_TOPIC].every(Boolean)) throw new Error('Set PR_P2P, PR_GROUP, PR_TOPIC and PR_FAIL_TOPIC to the test targets')
 
 // Feature env — read by composeProductionRuntime at composition time.
 process.env.FEISHU_PROCESSING_REACTION_ENABLED = 'true'
