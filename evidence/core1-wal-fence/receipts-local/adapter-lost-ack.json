@@ -80,7 +80,7 @@
       "/opt/homebrew/opt/python@3.15/bin/python3.15",
       "/tmp/prims-pin/tools/execution_recovery_oracle.py",
       "--table",
-      "/Users/yanfenma/workspace/worktrees/dsh-core-wave1-core1/evidence/core1-wal-fence/decision-table.tsv"
+      "/Users/operator/workspace/worktrees/dsh-core-wave1-core1/evidence/core1-wal-fence/decision-table.tsv"
     ],
     "oracle_cwd": "/private/tmp/core1-chain-JCgfHy/core1-oracle-cwd",
     "schema_version": "project-adapter-suite/v1",
@@ -2506,7 +2506,7 @@
         "/opt/homebrew/opt/python@3.15/bin/python3.15",
         "/tmp/prims-pin/tools/execution_recovery_oracle.py",
         "--table",
-        "/Users/yanfenma/workspace/worktrees/dsh-core-wave1-core1/evidence/core1-wal-fence/decision-table.tsv"
+        "/Users/operator/workspace/worktrees/dsh-core-wave1-core1/evidence/core1-wal-fence/decision-table.tsv"
       ],
       "cwd": "/private/tmp/core1-chain-JCgfHy/core1-oracle-cwd",
       "exit_code": 0,

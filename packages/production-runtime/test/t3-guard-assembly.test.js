@@ -9,13 +9,14 @@
  *   2. T7_ORACLE_BIN 缺失 → 明确告警 + gateway 仍正常构建（fail-safe）；
  *   3. T7_ORACLE_BIN 指向不存在路径 → 明确告警 + 不挂载（不误伤启动）。
  */
+import { homedir } from 'node:os'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { existsSync } from 'node:fs'
 import { mountBrokerGateway } from '../src/broker-composition.js'
 
 const ORACLE_BIN = process.env.T7_TEST_ORACLE_BIN
-  ?? '/Users/yanfenma/mayf3/primitives/.lake/build/bin/certified_preflight'
+  ?? `${homedir()}/mayf3/primitives/.lake/build/bin/certified_preflight`
 const oracleReady = existsSync(ORACLE_BIN)
 
 function mountWithCapture(env) {

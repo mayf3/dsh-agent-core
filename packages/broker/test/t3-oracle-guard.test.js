@@ -8,13 +8,14 @@
  *   - nodeKey 缺失 -> passthrough（node_key_unresolvable，服务端权威裁判兜底）
  *   - oracle 路径坏 -> passthrough_degraded（确定性异常降级）
  */
+import { homedir } from 'node:os'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { existsSync, statSync } from 'node:fs'
 import { createT3OracleGuard } from '../src/capabilities/workflow/t3-oracle-guard.js'
 
 const ORACLE = process.env.T7_TEST_ORACLE_BIN
-  ?? '/Users/yanfenma/mayf3/primitives/.lake/build/bin/certified_preflight'
+  ?? `${homedir()}/mayf3/primitives/.lake/build/bin/certified_preflight`
 const oracleReady = existsSync(ORACLE)
   && (statSync(ORACLE).mode & 0o111) !== 0
 
