@@ -69,7 +69,7 @@ import {
 // Fixtures — wire shapes pinned to the real surfaces (see header).
 // ───────────────────────────────────────────────────────────────────────────
 
-const OPEN_ID = 'ou_8b1f2c3d4e5f6a7b8c9d0e1f2a3b4c5d'
+const OPEN_ID = 'ou_0000000000000000000000009184f463'
 const EXECUTOR_AGENT_ID = 'agt_human_work_item_executor'
 const HUMAN_PRINCIPAL_ID = '8902db0d-429a-4e37-985c-f8b92d4b78fb'
 const INSTANCE_ID = '5f0c3a12-9b7e-4d8a-a1b2-c3d4e5f60718'
