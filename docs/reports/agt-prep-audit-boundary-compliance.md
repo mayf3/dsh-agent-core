@@ -49,7 +49,7 @@ All added content on all six branches scanned for: `sk-`, `ghp_`, `mc_[A-Za-z0-9
 
 **RESULT: NO secrets in any added file.**
 
-- NOTE (N-1, note severity, not a secret): the scheduler investigation copy (branches prep/scheduler-semantics-investigation-v1 and prep/scheduler-spec-revision-v1) embeds production identifiers `chat:oc_0480991b97f1e27c96514ac66b4f122c` and `cli_a9d7` in migration row C1, quoted from staged runbook documents. Identifiers are not credentials and were already in repo-owned docs, but the recovery-track owner should be aware production-surface identifiers now sit on prep branches.
+- NOTE (N-1, note severity, not a secret): the scheduler investigation copy (branches prep/scheduler-semantics-investigation-v1 and prep/scheduler-spec-revision-v1) embeds production identifiers `chat:oc_00000000000000000000000064416edc` and `cli_a9d7` in migration row C1, quoted from staged runbook documents. Identifiers are not credentials and were already in repo-owned docs, but the recovery-track owner should be aware production-surface identifiers now sit on prep branches.
 
 ## 6. Investigation-evidence integrity (cross-check)
 

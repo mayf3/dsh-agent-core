@@ -29,7 +29,7 @@ Citations I could NOT reproduce: NONE — including the four groups the author r
 
 **F-B1 (minor, citation precision):** the claim "jobs.json 是 version:2 文档 `{version:2, jobs[], occurrences[], fences{}}`（store.js:12-16）" is correct in substance but the literal doc shape sits at `store.js:26` (and `store-migration.js:97`); lines 12-16 hold `STORE_VERSION = 2` + module constants. No factual error; anchor range slightly off. Same class of nit: `occurrence.js:213-233` for the deadline timer (resolve at 220-229) is fine; no other imprecision found.
 
-**N-B1 (note):** the inherited investigation copy on this branch embeds production identifiers `chat:oc_0480991b97f1e27c96514ac66b4f122c` and `cli_a9d7` (migration row C1, quoted from staged runbooks). Identifiers, not credentials — outside every mandated secret pattern — but they are production-surface identifiers now committed on a prep branch; the recovery-track owner may wish to note this.
+**N-B1 (note):** the inherited investigation copy on this branch embeds production identifiers `chat:oc_00000000000000000000000064416edc` and `cli_a9d7` (migration row C1, quoted from staged runbooks). Identifiers, not credentials — outside every mandated secret pattern — but they are production-surface identifiers now committed on a prep branch; the recovery-track owner may wish to note this.
 
 ## C. Semantic drift — PASS (0 undeclared semantic changes; frozen semantics intact)
 
