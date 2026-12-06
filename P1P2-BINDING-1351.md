@@ -691,8 +691,8 @@ detector hash 见 §6。owner 为 Core；routing/recovery Spec frontmatter owner
 生产 `/Users/authsvc/.agent-core/primary-workspaces.json` 只读精确映射：
 
 ```text
-agt_hr-agent → ~/user/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74
-agt_healthcheck-agent → ~/user/.openclaw/groups/workspace-oc_2a1431dbcd1f4f16323b8d3063f26918
+agt_hr-agent → ~/user/.openclaw/groups/workspace-oc_0000000000000000000000005fa7c4a2
+agt_healthcheck-agent → ~/user/.openclaw/groups/workspace-oc_000000000000000000000000c2ba08e5
 ```
 
 HR `scripts/daily_check_report.py:62::build_report` 原文摘录：

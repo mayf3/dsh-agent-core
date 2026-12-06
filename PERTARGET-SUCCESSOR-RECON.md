@@ -33,14 +33,14 @@
 以下别名均为绝对路径，后文 `H:L252` 等表示物理行号（从1开始），`seq` 是该行 JSON 的事件序号。全部源 stat 属主 UID=502，按当前 UID502直接读，无 sudo/chmod/chown。文件可能继续追加；本表绑定本次读取的字节数与完整文件 SHA-256。原生日志留在原位置，没有将整份会话上传 Git。
 
 ```text
-H=/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74--/cron-run-occ~003Aad1cabb44133294e/session.jsonl
-F=/Users/authsvc/.agent-core/homes/agt_family-steward-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_6331d216dd4911f0966d3683f8451ad4--/main/session.jsonl
-E=/Users/authsvc/.agent-core/homes/agt_efficiency-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_c6fa97d6255912b25a277e25441f6c11--/main/session.jsonl
-Q=/Users/authsvc/.agent-core/homes/agt_qa-reviewer/sessions/--Users-user-.openclaw-groups-workspace-oc_19f1a53670b6a00437a8c400a37ad2ed--/main/session.jsonl
-B=/Users/authsvc/.agent-core/homes/agt_build-in-public-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_95bd40ab17712fe0f3a7cf7eb6f4e24a--/main/session.jsonl
-A=/Users/authsvc/.agent-core/homes/agt_article-publisher-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_cba6cccee1a9ea30d10cf29757f80d34--/main/session.jsonl
+H=/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_0000000000000000000000005fa7c4a2--/cron-run-occ~003Aad1cabb44133294e/session.jsonl
+F=/Users/authsvc/.agent-core/homes/agt_family-steward-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000ce325fcd--/main/session.jsonl
+E=/Users/authsvc/.agent-core/homes/agt_efficiency-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000fb6375e8--/main/session.jsonl
+Q=/Users/authsvc/.agent-core/homes/agt_qa-reviewer/sessions/--Users-user-.openclaw-groups-workspace-oc_0000000000000000000000003d6b4f7f--/main/session.jsonl
+B=/Users/authsvc/.agent-core/homes/agt_build-in-public-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000f126ba2b--/main/session.jsonl
+A=/Users/authsvc/.agent-core/homes/agt_article-publisher-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000c4cddc28--/main/session.jsonl
 C=/Users/authsvc/.agent-core/homes/agt_cto-agent/sessions/--Users-authsvc-.agent-core-workspaces-agt_cto-agent--/main/session.jsonl
-I=/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl
+I=/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl
 ```
 
 | 源 | bytes | SHA-256 |
