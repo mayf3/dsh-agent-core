@@ -184,7 +184,7 @@ may be published only after this exact Spec is accepted and present in `main`.
 - Subject: user skill `cron-helper` v4.0.0
 - Source revision: SHA-256
   `caec00409d0804985cfa06b9047db1ab8b3382f937de6dce32633f0dce12ec8b`, 6613 bytes
-- Environment: `/Users/yanfenma/.agents/skills/cron-helper/SKILL.md`
+- Environment: `/Users/operator/.agents/skills/cron-helper/SKILL.md`
 - Observed at: 2026-08-27
 - Method: load complete content, then `shasum -a 256` and `stat`
 - Result: the pinned bytes permit only `scheduler(action=...)`, forbid OpenClaw cron,
@@ -708,7 +708,7 @@ The canary MUST prove: no Runtime restart; production JobStore used; exact trust
 persisted; `nextRunAt` strictly future; occurrence created and succeeded; delivery status
 `delivered`; message visible in the current group; definition automatically deleted; retained
 occurrence evidence; zero Runtime/Agent operational access to the exact legacy path
-`/Users/yanfenma/.openclaw/cron/jobs.json`; and unchanged legacy bytes.
+`/Users/operator/.openclaw/cron/jobs.json`; and unchanged legacy bytes.
 
 The negative-evidence method is frozen:
 
@@ -723,7 +723,7 @@ The negative-evidence method is frozen:
    operator evidence observation. Non-zero tracer exit, missing start/end marker, truncation,
    or capture gap invalidates the canary.
 4. The retained raw trace MUST contain zero event whose path equals or is beneath
-   `/Users/yanfenma/.openclaw/cron/`; this covers Runtime, descendants, Agent children, and all
+   `/Users/operator/.openclaw/cron/`; this covers Runtime, descendants, Agent children, and all
    other host processes rather than relying on an incomplete PID list.
 5. After the window, the operator repeats existence/size/mtime/inode/SHA-256. Exact equality
    proves unchanged bytes/metadata; the whole-host trace separately proves zero accesses in

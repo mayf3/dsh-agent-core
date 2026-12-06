@@ -85,7 +85,7 @@ classes are closed as follows:
 
 ```text
 EXISTING_MUTABLE_PATHS =
-  /Users/yanfenma/.local/services/svc-workflow/.env
+  /Users/operator/.local/services/svc-workflow/.env
   /usr/local/libexec/agent-core/app/packages/broker/src/capabilities/workflow.js
 
 EXACT_CONTROLLERS =
@@ -93,10 +93,10 @@ EXACT_CONTROLLERS =
   system/ai.agent-core.runtime
 
 USER_CANDIDATE_ROOT_CLASS =
-  /Users/yanfenma/workspace/deployment-artifacts/<recovery-candidate-id>/
+  /Users/operator/workspace/deployment-artifacts/<recovery-candidate-id>/
 
 GOAL_STATE_ROOT =
-  /Users/yanfenma/workspace/deployment-artifacts/workflow-transition-goal-state/
+  /Users/operator/workspace/deployment-artifacts/workflow-transition-goal-state/
 
 ROOT_TRANSACTION_ROOT_CLASS =
   /var/root/agent-core-transactions/<random-transaction-id>/
@@ -106,7 +106,7 @@ ROOT_RECEIPT_ROOT_CLASS =
   workflow-transition-deployment-recovery-v1/<transaction-id>/
 
 USER_LOG_CLASS =
-  /Users/yanfenma/workspace/deployment-logs/
+  /Users/operator/workspace/deployment-logs/
   workflow-transition-deployment-recovery-v1-<transaction-id>.log
 
 EPHEMERAL_PATHS =
@@ -277,7 +277,7 @@ required before any candidate build. Basis: Git/PR coordinates in §3 and
 
 ### OBS-REC-003 — Effective dotenv write gate
 
-- Subject: `/Users/yanfenma/.local/services/svc-workflow/.env`
+- Subject: `/Users/operator/.local/services/svc-workflow/.env`
 - Environment: svc-workflow WorkingDirectory on the production host
 - Method: exact-key read without printing the file or any other value; whole-file
   digest and metadata/xattr inventory; bounded provenance read with
@@ -1182,9 +1182,9 @@ before any launch attempt, the coordinator MUST mechanically prove:
 OWNER_INTERACTION_MODE = MACOS_AUTHORIZATION_DIALOG_ONLY
 PRIVILEGE_BROKER = /usr/bin/osascript
 CHAT_SUDO_CONFIRMATION_REQUIRED = NO
-CONSOLE_USER = yanfenma
+CONSOLE_USER = operator
 CONSOLE_UID = 502
-AGENT_EXECUTION_USER = yanfenma
+AGENT_EXECUTION_USER = operator
 GUI_SESSION_AVAILABLE = YES
 /usr/bin/osascript = executable
 ```

@@ -32,7 +32,7 @@
 # Usage (run as root):
 #   sudo ./scripts/trusted-cp-deploy-install.sh [REPO_SRC] [HARNESS_SRC]
 #   REPO_SRC    default: the repo this script lives in (feature worktree)
-#   HARNESS_SRC default: /Users/yanfenma/workspace/github/deepseek-harness
+#   HARNESS_SRC default: /Users/operator/workspace/github/deepseek-harness
 #
 # Verifies at the end: every symlink in the trusted tree resolves INSIDE the
 # trusted root (or /usr/local/libexec), and a uid-502 spot check cannot write
@@ -52,7 +52,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # backups nor modifies Runtime/Router/Scheduler/Kernel/product semantics.
 BACKUP_OPS="$SCRIPT_DIR/agent-core-backup-ops.sh"
 REPO_SRC="${1:-$(dirname "$SCRIPT_DIR")}"
-HARNESS_SRC="${2:-/Users/yanfenma/workspace/github/deepseek-harness}"
+HARNESS_SRC="${2:-/Users/operator/workspace/github/deepseek-harness}"
 # The main repo holds the dev node_modules (third-party deps); a worktree
 # does not check node_modules out.
 MAIN_REPO="${3:-$(dirname "$REPO_SRC")/dsh-agent-core}"
@@ -164,7 +164,7 @@ fi
 # The production Control Plane must NEVER execute /usr/local/bin/node
 # (Homebrew, uid-502-writable). Materialize the ACTUAL Node runtime into the
 # trusted closure: real files only (cp -RL), no symlink/hardlink back to
-# /usr/local/bin, the Cellar, or /Users/yanfenma.
+# /usr/local/bin, the Cellar, or /Users/operator.
 echo "== copying Node runtime -> node-runtime/"
 if [ "$REUSE_NODE" != "1" ]; then
 NODE_LINK_TARGET="$(readlink /usr/local/bin/node)"
@@ -303,8 +303,8 @@ if [ ! -d /Users/authsvc/.dsh ]; then
   chown "${AUTHSVC_UID}:${AUTHSVC_GID}" /Users/authsvc/.dsh
 fi
 for f in settings.yaml .credentials.yaml; do
-  if [ -f "/Users/yanfenma/.dsh/$f" ] && [ ! -f "/Users/authsvc/.dsh/$f" ]; then
-    cp "/Users/yanfenma/.dsh/$f" "/Users/authsvc/.dsh/$f"
+  if [ -f "/Users/operator/.dsh/$f" ] && [ ! -f "/Users/authsvc/.dsh/$f" ]; then
+    cp "/Users/operator/.dsh/$f" "/Users/authsvc/.dsh/$f"
     chown "${AUTHSVC_UID}:${AUTHSVC_GID}" "/Users/authsvc/.dsh/$f"
     chmod 600 "/Users/authsvc/.dsh/$f"
   fi
@@ -456,17 +456,17 @@ done < <(find "$TRUSTED_ROOT" -type l)
 if [ -n "$BAD" ]; then echo "ERROR: symlink escapes trusted root" >&2; exit 2; fi
 echo "  ok: no symlink escapes"
 
-# no /Users/yanfenma references in 505-executed code (drivers are not
+# no /Users/operator references in 505-executed code (drivers are not
 # executed by the control plane; allowlisted below)
-HITS="$(grep -rl '/Users/yanfenma' app/scripts app/packages app/bundle-* app/profile-* \
+HITS="$(grep -rl '/Users/operator' app/scripts app/packages app/bundle-* app/profile-* \
   --include='*.js' --include='*.mjs' 2>/dev/null \
   | grep -vE 'trusted-cp-(deploy-install|hardening-v1-verify)' || true)"
 if [ -n "$HITS" ]; then
-  echo "ERROR: 505-executed code references /Users/yanfenma:" >&2
+  echo "ERROR: 505-executed code references /Users/operator:" >&2
   echo "$HITS" >&2
   exit 2
 fi
-echo "  ok: no /Users/yanfenma references in trusted code"
+echo "  ok: no /Users/operator references in trusted code"
 
 # ---- 9. uid-502 spot check ---------------------------------------------------
 echo "== uid-502 spot check (must all be DENIED)"
@@ -478,7 +478,7 @@ fi
 if run502 sh -c "echo pwned > '$TRUSTED_ROOT/config/agents.json'" 2>/dev/null; then
   echo "  FAIL: 502 wrote trusted config"; spot_fail=1
 fi
-if run502 sh -c "ln -s /Users/yanfenma '$TRUSTED_ROOT/app/packages/agent-router'" 2>/dev/null; then
+if run502 sh -c "ln -s /Users/operator '$TRUSTED_ROOT/app/packages/agent-router'" 2>/dev/null; then
   echo "  FAIL: 502 replaced trusted path with symlink"; spot_fail=1
 fi
 [ "$spot_fail" = "0" ] && echo "  ok: all spot checks DENIED"
