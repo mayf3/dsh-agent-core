@@ -2,7 +2,7 @@
 /**
  * run-routing-install.mjs — SCHEDULER_WATCHDOG_PRODUCTION_CLOSURE_RUNBOOK_V1 §1-§5 (routing portion).
  *
- * CANONICAL_SCHEDULER_OPS_TARGET = oc_f2a6606689691fd7f0a7c7078a0bf2e9 (Owner designation 2026-09-15).
+ * CANONICAL_SCHEDULER_OPS_TARGET = SCHEDULER_OPS_CHAT_ID (Owner designation 2026-09-15).
  *
  * Usage (root on the production host):
  *   node run-routing-install.mjs --selftest                  # offline, scratch store, zero production touch
@@ -78,7 +78,10 @@ const { installSchedulerRoutingManifest } = await import('../../packages/product
 const { validateRoutingManifest, resolveNotificationRoute, ROUTE_CLASSES } = await import('../../packages/scheduler/src/watchdog/routing.js')
 const { JobStore } = await import('../../packages/scheduler/src/store.js')
 
-const DESIGNATED_CHAT_ID = 'oc_f2a6606689691fd7f0a7c7078a0bf2e9'
+const DESIGNATED_CHAT_ID = process.argv.includes('--selftest')
+  ? 'synthetic-routing-room'
+  : process.env.SCHEDULER_OPS_CHAT_ID
+if (!DESIGNATED_CHAT_ID) throw new Error('Set SCHEDULER_OPS_CHAT_ID to the designated operations chat')
 const CANDIDATE_PATH = '/usr/local/libexec/agent-core/config/scheduler-routing-candidate.json'
 const TARGET_PATH = process.env.SCHEDULER_ROUTING_TARGET ?? '/Users/authsvc/.agent-core/scheduler/routing.json'
 const STORE_PATH = process.env.SCHEDULER_WATCHDOG_STORE ?? '/Users/authsvc/.agent-core/scheduler/jobs.json'
