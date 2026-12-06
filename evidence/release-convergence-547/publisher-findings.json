@@ -6,7 +6,7 @@
   "repository_write_scope": "This findings file only, authorized by parent",
   "source_evidence": [
     {
-      "path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "bytes": 6682188,
       "sha256": "f3daf63855400abd676084709fe7faf145f873231bd239371a11f578dd1e6619",
       "mtime_ns": 1794154353300884251,
@@ -99,7 +99,7 @@
   ],
   "events": [
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 4213,
       "seq": 30123,
       "type": "user/message",
@@ -114,7 +114,7 @@
       "attributable_human_issuer": "UNKNOWN"
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 4505,
       "seq": 33034,
       "type": "user/message",
@@ -129,7 +129,7 @@
       "attributable_human_issuer": "UNKNOWN"
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 4573,
       "seq": 33668,
       "type": "user/message",
@@ -144,7 +144,7 @@
       "attributable_human_issuer": "UNKNOWN"
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 5563,
       "seq": 44959,
       "type": "user/message",
@@ -159,7 +159,7 @@
       "attributable_human_issuer": "UNKNOWN"
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 5620,
       "seq": 45357,
       "type": "user/message",
@@ -174,7 +174,7 @@
       "attributable_human_issuer": "UNKNOWN"
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 5733,
       "seq": 46328,
       "type": "tool/call",
@@ -190,7 +190,7 @@
       "historical_call_not_executed_by_this_audit": true
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 5734,
       "seq": 46329,
       "type": "tool/result",
@@ -207,7 +207,7 @@
       ]
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 5769,
       "seq": 46660,
       "type": "user/message",
@@ -222,7 +222,7 @@
       "attributable_human_issuer": "UNKNOWN"
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 5783,
       "seq": 46674,
       "type": "tool/result",
@@ -243,7 +243,7 @@
       ]
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 5892,
       "seq": 47534,
       "type": "tool/call",
@@ -259,7 +259,7 @@
       "historical_call_not_executed_by_this_audit": true
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 5893,
       "seq": 47535,
       "type": "tool/result",
@@ -275,7 +275,7 @@
       ]
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 5919,
       "seq": 47850,
       "type": "tool/call",
@@ -291,7 +291,7 @@
       "historical_call_not_executed_by_this_audit": true
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 5928,
       "seq": 47859,
       "type": "user/message",
@@ -306,7 +306,7 @@
       "attributable_human_issuer": "UNKNOWN"
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 5945,
       "seq": 47876,
       "type": "tool/result",
@@ -327,7 +327,7 @@
       ]
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 6028,
       "seq": 48489,
       "type": "tool/result",
@@ -341,7 +341,7 @@
       "sanitized_result_excerpt": []
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 6055,
       "seq": 48732,
       "type": "tool/call",
@@ -357,7 +357,7 @@
       "historical_call_not_executed_by_this_audit": true
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 6056,
       "seq": 48733,
       "type": "tool/result",
@@ -375,7 +375,7 @@
       ]
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 6084,
       "seq": 49048,
       "type": "tool/call",
@@ -391,7 +391,7 @@
       "historical_call_not_executed_by_this_audit": true
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 6085,
       "seq": 49049,
       "type": "tool/result",
@@ -410,7 +410,7 @@
       ]
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 6103,
       "seq": 49192,
       "type": "tool/call",
@@ -426,7 +426,7 @@
       "historical_call_not_executed_by_this_audit": true
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 6104,
       "seq": 49193,
       "type": "tool/result",
@@ -448,7 +448,7 @@
       ]
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 6207,
       "seq": 50584,
       "type": "tool/result",
@@ -465,7 +465,7 @@
       ]
     },
     {
-      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_53a977b9dc9e50a350d95b70c6e4631d--/main/session.jsonl",
+      "source_path": "/Users/authsvc/.agent-core/homes/agt_itops-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000cd59dffa--/main/session.jsonl",
       "line": 6334,
       "seq": 51862,
       "type": "tool/result",
