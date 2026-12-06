@@ -14,7 +14,7 @@
 |---|---|---|
 | agentId | `agt_shopping-list-agent`（购物清单管家） | agents.json / err.log |
 | sessionId | `main`（DSH native session，workspace-bound） | err.log:262-263 |
-| Feishu conversation | group `oc_96ba3f8c3476edac2fb64ee89f842f4e` | err.log:261 |
+| Feishu conversation | group `oc_000000000000000000000000078d6589` | err.log:261 |
 | production runtime PID | 34875，启动 2026-08-18 18:19:47 | `ps` |
 | AgentProcess PID | **25059**（`dsh --profile agent-core-production`，deepseek-harness CLI），启动 2026-08-19 09:59:33，**至今存活（调查时已运行 >12h）** | `ps -p 25059` |
 | provider / model | `oc-go`（`https://opencode.ai/zen/go/v1`，openai-completions）/ `deepseek-v4-flash`，maxTokens 8192 | 运行进程 env `DSH_AGENT_PROVIDER`/`DSH_AGENT_MODEL` + session `request/header` + home settings.yaml |
