@@ -6,15 +6,15 @@
 27c27,30
 < CONFIRM_PHRASE="APPLY EXACT_CTO_OPENCLAW_RECOVERY_V5"
 ---
-> REPO_PIN="/Users/yanfenma/workspace/project/dsh-agent-core"
-> REPO_OWNER_NAME="yanfenma"
+> REPO_PIN="/Users/operator/workspace/project/dsh-agent-core"
+> REPO_OWNER_NAME="operator"
 > REPO_OWNER_UID="502"
 > CONFIRM_PHRASE="APPLY EXACT_CTO_OPENCLAW_RECOVERY_V6"
 90a94,99
 > # Authority queries must run as the repository owner (uid 502). Running bare git
 > # as root trips git >= 2.35.2 dubious-ownership (CVE-2022-24765) and aborts here.
 > git_as_repo_owner() {
->   /usr/bin/sudo -n -u yanfenma /usr/bin/git -C "$REPO" "$@"
+>   /usr/bin/sudo -n -u operator /usr/bin/git -C "$REPO" "$@"
 > }
 >
 528c537
@@ -45,7 +45,7 @@
 
 == bare git call inventory (expect only git_as_repo_owner + comment/.git stats) ==
 95:# as root trips git >= 2.35.2 dubious-ownership (CVE-2022-24765) and aborts here.
-97:  /usr/bin/sudo -n -u yanfenma /usr/bin/git -C "$REPO" "$@"
+97:  /usr/bin/sudo -n -u operator /usr/bin/git -C "$REPO" "$@"
 554:[ "$(stat -f '%HT' "$REPO/.git" 2>/dev/null)" = "Directory" ] || zero_write_exit "repo .git missing or not a plain directory"
 555:[ ! -L "$REPO/.git" ] || zero_write_exit "repo .git is a symlink"
 

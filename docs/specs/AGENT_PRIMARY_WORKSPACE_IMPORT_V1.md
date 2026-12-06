@@ -174,7 +174,7 @@ resolvePrimaryWorkspace(agentId)（语义上即改造后的 resolveWorkspace(age
 ```text
 配置载体：<productionRoot>/primary-workspaces.json（部署侧人工 authored，可选）
 {
-  "agt_stock_agent": "/Users/yanfenma/.openclaw/groups/workspace-oc_0480991b97f1e27c96514ac66b4f122c"
+  "agt_stock_agent": "/Users/operator/.openclaw/groups/workspace-oc_00000000000000000000000064416edc"
 }
 ```
 

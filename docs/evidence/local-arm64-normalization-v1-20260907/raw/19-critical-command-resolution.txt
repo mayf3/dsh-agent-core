@@ -26,7 +26,7 @@ curl | curl: command | /usr/bin/curl | /usr/bin/curl | universal(would-run:arm64
 /usr/bin/curl (for architecture arm64e):	Mach-O 64-bit execu
 tmux | tmux: command | /usr/local/bin/tmux | /usr/local/Cellar/tmux/3.6a/bin/tmux | Mach-O 64-bit executable x86_64
 deno | deno: command | /usr/local/bin/deno | /usr/local/Cellar/deno/2.8.0/bin/deno | Mach-O 64-bit executable x86_64
-bun | bun: command | /Users/yanfenma/.bun/bin/bun | /Users/yanfenma/.bun/bin/bun | Mach-O 64-bit executable x86_64
+bun | bun: command | /Users/operator/.bun/bin/bun | /Users/operator/.bun/bin/bun | Mach-O 64-bit executable x86_64
 starship | starship: command | /usr/local/bin/starship | /usr/local/Cellar/starship/1.24.2/bin/starship | Mach-O 64-bit executable x86_64
 cmake | cmake: command | /usr/local/bin/cmake | /usr/local/Cellar/cmake/4.3.1/bin/cmake | Mach-O 64-bit executable x86_64
 ninja | ninja: none | NONE | - | -
@@ -91,10 +91,10 @@ arch | arch: command | /usr/bin/arch | /usr/bin/arch | universal(would-run:arm64
 zoxide | zoxide: none | NONE | - | -
 atuin | atuin: none | NONE | - | -
 claude | claude: command | /usr/local/bin/claude | /usr/local/Caskroom/claude-code/2.1.17/claude | Mach-O 64-bit executable x86_64
-codex | codex: command | /Users/yanfenma/.local/bin/codex | /Users/yanfenma/.codex/packages/standalone/releases/0.144.4-aarch64-apple-darwin/bin/codex | Mach-O 64-bit executable arm64
+codex | codex: command | /Users/operator/.local/bin/codex | /Users/operator/.codex/packages/standalone/releases/0.144.4-aarch64-apple-darwin/bin/codex | Mach-O 64-bit executable arm64
 go | go: none | NONE | - | -
-rustc | rustc: command | /Users/yanfenma/.cargo/bin/rustc | /Users/yanfenma/.cargo/bin/rustup | Mach-O 64-bit executable x86_64
-cargo | cargo: command | /Users/yanfenma/.cargo/bin/cargo | /Users/yanfenma/.cargo/bin/rustup | Mach-O 64-bit executable x86_64
+rustc | rustc: command | /Users/operator/.cargo/bin/rustc | /Users/operator/.cargo/bin/rustup | Mach-O 64-bit executable x86_64
+cargo | cargo: command | /Users/operator/.cargo/bin/cargo | /Users/operator/.cargo/bin/rustup | Mach-O 64-bit executable x86_64
 ruby | ruby: command | /usr/bin/ruby | /usr/bin/ruby | universal(would-run:arm64) Mach-O universal binary with 2 architectures: [x86_64:Mach-O
 /usr/bin/ruby (for architecture x86_64):	Mach-O 64-bit execu
 /usr/bin/ruby (for architecture arm64e):	Mach-O 64-bit execu

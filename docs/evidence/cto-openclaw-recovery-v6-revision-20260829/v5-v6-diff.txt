@@ -9,12 +9,12 @@
  set -u -o pipefail
 
 @@ -24,7 +24,10 @@
- REPO="/Users/yanfenma/workspace/project/dsh-agent-core"
+ REPO="/Users/operator/workspace/project/dsh-agent-core"
  AUTH_COMMIT="73ec666fb860d7257b2f48c3dc76bc967bb578cd"
  AUTH_SPEC_PATH="docs/specs/AGT_CTO_AGENT_PRIMARY_WORKSPACE_OPENCLAW_IN_PLACE_V1.md"
 -CONFIRM_PHRASE="APPLY EXACT_CTO_OPENCLAW_RECOVERY_V5"
-+REPO_PIN="/Users/yanfenma/workspace/project/dsh-agent-core"
-+REPO_OWNER_NAME="yanfenma"
++REPO_PIN="/Users/operator/workspace/project/dsh-agent-core"
++REPO_OWNER_NAME="operator"
 +REPO_OWNER_UID="502"
 +CONFIRM_PHRASE="APPLY EXACT_CTO_OPENCLAW_RECOVERY_V6"
 
@@ -27,7 +27,7 @@
 +# Authority queries must run as the repository owner (uid 502). Running bare git
 +# as root trips git >= 2.35.2 dubious-ownership (CVE-2022-24765) and aborts here.
 +git_as_repo_owner() {
-+  /usr/bin/sudo -n -u yanfenma /usr/bin/git -C "$REPO" "$@"
++  /usr/bin/sudo -n -u operator /usr/bin/git -C "$REPO" "$@"
 +}
 +
  credential_pin_check() {

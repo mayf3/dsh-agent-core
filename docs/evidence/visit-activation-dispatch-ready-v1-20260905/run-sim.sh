@@ -8,7 +8,7 @@ set -uo pipefail
 SIM_DIR="$(cd "$(dirname "$BASH_SOURCE[0]")" && pwd)"
 ART_DIR="$(dirname "$SIM_DIR")"
 SHA="22e862af8e47050ae1bf9e7c5db7eb22a4d81ee7"
-BIN="/Users/yanfenma/.local/services/svc-workflow/releases/$SHA/svc-workflow"
+BIN="/Users/operator/.local/services/svc-workflow/releases/$SHA/svc-workflow"
 PG_TEST="postgres://postgres:postgres@127.0.0.1:55432"
 DB="svc_workflow_sim_vad1"
 DBURL="$PG_TEST/$DB"

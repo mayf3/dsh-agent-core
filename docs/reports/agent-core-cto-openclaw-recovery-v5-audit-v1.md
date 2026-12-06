@@ -71,18 +71,18 @@ map 与 backup 字节相等、home 755、无 marker 残留。逐场景日志归�
 ## 3. BLOCKER B1 — root 下 authority gate 被 git dubious-ownership 阻断（可用性，fail-closed）
 
 **现象**：`sudo bash /tmp/run-agent-core-cto-openclaw-recovery-v5.sh` 输入确认短语后，runner 以
-root（euid 0）执行 541/542/545 行的三个**裸 `git`** 调用，操作 yanfenma（uid 502）所有的仓库
-`/Users/yanfenma/workspace/project/dsh-agent-core`。本机 `/usr/bin/git` 2.50.1（无任何其他 git：
+root（euid 0）执行 541/542/545 行的三个**裸 `git`** 调用，操作 operator（uid 502）所有的仓库
+`/Users/operator/workspace/project/dsh-agent-core`。本机 `/usr/bin/git` 2.50.1（无任何其他 git：
 `/opt/homebrew/bin/git`、`/usr/local/bin/git` 均不存在）执行 CVE-2022-24765 所有权防护。
 
 **实证**（evidence/b1-dubious-ownership-simulation.txt）：以
 `GIT_TEST_ASSUME_DIFFERENT_OWNER=1` 在同一仓库、同一 git 二进制上强制触发 euid≠owner 代码路径：
-`fatal: detected dubious ownership in repository at '/Users/yanfenma/workspace/project/dsh-agent-core'`，
+`fatal: detected dubious ownership in repository at '/Users/operator/workspace/project/dsh-agent-core'`，
 rc=128，stdout 为空 → runner 捕获空串 → `zero_write_exit "authority commit missing"`。这正是
 root 在 502 属主仓库上运行的结果，除非 root 的 gitconfig 已含 safe.directory。
 
 **逃生通道逐一排查**：系统级 `/etc/gitconfig`、`/usr/local/etc/gitconfig` 均不存在；
-yanfenma 的 `~/.gitconfig` 只有 `.openclaw` 与 canary-extension 两条 safe.directory（不含本仓库），
+operator 的 `~/.gitconfig` 只有 `.openclaw` 与 canary-extension 两条 safe.directory（不含本仓库），
 故即使 sudo 保留 HOME 也无效；`/var/root` 为 `drwxr-xr--- root:wheel`，root 的 gitconfig
 内容对本审计不可读（零证据表明存在该条目）；repo 内 `.git/config` 的 safe.directory 被 git
 设计性忽略。历史上无任何版本本 runner 以 root 运行过（/tmp 全部日志属主 uid 502），
@@ -96,7 +96,7 @@ v4 同款 gate 同样从未在 root 下验证。
 - runner 侧：三处 git 调用改为 `git -c safe.directory="$REPO" -C "$REPO" ...`（命令行 -c 配置
   对 safe.directory 有效），或统一改用绝对 `/usr/bin/git` + `-c`；
 - 环境侧：Owner 预先执行
-  `sudo git config --global --add safe.directory /Users/yanfenma/workspace/project/dsh-agent-core`
+  `sudo git config --global --add safe.directory /Users/operator/workspace/project/dsh-agent-core`
   并在下轮审计中出示证据。
 
 ## 4. 次要发现（不阻断）

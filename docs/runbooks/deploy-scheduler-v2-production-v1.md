@@ -54,7 +54,7 @@ Need new/amended Spec = NO（纯部署动作，零代码改动；沿用 accepted
 5. **生产 plist**（零改动对象）：`--catchup 0` 在位；env 四个 FEISHU_* 值合法
    （card/false×2/true）；oc-go/deepseek-v4-flash；PRODUCT_API_ENABLED=0；无任何 proxy 变量；
    node-runtime = v25.6.1（满足 assertTargetProxyRuntime 版本门）。
-6. **生产 agents.json（待 root 确认）**：其 lineage 前身（旧 yanfenma root）已含 85 agents 且
+6. **生产 agents.json（待 root 确认）**：其 lineage 前身（旧 operator root）已含 85 agents 且
    **defaultAgentId = agt_stock_agent（股票分析师）** → 预计零 agent-definition 改动（R-5 条件项）。
 7. 旁路 runtime 现状：ai.agent-core.scheduler-v2 running（pid 71743）、store 恰 1 canary job、
    执行链冒烟 PASS（SMOKE-OK）；OpenClaw 侧 stock job 已 disable（.bak 在案）。
@@ -77,7 +77,7 @@ CURRENT_MAIN_AT_REVISION = c52bd1c…（fresh fetch 的 origin/main tip，含 PR
                  仅作坐标记录，**不是**提取来源）
 DEPLOY_SOURCE_COMMIT     = 4d92e318b210794edf19271dd910dc276b165b30（唯一提取来源；
                  ≠ origin/main tip；刻意不含 PR #76 route-chain 实现，PR76_EXCLUDED = YES）
-SOURCE_REPO    = /Users/yanfenma/workspace/project/dsh-agent-core-main（git worktree，
+SOURCE_REPO    = /Users/operator/workspace/project/dsh-agent-core-main（git worktree，
                  与主仓库共享对象库；blob 只能经 git show DEPLOY_SOURCE_COMMIT:<path> 提取）
 OWNER/GID      = 保持逐文件现状（temp+rename 保留 uid/gid/mode；新增文件随目录属主约定）
 CATCHUP        = 0（plist 既有值，不动）
@@ -154,11 +154,11 @@ PRESERVE = 其余 94 个源码文件逐 blob == BASE，外加 node_modules/、bu
   upgrade-v2.json sidecar + store_upgrade 事件；空 store = 零 job 语义变化）。
 - **P2 部署验证门 G1–G6**（见 2.4）。
 - **P3 canary 迁入生产**（先侧后正，R1 纪律）：
-  1. yanfenma（无 root）：旁路 job disable —— `node scripts/agentcore-cron.mjs disable
+  1. operator（无 root）：旁路 job disable —— `node scripts/agentcore-cron.mjs disable
      stock-daily-market-brief-001 --store ~/.agent-core-scheduler-v2/scheduler/jobs.json`；
   2. root（§3 R-7）：在生产 store 创建恰一个 job（冻结字段与旁路轮一致：cron
      `44 2 * * 1-5` / tz Asia/Shanghai / payload 原文 + timeoutSeconds 1800 /
-     announce→`chat:oc_0480991b97f1e27c96514ac66b4f122c` / **显式 id
+     announce→`chat:oc_00000000000000000000000064416edc` / **显式 id
      stock-daily-market-brief-001**）。CLI `add` 不携带 delivery target → 用等价
      JobStore 锁定 mutate 一次写入（同旁路轮已验证的脚本形态，经 overlay 后的 live 树执行）。
   3. 若 P0 发现 agents.json 缺 agt_stock_agent → 先 R-5；若 workspaces 缺 → 先 R-6。
@@ -239,7 +239,7 @@ R-2 全量备份（P1）
     sudo cp -Rp app app.bak-schedv2-<ts>（或 ditto）；逐文件 manifest 复核 == BASE
 
 R-3 overlay 写入（P1，35 文件）
-    git -C /Users/yanfenma/workspace/project/dsh-agent-core-main \
+    git -C /Users/operator/workspace/project/dsh-agent-core-main \
       show 4d92e318b210794edf19271dd910dc276b165b30:<path> 逐 blob 提取（唯一合法来源；
       禁止从 origin/main tip / 当前工作树 / dirty checkout 提取，禁止按文件名或最新提交
       猜 target，禁止顺带部署 PR #76 —— PR76_EXCLUDED = YES）
@@ -251,7 +251,7 @@ R-4 重启（P1）
 R-5（条件项，仅当 R-1b 未命中）agents.json 合入 agt_stock_agent（备份先行，原子写）
 
 R-6（条件项，仅当 R-1d 未命中）workspace 快照落位
-    sudo cp -Rp /Users/yanfenma/.agent-core-scheduler-v2/workspaces/agt_stock_agent \
+    sudo cp -Rp /Users/operator/.agent-core-scheduler-v2/workspaces/agt_stock_agent \
                  /Users/authsvc/.agent-core/workspaces/agt_stock_agent
     sudo chown -R <505:601> …（数值以 R-1e 为准）
 
@@ -262,7 +262,7 @@ R-7 生产 job 创建（P3；root 经 overlay 后的 live 树执行，显式 --s
 R-8 验证读取（G3/G8）+ 回滚执行（§4；含 rm 17 个 CREATE 文件、备份恢复、kickstart）
 ```
 
-非 root 部分（yanfenma 可独立完成）：P0 模式 A、旁路 disable/enable、P5 退役、G1/G2/G4/G5/G7
+非 root 部分（operator 可独立完成）：P0 模式 A、旁路 disable/enable、P5 退役、G1/G2/G4/G5/G7
 读取、旁路侧一切操作。
 
 ## 4. ROLLBACK_PLAN（分级；全部机械 ≤10 分钟）
@@ -277,13 +277,13 @@ R1 代码回滚（P1/P2 失败或 G1/G2/G6 FAIL —— 最重）
       读到 v2 空 store（jobs:[]）正常 boot；可选更严格 = 从 generation 备份恢复 v1 字节
       （occurrences/fences 空 + 无 V2-era mutation → rollbackToV1 条件满足；library API 无 CLI，
       owner 一次性脚本）。P3 未执行时生产 store 本就零 job，无损失。
-   5. 旁路侧若已 disable → 立即 re-enable（yanfenma）：02:44 简报回到旁路（交付仍 blocked，
+   5. 旁路侧若已 disable → 立即 re-enable（operator）：02:44 简报回到旁路（交付仍 blocked，
       与 cutover 前等价）
 
 R2 job 级回滚（P3 后、G8 FAIL 或 owner 撤回）
    1. root：node agentcore-cron.mjs disable stock-daily-market-brief-001 --store <生产 store>
       （disable 保证据；彻底移除用 rm）
-   2. yanfenma：旁路 job re-enable → 单执行者回到旁路
+   2. operator：旁路 job re-enable → 单执行者回到旁路
    3. 代码面不动（V2 runtime 本身已验证无害；零 job 时 admission 永不发生）
 
 R3 聊天回归（G6 FAIL → 并入 R1）

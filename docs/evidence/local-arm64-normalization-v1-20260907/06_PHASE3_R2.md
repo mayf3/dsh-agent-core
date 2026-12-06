@@ -78,7 +78,7 @@ as BATCH-3 candidates (dormant/legacy consumers first).
 
 Server 16.14 (Intel Cellar postgresql@16), catalog 202307071, data root
 /usr/local/var/postgresql@16 (810 MB), pg_hba = scram-sha-256 (local+host for postgres/
-yanfenma/agent_dev), socket /tmp/.s.PGSQL.5432, port 5432, launch owner = intel
+operator/agent_dev), socket /tmp/.s.PGSQL.5432, port 5432, launch owner = intel
 brew-services (homebrew.mxcl.postgresql@16), observed clients: svc_wf @
 svc_workflow_dogfood_clean. DB/role/extension listing = credential-gated (scram) —
 deferred to a single supplementary pass at migration-packet time. Backup mechanisms:
@@ -99,7 +99,7 @@ ephemeral, port nonstandard. Stopped via pg_ctl -m fast (raw/44). Data dir retai
 ## §10 Tailscale — launch owner reconciled
 
 Truth established: system-domain com.tailscale.tailscaled (root pid 836, since 08-30) is
-the intended owner — healthy, logged in (node 100.103.205.36 macbook-pro), peers listed
+the intended owner — healthy, logged in (node 100.64.0.42 macbook-pro), peers listed
 via explicit `--socket=/var/run/tailscaled.sock`. The user-domain homebrew.mxcl.tailscale
 service was a permanently-failing duplicate (exit 1) — retired via intel `brew services
 stop tailscale` (raw/44). Root cause of "tailscale broken": socket path mismatch — daemon

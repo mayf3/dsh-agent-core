@@ -24,7 +24,7 @@ references are listed. DEPENDENTS = observed consumers.
 | ROLLBACK_MECHANISM | DSH Goal's own (plist .bak lineage exists) |
 | OWNER_GOAL | **F — DSH_NATIVE_ARM64_RUNTIME_MIGRATION_V1. DO NOT MUTATE.** Evidence recorded as DSH_ARM_DEPENDENCY_EVIDENCE: production Node runtime is x86_64/Rosetta at frozen path /usr/local/libexec/agent-core/node-runtime. |
 
-## D2. Agent Core scheduler runtime (yanfenma domain)
+## D2. Agent Core scheduler runtime (operator domain)
 
 | FIELD | VALUE |
 |---|---|
@@ -116,7 +116,7 @@ references are listed. DEPENDENTS = observed consumers.
 | FIELD | VALUE |
 |---|---|
 | SERVICE_OR_PROCESS | svc-workflow (pid 60331) |
-| EXECUTABLE | /Users/yanfenma/.local/services/svc-workflow/svc-workflow |
+| EXECUTABLE | /Users/operator/.local/services/svc-workflow/svc-workflow |
 | ARCH / ROSETTA | x86_64 / YES (compiled binary) |
 | PACKAGE_OWNER | repository build artifact (~/.local/services deployment) |
 | LAUNCH_OWNER | launchd com.svc-workflow.plist (+ com.svc-workflow-monitor zsh check) |

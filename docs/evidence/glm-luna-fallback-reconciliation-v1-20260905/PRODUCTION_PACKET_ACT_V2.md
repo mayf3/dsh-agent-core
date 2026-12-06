@@ -1,6 +1,6 @@
-# PRODUCTION_PACKET — yanfenma-domain shared Codex activation (ACTIVATION_V2)
+# PRODUCTION_PACKET — operator-domain shared Codex activation (ACTIVATION_V2)
 
-GOAL = GLM_LUNA_FALLBACK_PRODUCTION_V1 · STATUS = READY_FOR_PRODUCTION_SLOT (frame: yanfenma-88 / owner-reauth / stock+ceo+cto)
+GOAL = GLM_LUNA_FALLBACK_PRODUCTION_V1 · STATUS = READY_FOR_PRODUCTION_SLOT (frame: operator-88 / owner-reauth / stock+ceo+cto)
 AUTHORITY = AGENT_CORE_FLEET_SHARED_CODEX_AUTH_ACTIVATION_V2 @161e2ff (accepted, d55d453, superseded_by=null) · PARENT = AGENT_CORE_FLEET_SHARED_CODEX_AUTH_V3
 PRODUCTION_APPLY_ALLOWED = NO until the Owner releases the slot (PRODUCTION_MUTATION_CONCURRENCY = 1 global). No apply happens from this packet without that release + a fresh Agent.
 SECRET BOUNDARY (CTR-ACT2-008 / CTR-SCA-011): only provider, model, paths, metadata, generationId, verdict fields in any evidence. No token/hash-of-secret/credential content anywhere.
@@ -9,8 +9,8 @@ SECRET BOUNDARY (CTR-ACT2-008 / CTR-SCA-011): only provider, model, paths, metad
 - SPEC base evidence: docs/evidence/glm-luna-fallback-reconciliation-v1-20260905/ (supersession reconciliation 6a6870d + this packet)
 - Implementation: dsh main 34b2b49 = PR #187 (06f094e) — audit ACCEPT→(1 blocker→repair)→re-audit ACCEPT/BLOCKERS empty
 - Closure: deployment-artifacts/model-fleet-glm-luna-activation-v2-r1/CANDIDATE_CONTENT_V2 (12 blobs; 11 verbatim main; compose = 549dace + minimal delta; BLOBS.manifest + .sha256)
-- Deployment checkout: /Users/yanfenma/workspace/project/production-dsh-agent-core @ 549dace (loader accepts v1 ONLY — fresh census decides the real preimage shape)
-- Production root: /Users/yanfenma/.agent-core · registry 88 · config v1 sha256 00182231… (apply-time fresh census authoritative)
+- Deployment checkout: /Users/operator/workspace/project/production-dsh-agent-core @ 549dace (loader accepts v1 ONLY — fresh census decides the real preimage shape)
+- Production root: /Users/operator/.agent-core · registry 88 · config v1 sha256 00182231… (apply-time fresh census authoritative)
 - Canonical prestate: ABSENT · per-home OAuth: exactly one store (homes/agt_cto-agent, mtime 2026-08-20)
 - Provenance expectation (CTR-ACT2-005 step 4): ZERO proven generations in this domain ⇒ canonicalReauthRequired=true ⇒ exactly ONE ownerReauthCanonical. If the inventory yields a proven generation, ABORT + re-run the fresh gate (contradicts spec §4).
 

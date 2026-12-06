@@ -1,4 +1,4 @@
-== /Users/yanfenma/.agent-core/feishu-reactions.jsonl (agent-core v1 canary reaction protocol, Jun 2026) ==
+== /Users/operator/.agent-core/feishu-reactions.jsonl (agent-core v1 canary reaction protocol, Jun 2026) ==
 {"op": "set", "emojiType": "OK", "status": "processing", "updatedAt": null, "messageId": null}
 {"op": "delete", "emojiType": null, "status": null, "updatedAt": "2026-06-12T22:54:37.804Z", "messageId": "om_x100b6dfcac415ca0c1ed0f793f9ad6c"}
 {"op": "set", "emojiType": "OK", "status": "processing", "updatedAt": null, "messageId": null}

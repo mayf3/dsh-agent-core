@@ -2,8 +2,8 @@
 git version 2.50.1 (Apple Git-155)
 
 == repo ownership ==
-502 yanfenma /Users/yanfenma/workspace/project/dsh-agent-core
-502 yanfenma /Users/yanfenma/workspace/project/dsh-agent-core/.git
+502 operator /Users/operator/workspace/project/dsh-agent-core
+502 operator /Users/operator/workspace/project/dsh-agent-core/.git
 
 == git binaries visible ==
 /usr/bin/git
@@ -15,8 +15,8 @@ ls: /etc/gitconfig: No such file or directory
 ls: /usr/local/etc/gitconfig: No such file or directory
 
 == safe.directory entries visible to uid 502 ==
-file:/Users/yanfenma/.gitconfig	safe.directory=/Users/yanfenma/.openclaw
-file:/Users/yanfenma/.gitconfig	safe.directory=/Users/yanfenma/workspace/project/openclaw-adc-canary-extension
+file:/Users/operator/.gitconfig	safe.directory=/Users/operator/.openclaw
+file:/Users/operator/.gitconfig	safe.directory=/Users/operator/workspace/project/openclaw-adc-canary-extension
 
 == /var/root access wall ==
 drwxr-x--- root:wheel /var/root
@@ -36,7 +36,7 @@ printf '%s\n' "$AUTH_HEAD" | /usr/bin/grep -q '^status: accepted$' || zero_write
 ok "accepted governing Spec is in main; separate execution and production authorization bound"
 
 == simulation stderr (captured separately) ==
-fatal: detected dubious ownership in repository at '/Users/yanfenma/workspace/project/dsh-agent-core'
+fatal: detected dubious ownership in repository at '/Users/operator/workspace/project/dsh-agent-core'
 To add an exception for this directory, call:
 
-	git config --global --add safe.directory /Users/yanfenma/workspace/project/dsh-agent-core
+	git config --global --add safe.directory /Users/operator/workspace/project/dsh-agent-core

@@ -384,13 +384,13 @@
 /System/iOSSupport/System/Library/ExtensionKit/Extensions/MauiAUSP.appex/Contents/MacOS/MauiAUSP
 /System/iOSSupport/System/Library/ExtensionKit/Extensions/SiriAUSP.appex/Contents/MacOS/SiriAUSP
 /System/iOSSupport/System/Library/PrivateFrameworks/HomeEnergyDaemon.framework/Support/homeenergyd
-/Users/yanfenma/.codex/computer-use/Codex Computer Use.app/Contents/MacOS/SkyComputerUseService
-/Users/yanfenma/.local/services/svc-workflow/svc-workflow
-/Users/yanfenma/Applications/DSH.app/Contents/Frameworks/Electron Helper (Renderer).app/Contents/MacOS/Electron Helper (Renderer)
-/Users/yanfenma/Applications/DSH.app/Contents/Frameworks/Electron Helper.app/Contents/MacOS/Electron Helper
-/Users/yanfenma/Applications/DSH.app/Contents/MacOS/Electron
-/Users/yanfenma/Library/Caches/com.tencent.xinWeChat/org.sparkle-project.Sparkle/Launcher/RJ2xjzEEg/Updater.app/Contents/MacOS/Updater
-/Users/yanfenma/workspace/deploy/article-review-canary/node_modules/@esbuild/darwin-x64/bin/esbuild
+/Users/operator/.codex/computer-use/Codex Computer Use.app/Contents/MacOS/SkyComputerUseService
+/Users/operator/.local/services/svc-workflow/svc-workflow
+/Users/operator/Applications/DSH.app/Contents/Frameworks/Electron Helper (Renderer).app/Contents/MacOS/Electron Helper (Renderer)
+/Users/operator/Applications/DSH.app/Contents/Frameworks/Electron Helper.app/Contents/MacOS/Electron Helper
+/Users/operator/Applications/DSH.app/Contents/MacOS/Electron
+/Users/operator/Library/Caches/com.tencent.xinWeChat/org.sparkle-project.Sparkle/Launcher/RJ2xjzEEg/Updater.app/Contents/MacOS/Updater
+/Users/operator/workspace/deploy/article-review-canary/node_modules/@esbuild/darwin-x64/bin/esbuild
 /bin/bash
 /bin/zsh
 /opt/homebrew/Cellar/node/26.7.0/bin/node

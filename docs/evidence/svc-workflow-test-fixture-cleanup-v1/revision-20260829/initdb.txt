@@ -1,4 +1,4 @@
-The files belonging to this database system will be owned by user "yanfenma".
+The files belonging to this database system will be owned by user "operator".
 This user must also own the server process.
 
 The database cluster will be initialized with locale "C.UTF-8".

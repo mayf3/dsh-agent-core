@@ -46,10 +46,10 @@ SERVICE="system/ai.agent-core.runtime"
 BASE_URL="http://127.0.0.1:8790"
 HEALTH_URL="$BASE_URL/health"
 
-REPO_PIN="/Users/yanfenma/workspace/project/dsh-agent-core"
-REPO_OWNER_NAME="yanfenma"
+REPO_PIN="/Users/operator/workspace/project/dsh-agent-core"
+REPO_OWNER_NAME="operator"
 REPO_OWNER_UID="502"
-CLEAN_SRC="/Users/yanfenma/workspace/github/deepseek-harness-clean-coldbackup-514ab7b"
+CLEAN_SRC="/Users/operator/workspace/github/deepseek-harness-clean-coldbackup-514ab7b"
 
 MAIN_PIN="e2e1e22efabe99896bc0f83e02ac5e93d2c97f8d"
 COLD_BACKUP_MERGE="b53ebd6"          # PR #111 (impl/luna-cold-backup-v2) merge

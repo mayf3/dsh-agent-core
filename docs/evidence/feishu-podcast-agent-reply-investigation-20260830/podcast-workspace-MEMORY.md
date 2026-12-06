@@ -10,7 +10,7 @@
 - **Updated**: 2026-08-29T08:54:39.294Z
 - **Source**: consolidation:session:main
 
-User asked for planning assistance to write a podcast script based on the transcript at /Users/yanfenma/.openclaw/groups/workspace-oc_90142ae290925820dcbac9717011d4af/output/逸林港式茶餐厅 5-转录.md.
+User asked for planning assistance to write a podcast script based on the transcript at /Users/operator/.openclaw/groups/workspace-oc_000000000000000000000000170289ac/output/逸林港式茶餐厅 5-转录.md.
 
 ---
 ## Workspace has previous podcast transcripts and scripts
@@ -125,6 +125,6 @@ Podcast script planning should align with the existing style from previous episo
 - **Updated**: 2026-08-30T07:06:37.081Z
 - **Source**: consolidation:session:main
 
-基于 /Users/yanfenma/.openclaw/groups/workspace-oc_90142ae290925820dcbac9717011d4af/output/逸林港式茶餐厅 5-转录.md 的约40分钟/11000字转录，已规划并保存到 output/逸林港式茶餐厅 5-播客稿规划.md，推荐聚焦主题为《贵的模型卖不动了：AI 进入性价比时代》。
+基于 /Users/operator/.openclaw/groups/workspace-oc_000000000000000000000000170289ac/output/逸林港式茶餐厅 5-转录.md 的约40分钟/11000字转录，已规划并保存到 output/逸林港式茶餐厅 5-播客稿规划.md，推荐聚焦主题为《贵的模型卖不动了：AI 进入性价比时代》。
 
 ---

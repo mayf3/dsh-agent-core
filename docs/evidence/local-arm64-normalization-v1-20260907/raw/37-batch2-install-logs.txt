@@ -130,7 +130,7 @@ claude-code
 ==> Linking Binary 'claude' to '/opt/homebrew/bin/claude'
 🍺  claude-code was successfully installed!
 ==> Cleanup
-Removing: /Users/yanfenma/Library/Caches/Homebrew/Cask/claude--1.46388.4,50e62f90a2c85243eef42913398f7c8f1534abef.zip... (355.6MB)
+Removing: /Users/operator/Library/Caches/Homebrew/Cask/claude--1.46388.4,50e62f90a2c85243eef42913398f7c8f1534abef.zip... (355.6MB)
 Disable this behaviour by setting `HOMEBREW_NO_INSTALL_CLEANUP=1`.
 Hide these hints with `HOMEBREW_NO_ENV_HINTS=1` (see `man brew`).
 ==> Would install 1 cask:
@@ -144,7 +144,7 @@ Hide these hints with `HOMEBREW_NO_ENV_HINTS=1` (see `man brew`).
 bun was installed successfully to ~/.bun/bin/bun 
 Run 'bun --help' to get started
 warn: it looks like you have an existing rustup settings file at:
-warn: /Users/yanfenma/.rustup/settings.toml
+warn: /Users/operator/.rustup/settings.toml
 warn: rustup will install the default toolchain as specified in the settings file,
 warn: instead of the one inferred from the default host tuple.
 info: profile set to default
@@ -184,7 +184,7 @@ krb5
 🍺  /opt/homebrew/Cellar/krb5/1.22.2: 163 files, 5.2MB
 ==> Installing postgresql@16
 ==> Pouring postgresql@16--16.15.arm64_tahoe.bottle.tar.gz
-The files belonging to this database system will be owned by user "yanfenma".
+The files belonging to this database system will be owned by user "operator".
 This user must also own the server process.
 
 The database cluster will be initialized with locale "en_US.UTF-8".

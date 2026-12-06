@@ -35,7 +35,7 @@ Today: build happens inside the live stage worktree; BUILD_MANIFEST digests are 
 Today: cargo build in a shared checkout, unverified `cp` into the service dir, live binary has no releases entry (census §2.2). Migration:
 
 1. Build `cargo build --release` in a CLEAN worktree (runner `worktree` mode refuses dirty).
-2. `prepare` with `fromPath = target/release/svc-workflow`, `targetPath = /Users/yanfenma/.local/services/svc-workflow/svc-workflow`.
+2. `prepare` with `fromPath = target/release/svc-workflow`, `targetPath = /Users/operator/.local/services/svc-workflow/svc-workflow`.
 3. `seal` → wait → `apply` (preimage gate refuses if the live binary moved since seal). Record the generation in the content-addressed `releases/` layout (copy `candidate/` binary as `releases/<CANDIDATE_HASH>/`) — the deploy bypass closes here.
 4. Rollback = `rollback-restore` (replaces ad-hoc timestamped backups; keep them during the transition).
 

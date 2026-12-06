@@ -156,7 +156,7 @@ service principal + dedicated client，是唯一与现状一致的路径。
 - Subject: svc-workflow 与 svc-forum 的生产部署 secret 消费通道
 - As-of: observed `2026-08-24`
 - Observed: svc-workflow 以 launchd（`com.svc-workflow`）运行
-  `/Users/yanfenma/.local/services/svc-workflow/svc-workflow`，持有既有 0600
+  `/Users/operator/.local/services/svc-workflow/svc-workflow`，持有既有 0600
   `.env`（`DATABASE_URL`、`WORKFLOW_*`、`AUTH_V1_CANARY_*`），无 OAuth client
   credential 项 —— 存在持久、owner-only 的既有 handoff 通道。svc-forum 以 Docker
   容器 `svc-forum`（127.0.0.1:3460，image `svc-forum:502cfca`）运行，env 经由
@@ -224,8 +224,8 @@ service principal + dedicated client，是唯一与现状一致的路径。
 ### OBS-NSC-006 — svc-workflow 部署与 secret 通道
 
 - Method: launchd plist `com.svc-workflow` + 服务目录 inspection（值全部 redacted）
-- Result: binary `/Users/yanfenma/.local/services/svc-workflow/svc-workflow`；
-  `/Users/yanfenma/.local/services/svc-workflow/.env` 存在（0600, owner yanfenma，
+- Result: binary `/Users/operator/.local/services/svc-workflow/svc-workflow`；
+  `/Users/operator/.local/services/svc-workflow/.env` 存在（0600, owner operator，
   keys：`DATABASE_URL`、`WORKFLOW_BIND_ADDR`、`WORKFLOW_PORT`、`WORKFLOW_JWKS_URL`、
   `WORKFLOW_JWT_ISSUER`、`WORKFLOW_JWT_AUDIENCE`、`AUTH_V1_CANARY_ENABLED`、
   `WORKFLOW_PROVISIONING_PRINCIPAL_IDS`）—— 无 OAuth client credential。
@@ -379,13 +379,13 @@ DISTINCT_SECRET = YES（两次独立 RNG；禁止复制、派生、共享）
 
 ```text
 svc-workflow（destination 已存在，freeze 即可）:
-  PATH  = /Users/yanfenma/.local/services/svc-workflow/.env
-  MODE  = 0600, owner yanfenma（现状保持；operator 仅追加/更新两行，不重写整文件）
+  PATH  = /Users/operator/.local/services/svc-workflow/.env
+  MODE  = 0600, owner operator（现状保持；operator 仅追加/更新两行，不重写整文件）
   KEYS  = AUTH_NOTIFICATION_INGRESS_CLIENT_ID / AUTH_NOTIFICATION_INGRESS_CLIENT_SECRET
 
 svc-forum（destination 需 precondition 建立；freeze 目标路径与形态）:
-  PATH  = /Users/yanfenma/.local/services/svc-forum/notification-ingress.env
-  MODE  = 0600, owner yanfenma（apply 前必须已创建且权限正确，否则 refuse）
+  PATH  = /Users/operator/.local/services/svc-forum/notification-ingress.env
+  MODE  = 0600, owner operator（apply 前必须已创建且权限正确，否则 refuse）
   KEYS  = AUTH_NOTIFICATION_INGRESS_CLIENT_ID / AUTH_NOTIFICATION_INGRESS_CLIENT_SECRET
   消费  = forum 生产部署（当前 Docker 容器 svc-forum, 127.0.0.1:3460）在容器重建时
           由 owner 经其部署通道读取该文件注入 env；易失的 /tmp compose 通道不是
@@ -721,8 +721,8 @@ TWO_DISTINCT_CLIENTS        = YES (service:v1:client:svc-forum:agent-core-notifi
                                        service:v1:client:svc-workflow:agent-core-notification-ingress-v1)
 TWO_DISTINCT_PRINCIPALS     = YES (service:v1:principal:svc-forum | service:v1:principal:svc-workflow)
 TWO_DISTINCT_SECRETS        = YES (independent 256-bit draws, memory-only handoff)
-FORUM_HANDOFF               = /Users/yanfenma/.local/services/svc-forum/notification-ingress.env (0600, precondition)
-WORKFLOW_HANDOFF            = /Users/yanfenma/.local/services/svc-workflow/.env (0600, existing)
+FORUM_HANDOFF               = /Users/operator/.local/services/svc-forum/notification-ingress.env (0600, precondition)
+WORKFLOW_HANDOFF            = /Users/operator/.local/services/svc-workflow/.env (0600, existing)
 IMPLEMENTATION_PERFORMED    = NO
 PRODUCTION_APPLY            = NO
 PRODUCTION_GRANT_CHANGE     = NONE

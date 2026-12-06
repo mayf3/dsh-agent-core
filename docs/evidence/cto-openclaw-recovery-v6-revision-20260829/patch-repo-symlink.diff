@@ -4,17 +4,17 @@
  EVIDENCE_JSONL="$ROOT/control/runtime-evidence.jsonl"
  NODE_BIN="/usr/local/libexec/agent-core/node-runtime/bin/node"
  VALIDATOR_MOD="/usr/local/libexec/agent-core/app/node_modules/@agent-core/workspace-bootstrap/src/index.js"
--REPO="/Users/yanfenma/workspace/project/dsh-agent-core"
+-REPO="/Users/operator/workspace/project/dsh-agent-core"
 +REPO="/tmp/cto-v6-revision-evidence/scratch/alias-repo"
  AUTH_COMMIT="73ec666fb860d7257b2f48c3dc76bc967bb578cd"
  AUTH_SPEC_PATH="docs/specs/AGT_CTO_AGENT_PRIMARY_WORKSPACE_OPENCLAW_IN_PLACE_V1.md"
- REPO_PIN="/Users/yanfenma/workspace/project/dsh-agent-core"
+ REPO_PIN="/Users/operator/workspace/project/dsh-agent-core"
 @@ -94,7 +94,7 @@
  # Authority queries must run as the repository owner (uid 502). Running bare git
  # as root trips git >= 2.35.2 dubious-ownership (CVE-2022-24765) and aborts here.
  git_as_repo_owner() {
--  /usr/bin/sudo -n -u yanfenma /usr/bin/git -C "$REPO" "$@"
-+  /usr/bin/git -C "$REPO" "$@" # GATE-TEST: direct uid-502 identity (identical to sudo -n -u yanfenma output identity; sudo not executable this round)
+-  /usr/bin/sudo -n -u operator /usr/bin/git -C "$REPO" "$@"
++  /usr/bin/git -C "$REPO" "$@" # GATE-TEST: direct uid-502 identity (identical to sudo -n -u operator output identity; sudo not executable this round)
  }
 
  credential_pin_check() {

@@ -11,7 +11,7 @@ PRODUCTION_APPLY = HOLD_BY_OWNER · PRODUCTION_MUTATION = NONE · OWNER_ACTION_R
 After the supersession gate-return (AUTHORITY_SUPERSESSION_RECONCILIATION_20260906.md, 6a6870d),
 the Goal's own terminal condition `ACCEPTED_AUTHORITY = MERGED / CURRENT` is only reachable under
 the current accepted authority, so the predeployment lane realigned to ACTIVATION_V2
-(yanfenma unified backend 127.0.0.1:8787, registry 88, ONE_CANONICAL_OWNER_REAUTH, bootstrap NOT
+(operator unified backend 127.0.0.1:8787, registry 88, ONE_CANONICAL_OWNER_REAUTH, bootstrap NOT
 selected, Luna = agt_stock_agent + agt_ceo-agent + agt_cto-agent migration; /Users/authsvc/** untouched).
 The V1-frame packet (14c0c7a) remains frozen as the authsvc-domain closure of record.
 
@@ -28,8 +28,8 @@ The V1-frame packet (14c0c7a) remains frozen as the authsvc-domain closure of re
 
 ## 3. Implementation (CTR-ACT2-002 — the only product-code delta)
 dsh PR #187 merged @ main **34b2b49** (branch head 06f094e):
-- CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE → /Users/yanfenma/.agent-core/... (model-overrides.js + agent-provisioning/shared-codex.js)
-- executable: SHARED_CONFIG_PATH/FENCE_PATH → /Users/yanfenma/.agent-core/...; CANARIES → STOCK,CEO,CTO
+- CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE → /Users/operator/.agent-core/... (model-overrides.js + agent-provisioning/shared-codex.js)
+- executable: SHARED_CONFIG_PATH/FENCE_PATH → /Users/operator/.agent-core/...; CANARIES → STOCK,CEO,CTO
   (CTR-ACT2-005 order); probeAuthsvcControlPlane → probeCanonicalOwnerControlPlane.
 - EXPECTED_FLEET=92 untouched (bootstrap-only, unreachable in the selected normal path); PIN unchanged;
   selection/quiesce/fence/atomic/rollback semantics byte-verbatim; compose-frame op-runner untouched.

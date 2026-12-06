@@ -1,5 +1,5 @@
 122c122
-< SERVICE_DIR='/Users/yanfenma/.local/services/svc-workflow'
+< SERVICE_DIR='/Users/operator/.local/services/svc-workflow'
 ---
 > SERVICE_DIR='/tmp/svc-wf-deploy-sbx/service'
 126,127c126,127

@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join, dirname } from 'node:path'
 
-const WORKTREE = '/Users/yanfenma/workspace/project/dsh-agent-core-sigtrap-v1'
+const WORKTREE = '/Users/operator/workspace/project/dsh-agent-core-sigtrap-v1'
 const { parseEntries } = await import(`${WORKTREE}/packages/agent-memory/src/memory.js`)
 
 // Same charset as memory.js ESCAPE (single source of truth: the regex source).

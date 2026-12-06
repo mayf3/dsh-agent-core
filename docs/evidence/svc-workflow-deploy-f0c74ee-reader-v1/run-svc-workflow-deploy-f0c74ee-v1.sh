@@ -8,7 +8,7 @@
 #
 # Sequence (every gate fail-closed => zero writes until step D1):
 #
-#   G0  identity/argument gates      — run as yanfenma (uid 502) WITHOUT sudo;
+#   G0  identity/argument gates      — run as operator (uid 502) WITHOUT sudo;
 #                                      no arguments; interactive exact
 #                                      confirmation phrase
 #   P1  git authority                — pinned repo path; MAIN_COMMIT resolves;
@@ -99,7 +99,7 @@
 #             2 gate refusal (zero writes)
 #             4 ROLLBACK_INCOMPLETE (see UNRESTORED_STATE)
 #
-# Owner execution (single command, interactive, as yanfenma — NOT sudo):
+# Owner execution (single command, interactive, as operator — NOT sudo):
 #   bash /tmp/run-svc-workflow-deploy-f0c74ee-v1.sh
 #
 # Gates-only dry check (P1-P4 then stop, zero writes):
@@ -109,8 +109,8 @@ set -euo pipefail
 umask 077
 
 # ---------------------------------------------------------------- sealed pins
-REPO='/Users/yanfenma/workspace/project/svc-workflow'
-REPO_PIN='/Users/yanfenma/workspace/project/svc-workflow'
+REPO='/Users/operator/workspace/project/svc-workflow'
+REPO_PIN='/Users/operator/workspace/project/svc-workflow'
 MAIN_COMMIT='f0c74eefd63ca71a1fcb670ad31ac35f19f69539'
 READER_COMMIT='9e58599c477fee8b599d2a797f7f85b4c446b460'    # PR #15 reader impl
 FIX_RETURN_COMMIT='dede1f3c73209b01ce02c864b3f0e9d2736cd58d' # PR #17 return-422 fix
@@ -119,7 +119,7 @@ PROD_ARTIFACT_SHA256='1e3fa45c53d7a5c48e9b4c3fe071ebc475327b77ac0659b7a4e91c65e6
 ARTIFACT_SHA256='4e633634b313f8c926ccaf7da07f3bfd9dbf25f024a4b63a3f0a88c5a0200356'
 MIGRATION_MAX='0022'
 MIGRATION_DIGEST='76b89716188a52b4d3bafa378963dbc04a2a57cb42ff1d085ccb0296f2b1987d'
-SERVICE_DIR='/Users/yanfenma/.local/services/svc-workflow'
+SERVICE_DIR='/Users/operator/.local/services/svc-workflow'
 ENV_FILE="$SERVICE_DIR/.env"
 RELEASES_DIR="$SERVICE_DIR/releases"
 LEDGER="$SERVICE_DIR/ledger.json"
@@ -308,9 +308,9 @@ if [ "$#" -ne 0 ]; then
   echo "Owner command: bash /tmp/run-svc-workflow-deploy-f0c74ee-v1.sh" >&2
   exit 2
 fi
-if [ "$(id -un)" != 'yanfenma' ] || [ "$(id -u)" -ne 502 ]; then
-  echo 'REFUSED: run as yanfenma (uid 502) WITHOUT sudo — the service, files,' >&2
-  echo 'and launchd gui domain all belong to yanfenma; root would corrupt ownership.' >&2
+if [ "$(id -un)" != 'operator' ] || [ "$(id -u)" -ne 502 ]; then
+  echo 'REFUSED: run as operator (uid 502) WITHOUT sudo — the service, files,' >&2
+  echo 'and launchd gui domain all belong to operator; root would corrupt ownership.' >&2
   echo 'Owner command: bash /tmp/run-svc-workflow-deploy-f0c74ee-v1.sh' >&2
   exit 2
 fi

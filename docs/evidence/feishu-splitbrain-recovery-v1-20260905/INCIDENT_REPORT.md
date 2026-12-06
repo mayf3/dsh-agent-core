@@ -13,7 +13,7 @@ Owner 报告飞书消息发后 Agent 不回复，且症状按 agent/按条随机
 | 实例 | 进程 | 域 | root | 说明 |
 |---|---|---|---|---|
 | 生产 | pid 63411（8:16:09 起） | launchd system `ai.agent-core.runtime`（authsvc） | /Users/authsvc/.agent-core | 正确消费者；事件到达即正常回复 |
-| 孤儿 legacy | pid 53506（7:34:58 起，**launchd 未追踪的孤儿**，gui 域服务态=disabled） | 用户域 | /Users/yanfenma/.agent-core | 旧生产残留（luna-rc8 harness + glm53 wrapper） |
+| 孤儿 legacy | pid 53506（7:34:58 起，**launchd 未追踪的孤儿**，gui 域服务态=disabled） | 用户域 | /Users/operator/.agent-core | 旧生产残留（luna-rc8 harness + glm53 wrapper） |
 
 legacy 吞消息三条路径（均有日志证据）：
 1. **群消息静默 skip**：legacy plist 未设 `FEISHU_REQUIRE_MENTION_IN_GROUP=false`（默认 true），生产设了 false → 同一条群消息生产会回、legacy 记 `group_not_mentioned` skip（08:57–09:36 共 6 条）。

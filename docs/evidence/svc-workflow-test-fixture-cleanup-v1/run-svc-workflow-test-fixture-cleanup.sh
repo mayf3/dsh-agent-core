@@ -56,14 +56,14 @@
 set -euo pipefail
 umask 077
 
-ENV_FILE='/Users/yanfenma/.local/services/svc-workflow/.env'
+ENV_FILE='/Users/operator/.local/services/svc-workflow/.env'
 EXPECTED_DB='svc_workflow_dogfood_clean'
 DRYRUN="${SVC_WF_CLEANUP_DRYRUN:-0}"
 TS=$(date +%Y%m%dT%H%M%S)
 LOG="/tmp/svc-workflow-test-fixture-cleanup-${TS}.log"
 
-if [ "$(id -un)" != 'root' ] && [ "$(id -un)" != 'yanfenma' ]; then
-  echo 'REFUSED: run as root (sudo) or as yanfenma' >&2; exit 1
+if [ "$(id -un)" != 'root' ] && [ "$(id -un)" != 'operator' ]; then
+  echo 'REFUSED: run as root (sudo) or as operator' >&2; exit 1
 fi
 command -v psql >/dev/null 2>&1 || { echo 'REFUSED: psql not found' >&2; exit 1; }
 [ -r "$ENV_FILE" ] || { echo "REFUSED: cannot read $ENV_FILE" >&2; exit 1; }

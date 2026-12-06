@@ -1,7 +1,7 @@
 WORKFLOW_EXECUTE_CANARY_V1 fixture prep — production posture snapshot (ALL READ-ONLY)
 date: 2026-08-31 (preparator round; zero production writes this round)
 
-[A] svc-workflow canary gate posture (/Users/yanfenma/.local/services/svc-workflow/.env, read-only grep)
+[A] svc-workflow canary gate posture (/Users/operator/.local/services/svc-workflow/.env, read-only grep)
     AUTH_V1_CANARY_ENABLED=true
     AUTH_V1_CANARY_WRITE_ENABLED=true
     AUTH_V1_CANARY_ALLOWED_SUB            (ABSENT — never set)

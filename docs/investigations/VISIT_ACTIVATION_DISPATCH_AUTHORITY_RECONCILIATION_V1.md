@@ -23,7 +23,7 @@ Two deploy planes, each with proven precedent machinery:
 
 | Plane | Target | Precedent pattern |
 |---|---|---|
-| svc-workflow (user-domain) | new binary at `/Users/yanfenma/.local/services/svc-workflow/svc-workflow` + boot-time migration | 13-entry JSONL deploy `ledger.json` (fields: `deployedAt, sourceSha, artifactSha256, previousArtifactSha256, verification{healthz,readyz,authHttpStatus,schemaVersion,regression…}`); `releases/<sourceSha>/` staging dirs; migrations run automatically at boot (`src/main.rs`: `migrations::run(&pool)` before serve) with a `--migrate` migrate-only mode for a pre-swap schema step |
+| svc-workflow (user-domain) | new binary at `/Users/operator/.local/services/svc-workflow/svc-workflow` + boot-time migration | 13-entry JSONL deploy `ledger.json` (fields: `deployedAt, sourceSha, artifactSha256, previousArtifactSha256, verification{healthz,readyz,authHttpStatus,schemaVersion,regression…}`); `releases/<sourceSha>/` staging dirs; migrations run automatically at boot (`src/main.rs`: `migrations::run(&pool)` before serve) with a `--migrate` migrate-only mode for a pre-swap schema step |
 | dsh runtime broker (system-domain) | `/usr/local/libexec/agent-core/app/packages/broker/src/capabilities/workflow.js` + runtime restart | WDA deploy-r2 (`deployment-artifacts/workflow-definition-authoring-v1-deploy-r2/`): DEPLOYMENT_MANIFEST + preimage bundle + apply script + DEPLOYMENT_RECEIPT (status DEPLOYED, old_pid→pid_after, sha256, catalog_ok) |
 
 ## R2 — GLOBAL_SCHEDULER_READ supply

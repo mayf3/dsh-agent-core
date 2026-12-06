@@ -22,7 +22,7 @@ addbuiltin | /usr/local/Cellar/nss/3.123.1/bin/addbuiltin | Mach-O 64-bit execut
 adig | /usr/local/Cellar/c-ares/1.34.6/bin/adig | Mach-O 64-bit executable x86_64
 agent-browser | /usr/local/lib/node_modules/agent-browser/bin/agent-browser-darwin-x64 | Mach-O 64-bit executable x86_64
 agent-browser-mcp | /usr/local/lib/node_modules/agent-browser-mcp/dist/index.js | a /usr/bin/env node script text executable, ASCII text
-agentcore-cron | /Users/yanfenma/workspace/project/dsh-agent-core/scripts/agentcore-cron.mjs | a /usr/bin/env node script text executable, Unicode text, UTF-8 text
+agentcore-cron | /Users/operator/workspace/project/dsh-agent-core/scripts/agentcore-cron.mjs | a /usr/bin/env node script text executable, Unicode text, UTF-8 text
 ahost | /usr/local/Cellar/c-ares/1.34.6/bin/ahost | Mach-O 64-bit executable x86_64
 alembic | /usr/local/bin/alembic | a /usr/local/opt/python@3.12/bin/python3.12 script text executable, ASCII text
 aliyun | /usr/local/Cellar/aliyun-cli/3.3.14/bin/aliyun | Mach-O 64-bit executable x86_64

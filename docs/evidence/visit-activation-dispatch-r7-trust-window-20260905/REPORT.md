@@ -13,7 +13,7 @@ The Owner then stated they do not know the postgres superuser password. Recovery
 all exhausted:
 - `~/.pgpass` has no postgres entry (probed on localhost/127.0.0.1/socket — content never
   displayed);
-- `pg_roles`: exactly two superusers — `postgres` and `yanfenma` — and pg_hba.conf pins
+- `pg_roles`: exactly two superusers — `postgres` and `operator` — and pg_hba.conf pins
   BOTH to scram-sha-256 on local socket, 127.0.0.1 and ::1; every other role falls into the
   trust catch-all but is non-superuser;
 - historical deployment scripts/evidence contain only stale passwords (probe script tried
@@ -60,7 +60,7 @@ r6→r7, prior-assert pin → executed r6 wrapper `80c67ee8…`, and owner() rep
 ## NEXT_EXECUTABLE_ACTION (Owner — ONE password)
 
 ```sh
-sudo /usr/bin/python3 /Users/yanfenma/workspace/deployment-artifacts/visit-activation-dispatch-v1/recovery-01a07001/authorized-r2/native/run_owner.py --apply
+sudo /usr/bin/python3 /Users/operator/workspace/deployment-artifacts/visit-activation-dispatch-v1/recovery-01a07001/authorized-r2/native/run_owner.py --apply
 ```
 
 Type only the macOS sudo password. No postgres prompt exists anymore. The agent then reads

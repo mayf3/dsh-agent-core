@@ -4,7 +4,7 @@
 > 性质：**开发 + 构建 + 测试 + 产出候选**。零生产配置写、零生产重启、零真实业务任务、
 > 零真实 Luna model call、零 OAuth 内容读取（stat-only）、零 oc-go 临时 fallback。
 > 证据目录：`docs/evidence/luna-fallback-candidate-20260830/`（16 文件 + MANIFEST sha256，
-> whitespace-normalized）。候选运行时本体：`/Users/yanfenma/workspace/luna-fallback-candidate-20260830/`。
+> whitespace-normalized）。候选运行时本体：`/Users/operator/workspace/luna-fallback-candidate-20260830/`。
 
 ## 0. DEVELOPMENT_PREFLIGHT（Standing Order 输出）
 
@@ -26,7 +26,7 @@ REJECTED_ALTERNATIVES_RESPECTED = 全部遵守（见 §6 边界）
 ```text
 AGENT_CORE_BASE = e2e1e22efabe99896bc0f83e02ac5e93d2c97f8d
   （fetch 时 fresh origin/main = PR #112 merge；创建 worktree 前即时 fetch 记录）
-WORKTREE = /Users/yanfenma/workspace/project/dsh-agent-core.worktree-luna-fallback-candidate
+WORKTREE = /Users/operator/workspace/project/dsh-agent-core.worktree-luna-fallback-candidate
   branch = impl/luna-fallback-candidate-v1（clean worktree；dirty checkout 未触碰、未带入构建）
 HARNESS_PIN = 514ab7b0029141b88c807704764d0d3e1eea1da4
   （deepseek-harness origin/master 上真实 commit；既有 clean worktree
@@ -59,7 +59,7 @@ CANDIDATE_HARNESS_COMMIT    = 514ab7b0029141b88c807704764d0d3e1eea1da4（= POL-V
 CANDIDATE_ARTIFACT_DIGEST   = sha256:14e62445d67045c6b761385cbdc9a7fef03d12022342896c082e6ceed91485aa
                              （artifacts/harness-installed-tree.tar，1,031,446,528 bytes，
                                全 installed tree 含 node_modules 与内嵌 runtime stamp）
-SOURCE_STAMP_PATH = /Users/yanfenma/workspace/luna-fallback-candidate-20260830/stamps/candidate-harness-stamp.json
+SOURCE_STAMP_PATH = /Users/operator/workspace/luna-fallback-candidate-20260830/stamps/candidate-harness-stamp.json
                     （rich stamp：repository/commit/builtAt/dirty=false/dirtyCount 实测 0/
                      artifact digest/build command+node25.6.1+pnpm11.7.0/pins）
                     + harness/.source-stamp = {"commit":"514ab7b…","dirtyCount":0}
@@ -156,7 +156,7 @@ worktree 与主 checkout 同样失败 —— 跨 checkout 预存环境缺失，�
   scheduler-router 全 src 面），逐一 `git show <candidate-commit>:<path>` 提取，**40/40 blob
   hash 逐一复核匹配**（candidate-path-blob-manifest.json）。生产 apply 轮按 CTR-V2-006 在
   audited merged commit 重新冻结（本 manifest 是候选闸位）。
-- 候选 runtimeRoot `/Users/yanfenma/workspace/luna-fallback-candidate-20260830/root/`：
+- 候选 runtimeRoot `/Users/operator/workspace/luna-fallback-candidate-20260830/root/`：
   `agent-model-overrides.json` v2（0644，glm53+luna routeCatalog、仅 agt_cto-agent override）。
   loader read-back（用**提取出的候选 tree 本体**）：chain=glm53→luna、双 identity distinct、
   luna subscription pins 精确（0.2.3/rc.8/514ab7b）、providerEnv 四键、omitEnv 含 oc-go 双键、

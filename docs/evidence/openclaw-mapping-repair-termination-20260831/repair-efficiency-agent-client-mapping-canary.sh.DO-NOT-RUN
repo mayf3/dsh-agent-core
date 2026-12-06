@@ -5,16 +5,16 @@
 set -Eeuo pipefail
 umask 077
 
-CONFIG=/Users/yanfenma/.openclaw/openclaw.json
-CONFIG_DIR=/Users/yanfenma/.openclaw
+CONFIG=/Users/operator/.openclaw/openclaw.json
+CONFIG_DIR=/Users/operator/.openclaw
 SERVICE=gui/505/ai.openclaw.gateway
 GATEWAY_HOST=127.0.0.1
 GATEWAY_PORT=18789
-USERSPACE_HOME=/Users/yanfenma
+USERSPACE_HOME=/Users/operator
 OPENCLAW_CLI=/usr/local/bin/openclaw
 JQ=/usr/bin/jq
-AUTH_AUDIT_LOG=/Users/yanfenma/.openclaw/logs/auth-service.stderr.log
-CREDENTIAL_STORE_PATH=/Users/yanfenma/.openclaw/credentials/agent-efficiency-agent-secret
+AUTH_AUDIT_LOG=/Users/operator/.openclaw/logs/auth-service.stderr.log
+CREDENTIAL_STORE_PATH=/Users/operator/.openclaw/credentials/agent-efficiency-agent-secret
 AGENT_ID=efficiency-agent
 OLD_CLIENT_ID=mc_oc_itSaJ658mhitkJHKLmOKD1AR
 NEW_CLIENT_ID=mc_cF81DF-XND9Zmzao4F08rOK_

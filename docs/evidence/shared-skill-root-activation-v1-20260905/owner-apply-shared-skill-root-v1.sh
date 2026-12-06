@@ -2,7 +2,7 @@
 # SHARED_SKILL_ROOT_PRODUCTION_ACTIVATION_V1 — privileged apply (Owner, sudo)
 #
 # Single production mutation:
-#   insert EnvironmentVariables.DSH_AGENTS_HOME=/Users/yanfenma/.agents into
+#   insert EnvironmentVariables.DSH_AGENTS_HOME=/Users/operator/.agents into
 #   /Library/LaunchDaemons/ai.agent-core.runtime.plist (system domain),
 #   then bootout+bootstrap ai.agent-core.runtime so launchd re-reads the plist.
 #
@@ -15,7 +15,7 @@
 set -euo pipefail
 
 PLIST="/Library/LaunchDaemons/ai.agent-core.runtime.plist"
-EXPECTED_ROOT="/Users/yanfenma/.agents"
+EXPECTED_ROOT="/Users/operator/.agents"
 TS="$(date +%Y%m%d-%H%M%S)"
 BAK="${PLIST}.bak-shared-skill-root-v1-${TS}"
 
@@ -72,7 +72,7 @@ selftest() {
 LOG="${SSR_STUB_LOG:?}"
 echo "launchctl $*" >> "$LOG"
 case "$1" in
-  print)  printf '\tstate = running\n\tpid = 424242\n\t\tDSH_AGENTS_HOME => /Users/yanfenma/.agents\n' ;;
+  print)  printf '\tstate = running\n\tpid = 424242\n\t\tDSH_AGENTS_HOME => /Users/operator/.agents\n' ;;
   bootout|bootstrap) exit 0 ;;
 esac
 exit 0
@@ -100,7 +100,7 @@ EOF
   export PATH="$SB:$PATH"
   SELFTEST=1 bash -c '
     set -euo pipefail
-    PLIST="'"$PLIST"'"; BAK="'"$BAK"'"; EXPECTED_ROOT="/Users/yanfenma/.agents"; TS="selftest"
+    PLIST="'"$PLIST"'"; BAK="'"$BAK"'"; EXPECTED_ROOT="/Users/operator/.agents"; TS="selftest"
     # inline replica of main() body without root gate
     if plutil -extract EnvironmentVariables.DSH_AGENTS_HOME raw "$PLIST" >/dev/null 2>&1; then echo "ABORT"; exit 1; fi
     cp -p "$PLIST" "$BAK"
@@ -116,7 +116,7 @@ EOF
   grep -q "APPLY_DONE NEW_PID=424242" "$T/run1.out" || { echo "SELFTEST FAIL (stub pid not observed)"; cat "$T/run1.out"; rm -rf "$T"; exit 1; }
   grep -q "bootout" "$SSR_STUB_LOG" && grep -q "bootstrap" "$SSR_STUB_LOG" || { echo "SELFTEST FAIL (restart calls missing)"; rm -rf "$T"; exit 1; }
   GOT="$(plutil -extract EnvironmentVariables.DSH_AGENTS_HOME raw "$PLIST")"
-  [ "$GOT" = "/Users/yanfenma/.agents" ] || { echo "SELFTEST FAIL (key value $GOT)"; rm -rf "$T"; exit 1; }
+  [ "$GOT" = "/Users/operator/.agents" ] || { echo "SELFTEST FAIL (key value $GOT)"; rm -rf "$T"; exit 1; }
 
   # 2) idempotence abort path
   if plutil -extract EnvironmentVariables.DSH_AGENTS_HOME raw "$PLIST" >/dev/null 2>&1; then

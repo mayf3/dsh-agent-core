@@ -30,7 +30,7 @@ displays the stale constant; DB truth (`_sqlx_migrations`) is authoritative.
 Method: the staged binary booted from the release staging dir (NOT deployed)
 against a disposable DB `svc_workflow_sim_vad1` on the test PG instance
 127.0.0.1:55432, port 8991. Token: **SIMULATION ONLY** — locally generated RSA
-JWKS + self-signed JWT (credential dir `/Users/yanfenma/.openclaw/credentials` is
+JWKS + self-signed JWT (credential dir `/Users/operator/.openclaw/credentials` is
 authsvc-owned 0700, unreadable from the agent shell; the production JWKS protocol
 path is exercised daily by existing production routes, and Phase 5 production
 verification uses the real broker/auth chain). Scratch env otherwise production

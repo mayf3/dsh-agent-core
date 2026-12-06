@@ -44,7 +44,7 @@ Optional dry-run (sudo password only, read-only, does not consume the attempt sl
 The real action — run ONCE, in ONE terminal, stay for both prompts:
 
 ```sh
-sudo /usr/bin/python3 /Users/yanfenma/workspace/deployment-artifacts/visit-activation-dispatch-v1/recovery-01a07001/authorized-r2/native/run_owner.py --apply
+sudo /usr/bin/python3 /Users/operator/workspace/deployment-artifacts/visit-activation-dispatch-v1/recovery-01a07001/authorized-r2/native/run_owner.py --apply
 ```
 
 Prompt 1 `[sudo] password:` — macOS login password. Prompt 2

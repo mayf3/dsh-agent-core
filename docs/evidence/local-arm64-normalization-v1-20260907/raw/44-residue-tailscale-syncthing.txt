@@ -1,6 +1,6 @@
 == §9 stop temp diagnostics cluster (mechanical proof: 0 established clients, no creator refs, no role) ==
 -- before:
-postgres 22868 yanfenma    5u  IPv4 0x34e03034bb3dc267      0t0  TCP 127.0.0.1:55449 (LISTEN)
+postgres 22868 operator    5u  IPv4 0x34e03034bb3dc267      0t0  TCP 127.0.0.1:55449 (LISTEN)
 waiting for server to shut down.... done
 server stopped
 -- after:
@@ -42,9 +42,9 @@ failed to connect to local tailscaled (which appears to be running as tailscaled
 ls: /var/run/tailscaled.socket: No such file or directory
 srw-rw-rw-  1 root  daemon  0 Aug 30 01:16 /var/run/tailscaled.sock
 == system daemon health via explicit socket ==
-100.103.205.36  macbook-pro  daretobeyourself.m.y.f@  macOS    -                                                         
-100.83.67.35    fin-al60a    daretobeyourself.m.y.f@  android  idle; offline, last seen 28m ago, tx 31459364 rx 6381016  
-100.90.60.111   runfeng-mc3  daretobeyourself.m.y.f@  macOS    offline, last seen 193d ago                               
+100.64.0.42  macbook-pro  operator@example.invalid  macOS    -                                                         
+100.83.67.35    fin-al60a    operator@example.invalid  android  idle; offline, last seen 28m ago, tx 31459364 rx 6381016  
+100.90.60.111   runfeng-mc3  operator@example.invalid  macOS    offline, last seen 193d ago                               
 
 == device id retry ==
 syncthing: error: unknown flag -d, did you mean one of "-h", "-C", "-D", "-H"?

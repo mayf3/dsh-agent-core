@@ -10,7 +10,7 @@
 一次 **Global Reader 实现验证**把 `tests/23_global_coordinator.rs`（Global Reader 版，branch
 `impl/global-workflow-reader-v1` @ `9e58599`，worktree `/private/tmp/svc-workflow-global-reader-impl`）
 的 9 个集成测试运行到了**生产 dogfood 数据库 `svc_workflow_dogfood_clean`**（本机 PostgreSQL 5432，
-服务 `/Users/yanfenma/.local/services/svc-workflow`，launchd `com.svc-workflow`）。
+服务 `/Users/operator/.local/services/svc-workflow`，launchd `com.svc-workflow`）。
 
 写入发生在**单一 7.6 秒突发窗口**：
 
@@ -35,8 +35,8 @@ Cleanup runner 已生成并通过**全路径 DRYRUN**（在事务内真实执行
 
 | 事实 | 值 | 证据 |
 |---|---|---|
-| 生产服务 | `/Users/yanfenma/.local/services/svc-workflow/svc-workflow`（launchd `com.svc-workflow`，16Aug26 起） | `launchctl list`、plist、ps |
-| DATABASE_URL | `postgresql://svc_wf:***@localhost:5432/svc_workflow_dogfood_clean`（凭据不落文） | 服务 `.env`（600, yanfenma） |
+| 生产服务 | `/Users/operator/.local/services/svc-workflow/svc-workflow`（launchd `com.svc-workflow`，16Aug26 起） | `launchctl list`、plist、ps |
+| DATABASE_URL | `postgresql://svc_wf:***@localhost:5432/svc_workflow_dogfood_clean`（凭据不落文） | 服务 `.env`（600, operator） |
 | 库规模 | 19 表；principals 256 / domains 39 / instances 537 / receipts 4540 / events 2327 / security_audits 1433 … | 全表 count（read-only 会话） |
 | 全库最早/最晚写入 | `2026-07-17 08:53` / `2026-08-29 08:17:43.997`（=测试窗口终点） | min/max(created_at) |
 | 8/29 当天写入分布 | **全部集中在 08:17:00–08:17:59 一分钟内**（5 核心表按分钟聚合仅此一行） | date_trunc('minute') 聚合 |
@@ -125,7 +125,7 @@ global_role_bindings → domain_role_bindings → domains → principals。
 - Owner 单命令：`sudo bash /tmp/run-svc-workflow-test-fixture-cleanup.sh`
 - 演练（零提交写入）：`SVC_WF_CLEANUP_DRYRUN=1 bash /tmp/run-svc-workflow-test-fixture-cleanup.sh`
 - 安全机制（全部已实测）：
-  - 门禁：仅 root(sudo)/yanfenma；DSN 解析后校验 host∈{localhost,127.0.0.1,::1}、
+  - 门禁：仅 root(sudo)/operator；DSN 解析后校验 host∈{localhost,127.0.0.1,::1}、
     dbname==svc_workflow_dogfood_clean；`current_database()` 事务内二次校验；
     密码仅经 PGPASSWORD env，**不打印 DSN/凭据**（日志只含库名/host/user）
   - 单一 SERIALIZABLE 事务 + `lock_timeout=15s`/`statement_timeout=120s`

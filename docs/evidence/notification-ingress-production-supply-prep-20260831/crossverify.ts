@@ -1,4 +1,4 @@
-import { verifyClientSecret } from '/Users/yanfenma/workspace/project/auth-service/src/lib/oauth/secret';
+import { verifyClientSecret } from '/Users/operator/workspace/project/auth-service/src/lib/oauth/secret';
 import fs from 'node:fs';
 import { execSync } from 'node:child_process';
 const q = (s: string) => execSync(`docker exec -i authsvc_ni_sandbox_pg psql -U postgres -d agent_dev_center -t -A -c "${s}"`).toString().trim();

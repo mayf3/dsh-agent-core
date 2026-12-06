@@ -95,7 +95,7 @@ Usage: rustup[EXE] show [OPTIONS] [COMMAND]
 For more information, try '--help'.
   rustup-init arch = Mach-O 64-bit executable arm64
   POST rustup shim = Mach-O 64-bit executable arm64
-  rustc realpath = /Users/yanfenma/.cargo/bin/rustup
+  rustc realpath = /Users/operator/.cargo/bin/rustup
   rustc arch = Mach-O 64-bit executable arm64
   rustc host = host: aarch64-apple-darwin
   cargo version = cargo 1.98.1 (797e8a9bc 2026-08-05)

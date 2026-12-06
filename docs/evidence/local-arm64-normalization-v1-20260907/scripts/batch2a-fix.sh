@@ -1,7 +1,7 @@
 #!/bin/bash
 # BATCH-2A-fix: undo wrong cask (claude Desktop), install correct casks (claude-code,
 # 1password-cli), standalone gpg smoke (no eval-quoting mangling).
-RAW="/Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/raw"
+RAW="/Users/operator/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/raw"
 BREW=/opt/homebrew/bin/brew
 export HOMEBREW_NO_AUTO_UPDATE=1
 PROOF="$RAW/36-batch2-proof.txt"
@@ -46,7 +46,7 @@ install_cask_or_formula(){
     *) echo "  REAL_EXECUTED_ARCH = NOT-ARM64 — DO NOT COUNT AS MIGRATED" | tee -a "$PROOF";;
   esac
   local n; n=$(rg -l --no-messages "/usr/local/(bin/$name|Caskroom/$caskname)" \
-      /Users/yanfenma/.zshrc /Users/yanfenma/.zprofile /Users/yanfenma/.zshenv \
+      /Users/operator/.zshrc /Users/operator/.zprofile /Users/operator/.zshenv \
       "$HOME/Library/LaunchAgents" /Library/LaunchAgents /Library/LaunchDaemons 2>/dev/null | wc -l | tr -d ' ')
   echo "  HARD_CODED_X64_REFERENCE = $n files" | tee -a "$PROOF"
   echo | tee -a "$PROOF"
@@ -56,7 +56,7 @@ install_cask_or_formula claude claude-code cask "claude --version 2>&1 | grep -q
 install_cask_or_formula op 1password-cli cask "op --version | grep -qE '^2\\.[0-9]+'"
 
 note "TOOL=gpg (standalone smoke, isolated GNUPGHOME)"
-if bash "/Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/scripts/smoke-gpg.sh" >> "$RAW/38-batch2-function-tests.txt" 2>&1; then
+if bash "/Users/operator/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/scripts/smoke-gpg.sh" >> "$RAW/38-batch2-function-tests.txt" 2>&1; then
   echo "  FUNCTION(r2, standalone script) = PASS" | tee -a "$PROOF"
 else
   echo "  FUNCTION(r2, standalone script) = FAIL (see 38)" | tee -a "$PROOF"

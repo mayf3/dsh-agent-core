@@ -1087,15 +1087,15 @@
 /System/iOSSupport/System/Library/PrivateFrameworks/HomeEnergyDaemon.framework/Support/homeenergyd :: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64e:Mach-O 64-bit executable arm64e]
 /System/iOSSupport/System/Library/PrivateFrameworks/HomeEnergyDaemon.framework/Support/homeenergyd (for architecture x86_64):	Mach-O 64-bit executable x86_64
 /System/iOSSupport/System/Library/PrivateFrameworks/HomeEnergyDaemon.framework/Support/homeenergyd (for architecture arm64e):	Mach-O 64-bit executable arm64e
-/Users/yanfenma/.codex/computer-use/Codex Computer Use.app/Contents/MacOS/SkyComputerUseService :: Mach-O 64-bit executable arm64
-/Users/yanfenma/.local/services/svc-workflow/svc-workflow :: Mach-O 64-bit executable x86_64
-/Users/yanfenma/Applications/DSH.app/Contents/Frameworks/Electron Helper (Renderer).app/Contents/MacOS/Electron Helper (Renderer) :: Mach-O 64-bit executable arm64
-/Users/yanfenma/Applications/DSH.app/Contents/Frameworks/Electron Helper.app/Contents/MacOS/Electron Helper :: Mach-O 64-bit executable arm64
-/Users/yanfenma/Applications/DSH.app/Contents/MacOS/Electron :: Mach-O 64-bit executable arm64
-/Users/yanfenma/Library/Caches/com.tencent.xinWeChat/org.sparkle-project.Sparkle/Launcher/RJ2xjzEEg/Updater.app/Contents/MacOS/Updater :: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64:Mach-O 64-bit executable arm64]
-/Users/yanfenma/Library/Caches/com.tencent.xinWeChat/org.sparkle-project.Sparkle/Launcher/RJ2xjzEEg/Updater.app/Contents/MacOS/Updater (for architecture x86_64):	Mach-O 64-bit executable x86_64
-/Users/yanfenma/Library/Caches/com.tencent.xinWeChat/org.sparkle-project.Sparkle/Launcher/RJ2xjzEEg/Updater.app/Contents/MacOS/Updater (for architecture arm64):	Mach-O 64-bit executable arm64
-/Users/yanfenma/workspace/deploy/article-review-canary/node_modules/@esbuild/darwin-x64/bin/esbuild :: Mach-O 64-bit executable x86_64
+/Users/operator/.codex/computer-use/Codex Computer Use.app/Contents/MacOS/SkyComputerUseService :: Mach-O 64-bit executable arm64
+/Users/operator/.local/services/svc-workflow/svc-workflow :: Mach-O 64-bit executable x86_64
+/Users/operator/Applications/DSH.app/Contents/Frameworks/Electron Helper (Renderer).app/Contents/MacOS/Electron Helper (Renderer) :: Mach-O 64-bit executable arm64
+/Users/operator/Applications/DSH.app/Contents/Frameworks/Electron Helper.app/Contents/MacOS/Electron Helper :: Mach-O 64-bit executable arm64
+/Users/operator/Applications/DSH.app/Contents/MacOS/Electron :: Mach-O 64-bit executable arm64
+/Users/operator/Library/Caches/com.tencent.xinWeChat/org.sparkle-project.Sparkle/Launcher/RJ2xjzEEg/Updater.app/Contents/MacOS/Updater :: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64:Mach-O 64-bit executable arm64]
+/Users/operator/Library/Caches/com.tencent.xinWeChat/org.sparkle-project.Sparkle/Launcher/RJ2xjzEEg/Updater.app/Contents/MacOS/Updater (for architecture x86_64):	Mach-O 64-bit executable x86_64
+/Users/operator/Library/Caches/com.tencent.xinWeChat/org.sparkle-project.Sparkle/Launcher/RJ2xjzEEg/Updater.app/Contents/MacOS/Updater (for architecture arm64):	Mach-O 64-bit executable arm64
+/Users/operator/workspace/deploy/article-review-canary/node_modules/@esbuild/darwin-x64/bin/esbuild :: Mach-O 64-bit executable x86_64
 /bin/bash :: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64e:Mach-O 64-bit executable arm64e]
 /bin/bash (for architecture x86_64):	Mach-O 64-bit executable x86_64
 /bin/bash (for architecture arm64e):	Mach-O 64-bit executable arm64e

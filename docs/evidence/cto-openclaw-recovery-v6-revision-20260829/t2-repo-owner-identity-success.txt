@@ -1,4 +1,4 @@
-== uid 502 (repo owner; the identity sudo -n -u yanfenma produces) ==
+== uid 502 (repo owner; the identity sudo -n -u operator produces) ==
 -- cat-file --
 rc=0 out=[commit]
 -- show spec blob | sed 1,20p --

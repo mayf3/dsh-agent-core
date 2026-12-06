@@ -15,18 +15,18 @@
 | auth-service | `/Library/LaunchDaemons/com.auth-service.plist` → `node <stage>/dist/src/server.js`, user `authsvc` | 63442 | `production-auth-service-2cf27a64b17b36592b14634ac1f791f84a10d359/` (git worktree, **12 dirty files**) |
 | dsh-agent-core (canonical runtime) | `/Library/LaunchDaemons/ai.agent-core.runtime.plist` → `/usr/local/libexec/agent-core/app/scripts/production-runtime.mjs --root /Users/authsvc/.agent-core`, user `authsvc` | 69515 | `/usr/local/libexec/agent-core/app` (root-owned installed closure) |
 | dsh-agent-core (user-domain runtime) | `~/Library/LaunchAgents/ai.agent-core.runtime.plist` → wrapper `~/.agent-core/control/agent-core-runtime-glm53-wrapper.zsh` | 35940 | `production-dsh-agent-core/scripts/production-runtime.mjs` (git clone main@549dace, **13 dirty files**, untracked route-chain canary files) — runtime executes from a dirty checkout |
-| dsh scheduler-v2 runtime | `~/Library/LaunchAgents/ai.agent-core.scheduler-v2.plist` → `node /Users/yanfenma/workspace/project/dsh-agent-core-main/scripts/production-runtime.mjs --root ~/.agent-core-scheduler-v2` | 60339 | dev checkout `dsh-agent-core-main` (mutable) |
+| dsh scheduler-v2 runtime | `~/Library/LaunchAgents/ai.agent-core.scheduler-v2.plist` → `node /Users/operator/workspace/project/dsh-agent-core-main/scripts/production-runtime.mjs --root ~/.agent-core-scheduler-v2` | 60339 | dev checkout `dsh-agent-core-main` (mutable) |
 | svc-workflow | `~/Library/LaunchAgents/com.svc-workflow.plist` → `~/.local/services/svc-workflow/svc-workflow` | 34538 | installed binary (sha256 `4e5d764c…`, deployed 2026-09-07 22:56) |
-| scheduler operator CLI | `/usr/local/bin/agentcore-cron` (symlink) | n/a | **symlink → `/Users/yanfenma/workspace/project/dsh-agent-core/scripts/agentcore-cron.mjs`** — bytes are the live dev checkout's bytes (checkout currently on docs branch with dirty broker files) |
+| scheduler operator CLI | `/usr/local/bin/agentcore-cron` (symlink) | n/a | **symlink → `/Users/operator/workspace/project/dsh-agent-core/scripts/agentcore-cron.mjs`** — bytes are the live dev checkout's bytes (checkout currently on docs branch with dirty broker files) |
 
 ## 2. Per-component census grid
 
 ### 2.1 auth-service
 
 ```
-SOURCE_CHECKOUT              = /Users/yanfenma/workspace/project/auth-service (github main) + ~40 sibling worktrees
-STAGE_LOCATION               = /Users/yanfenma/workspace/project/production-auth-service-<sha-or-tag>-<optional-ts>/ (9 generation dirs retained)
-STAGE_OWNER                  = yanfenma (tree) + authsvc (.env, 0600); launchd runs as authsvc from inside the stage dir
+SOURCE_CHECKOUT              = /Users/operator/workspace/project/auth-service (github main) + ~40 sibling worktrees
+STAGE_LOCATION               = /Users/operator/workspace/project/production-auth-service-<sha-or-tag>-<optional-ts>/ (9 generation dirs retained)
+STAGE_OWNER                  = operator (tree) + authsvc (.env, 0600); launchd runs as authsvc from inside the stage dir
 STAGE_MUTABLE                = YES — LIVE stage 2cf27a64… is a writable git worktree; 12 dirty files in
                                contract-bundles/minimal-auth-v1/** observed 2026-09-08 while serving pid 63442;
                                .git mtime 09-07 23:08, generated/ mtime 09-08 05:26 (post-cutover mutations into live stage)
@@ -45,9 +45,9 @@ WAITING_SLOT_DRIFT_PROTECTION = NONE — imported incidents #1/#2 happened exact
 ### 2.2 svc-workflow
 
 ```
-SOURCE_CHECKOUT              = /Users/yanfenma/workspace/project/svc-workflow (main @ 88ff814; 3 untracked plan JSONs, no code drift)
-STAGE_LOCATION               = /Users/yanfenma/.local/services/svc-workflow/ (svc-workflow binary + releases/ + 15+ ad-hoc backups)
-STAGE_OWNER                  = yanfenma (dir world-writable-by-owner only; binary 0755)
+SOURCE_CHECKOUT              = /Users/operator/workspace/project/svc-workflow (main @ 88ff814; 3 untracked plan JSONs, no code drift)
+STAGE_LOCATION               = /Users/operator/.local/services/svc-workflow/ (svc-workflow binary + releases/ + 15+ ad-hoc backups)
+STAGE_OWNER                  = operator (dir world-writable-by-owner only; binary 0755)
 STAGE_MUTABLE                = service dir mutable by owner; binary replaced by cp at deploy.
                                releases/ IS content-addressed (sha-named dirs) — but the LIVE binary sha 4e5d764c… has NO
                                matching releases/ entry (verified 2026-09-08): the 09-07 deploy bypassed the release discipline
@@ -92,7 +92,7 @@ SOURCE_CHECKOUT              = dsh-agent-core + worktrees (same as 2.3)
 STAGE_LOCATION               = OPERATOR CLI: NONE — /usr/local/bin/agentcore-cron is a symlink into the current dev checkout
                                (verified target: this repo's scripts/agentcore-cron.mjs). Runtime face: inside installed app
                                tree (broker scheduler package). State authority: /Users/authsvc/.agent-core V2 store (authsvc)
-STAGE_OWNER                  = CLI symlink owned by yanfenma; store owned by authsvc
+STAGE_OWNER                  = CLI symlink owned by operator; store owned by authsvc
 STAGE_MUTABLE                = YES — CLI bytes = whatever the checked-out worktree currently holds. Documented incident:
                                symlink served stale dev-worktree bytes (7a4e4864) ≠ live main (b476038a). At census, the
                                target repo is on a docs branch with dirty files ⇒ production operator CLI bytes = docs-branch

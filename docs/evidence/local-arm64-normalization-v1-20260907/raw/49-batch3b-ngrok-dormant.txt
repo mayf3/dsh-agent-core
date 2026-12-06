@@ -4,24 +4,24 @@
   version: ngrok version 3.39.11
 
 == dormant-candidate usage evidence (read-only) ==
-EXISTS: /Users/yanfenma/.R (mtime Mar  8 09:04:07 2025)
-absent: /Users/yanfenma/.Rhistory
-EXISTS: /Users/yanfenma/.cache/whisper (mtime Aug 13 23:50:28 2026)
-EXISTS: /Users/yanfenma/.cloudflared (mtime Nov 15 10:54:56 2025)
-absent: /Users/yanfenma/.config/cloudflared
-EXISTS: /Users/yanfenma/.gradle (mtime Aug 22 13:18:19 2026)
-absent: /Users/yanfenma/.ngrok2
-absent: /Users/yanfenma/.vercel
-EXISTS: /Users/yanfenma/.n8n (mtime Jan 11 08:02:34 2026)
-absent: /Users/yanfenma/.config/qwen
-EXISTS: /Users/yanfenma/.codebuddy (mtime Jul 16 08:18:16 2026)
-absent: /Users/yanfenma/.firecrawl
-EXISTS: /Users/yanfenma/.flyai (mtime Apr  2 22:31:40 2026)
-EXISTS: /Users/yanfenma/.clawdbot (mtime Feb  2 22:04:25 2026)
+EXISTS: /Users/operator/.R (mtime Mar  8 09:04:07 2025)
+absent: /Users/operator/.Rhistory
+EXISTS: /Users/operator/.cache/whisper (mtime Aug 13 23:50:28 2026)
+EXISTS: /Users/operator/.cloudflared (mtime Nov 15 10:54:56 2025)
+absent: /Users/operator/.config/cloudflared
+EXISTS: /Users/operator/.gradle (mtime Aug 22 13:18:19 2026)
+absent: /Users/operator/.ngrok2
+absent: /Users/operator/.vercel
+EXISTS: /Users/operator/.n8n (mtime Jan 11 08:02:34 2026)
+absent: /Users/operator/.config/qwen
+EXISTS: /Users/operator/.codebuddy (mtime Jul 16 08:18:16 2026)
+absent: /Users/operator/.firecrawl
+EXISTS: /Users/operator/.flyai (mtime Apr  2 22:31:40 2026)
+EXISTS: /Users/operator/.clawdbot (mtime Feb  2 22:04:25 2026)
 -- R library last-write:
 total 0
-drwxr-xr-x  12 yanfenma  admin  384 Apr 14  2025 rlist
-drwxr-xr-x  16 yanfenma  admin  512 Apr 14  2025 XML
+drwxr-xr-x  12 operator  admin  384 Apr 14  2025 rlist
+drwxr-xr-x  16 operator  admin  512 Apr 14  2025 XML
 -- npm-global family: which have config/state touched in last 30d:
 == whisper ARM final verify Mon Sep  7 21:40:50 CST 2026 ==
   resolved: /opt/homebrew/bin/whisper

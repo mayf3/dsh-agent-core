@@ -1,7 +1,7 @@
 19c19
 < REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ---
-> REPO_ROOT="/Users/yanfenma/workspace/project/svc-workflow" # TESTVARIANT pin
+> REPO_ROOT="/Users/operator/workspace/project/svc-workflow" # TESTVARIANT pin
 220c220
 <   launchctl kickstart -k "gui/$(id -u)/$LABEL"
 ---

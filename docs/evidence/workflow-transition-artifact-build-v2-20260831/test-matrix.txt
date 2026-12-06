@@ -1,5 +1,5 @@
 === TEST EVIDENCE — pinned worktree @ f4bc4311225c9e0fd906ce108a5b9ffdbd83a957 — 2026-08-31T14:50:47Z (re-run capture) ===
-worktree: /Users/yanfenma/workspace/deployment-worktrees/workflow-transition-final-f4bc431 (detached, porcelain-clean)
+worktree: /Users/operator/workspace/deployment-worktrees/workflow-transition-final-f4bc431 (detached, porcelain-clean)
 
 === [1] broker full suite ===
 ℹ tests 186

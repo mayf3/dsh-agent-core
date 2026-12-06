@@ -23,17 +23,17 @@ Latest checkpoint's REDO location:    7/2330BDF8
 /tmp/.s.PGSQL.55449.lock
 -- active clients:
 -- backup mechanisms:
-0 3 * * * bash /Users/yanfenma/workspace/openclaw-backup/backup-all.sh >> /Users/yanfenma/workspace/openclaw-backup/cron-backup.log 2>&1
-0 7 * * * /Users/yanfenma/workspace/project/scripts/backup-local-mac.sh >> /Users/yanfenma/workspace/project/backups/local-db-backup.log 2>&1
-zsh:21: no matches found: /Users/yanfenma/*.sql*
+0 3 * * * bash /Users/operator/workspace/openclaw-backup/backup-all.sh >> /Users/operator/workspace/openclaw-backup/cron-backup.log 2>&1
+0 7 * * * /Users/operator/workspace/project/scripts/backup-local-mac.sh >> /Users/operator/workspace/project/backups/local-db-backup.log 2>&1
+zsh:21: no matches found: /Users/operator/*.sql*
 
 == §9 temp cluster investigation ==
 -- listener + established:
 COMMAND    PID     USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
-postgres 22868 yanfenma    5u  IPv4 0x34e03034bb3dc267      0t0  TCP 127.0.0.1:55449 (LISTEN)
+postgres 22868 operator    5u  IPv4 0x34e03034bb3dc267      0t0  TCP 127.0.0.1:55449 (LISTEN)
 -- connectable? dbs:
-psql: error: connection to server at "127.0.0.1", port 55449 failed: FATAL:  role "yanfenma" does not exist
+psql: error: connection to server at "127.0.0.1", port 55449 failed: FATAL:  role "operator" does not exist
 -- provenance search:
-/Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/01_DEPENDENCY_GRAPH.md
-/Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/02_CLASSIFICATION.md
-/Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/00_CENSUS.md
+/Users/operator/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/01_DEPENDENCY_GRAPH.md
+/Users/operator/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/02_CLASSIFICATION.md
+/Users/operator/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/00_CENSUS.md

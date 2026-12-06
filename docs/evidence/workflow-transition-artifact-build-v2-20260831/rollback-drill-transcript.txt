@@ -1,9 +1,9 @@
 === ISOLATED ROLLBACK DRILL — 2026-08-31T14:48:03Z ===
-sandbox=/Users/yanfenma/workspace/deployment-worktrees/drill-sandbox-f4bc431 (live-replica broker src; zero production writes)
+sandbox=/Users/operator/workspace/deployment-worktrees/drill-sandbox-f4bc431 (live-replica broker src; zero production writes)
 
 --- STEP 1: preflight enumeration on live-replica (preimage state) ---
 {
-  "broker_src_root": "/Users/yanfenma/workspace/deployment-worktrees/drill-sandbox-f4bc431/broker-src",
+  "broker_src_root": "/Users/operator/workspace/deployment-worktrees/drill-sandbox-f4bc431/broker-src",
   "counts": {
     "forum": 7,
     "workflow": 6,
@@ -30,7 +30,7 @@ applied: mode=-rw-r--r-- size=20058 bytes
 
 --- STEP 3: enumeration after apply (target state) ---
 {
-  "broker_src_root": "/Users/yanfenma/workspace/deployment-worktrees/drill-sandbox-f4bc431/broker-src",
+  "broker_src_root": "/Users/operator/workspace/deployment-worktrees/drill-sandbox-f4bc431/broker-src",
   "counts": {
     "forum": 7,
     "workflow": 7,

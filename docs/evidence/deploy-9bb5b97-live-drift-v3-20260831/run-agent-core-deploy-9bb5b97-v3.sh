@@ -62,7 +62,7 @@
 # =============================================================================
 set -Eeuo pipefail
 
-readonly REPO_ROOT="/Users/yanfenma/workspace/project/dsh-agent-core"
+readonly REPO_ROOT="/Users/operator/workspace/project/dsh-agent-core"
 readonly TARGET_COMMIT="9bb5b97442c7155da36f06e867d1a655410544ac"
 readonly TRUSTED_ROOT="/usr/local/libexec/agent-core"
 readonly LIVE_ROOT="$TRUSTED_ROOT/app"

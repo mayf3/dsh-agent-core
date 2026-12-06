@@ -21,17 +21,17 @@ Type the exact confirmation phrase to continue:
 + '[' http://127.0.0.1:8790 = http://127.0.0.1:8790 ']'
 + '[' http://127.0.0.1:8790/health = http://127.0.0.1:8790/health ']'
 + '[' http://127.0.0.1:8790/v1/deliver = http://127.0.0.1:8790/v1/deliver ']'
-++ /bin/realpath /Users/yanfenma/workspace/project/dsh-agent-core
-+ REPO_REAL=/Users/yanfenma/workspace/project/dsh-agent-core
-+ '[' /Users/yanfenma/workspace/project/dsh-agent-core = /Users/yanfenma/workspace/project/dsh-agent-core ']'
-++ stat -f %HT /Users/yanfenma/workspace/project/dsh-agent-core
+++ /bin/realpath /Users/operator/workspace/project/dsh-agent-core
++ REPO_REAL=/Users/operator/workspace/project/dsh-agent-core
++ '[' /Users/operator/workspace/project/dsh-agent-core = /Users/operator/workspace/project/dsh-agent-core ']'
+++ stat -f %HT /Users/operator/workspace/project/dsh-agent-core
 + '[' Directory = Directory ']'
-++ stat -f %u /Users/yanfenma/workspace/project/dsh-agent-core
+++ stat -f %u /Users/operator/workspace/project/dsh-agent-core
 + '[' 502 = 502 ']'
-++ stat -f %HT /Users/yanfenma/workspace/project/dsh-agent-core/.git
+++ stat -f %HT /Users/operator/workspace/project/dsh-agent-core/.git
 + '[' Directory = Directory ']'
-+ '[' '!' -L /Users/yanfenma/workspace/project/dsh-agent-core/.git ']'
-++ /usr/bin/id -u yanfenma
++ '[' '!' -L /Users/operator/workspace/project/dsh-agent-core/.git ']'
+++ /usr/bin/id -u operator
 + '[' 502 = 502 ']'
 ++ git_as_repo_owner cat-file -t 73ec666fb860d7257b2f48c3dc76bc967bb578cd
 + '[' commit = commit ']'

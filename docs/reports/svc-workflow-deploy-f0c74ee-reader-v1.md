@@ -70,7 +70,7 @@
 单一 Owner runner，声明式 pins + fail-closed gates + 原子语义 + 全自动回滚：
 
 ```
-G0 identity/args      仅 yanfenma(502) 非 sudo；无参数；交互 exact phrase
+G0 identity/args      仅 operator(502) 非 sudo；无参数；交互 exact phrase
                        APPLY SVC_WORKFLOW_DEPLOY_F0C74EE_READER_V1
 P1 git authority      repo realpath pin；MAIN_COMMIT resolves；github/main==MAIN；
                        READER/FIX ancestry；§4 三处内容逐字比对
@@ -101,7 +101,7 @@ ROLLBACK (任何 writes 后失败)
   退出码：0 成功/已应用；1 FAILED_AND_ROLLED_BACK；2 拒绝(零写)；4 ROLLBACK_INCOMPLETE
 ```
 
-安全属性：无 sudo（服务/文件/launchd gui domain 均属 yanfenma）；DB 密码仅 PGPASSWORD 环境；
+安全属性：无 sudo（服务/文件/launchd gui domain 均属 operator）；DB 密码仅 PGPASSWORD 环境；
 唯一 URL `http://127.0.0.1:8989/…`；唯一 launchd label `gui/502/com.svc-workflow`
 （print + kickstart -k，与 release.sh 同型）；kill 仅 `-0`；`rm -rf` 仅
 `$SERVICE_DIR/migrations`（镜像 release.sh）；ledger append-only。

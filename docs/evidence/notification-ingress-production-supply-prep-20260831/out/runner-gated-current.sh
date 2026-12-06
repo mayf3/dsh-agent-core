@@ -49,10 +49,10 @@ umask 077
 # ---------------------------------------------------------------- frozen ----
 MAIN_SHA='7110463636693b3c2eced9d97ccb186adf46907d'
 PROD_SHA='0855dc5161309196ef0cddbf9142e22726961956'
-REPO='/Users/yanfenma/workspace/project/auth-service'
+REPO='/Users/operator/workspace/project/auth-service'
 REMOTE='github'
-PROD_DEPLOY_DIR='/Users/yanfenma/workspace/project/production-auth-service-3b2ae71c'
-NEW_DEPLOY_DIR='/Users/yanfenma/workspace/project/production-auth-service-7110463'
+PROD_DEPLOY_DIR='/Users/operator/workspace/project/production-auth-service-3b2ae71c'
+NEW_DEPLOY_DIR='/Users/operator/workspace/project/production-auth-service-7110463'
 PLIST='/Library/LaunchDaemons/com.auth-service.plist'
 LAUNCHD_LABEL='com.auth-service'
 HEALTH_URL='http://127.0.0.1:4001/api/health'
@@ -66,7 +66,7 @@ AUTH_RO_USER='auth_ro'
 AUTH_RO_DB='agent_dev_center'
 # Protected read-only seam. The credential remains in the owner's 0600 pgpass;
 # this runner contains and prints no database password.
-AUTH_RO_PGPASSFILE='/Users/yanfenma/.pgpass'
+AUTH_RO_PGPASSFILE='/Users/operator/.pgpass'
 
 AUDIENCE_ID='agent-core-notification-ingress-v1'
 SPEC_FILE='docs/specs/AUTH_SERVICE_AGENT_CORE_NOTIFICATION_INGRESS_SERVICE_CREDENTIAL_GRANT_V1.md'
@@ -97,8 +97,8 @@ FORUM_CLIENT_EXT='service:v1:client:svc-forum:agent-core-notification-ingress-v1
 WORKFLOW_CLIENT_EXT='service:v1:client:svc-workflow:agent-core-notification-ingress-v1'
 FORUM_DISPLAY='svc-forum service'
 WORKFLOW_DISPLAY='svc-workflow service'
-WORKFLOW_ENV_FILE='/Users/yanfenma/.local/services/svc-workflow/.env'
-FORUM_ENV_FILE='/Users/yanfenma/.local/services/svc-forum/notification-ingress.env'
+WORKFLOW_ENV_FILE='/Users/operator/.local/services/svc-workflow/.env'
+FORUM_ENV_FILE='/Users/operator/.local/services/svc-forum/notification-ingress.env'
 CLIENT_ID_KEY='AUTH_NOTIFICATION_INGRESS_CLIENT_ID'
 CLIENT_SECRET_KEY='AUTH_NOTIFICATION_INGRESS_CLIENT_SECRET'
 
@@ -198,7 +198,7 @@ cleanup() {
     if [ "$SANDBOX" -eq 1 ]; then
       git -C "$REPO" worktree remove --force "$NEW_DEPLOY_DIR" 2>/dev/null
     else
-      sudo -n -u yanfenma git -C "$REPO" worktree remove --force "$NEW_DEPLOY_DIR" 2>/dev/null
+      sudo -n -u operator git -C "$REPO" worktree remove --force "$NEW_DEPLOY_DIR" 2>/dev/null
     fi
   fi
   if [ "$LOCK_HELD" -eq 1 ]; then rmdir "$LOCK_DIR" 2>/dev/null; fi
@@ -394,7 +394,7 @@ a1_build() {
   if [ "$SANDBOX" -eq 1 ]; then
     git -C "$REPO" worktree add --detach "$NEW_DEPLOY_DIR" "$MAIN_SHA" >/dev/null || fail 'worktree add failed'
   else
-    sudo -n -u yanfenma git -C "$REPO" worktree add --detach "$NEW_DEPLOY_DIR" "$MAIN_SHA" >/dev/null || fail 'worktree add failed'
+    sudo -n -u operator git -C "$REPO" worktree add --detach "$NEW_DEPLOY_DIR" "$MAIN_SHA" >/dev/null || fail 'worktree add failed'
   fi
   SCRATCH_DEPLOY_CREATED=1
   log "A1_WORKTREE=$NEW_DEPLOY_DIR @ $MAIN_SHA"
@@ -684,7 +684,7 @@ supply_caller() { # $1 CALLER $2 extp $3 extc $4 clientid $5 display $6 dest $7 
   [ "$m" = '600' ] || { log "SUPPLY_$caller=REFUSED (P5 destination mode $m != 600)"; eval "${caller}_OUTCOME=REFUSED"; return 2; }
   if [ "$SANDBOX" -ne 1 ]; then
     u="$(stat -f '%u' "$dest")"
-    [ "$u" = "$(id -u yanfenma)" ] || { log "SUPPLY_$caller=REFUSED (P5 destination owner uid $u != yanfenma)"; eval "${caller}_OUTCOME=REFUSED"; return 2; }
+    [ "$u" = "$(id -u operator)" ] || { log "SUPPLY_$caller=REFUSED (P5 destination owner uid $u != operator)"; eval "${caller}_OUTCOME=REFUSED"; return 2; }
   fi
 
   local pair hash secret

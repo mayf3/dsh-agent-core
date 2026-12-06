@@ -1,37 +1,37 @@
 [
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/ai.agent-core.runtime.plist",
+  "path": "/Users/operator/Library/LaunchAgents/ai.agent-core.runtime.plist",
   "content": {
    "EnvironmentVariables": {
     "DSH_AGENT_MODEL": "deepseek-v4-flash",
     "DSH_AGENT_PROVIDER": "oc-go",
     "DSH_AGENT_TURN_TIMEOUT": "900000",
-    "DSH_HARNESS_ROOT": "/Users/yanfenma/workspace/github/deepseek-harness/.worktree/luna-production-rc8-20260822-090003",
-    "HOME": "/Users/yanfenma",
+    "DSH_HARNESS_ROOT": "/Users/operator/workspace/github/deepseek-harness/.worktree/luna-production-rc8-20260822-090003",
+    "HOME": "/Users/operator",
     "NOTIFICATION_INGRESS_PORT": "8791",
     "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
    },
    "KeepAlive": true,
    "Label": "ai.agent-core.runtime",
    "ProgramArguments": [
-    "/Users/yanfenma/.agent-core/control/agent-core-runtime-glm53-wrapper.zsh"
+    "/Users/operator/.agent-core/control/agent-core-runtime-glm53-wrapper.zsh"
    ],
    "RunAtLoad": true,
-   "StandardErrorPath": "/Users/yanfenma/.agent-core/logs/runtime.err.log",
-   "StandardOutPath": "/Users/yanfenma/.agent-core/logs/runtime.log",
+   "StandardErrorPath": "/Users/operator/.agent-core/logs/runtime.err.log",
+   "StandardOutPath": "/Users/operator/.agent-core/logs/runtime.log",
    "ThrottleInterval": 10,
-   "WorkingDirectory": "/Users/yanfenma/workspace/project/production-dsh-agent-core"
+   "WorkingDirectory": "/Users/operator/workspace/project/production-dsh-agent-core"
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/ai.agent-core.scheduler-v2.plist",
+  "path": "/Users/operator/Library/LaunchAgents/ai.agent-core.scheduler-v2.plist",
   "content": {
    "EnvironmentVariables": {
     "DSH_AGENT_MODEL": "deepseek-v4-flash",
     "DSH_AGENT_PROVIDER": "oc-go",
     "DSH_AGENT_TURN_TIMEOUT": "900000",
     "DSH_HARNESS_ROOT": "/usr/local/libexec/agent-core/harness",
-    "HOME": "/Users/yanfenma",
+    "HOME": "/Users/operator",
     "NOTIFICATION_INGRESS_HOST": "127.0.0.1",
     "NOTIFICATION_INGRESS_PORT": "8795",
     "PATH": "/usr/local/libexec/agent-core/node-runtime/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
@@ -41,39 +41,39 @@
    "Label": "ai.agent-core.scheduler-v2",
    "ProgramArguments": [
     "/usr/local/libexec/agent-core/node-runtime/bin/node",
-    "/Users/yanfenma/workspace/project/dsh-agent-core-main/scripts/production-runtime.mjs",
+    "/Users/operator/workspace/project/dsh-agent-core-main/scripts/production-runtime.mjs",
     "--root",
-    "/Users/yanfenma/.agent-core-scheduler-v2",
+    "/Users/operator/.agent-core-scheduler-v2",
     "--catchup",
     "0"
    ],
    "RunAtLoad": true,
-   "StandardErrorPath": "/Users/yanfenma/.agent-core-scheduler-v2/logs/runtime.err.log",
-   "StandardOutPath": "/Users/yanfenma/.agent-core-scheduler-v2/logs/runtime.log",
+   "StandardErrorPath": "/Users/operator/.agent-core-scheduler-v2/logs/runtime.err.log",
+   "StandardOutPath": "/Users/operator/.agent-core-scheduler-v2/logs/runtime.log",
    "ThrottleInterval": 10,
-   "WorkingDirectory": "/Users/yanfenma/workspace/project/dsh-agent-core-main"
+   "WorkingDirectory": "/Users/operator/workspace/project/dsh-agent-core-main"
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/ai.openclaw.gateway.plist",
-  "error": "[Errno 13] Permission denied: '/Users/yanfenma/Library/LaunchAgents/ai.openclaw.gateway.plist'"
+  "path": "/Users/operator/Library/LaunchAgents/ai.openclaw.gateway.plist",
+  "error": "[Errno 13] Permission denied: '/Users/operator/Library/LaunchAgents/ai.openclaw.gateway.plist'"
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.agent-core.capability-host.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.agent-core.capability-host.plist",
   "content": {
    "Label": "com.agent-core.capability-host",
    "ProgramArguments": [
-    "/Users/yanfenma/workspace/project/agent-core/tools/capability-host/target/release/capability-host"
+    "/Users/operator/workspace/project/agent-core/tools/capability-host/target/release/capability-host"
    ],
-   "WorkingDirectory": "/Users/yanfenma/workspace/project/agent-core",
-   "StandardOutPath": "/Users/yanfenma/workspace/project/agent-core/logs/capability-host.stdout.log",
-   "StandardErrorPath": "/Users/yanfenma/workspace/project/agent-core/logs/capability-host.stderr.log",
+   "WorkingDirectory": "/Users/operator/workspace/project/agent-core",
+   "StandardOutPath": "/Users/operator/workspace/project/agent-core/logs/capability-host.stdout.log",
+   "StandardErrorPath": "/Users/operator/workspace/project/agent-core/logs/capability-host.stderr.log",
    "RunAtLoad": true,
    "KeepAlive": true,
    "ThrottleInterval": 5,
    "EnvironmentVariables": {
     "CAPABILITY_HOST_LISTEN_ADDR": "127.0.0.1:7300",
-    "CAPABILITY_HOST_ARTIFACT_ROOT": "/Users/yanfenma/.agent-core/harness-artifacts",
+    "CAPABILITY_HOST_ARTIFACT_ROOT": "/Users/operator/.agent-core/harness-artifacts",
     "CAPABILITY_HOST_EXEC_TIMEOUT_MS": "30000",
     "CAPABILITY_HOST_MAX_STDOUT_BYTES": "65536",
     "CAPABILITY_HOST_MAX_STDERR_BYTES": "65536",
@@ -82,40 +82,40 @@
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.agent-core.coding-harness.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.agent-core.coding-harness.plist",
   "content": {
    "Label": "com.agent-core.coding-harness",
    "ProgramArguments": [
-    "/Users/yanfenma/workspace/project/agent-core/tools/coding-harness/target/release/coding-harness",
+    "/Users/operator/workspace/project/agent-core/tools/coding-harness/target/release/coding-harness",
     "--listen",
     "127.0.0.1:7200"
    ],
-   "WorkingDirectory": "/Users/yanfenma/workspace/project/agent-core",
-   "StandardOutPath": "/Users/yanfenma/workspace/project/agent-core/logs/coding-harness.stdout.log",
-   "StandardErrorPath": "/Users/yanfenma/workspace/project/agent-core/logs/coding-harness.stderr.log",
+   "WorkingDirectory": "/Users/operator/workspace/project/agent-core",
+   "StandardOutPath": "/Users/operator/workspace/project/agent-core/logs/coding-harness.stdout.log",
+   "StandardErrorPath": "/Users/operator/workspace/project/agent-core/logs/coding-harness.stderr.log",
    "RunAtLoad": true,
    "KeepAlive": true,
    "ThrottleInterval": 5,
    "EnvironmentVariables": {
-    "CODING_CONFIG": "{\"workspaces\":{\"calculator-harness\":{\"root\":\"/Users/yanfenma/workspace/agent-workspaces/calculator-harness\",\"read\":true,\"write\":true,\"exec\":true,\"opencode\":true,\"network\":true,\"shell\":false}}}",
+    "CODING_CONFIG": "{\"workspaces\":{\"calculator-harness\":{\"root\":\"/Users/operator/workspace/agent-workspaces/calculator-harness\",\"read\":true,\"write\":true,\"exec\":true,\"opencode\":true,\"network\":true,\"shell\":false}}}",
     "KERNEL_API_URL": "http://127.0.0.1:4130",
     "CAPABILITY_SUBMIT_TOKEN": "REDACTED",
-    "HARNESS_ARTIFACT_ROOT": "/Users/yanfenma/.agent-core/harness-artifacts",
-    "PATH": "/Users/yanfenma/.cargo/bin:/Users/yanfenma/.opencode/bin:/usr/local/bin:/usr/bin:/bin"
+    "HARNESS_ARTIFACT_ROOT": "/Users/operator/.agent-core/harness-artifacts",
+    "PATH": "/Users/operator/.cargo/bin:/Users/operator/.opencode/bin:/usr/local/bin:/usr/bin:/bin"
    }
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.agent-core.feishu-connector.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.agent-core.feishu-connector.plist",
   "content": {
    "Label": "com.agent-core.feishu-connector",
    "ProgramArguments": [
-    "/Users/yanfenma/workspace/project/agent-core/node_modules/.bin/tsx",
+    "/Users/operator/workspace/project/agent-core/node_modules/.bin/tsx",
     "connectors/feishu/src/index.ts"
    ],
-   "WorkingDirectory": "/Users/yanfenma/workspace/project/agent-core",
-   "StandardOutPath": "/Users/yanfenma/workspace/project/agent-core/logs/feishu-connector.log",
-   "StandardErrorPath": "/Users/yanfenma/workspace/project/agent-core/logs/feishu-connector.err.log",
+   "WorkingDirectory": "/Users/operator/workspace/project/agent-core",
+   "StandardOutPath": "/Users/operator/workspace/project/agent-core/logs/feishu-connector.log",
+   "StandardErrorPath": "/Users/operator/workspace/project/agent-core/logs/feishu-connector.err.log",
    "RunAtLoad": true,
    "KeepAlive": true,
    "ThrottleInterval": 5,
@@ -128,44 +128,44 @@
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.agent-core.kernel.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.agent-core.kernel.plist",
   "content": {
    "EnvironmentVariables": {
     "AGENT_CORE_CAPABILITY_DECISION_TOKEN": "REDACTED",
     "AGENT_CORE_CAPABILITY_SUBMIT_TOKEN": "REDACTED",
     "AGENT_CORE_FEISHU_CODING_OWNER_ID": "REDACTED_OUID",
     "AGENT_CORE_CONNECTOR_EXECUTE_URL": "http://127.0.0.1:4131/v1/execute",
-    "AGENT_CORE_HARNESS_ARTIFACT_ROOT": "/Users/yanfenma/.agent-core/harness-artifacts",
+    "AGENT_CORE_HARNESS_ARTIFACT_ROOT": "/Users/operator/.agent-core/harness-artifacts",
     "AGENT_CORE_MAX_TOOL_ROUNDS": "64",
     "PATH": "/usr/local/bin:/usr/bin:/bin"
    },
    "KeepAlive": true,
    "Label": "com.agent-core.kernel",
    "ProgramArguments": [
-    "/Users/yanfenma/workspace/project/agent-core/target/release/agent-core-kernel",
+    "/Users/operator/workspace/project/agent-core/target/release/agent-core-kernel",
     "serve"
    ],
    "RunAtLoad": true,
-   "StandardErrorPath": "/Users/yanfenma/workspace/project/agent-core/logs/kernel.err.log",
-   "StandardOutPath": "/Users/yanfenma/workspace/project/agent-core/logs/kernel.log",
+   "StandardErrorPath": "/Users/operator/workspace/project/agent-core/logs/kernel.err.log",
+   "StandardOutPath": "/Users/operator/workspace/project/agent-core/logs/kernel.log",
    "ThrottleInterval": 5,
-   "WorkingDirectory": "/Users/yanfenma/workspace/project/agent-core"
+   "WorkingDirectory": "/Users/operator/workspace/project/agent-core"
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.article-review-canary.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.article-review-canary.plist",
   "content": {
    "Label": "com.article-review-canary",
    "ProgramArguments": [
     "/usr/local/bin/node",
-    "/Users/yanfenma/workspace/deploy/article-review-canary/node_modules/tsx/dist/cli.mjs",
-    "/Users/yanfenma/workspace/deploy/article-review-canary/src/server/index.ts"
+    "/Users/operator/workspace/deploy/article-review-canary/node_modules/tsx/dist/cli.mjs",
+    "/Users/operator/workspace/deploy/article-review-canary/src/server/index.ts"
    ],
-   "WorkingDirectory": "/Users/yanfenma/workspace/deploy/article-review-canary",
+   "WorkingDirectory": "/Users/operator/workspace/deploy/article-review-canary",
    "EnvironmentVariables": {
     "PORT": "17231",
-    "DB_PATH": "/Users/yanfenma/workspace/runtime/article-review-canary/articles.db",
-    "ARTICLES_PATH": "/Users/yanfenma/workspace/runtime/article-review-canary/projects",
+    "DB_PATH": "/Users/operator/workspace/runtime/article-review-canary/articles.db",
+    "ARTICLES_PATH": "/Users/operator/workspace/runtime/article-review-canary/projects",
     "NODE_ENV": "production"
    },
    "RunAtLoad": true,
@@ -174,28 +174,28 @@
     "Crashed": true
    },
    "ThrottleInterval": 5,
-   "StandardOutPath": "/Users/yanfenma/Library/Logs/article-review-canary/stdout.log",
-   "StandardErrorPath": "/Users/yanfenma/Library/Logs/article-review-canary/stderr.log"
+   "StandardOutPath": "/Users/operator/Library/Logs/article-review-canary/stdout.log",
+   "StandardErrorPath": "/Users/operator/Library/Logs/article-review-canary/stderr.log"
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.auth-service.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.auth-service.plist",
   "content": {
    "Label": "com.auth-service",
    "ProgramArguments": [
     "/usr/local/bin/node",
-    "/Users/yanfenma/workspace/project/auth-service/dist/src/server.js"
+    "/Users/operator/workspace/project/auth-service/dist/src/server.js"
    ],
-   "WorkingDirectory": "/Users/yanfenma/workspace/project/auth-service",
+   "WorkingDirectory": "/Users/operator/workspace/project/auth-service",
    "KeepAlive": true,
    "RunAtLoad": true,
-   "StandardOutPath": "/Users/yanfenma/Library/Logs/auth-service/stdout.log",
-   "StandardErrorPath": "/Users/yanfenma/Library/Logs/auth-service/stderr.log",
+   "StandardOutPath": "/Users/operator/Library/Logs/auth-service/stdout.log",
+   "StandardErrorPath": "/Users/operator/Library/Logs/auth-service/stderr.log",
    "ThrottleInterval": 5
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.brave.cdp.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.brave.cdp.plist",
   "content": {
    "Label": "com.brave.cdp",
    "ProgramArguments": [
@@ -212,29 +212,29 @@
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.deepseek-harness.mobile-proxy.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.deepseek-harness.mobile-proxy.plist",
   "content": {
    "Label": "com.deepseek-harness.mobile-proxy",
    "ProgramArguments": [
     "/opt/homebrew/bin/node",
-    "/Users/yanfenma/.dsh/mobile-proxy/dsh-mobile-proxy.mjs"
+    "/Users/operator/.dsh/mobile-proxy/dsh-mobile-proxy.mjs"
    ],
-   "WorkingDirectory": "/Users/yanfenma/.dsh/mobile-proxy",
+   "WorkingDirectory": "/Users/operator/.dsh/mobile-proxy",
    "RunAtLoad": true,
    "KeepAlive": true,
    "ThrottleInterval": 5,
-   "StandardOutPath": "/Users/yanfenma/.dsh/logs/mobile-proxy.log",
-   "StandardErrorPath": "/Users/yanfenma/.dsh/logs/mobile-proxy.error.log"
+   "StandardOutPath": "/Users/operator/.dsh/logs/mobile-proxy.log",
+   "StandardErrorPath": "/Users/operator/.dsh/logs/mobile-proxy.error.log"
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.dsh.web.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.dsh.web.plist",
   "content": {
    "EnvironmentVariables": {
     "ALL_PROXY": "http://127.0.0.1:7890",
     "DSH_REMOTE_GATEWAY": "http://127.0.0.1:8788",
     "DSH_REMOTE_GATEWAY_PORT": "8788",
-    "HOME": "/Users/yanfenma",
+    "HOME": "/Users/operator",
     "HTTPS_PROXY": "http://127.0.0.1:7890",
     "HTTP_PROXY": "http://127.0.0.1:7890",
     "NODE_USE_ENV_PROXY": "1",
@@ -247,16 +247,16 @@
    "ProcessType": "Background",
    "ProgramArguments": [
     "/bin/bash",
-    "/Users/yanfenma/dsh-remote-deploy/dsh-web-launchd.sh"
+    "/Users/operator/dsh-remote-deploy/dsh-web-launchd.sh"
    ],
    "RunAtLoad": true,
-   "StandardErrorPath": "/Users/yanfenma/.dsh/logs/dsh-web.err.log",
-   "StandardOutPath": "/Users/yanfenma/.dsh/logs/dsh-web.out.log",
-   "WorkingDirectory": "/Users/yanfenma/workspace/github/deepseek-harness"
+   "StandardErrorPath": "/Users/operator/.dsh/logs/dsh-web.err.log",
+   "StandardOutPath": "/Users/operator/.dsh/logs/dsh-web.out.log",
+   "WorkingDirectory": "/Users/operator/workspace/github/deepseek-harness"
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.google.GoogleUpdater.wake.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.google.GoogleUpdater.wake.plist",
   "content": {
    "AbandonProcessGroup": true,
    "AssociatedBundleIdentifiers": [
@@ -265,7 +265,7 @@
    "Label": "com.google.GoogleUpdater.wake",
    "LimitLoadToSessionType": "Aqua",
    "ProgramArguments": [
-    "/Users/yanfenma/Library/Application Support/Google/GoogleUpdater/Current/GoogleUpdater.app/Contents/MacOS/GoogleUpdater",
+    "/Users/operator/Library/Application Support/Google/GoogleUpdater/Current/GoogleUpdater.app/Contents/MacOS/GoogleUpdater",
     "--wake-all",
     "--enable-logging",
     "--vmodule=*/components/update_client/*=2,*/chrome/enterprise_companion/*=2,*/chrome/updater/*=2"
@@ -274,20 +274,20 @@
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.google.keystone.agent.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.google.keystone.agent.plist",
   "content": {}
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.google.keystone.xpcservice.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.google.keystone.xpcservice.plist",
   "content": {}
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.irbridge.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.irbridge.plist",
   "content": {
    "Label": "com.irbridge",
    "ProgramArguments": [
     "/usr/local/bin/python3",
-    "/Users/yanfenma/.openclaw/groups/workspace-REDACTED_OCID/smart-home/scripts/ir_bridge.py",
+    "/Users/operator/.openclaw/groups/workspace-REDACTED_OCID/smart-home/scripts/ir_bridge.py",
     "start"
    ],
    "RunAtLoad": true,
@@ -297,17 +297,17 @@
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.llmwiki.local.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.llmwiki.local.plist",
   "content": {
    "Label": "com.llmwiki.local",
    "ProgramArguments": [
-    "/Users/yanfenma/workspace/project/llm-wiki/scripts/serve-web.sh"
+    "/Users/operator/workspace/project/llm-wiki/scripts/serve-web.sh"
    ],
-   "WorkingDirectory": "/Users/yanfenma/workspace/project/llm-wiki",
+   "WorkingDirectory": "/Users/operator/workspace/project/llm-wiki",
    "RunAtLoad": true,
    "KeepAlive": true,
-   "StandardOutPath": "/Users/yanfenma/workspace/project/llm-wiki/logs/llmwiki.out.log",
-   "StandardErrorPath": "/Users/yanfenma/workspace/project/llm-wiki/logs/llmwiki.err.log",
+   "StandardOutPath": "/Users/operator/workspace/project/llm-wiki/logs/llmwiki.out.log",
+   "StandardErrorPath": "/Users/operator/workspace/project/llm-wiki/logs/llmwiki.err.log",
    "EnvironmentVariables": {
     "LLM_WIKI_HOST": "127.0.0.1",
     "LLM_WIKI_PORT": "8000"
@@ -315,12 +315,12 @@
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.mayf3.sixpack-watchdog.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.mayf3.sixpack-watchdog.plist",
   "content": {
    "Label": "com.mayf3.sixpack-watchdog",
    "ProgramArguments": [
     "/bin/bash",
-    "/Users/yanfenma/workspace/project/sixpack-forge/nightly-1/bin/watchdog-wrapper.sh"
+    "/Users/operator/workspace/project/sixpack-forge/nightly-1/bin/watchdog-wrapper.sh"
    ],
    "StartInterval": 600,
    "RunAtLoad": false,
@@ -329,12 +329,12 @@
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.openclaw.agent-node-502.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.openclaw.agent-node-502.plist",
   "content": {
    "EnvironmentVariables": {
-    "OPENCLAW_AGENT_HOME": "/Users/yanfenma",
-    "OPENCLAW_CONFIG_PATH": "/Users/yanfenma/.openclaw-node-502/openclaw.json",
-    "OPENCLAW_STATE_DIR": "/Users/yanfenma/.openclaw-node-502",
+    "OPENCLAW_AGENT_HOME": "/Users/operator",
+    "OPENCLAW_CONFIG_PATH": "/Users/operator/.openclaw-node-502/openclaw.json",
+    "OPENCLAW_STATE_DIR": "/Users/operator/.openclaw-node-502",
     "PATH": "/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
    },
    "KeepAlive": true,
@@ -351,12 +351,12 @@
     "agent-node-502"
    ],
    "RunAtLoad": true,
-   "StandardErrorPath": "/Users/yanfenma/.openclaw-node-502/node-stderr.log",
-   "StandardOutPath": "/Users/yanfenma/.openclaw-node-502/node-stdout.log"
+   "StandardErrorPath": "/Users/operator/.openclaw-node-502/node-stderr.log",
+   "StandardOutPath": "/Users/operator/.openclaw-node-502/node-stdout.log"
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.openclaw.auto-repair.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.openclaw.auto-repair.plist",
   "content": {
    "Label": "com.openclaw.auto-repair",
    "Comment": "OpenClaw Gateway Monitor (Auto-start)",
@@ -372,12 +372,12 @@
    "EnvironmentVariables": {
     "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin",
     "OPENCLAW_GATEWAY_PORT": "18789",
-    "HOME": "/Users/yanfenma"
+    "HOME": "/Users/operator"
    }
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.openclaw.control-api.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.openclaw.control-api.plist",
   "content": {
    "Label": "com.openclaw.control-api",
    "Comment": "OpenClaw Gateway Control API Server (Auto-start)",
@@ -393,71 +393,71 @@
    "EnvironmentVariables": {
     "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
     "NODE_ENV": "production",
-    "HOME": "/Users/yanfenma"
+    "HOME": "/Users/operator"
    }
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.opencode.serve.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.opencode.serve.plist",
   "content": {
    "Label": "com.opencode.serve",
    "Comment": "opencode serve on port 4097",
    "RunAtLoad": true,
    "KeepAlive": true,
    "ProgramArguments": [
-    "/Users/yanfenma/.opencode/bin/opencode",
+    "/Users/operator/.opencode/bin/opencode",
     "serve",
     "--port",
     "4097"
    ],
    "StandardOutPath": "/tmp/opencode-serve.log",
    "StandardErrorPath": "/tmp/opencode-serve-error.log",
-   "WorkingDirectory": "/Users/yanfenma"
+   "WorkingDirectory": "/Users/operator"
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.opencode.server.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.opencode.server.plist",
   "content": {
    "Label": "com.opencode.server",
    "ProgramArguments": [
-    "/Users/yanfenma/.opencode/bin/opencode",
+    "/Users/operator/.opencode/bin/opencode",
     "serve"
    ],
    "EnvironmentVariables": {
-    "PATH": "/Users/yanfenma/.opencode/bin:/Users/yanfenma/.bun/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin",
-    "HOME": "/Users/yanfenma",
-    "USER": "yanfenma"
+    "PATH": "/Users/operator/.opencode/bin:/Users/operator/.bun/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin",
+    "HOME": "/Users/operator",
+    "USER": "operator"
    },
    "RunAtLoad": true,
    "KeepAlive": true,
-   "StandardOutPath": "/Users/yanfenma/.opencode-server.log",
-   "StandardErrorPath": "/Users/yanfenma/.opencode-server.log"
+   "StandardOutPath": "/Users/operator/.opencode-server.log",
+   "StandardErrorPath": "/Users/operator/.opencode-server.log"
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.svc-workflow-monitor.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.svc-workflow-monitor.plist",
   "content": {
    "Label": "com.svc-workflow-monitor",
    "ProgramArguments": [
-    "/Users/yanfenma/.local/services/svc-workflow/monitor/check.sh"
+    "/Users/operator/.local/services/svc-workflow/monitor/check.sh"
    ],
    "StartInterval": 60,
    "RunAtLoad": true,
    "KeepAlive": {
     "SuccessfulExit": false
    },
-   "StandardOutPath": "/Users/yanfenma/Library/Logs/svc-workflow/monitor-stdout.log",
-   "StandardErrorPath": "/Users/yanfenma/Library/Logs/svc-workflow/monitor-stderr.log"
+   "StandardOutPath": "/Users/operator/Library/Logs/svc-workflow/monitor-stdout.log",
+   "StandardErrorPath": "/Users/operator/Library/Logs/svc-workflow/monitor-stderr.log"
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.svc-workflow.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.svc-workflow.plist",
   "content": {
    "Label": "com.svc-workflow",
    "ProgramArguments": [
-    "/Users/yanfenma/.local/services/svc-workflow/svc-workflow"
+    "/Users/operator/.local/services/svc-workflow/svc-workflow"
    ],
-   "WorkingDirectory": "/Users/yanfenma/.local/services/svc-workflow",
+   "WorkingDirectory": "/Users/operator/.local/services/svc-workflow",
    "EnvironmentVariables": {
     "RUST_LOG": "info"
    },
@@ -467,20 +467,20 @@
     "Crashed": true
    },
    "ThrottleInterval": 5,
-   "StandardOutPath": "/Users/yanfenma/Library/Logs/svc-workflow/stdout.log",
-   "StandardErrorPath": "/Users/yanfenma/Library/Logs/svc-workflow/stderr.log"
+   "StandardOutPath": "/Users/operator/Library/Logs/svc-workflow/stdout.log",
+   "StandardErrorPath": "/Users/operator/Library/Logs/svc-workflow/stderr.log"
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.videobridge.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.videobridge.plist",
   "content": {
    "Label": "com.videobridge",
    "ProgramArguments": [
     "/usr/local/bin/python3",
-    "/Users/yanfenma/.openclaw/groups/workspace-REDACTED_OCID/smart-home/scripts/video_bridge.py",
+    "/Users/operator/.openclaw/groups/workspace-REDACTED_OCID/smart-home/scripts/video_bridge.py",
     "start"
    ],
-   "WorkingDirectory": "/Users/yanfenma/.openclaw/groups/workspace-REDACTED_OCID/smart-home/scripts",
+   "WorkingDirectory": "/Users/operator/.openclaw/groups/workspace-REDACTED_OCID/smart-home/scripts",
    "RunAtLoad": true,
    "KeepAlive": true,
    "EnvironmentVariables": {
@@ -491,27 +491,27 @@
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/com.xiaomusic.plist",
+  "path": "/Users/operator/Library/LaunchAgents/com.xiaomusic.plist",
   "content": {
    "Label": "com.xiaomusic",
    "ProgramArguments": [
     "/bin/bash",
-    "/Users/yanfenma/workspace/baby/xiaoai/run_xiaomusic.sh",
+    "/Users/operator/workspace/baby/xiaoai/run_xiaomusic.sh",
     "start"
    ],
    "RunAtLoad": true,
    "KeepAlive": true,
-   "StandardOutPath": "/Users/yanfenma/workspace/baby/xiaoai/logs/launchd_stdout.log",
-   "StandardErrorPath": "/Users/yanfenma/workspace/baby/xiaoai/logs/launchd_stderr.log",
-   "WorkingDirectory": "/Users/yanfenma/workspace/baby/xiaoai",
+   "StandardOutPath": "/Users/operator/workspace/baby/xiaoai/logs/launchd_stdout.log",
+   "StandardErrorPath": "/Users/operator/workspace/baby/xiaoai/logs/launchd_stderr.log",
+   "WorkingDirectory": "/Users/operator/workspace/baby/xiaoai",
    "EnvironmentVariables": {
     "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
-    "HOME": "/Users/yanfenma"
+    "HOME": "/Users/operator"
    }
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/dev.omdsh.dsh-lark.plist",
+  "path": "/Users/operator/Library/LaunchAgents/dev.omdsh.dsh-lark.plist",
   "content": {
    "Label": "dev.omdsh.dsh-lark",
    "ProgramArguments": [
@@ -519,31 +519,31 @@
     "--profile",
     "lark-pilot"
    ],
-   "WorkingDirectory": "/Users/yanfenma/dsh-lark-pilot/workspace",
+   "WorkingDirectory": "/Users/operator/dsh-lark-pilot/workspace",
    "EnvironmentVariables": {
-    "PATH": "/usr/local/bin:/usr/local/Cellar/node/25.6.1_1/bin:/opt/homebrew/bin:/Users/yanfenma/bin:/Users/yanfenma/.local/bin:/Users/yanfenma/Library/pnpm:/Users/yanfenma/.bun/bin:/Users/yanfenma/.opencode/bin:/usr/local/opt/openjdk/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Users/yanfenma/.cargo/bin:/Applications/ZCode.app/Contents/Resources/tools/bfs:/Applications/ZCode.app/Contents/Resources/tools/ripgrep:/Applications/ZCode.app/Contents/Resources/tools/ugrep",
-    "DSH_HOME": "/Users/yanfenma/dsh-lark-pilot/dsh-home"
+    "PATH": "/usr/local/bin:/usr/local/Cellar/node/25.6.1_1/bin:/opt/homebrew/bin:/Users/operator/bin:/Users/operator/.local/bin:/Users/operator/Library/pnpm:/Users/operator/.bun/bin:/Users/operator/.opencode/bin:/usr/local/opt/openjdk/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Users/operator/.cargo/bin:/Applications/ZCode.app/Contents/Resources/tools/bfs:/Applications/ZCode.app/Contents/Resources/tools/ripgrep:/Applications/ZCode.app/Contents/Resources/tools/ugrep",
+    "DSH_HOME": "/Users/operator/dsh-lark-pilot/dsh-home"
    },
    "RunAtLoad": true,
    "KeepAlive": true,
-   "StandardOutPath": "/Users/yanfenma/.dsh-lark-channel.log",
-   "StandardErrorPath": "/Users/yanfenma/.dsh-lark-channel.log"
+   "StandardOutPath": "/Users/operator/.dsh-lark-channel.log",
+   "StandardErrorPath": "/Users/operator/.dsh-lark-channel.log"
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/dev.omdsh.dsh.desktop.plist",
+  "path": "/Users/operator/Library/LaunchAgents/dev.omdsh.dsh.desktop.plist",
   "content": {
    "Label": "dev.omdsh.dsh.desktop",
    "ProgramArguments": [
     "/usr/bin/open",
-    "/Users/yanfenma/Applications/DSH.app"
+    "/Users/operator/Applications/DSH.app"
    ],
    "RunAtLoad": true,
    "ProcessType": "Interactive"
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/homebrew.mxcl.ollama.plist",
+  "path": "/Users/operator/Library/LaunchAgents/homebrew.mxcl.ollama.plist",
   "content": {
    "EnvironmentVariables": {
     "OLLAMA_FLASH_ATTENTION": "1",
@@ -569,7 +569,7 @@
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/homebrew.mxcl.postgresql@16.plist",
+  "path": "/Users/operator/Library/LaunchAgents/homebrew.mxcl.postgresql@16.plist",
   "content": {
    "EnvironmentVariables": {
     "LC_ALL": "en_US.UTF-8"
@@ -595,7 +595,7 @@
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/homebrew.mxcl.syncthing.plist",
+  "path": "/Users/operator/Library/LaunchAgents/homebrew.mxcl.syncthing.plist",
   "content": {
    "KeepAlive": true,
    "Label": "homebrew.mxcl.syncthing",
@@ -617,7 +617,7 @@
   }
  },
  {
-  "path": "/Users/yanfenma/Library/LaunchAgents/homebrew.mxcl.tailscale.plist",
+  "path": "/Users/operator/Library/LaunchAgents/homebrew.mxcl.tailscale.plist",
   "content": {
    "KeepAlive": true,
    "Label": "homebrew.mxcl.tailscale",
@@ -779,7 +779,7 @@
   "path": "/Library/LaunchDaemons/com.auth-service.plist",
   "content": {
    "EnvironmentVariables": {
-    "HOME": "/Users/yanfenma",
+    "HOME": "/Users/operator",
     "PATH": "/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
    },
    "GroupName": "authsvc",
@@ -787,14 +787,14 @@
    "Label": "com.auth-service",
    "ProgramArguments": [
     "/usr/local/bin/node",
-    "/Users/yanfenma/workspace/project/production-auth-service-REDACTED_LONG_HEX/dist/src/server.js"
+    "/Users/operator/workspace/project/production-auth-service-REDACTED_LONG_HEX/dist/src/server.js"
    ],
    "RunAtLoad": true,
-   "StandardErrorPath": "/Users/yanfenma/.openclaw/logs/auth-service.stderr.log",
-   "StandardOutPath": "/Users/yanfenma/.openclaw/logs/auth-service.stdout.log",
+   "StandardErrorPath": "/Users/operator/.openclaw/logs/auth-service.stderr.log",
+   "StandardOutPath": "/Users/operator/.openclaw/logs/auth-service.stdout.log",
    "ThrottleInterval": 5,
    "UserName": "authsvc",
-   "WorkingDirectory": "/Users/yanfenma/workspace/project/production-auth-service-REDACTED_LONG_HEX"
+   "WorkingDirectory": "/Users/operator/workspace/project/production-auth-service-REDACTED_LONG_HEX"
   }
  },
  {
@@ -806,7 +806,7 @@
    "Program": "/Library/PrivilegedHelperTools/com.docker.socket",
    "ProgramArguments": [
     "/Library/PrivilegedHelperTools/com.docker.socket",
-    "yanfenma"
+    "operator"
    ],
    "RunAtLoad": true,
    "Version": "0"

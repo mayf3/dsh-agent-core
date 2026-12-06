@@ -2,7 +2,7 @@ node:internal/modules/package_json_reader:301
   throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
         ^
 
-Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@larksuite/channel' imported from /Users/yanfenma/workspace/project/dsh-agent-core.worktree-luna-fallback-candidate/packages/feishu-connector/src/index.js
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@larksuite/channel' imported from /Users/operator/workspace/project/dsh-agent-core.worktree-luna-fallback-candidate/packages/feishu-connector/src/index.js
     at Object.getPackageJSONURL (node:internal/modules/package_json_reader:301:9)
     at packageResolve (node:internal/modules/esm/resolve:768:81)
     at moduleResolve (node:internal/modules/esm/resolve:859:18)
@@ -23,7 +23,7 @@ node:internal/modules/package_json_reader:301
   throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
         ^
 
-Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@larksuite/channel' imported from /Users/yanfenma/workspace/project/dsh-agent-core.worktree-luna-fallback-candidate/packages/feishu-connector/src/index.js
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@larksuite/channel' imported from /Users/operator/workspace/project/dsh-agent-core.worktree-luna-fallback-candidate/packages/feishu-connector/src/index.js
     at Object.getPackageJSONURL (node:internal/modules/package_json_reader:301:9)
     at packageResolve (node:internal/modules/esm/resolve:768:81)
     at moduleResolve (node:internal/modules/esm/resolve:859:18)
@@ -47,7 +47,7 @@ node:internal/modules/package_json_reader:301
   throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
         ^
 
-Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@larksuite/channel' imported from /Users/yanfenma/workspace/project/dsh-agent-core.worktree-luna-fallback-candidate/packages/feishu-connector/src/index.js
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@larksuite/channel' imported from /Users/operator/workspace/project/dsh-agent-core.worktree-luna-fallback-candidate/packages/feishu-connector/src/index.js
     at Object.getPackageJSONURL (node:internal/modules/package_json_reader:301:9)
     at packageResolve (node:internal/modules/esm/resolve:768:81)
     at moduleResolve (node:internal/modules/esm/resolve:859:18)
@@ -82,7 +82,7 @@ node:internal/modules/package_json_reader:301
   throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
         ^
 
-Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@larksuite/channel' imported from /Users/yanfenma/workspace/project/dsh-agent-core.worktree-luna-fallback-candidate/packages/feishu-connector/src/index.js
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@larksuite/channel' imported from /Users/operator/workspace/project/dsh-agent-core.worktree-luna-fallback-candidate/packages/feishu-connector/src/index.js
     at Object.getPackageJSONURL (node:internal/modules/package_json_reader:301:9)
     at packageResolve (node:internal/modules/esm/resolve:768:81)
     at moduleResolve (node:internal/modules/esm/resolve:859:18)
@@ -102,7 +102,7 @@ node:internal/modules/package_json_reader:301
   throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
         ^
 
-Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@larksuite/channel' imported from /Users/yanfenma/workspace/project/dsh-agent-core.worktree-luna-fallback-candidate/packages/feishu-connector/src/index.js
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@larksuite/channel' imported from /Users/operator/workspace/project/dsh-agent-core.worktree-luna-fallback-candidate/packages/feishu-connector/src/index.js
     at Object.getPackageJSONURL (node:internal/modules/package_json_reader:301:9)
     at packageResolve (node:internal/modules/esm/resolve:768:81)
     at moduleResolve (node:internal/modules/esm/resolve:859:18)
@@ -122,7 +122,7 @@ node:internal/modules/package_json_reader:301
   throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
         ^
 
-Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@larksuite/channel' imported from /Users/yanfenma/workspace/project/dsh-agent-core.worktree-luna-fallback-candidate/packages/feishu-connector/src/index.js
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@larksuite/channel' imported from /Users/operator/workspace/project/dsh-agent-core.worktree-luna-fallback-candidate/packages/feishu-connector/src/index.js
     at Object.getPackageJSONURL (node:internal/modules/package_json_reader:301:9)
     at packageResolve (node:internal/modules/esm/resolve:768:81)
     at moduleResolve (node:internal/modules/esm/resolve:859:18)
@@ -157,7 +157,7 @@ Node.js v25.6.1
 [router] binding store loaded: 1 binding(s) from /var/folders/jh/5k4x44w12ps1kbrch8__f6b80000gp/T/acr-v2gate-rm5VyJ/bindings.json
 [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
 [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
-[router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_92332c45c1cac2ef89857abfee8ed762 sender=ou_sen text="ping")
+[router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_000000000000000000000000cd429467 sender=ou_sen text="ping")
 [router] route-chain {"kind":"route_attempt","tsWallMs":1788101046289,"routeChainId":"single-route","agentId":"agt_stock_agent","attemptIndex":0,"route":"global","primaryRoute":"global","failureClass":"NONE","admissionProven":"admitted","attemptOutcome":"success"}
 [router] route-chain {"kind":"route_chain_final","tsWallMs":1788101046289,"routeChainId":"single-route","agentId":"agt_stock_agent","primaryRoute":"global","finalRoute":"global","finalOutcome":"SUCCESS","totalRouteAttempts":1,"fallbackActivated":false,"fallbackRoute":null}
 [router] agent agt_stock_agent (pid 9101) replied: ok:ping
@@ -165,11 +165,11 @@ Node.js v25.6.1
 [router] binding store loaded: 1 binding(s) from /var/folders/jh/5k4x44w12ps1kbrch8__f6b80000gp/T/acr-v2gate-7Vo3Hq/bindings.json
 [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
 [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
-[router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_92332c45c1cac2ef89857abfee8ed762 sender=ou_sen text="first")
+[router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_000000000000000000000000cd429467 sender=ou_sen text="first")
 [router] route-chain {"kind":"route_attempt","tsWallMs":1788101046304,"routeChainId":"single-route","agentId":"agt_stock_agent","attemptIndex":0,"route":"global","primaryRoute":"global","failureClass":"NONE","admissionProven":"admitted","attemptOutcome":"success"}
 [router] route-chain {"kind":"route_chain_final","tsWallMs":1788101046305,"routeChainId":"single-route","agentId":"agt_stock_agent","primaryRoute":"global","finalRoute":"global","finalOutcome":"SUCCESS","totalRouteAttempts":1,"fallbackActivated":false,"fallbackRoute":null}
 [router] agent agt_stock_agent (pid 9102) replied: ok:firs
-[router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_92332c45c1cac2ef89857abfee8ed762 sender=ou_sen text="second")
+[router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_000000000000000000000000cd429467 sender=ou_sen text="second")
 [router] route-chain {"kind":"route_attempt","tsWallMs":1788101046305,"routeChainId":"single-route","agentId":"agt_stock_agent","attemptIndex":0,"route":"global","primaryRoute":"global","failureClass":"NONE","admissionProven":"admitted","attemptOutcome":"success"}
 [router] route-chain {"kind":"route_chain_final","tsWallMs":1788101046305,"routeChainId":"single-route","agentId":"agt_stock_agent","primaryRoute":"global","finalRoute":"global","finalOutcome":"SUCCESS","totalRouteAttempts":1,"fallbackActivated":false,"fallbackRoute":null}
 [router] agent agt_stock_agent (pid 9102) replied: ok:second
@@ -198,7 +198,7 @@ Node.js v25.6.1
 [router] binding store loaded: 1 binding(s) from /var/folders/jh/5k4x44w12ps1kbrch8__f6b80000gp/T/acr-v2gate-zc720C/bindings.json
 [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
 [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
-[router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_92332c45c1cac2ef89857abfee8ed762 sender=ou_sen text="post-import turn")
+[router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_000000000000000000000000cd429467 sender=ou_sen text="post-import turn")
 [router] route-chain {"kind":"route_attempt","tsWallMs":1788101046355,"routeChainId":"single-route","agentId":"agt_stock_agent","attemptIndex":0,"route":"global","primaryRoute":"global","failureClass":"NONE","admissionProven":"admitted","attemptOutcome":"success"}
 [router] route-chain {"kind":"route_chain_final","tsWallMs":1788101046355,"routeChainId":"single-route","agentId":"agt_stock_agent","primaryRoute":"global","finalRoute":"global","finalOutcome":"SUCCESS","totalRouteAttempts":1,"fallbackActivated":false,"fallbackRoute":null}
 [router] agent agt_stock_agent (pid 9103) replied: ok:post-import turn

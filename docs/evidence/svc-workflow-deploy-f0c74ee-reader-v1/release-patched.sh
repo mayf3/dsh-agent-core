@@ -16,7 +16,7 @@
 #   AUTH_TOKEN                可选：部署后基础认证请求使用的 Bearer token
 set -euo pipefail
 
-REPO_ROOT="/Users/yanfenma/workspace/project/svc-workflow" # TESTVARIANT pin
+REPO_ROOT="/Users/operator/workspace/project/svc-workflow" # TESTVARIANT pin
 SERVICE_DIR="${SVC_WORKFLOW_SERVICE_DIR:-$HOME/.local/services/svc-workflow}"
 PORT="${SVC_WORKFLOW_PORT:-8989}"
 LABEL="com.svc-workflow"

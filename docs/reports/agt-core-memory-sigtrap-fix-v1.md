@@ -56,7 +56,7 @@ unwrap 触界才标 ambiguous（本 corpus 为 0）。raw evidence 由不可变�
 
 ## 3. 修复内容（governing: docs/decisions/MEMORY_V1.md accepted 不变量内，SPEC_DELTA=NONE）
 
-Worktree：`/Users/yanfenma/workspace/project/dsh-agent-core-sigtrap-v1`（base 840d2f4 = origin/main，
+Worktree：`/Users/operator/workspace/project/dsh-agent-core-sigtrap-v1`（base 840d2f4 = origin/main，
 branch `agent-memory-sigtrap-fix-v1`，HEAD `c21c8f3`，tree `747b3a47…`）。
 
 - **CODEC_FIX**（`packages/agent-memory/src/memory.js`）：`- **Source**:` 行解析执行
@@ -129,7 +129,7 @@ backup(sha==preimage) → apply → shrink/mode 保持 → **100x 真实磁盘 w
 
 - 部署只改 agent-memory surface 与四个指定 MEMORY.md；**未**改 model route/OAuth/
   Permission Model A/workflow authority/Grant/allowlist/session history/其他 package。
-- 四个 MEMORY.md 属主为 yanfenma，迁移以用户身份执行（无需提权）；提权仅用于
+- 四个 MEMORY.md 属主为 operator，迁移以用户身份执行（无需提权）；提权仅用于
   memory.js 安装与 runtime 重启，由 Owner 亲手执行。
 - 未重放 Shopping 原业务 turn；未清空/截断任何文件；损坏 source 未被"删除"——
   唯一恢复候选写回一层 esc 形态，raw 全文保留于 0400 不可变备份。

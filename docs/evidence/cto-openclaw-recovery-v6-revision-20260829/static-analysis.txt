@@ -6,7 +6,7 @@ grep_rc=1 (1 = zero matches)
 
 == sudo inventory (every occurrence must be -n -u <specific user>) ==
 3:#   sudo bash /tmp/run-agent-core-cto-openclaw-recovery-v6.sh
-97:  /usr/bin/sudo -n -u yanfenma /usr/bin/git -C "$REPO" "$@"
+97:  /usr/bin/sudo -n -u operator /usr/bin/git -C "$REPO" "$@"
 286:  /usr/bin/sudo -n -u authsvc /usr/bin/env -i \
 293:  /usr/bin/sudo -n -u authsvc "$NODE_BIN" -e '
 310:  /usr/bin/sudo -n -u authsvc "$NODE_BIN" -e 'try{const o=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.exit(o!==null&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===Number(process.argv[2])?0:1)}catch{process.exit(1)}' "$MAP_FILE" "$1"
@@ -27,7 +27,7 @@ grep_rc=1 (1 = zero matches)
 
 == git seam inventory ==
 96:git_as_repo_owner() {
-97:  /usr/bin/sudo -n -u yanfenma /usr/bin/git -C "$REPO" "$@"
+97:  /usr/bin/sudo -n -u operator /usr/bin/git -C "$REPO" "$@"
 557:[ "$(git_as_repo_owner cat-file -t "$AUTH_COMMIT" 2>/dev/null)" = "commit" ] || zero_write_exit "authority commit missing"
 558:AUTH_HEAD="$(git_as_repo_owner show "$AUTH_COMMIT:$AUTH_SPEC_PATH" 2>/dev/null | sed -n '1,20p')"
 561:[ "$(git_as_repo_owner merge-base --is-ancestor "$AUTH_COMMIT" main >/dev/null 2>&1; printf '%s' $?)" = "0" ] || zero_write_exit "accepted authority is not in main"

@@ -5,7 +5,7 @@ SB=/tmp/ni-sandbox
 PG_NAME=authsvc_ni_sandbox_pg
 PG_PORT=55434
 DB_URL="postgresql://postgres:postgres@127.0.0.1:${PG_PORT}/agent_dev_center"
-REPO=/Users/yanfenma/workspace/project/auth-service
+REPO=/Users/operator/workspace/project/auth-service
 
 mkdir -p "$SB"
 rm -rf "${SB:?}"/*
@@ -128,10 +128,10 @@ cat > "$SB/plist/template.plist" <<'EOF'
 	<key>ProgramArguments</key>
 	<array>
 		<string>/usr/local/bin/node</string>
-		<string>/Users/yanfenma/workspace/project/production-auth-service-3b2ae71c/dist/src/server.js</string>
+		<string>/Users/operator/workspace/project/production-auth-service-3b2ae71c/dist/src/server.js</string>
 	</array>
 	<key>WorkingDirectory</key>
-	<string>/Users/yanfenma/workspace/project/production-auth-service-3b2ae71c</string>
+	<string>/Users/operator/workspace/project/production-auth-service-3b2ae71c</string>
 </dict>
 </plist>
 EOF

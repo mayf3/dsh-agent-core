@@ -12,11 +12,11 @@
 #      isolated-copy writeEntries drill + max-source check
 #   P6 telemetry snapshot (node crash reports newer than deploy start)
 set -uo pipefail
-SANDBOX=/Users/yanfenma/workspace/sigtrap-fix-v1-sandbox
+SANDBOX=/Users/operator/workspace/sigtrap-fix-v1-sandbox
 DEPLOY=$SANDBOX/deploy
-TOOL=/Users/yanfenma/workspace/project/dsh-agent-core-sigtrap-v1/scripts/agent-memory-sigtrap-migration-v1.mjs
+TOOL=/Users/operator/workspace/project/dsh-agent-core-sigtrap-v1/scripts/agent-memory-sigtrap-migration-v1.mjs
 NODE=/usr/local/libexec/agent-core/node-runtime/bin/node
-MEMORY_JS_IMPORT=/Users/yanfenma/workspace/project/dsh-agent-core-sigtrap-v1/packages/agent-memory/src/memory.js
+MEMORY_JS_IMPORT=/Users/operator/workspace/project/dsh-agent-core-sigtrap-v1/packages/agent-memory/src/memory.js
 EXPECT_INSTALLED=99d59bdeb055e18d7827d5529f2505783252e6b75124f8fb45c91d5a96bf2b7d
 EXPECT_PREIMAGE=239cd5ed488886ee9c66900112e7203ce7b6a9432efa1365d550787a2bfeabcc
 LIVE=/usr/local/libexec/agent-core/app/packages/agent-memory/src/memory.js
@@ -27,10 +27,10 @@ exec > >(tee -a "$LOG") 2>&1
 
 declare -a AGENTS=(agt_hr-agent agt_efficiency-agent agt_shopping-list-agent agt_ceo-agent)
 declare -A WS=(
-  [agt_hr-agent]="/Users/yanfenma/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74"
-  [agt_efficiency-agent]="/Users/yanfenma/.openclaw/groups/workspace-oc_c6fa97d6255912b25a277e25441f6c11"
-  [agt_shopping-list-agent]="/Users/yanfenma/.openclaw/groups/workspace-oc_96ba3f8c3476edac2fb64ee89f842f4e"
-  [agt_ceo-agent]="/Users/yanfenma/.openclaw/groups/workspace-oc_3ce9cb52ea6d64f64a3197a978dd8c89"
+  [agt_hr-agent]="/Users/operator/.openclaw/groups/workspace-oc_0000000000000000000000005fa7c4a2"
+  [agt_efficiency-agent]="/Users/operator/.openclaw/groups/workspace-oc_000000000000000000000000fb6375e8"
+  [agt_shopping-list-agent]="/Users/operator/.openclaw/groups/workspace-oc_000000000000000000000000078d6589"
+  [agt_ceo-agent]="/Users/operator/.openclaw/groups/workspace-oc_000000000000000000000000c9150bfe"
 )
 echo "=== AGENT_MEMORY_SIGTRAP_FIX_V1 deploy start $STAMP ==="
 
@@ -115,7 +115,7 @@ process.exit(allPass ? 0 : 1)
 EOF
 AGENT_FILES="$(python3 -c "
 import json
-ws={'agt_hr-agent':'/Users/yanfenma/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74','agt_efficiency-agent':'/Users/yanfenma/.openclaw/groups/workspace-oc_c6fa97d6255912b25a277e25441f6c11','agt_shopping-list-agent':'/Users/yanfenma/.openclaw/groups/workspace-oc_96ba3f8c3476edac2fb64ee89f842f4e','agt_ceo-agent':'/Users/yanfenma/.openclaw/groups/workspace-oc_3ce9cb52ea6d64f64a3197a978dd8c89'}
+ws={'agt_hr-agent':'/Users/operator/.openclaw/groups/workspace-oc_0000000000000000000000005fa7c4a2','agt_efficiency-agent':'/Users/operator/.openclaw/groups/workspace-oc_000000000000000000000000fb6375e8','agt_shopping-list-agent':'/Users/operator/.openclaw/groups/workspace-oc_000000000000000000000000078d6589','agt_ceo-agent':'/Users/operator/.openclaw/groups/workspace-oc_000000000000000000000000c9150bfe'}
 print(json.dumps({a: w + '/MEMORY.md' for a, w in ws.items()}))
 ")" DRILL_DIR="$FIXROOT/drills" "$NODE" "$FIXROOT/postverify.mjs" || { echo "P5_FAIL"; exit 1; }
 

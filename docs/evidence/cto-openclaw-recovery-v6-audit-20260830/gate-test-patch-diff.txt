@@ -1,5 +1,5 @@
 24c24
-< REPO="/Users/yanfenma/workspace/project/dsh-agent-core"
+< REPO="/Users/operator/workspace/project/dsh-agent-core"
 ---
 > REPO="/tmp/cto-v6-audit-evidence/nonexistent-repo"
 538c538

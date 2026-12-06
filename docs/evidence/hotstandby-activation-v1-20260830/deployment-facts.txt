@@ -15,7 +15,7 @@
   => 诚实 stamp 不可写；必须换 clean 514ab7b 树（含 x64 node_modules + clean 构建 bin.js）
 
 [3] clean x64 Harness 源（W1 安装源）
-  /Users/yanfenma/workspace/github/deepseek-harness-clean-coldbackup-514ab7b
+  /Users/operator/workspace/github/deepseek-harness-clean-coldbackup-514ab7b
     HEAD = 514ab7b0029141b88c807704764d0d3e1eea1da4（= DSH_COMMIT_PIN，实测）
     git status --porcelain = 空（clean，实测）
     apps/cli/lib/bin.js 已构建（clean 源构建产物）；package.json version = 0.1.0-rc.8
@@ -56,7 +56,7 @@
   —— strict 重启（W3）用它做 still-strict 证明；v2 生效的机械证明 = CANARY-B 实际 hop
 
 [8] 遗留现场（未触碰）
-  /Users/yanfenma/workspace/project/dsh-agent-core.worktree-luna-fallback-candidate
+  /Users/operator/workspace/project/dsh-agent-core.worktree-luna-fallback-candidate
   [impl/luna-fallback-candidate-v1 @ e2e1e22] 带 3 个未提交修改：
     model-overrides.js（subscription omitEnv 扩展 OC_GO_API_KEY/OPENCODE_GO_API_KEY 屏蔽）
     + quota-classifier.test.js / model-overrides.test.js（scenarios 5/7 测试）

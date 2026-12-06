@@ -15,7 +15,7 @@ import { execFileSync } from 'node:child_process'
 
 const INSTALLED_MEMORY_JS = '/usr/local/libexec/agent-core/app/packages/agent-memory/src/memory.js'
 const NODE = '/usr/local/libexec/agent-core/node-runtime/bin/node'
-const DEFAULT_MAP = '/Users/yanfenma/.agent-core/primary-workspaces.json'
+const DEFAULT_MAP = '/Users/operator/.agent-core/primary-workspaces.json'
 
 const args = process.argv.slice(2)
 const argOf = (f) => (args.includes(f) ? args[args.indexOf(f) + 1] : undefined)
@@ -44,7 +44,7 @@ if (observed.size === 0) {
   process.exit(0)
 }
 
-mkdirSync('/Users/yanfenma/workspace/sigtrap-fix-v1-sandbox/deploy/logs/canary-drills', { recursive: true })
+mkdirSync('/Users/operator/workspace/sigtrap-fix-v1-sandbox/deploy/logs/canary-drills', { recursive: true })
 const results = []
 const script = `
 const { loadEntries, renderEntries, parseEntries, writeEntries } = await import(${JSON.stringify(INSTALLED_MEMORY_JS)})
@@ -65,7 +65,7 @@ console.log(JSON.stringify({ parse: true, renderFixpoint: re === text, stable: s
 `
 for (const agentId of [...observed].sort()) {
   const t = targets.find((x) => x.agentId === agentId)
-  const drill = `/Users/yanfenma/workspace/sigtrap-fix-v1-sandbox/deploy/logs/canary-drills/${agentId}-MEMORY.md`
+  const drill = `/Users/operator/workspace/sigtrap-fix-v1-sandbox/deploy/logs/canary-drills/${agentId}-MEMORY.md`
   let res
   try {
     const out = execFileSync(NODE, ['--input-type=module', '-e', script, t.file, drill], { encoding: 'utf8', timeout: 120_000 })
@@ -79,5 +79,5 @@ for (const agentId of [...observed].sort()) {
 }
 const allPass = results.every((r) => r.pass)
 console.log('CANARY_SUMMARY ' + JSON.stringify({ observedTurns: results.length, allPass, results }))
-writeFileSync('/Users/yanfenma/workspace/sigtrap-fix-v1-sandbox/deploy/logs/canary-watch-result.json', JSON.stringify({ since: new Date(sinceMs).toISOString(), results, allPass }, null, 1))
+writeFileSync('/Users/operator/workspace/sigtrap-fix-v1-sandbox/deploy/logs/canary-watch-result.json', JSON.stringify({ since: new Date(sinceMs).toISOString(), results, allPass }, null, 1))
 process.exit(allPass ? 0 : 1)

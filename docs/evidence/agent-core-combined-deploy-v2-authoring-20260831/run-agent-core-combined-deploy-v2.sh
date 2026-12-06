@@ -76,7 +76,7 @@
 # receipt, rerun NOOP, secret zero output.
 set -Eeuo pipefail
 
-readonly REPO_ROOT="/Users/yanfenma/workspace/project/dsh-agent-core"
+readonly REPO_ROOT="/Users/operator/workspace/project/dsh-agent-core"
 readonly TARGET_COMMIT="2392a41d4655ba25ed9e9749fbf8beb0ad1c71b4"
 readonly TRANSITION_MERGE="1aa8248893766aaf1caae17b2905e40061f0a147"
 readonly PAGINATION_MERGE="4d7ca245ec0b9f6ed8a650f742b94b39728331a7"

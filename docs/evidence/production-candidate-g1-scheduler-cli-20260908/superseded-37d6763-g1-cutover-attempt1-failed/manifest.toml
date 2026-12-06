@@ -1,6 +1,6 @@
 GOAL_NAME = "PRODUCTION_STAGE_ISOLATION_AND_ARTIFACT_INTEGRITY_V1"
 GENERATION_ID = "PRODUCTION_STAGE_ISOLATION_AND_ARTIFACT_INTEGRITY_V1--dsh-agent-core--37d6763--x86_64--g1"
-SOURCE_REPO = "/Users/yanfenma/workspace/project/dsh-agent-core"
+SOURCE_REPO = "/Users/operator/workspace/project/dsh-agent-core"
 SOURCE_SHA = "37d67638c298e2f8a6ec0b19cb87b7b436087cbc"
 SOURCE_TREE_STATE = "commit-tree at SOURCE_SHA (git-show extraction; worktree state irrelevant by construction)"
 BUILD_TOOLCHAIN = "node v26.7.0 on darwin/arm64"

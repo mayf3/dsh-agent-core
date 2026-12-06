@@ -14,7 +14,7 @@ OLD_SHA=1e3fa45c53d7a5c48e9b4c3fe071ebc475327b77ac0659b7a4e91c65e6df8125
 PHRASE='APPLY SVC_WORKFLOW_DEPLOY_F0C74EE_READER_V1'
 PASS=0; FAIL=0; RESULTS=""
 
-PRODDSN=$(grep '^DATABASE_URL=' /Users/yanfenma/.local/services/svc-workflow/.env | cut -d= -f2-)
+PRODDSN=$(grep '^DATABASE_URL=' /Users/operator/.local/services/svc-workflow/.env | cut -d= -f2-)
 SBXDSN=$(printf '%s' "$PRODDSN" | sed -E 's|:[0-9]+/|:5433/|')
 export PGPASSWORD=$(printf '%s' "$SBXDSN" | sed -E 's|^postgresql://[^:]+:([^@]*)@.*|\1|')
 PSQ() { psql -h 127.0.0.1 -p 5433 -U svc_wf -d svc_workflow_dogfood_clean -X -A -t -c "$1"; }
@@ -44,7 +44,7 @@ run_tv() { echo "$PHRASE" | bash "$TV" > "$SBX/last-run.log" 2>&1; echo $?; }
 
 # ---------- build TESTVARIANT (6 documented line patches, everything else identical)
 sed \
- -e "s|^SERVICE_DIR='/Users/yanfenma/.local/services/svc-workflow'|SERVICE_DIR='$SVCDIR'|" \
+ -e "s|^SERVICE_DIR='/Users/operator/.local/services/svc-workflow'|SERVICE_DIR='$SVCDIR'|" \
  -e "s|^BASE_URL='http://127.0.0.1:8989'|BASE_URL='http://127.0.0.1:8990'|" \
  -e 's|^RELEASE_SH="\$REPO/scripts/release.sh"|RELEASE_SH="/tmp/svc-wf-deploy-sbx/release-patched.sh"|' \
  -e 's|^restart_service() { /bin/launchctl kickstart -k "gui/\$(id -u)/\$LABEL"; }|restart_service() { echo "[TESTVARIANT] restart_service neutralized"; }|' \
@@ -59,9 +59,9 @@ chk "TESTVARIANT diff hunks = 12 lines (6 patches x 2)" "$DIFFN" "12"
 
 # pristine copies for reset — taken from the REAL production service dir
 # (constant old artiФact), never from the mutable sandbox dir
-cp /Users/yanfenma/.local/services/svc-workflow/svc-workflow "$SBX/pristine-old-binary"
+cp /Users/operator/.local/services/svc-workflow/svc-workflow "$SBX/pristine-old-binary"
 rm -rf "$SBX/pristine-migrations"
-cp -R /Users/yanfenma/.local/services/svc-workflow/migrations "$SBX/pristine-migrations"
+cp -R /Users/operator/.local/services/svc-workflow/migrations "$SBX/pristine-migrations"
 rm -rf "$SVCDIR/svc-workflow.backup-"*; cp "$SBX/pristine-old-binary" "$SVCDIR/svc-workflow"; rm -rf "$SVCDIR/migrations"; cp -R "$SBX/pristine-migrations" "$SVCDIR/migrations"
 
 echo "=============== S4: baseline drift => zero-write refusal"
@@ -141,12 +141,12 @@ chk "S7 ledger unchanged" "$(wc -l < "$SVCDIR/ledger.json" | tr -d ' ')" "$LED_B
 chk "S7 binary still new" "$(sha_of "$SVCDIR/svc-workflow")" "$NEW_SHA"
 
 echo "=============== production invariants (assert untouched by the whole matrix)"
-chk "PROD binary unchanged" "$(sha_of /Users/yanfenma/.local/services/svc-workflow/svc-workflow)" "$OLD_SHA"
+chk "PROD binary unchanged" "$(sha_of /Users/operator/.local/services/svc-workflow/svc-workflow)" "$OLD_SHA"
 unset PGPASSWORD
 PRODPW=$(printf '%s' "$PRODDSN" | sed -E 's|^postgresql://[^:]+:([^@]*)@.*|\1|')
 chk "PROD grb baseline unchanged" "$(PGPASSWORD="$PRODPW" psql -h 127.0.0.1 -p 5432 -U svc_wf -d svc_workflow_dogfood_clean -X -A -t -c "SELECT count(*) || '|' || md5(string_agg(binding_id::text||'|'||principal_id::text||'|'||role_key||'|'||enabled::text, E'\n' ORDER BY binding_id)) FROM global_role_bindings;")" "6|94d8249cb24587ac75bb3d46c8ddefdb"
 chk "PROD service pid still 1687" "$(launchctl print gui/$(id -u)/com.svc-workflow 2>/dev/null | awk '/^[[:space:]]*pid =/{print $3; exit}')" "1687"
-chk "PROD ledger unchanged (12 lines)" "$(wc -l < /Users/yanfenma/.local/services/svc-workflow/ledger.json | tr -d ' ')" "12"
+chk "PROD ledger unchanged (12 lines)" "$(wc -l < /Users/operator/.local/services/svc-workflow/ledger.json | tr -d ' ')" "12"
 
 echo; echo "=================== MATRIX SUMMARY"
 printf "$RESULTS\n"

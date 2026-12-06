@@ -1,6 +1,6 @@
 {
  "tool": "agent-memory-sigtrap-migration-v1",
- "file": "/Users/yanfenma/workspace/sigtrap-fix-v1-sandbox/corpus/shopping-MEMORY.md",
+ "file": "/Users/operator/workspace/sigtrap-fix-v1-sandbox/corpus/shopping-MEMORY.md",
  "applied": false,
  "mode": "dry-run",
  "original": {

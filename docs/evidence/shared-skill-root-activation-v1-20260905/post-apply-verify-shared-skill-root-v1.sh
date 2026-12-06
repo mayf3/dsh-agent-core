@@ -4,8 +4,8 @@
 set -uo pipefail
 
 PLIST="/Library/LaunchDaemons/ai.agent-core.runtime.plist"
-EXPECTED="/Users/yanfenma/.agents"
-EXPECTED_SKILLS="/Users/yanfenma/.agents/skills"
+EXPECTED="/Users/operator/.agents"
+EXPECTED_SKILLS="/Users/operator/.agents/skills"
 # OLD_PID: pass the pre-apply pid as arg 1 (the apply script prints OLD_PID=...);
 # default = the pid observed at 2026-09-06 census (68793).
 OLD_PID="${1:-68793}"

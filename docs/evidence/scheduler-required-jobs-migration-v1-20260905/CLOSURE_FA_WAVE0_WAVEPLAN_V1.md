@@ -41,7 +41,7 @@ SUMMARY_COUNTS.json       = job-row 级 buckets，与上不矛盾（40 = ΣMIGRA
 | 实例 | 进程 | root / store | 在役 | 判定 |
 |---|---|---|---|---|
 | system 域生产 runtime | launchd `ai.agent-core.runtime`，pid **72082**（本轮 `ps` 实证），`production-runtime.mjs --root /Users/authsvc/.agent-core --catchup 0` | store = `/Users/authsvc/.agent-core/scheduler/jobs.json`（V2） | YES（含 broker、router、feishu 面） | **CANONICAL** |
-| 用户域 scheduler-v2 | launchd gui `ai.agent-core.scheduler-v2`，pid **1696**，`--root /Users/yanfenma/.agent-core-scheduler-v2`（dsh-agent-core-main worktree 构建） | store = `~/.agent-core-scheduler-v2/scheduler/jobs.json`（本轮直接读取：恰 1 job = stock-daily-market-brief-001，**enabled=false**；2 occurrences 全 succeeded，后一次 deliveryStatus=not-delivered） | YES 但零在役业务 | **NON-CANONICAL**（历史 canary 面） |
+| 用户域 scheduler-v2 | launchd gui `ai.agent-core.scheduler-v2`，pid **1696**，`--root /Users/operator/.agent-core-scheduler-v2`（dsh-agent-core-main worktree 构建） | store = `~/.agent-core-scheduler-v2/scheduler/jobs.json`（本轮直接读取：恰 1 job = stock-daily-market-brief-001，**enabled=false**；2 occurrences 全 succeeded，后一次 deliveryStatus=not-delivered） | YES 但零在役业务 | **NON-CANONICAL**（历史 canary 面） |
 | 本地 scratch V1 | `~/.agent-core/scheduler/`（33B 空 V1） | — | NO | 无关 |
 | legacy 移动面 runtime | pid 18234（provider 已死，飞书面已摘 per feishu-splitbrain-v1） | 不含 scheduler 业务 | — | 无关 |
 
@@ -204,7 +204,7 @@ apply packet 的事实，均不改变 §4 的 gate 判定，但修正其分类�
    型；维持 EXECUTION_ONLY，但如果该汇报群送达长期失败不应记迁移失败——
    acceptance 以 workflow 实例创建成功为准，announce 尽力而为并在 packet 显式声明）。
 3. daily-thought 上游（04:22）delivery → 随想群 `oc_f2a66066…` 同上处理。
-4. 核验项新增：随想源目录路径 `/Users/yanfenma/.openclaw/groups/workspace-…/daily-thoughts/`
+4. 核验项新增：随想源目录路径 `/Users/operator/.openclaw/groups/workspace-…/daily-thoughts/`
    在 canonical runtime fresh session 下的可达性（OpenClaw workspace 路径 ≠ 当前
    agent workspace，可能需要路径迁移或 symlink 裁决）。
 

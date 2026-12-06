@@ -2,7 +2,7 @@
 # LOCAL_NATIVE_ARM64_PLATFORM_NORMALIZATION_V1 — READ-ONLY census part 2
 # critical command resolution / bin inventories / native modules / hardcoded /usr/local
 # / env files (redacted) / stateful data roots / GUI apps
-RAW="/Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/raw"
+RAW="/Users/operator/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/raw"
 
 # --- 19: critical command resolution (login zsh) ---
 CMDS="node npm npx yarn pnpm python3 python python3.9 python3.10 python3.11 python3.12 python3.13 pip3 pipx uv uvx git gh glab wget curl tmux deno bun starship cmake ninja make gcc g++ clang clang++ psql pg_ctl pg_dump redis-server redis-cli nginx syncthing tailscale tailscaled cloudflared ngrok docker ffmpeg ffprobe pandoc tesseract jq yq fzf rg fd bat eza exa htop sqlite3 mysql mongod ssh gpg op age brew arch zoxide atuin claude codex go rustc cargo ruby gem php composer perl java javac mvn gradle ant dotnet R Rscript latex pdflatex openssl sshpass mosquitto_sub tor aria2c axel htop btop ncdu duf lazygit delta batcat exiftool imagemagick convert magick sox"

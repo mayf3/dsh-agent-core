@@ -10,7 +10,7 @@
 ```
 恢复 审计 = PASS
 RUNNER_SHA256_MATCH = YES
-B1_CLOSED = YES（三处 git 全部以 yanfenma/uid502 执行，dubious ownership 结构性关闭）
+B1_CLOSED = YES（三处 git 全部以 operator/uid502 执行，dubious ownership 结构性关闭）
 SANDBOX_MATRIX = 15/15 PASS（v6 独立复跑）
 V5_OTHER_LOGIC = UNCHANGED（v5→v6 diff 仅 B1 修复 + v6 命名，其余字节不变）
 BLOCKERS = NONE
@@ -23,17 +23,17 @@ PRODUCTION_CHANGE = NONE
 diff 仅含四组变更，全部服务于 B1 或版本命名，其余（ATOMIC_JS / rollback / canary /
 synthetic / 交付与健康检查 / 全部 pin）与 v5 **字节不变**：
 
-1. `git_as_repo_owner()` = `/usr/bin/sudo -n -u yanfenma /usr/bin/git -C "$REPO" "$@"`；
+1. `git_as_repo_owner()` = `/usr/bin/sudo -n -u operator /usr/bin/git -C "$REPO" "$@"`；
    三处 authority 查询（cat-file -t / show spec blob / merge-base --is-ancestor main）全部改走该函数。
    全文已无任何裸 `git` 调用（grep 证实仅剩函数体、注释与 `.git` stat 检查）。
 2. 新增六个 fail-closed repo 漂移门（在 git 调用之前）：realpath == `REPO_PIN`、repo 为普通目录、
-   属主 uid == 502、`.git` 为普通目录、`.git` 非符号链接、`id -u yanfenma` == 502（名字/uid 绑定）。
+   属主 uid == 502、`.git` 为普通目录、`.git` 非符号链接、`id -u operator` == 502（名字/uid 绑定）。
 3. `REPO_PIN/REPO_OWNER_NAME/REPO_OWNER_UID` pin 常量。
 4. v6 命名（owner 命令、确认短语 `APPLY EXACT_CTO_OPENCLAW_RECOVERY_V6`、参数错误文案、启动日志）。
 
 ## 2. 重点项逐条结论
 
-- **三处 git 全部以 yanfenma/uid502 执行**：YES。root 下 `sudo -n -u yanfenma` 免密成立
+- **三处 git 全部以 operator/uid502 执行**：YES。root 下 `sudo -n -u operator` 免密成立
   （root 切换任意用户无需口令）；git 进程 euid=502。
 - **pinned commit 73ec666 与 accepted Spec blob 校验**：YES 且逐项实测——以与
   `git_as_repo_owner` 完全相同的 euid 条件（uid 502，即本审计用户）执行：

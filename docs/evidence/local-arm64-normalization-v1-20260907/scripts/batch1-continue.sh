@@ -1,7 +1,7 @@
 #!/bin/bash
 # BATCH-1 continuation: wget function proof + remaining tools (tmux starship cmake deno)
 # All function tests run inside a subshell so they cannot kill this script.
-RAW="/Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/raw"
+RAW="/Users/operator/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/raw"
 BREW=/opt/homebrew/bin/brew
 export HOMEBREW_NO_AUTO_UPDATE=1
 PROOF="$RAW/32-batch1-proof.txt"

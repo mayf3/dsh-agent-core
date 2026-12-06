@@ -47,8 +47,8 @@ Accepted ACTIVATION_V2 materially re-frames the production activation the V1 pac
 
 ```text
                        V1 @ b5717e3 (packet 14c0c7a)         ACTIVATION_V2 @ 161e2ff (current)
-TARGET DOMAIN          authsvc domain (uid /Users/authsvc)   yanfenma unified backend (127.0.0.1:8787,
-                                                            root /Users/yanfenma/.agent-core)
+TARGET DOMAIN          authsvc domain (uid /Users/authsvc)   operator unified backend (127.0.0.1:8787,
+                                                            root /Users/operator/.agent-core)
 REGISTRY CARDINALITY   exactly 92 (fail-closed otherwise)    88 (92-check binds only in bootstrap branch)
 CREDENTIAL ACQUISITION TEN_GATE_BOOTSTRAP from converged      ONE_CANONICAL_OWNER_REAUTH
                        snapshot (legacyCredentialReuse)      (LEGACY_CONVERGED_BOOTSTRAP_SELECTED = NO)
@@ -112,7 +112,7 @@ READY_FOR_PRODUCTION_SLOT                        NOT DECLARED — blocked only b
 - GOAL_STATUS = ACTIVE; phase remains POST_ACCEPTANCE_CURRENT_MAIN_RECONCILIATION; returned at
   TRUE SEMANTIC OWNER GATE with two executable options:
   (A) REALIGN this Goal's predeployment lane to accepted ACTIVATION_V2 @161e2ff
-      (yanfenma-88 / owner-reauth / stock+ceo+cto; V2 predeployment work = CTR-ACT2-001 closure
+      (operator-88 / owner-reauth / stock+ceo+cto; V2 predeployment work = CTR-ACT2-001 closure
       freeze for the new domain + CTR-ACT2-002 domain-constants realignment + ACC-ACT2-001..006);
   (B) KEEP the V1 lane explicitly scoped to the authsvc domain (packet 14c0c7a already satisfies
       all V1-frame ready conditions; nothing further to build — Goal would sit READY_FOR_PRODUCTION_SLOT

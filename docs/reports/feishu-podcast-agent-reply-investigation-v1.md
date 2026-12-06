@@ -13,14 +13,14 @@
 TASK_NAME                 = 回复 调查
 AGENT_ID                  = agt_podcast-producer-agent（openclaw id: podcast-producer-agent，显示名「播客制作人」；
                             飞书侧 bot 显示名「李逍遥」不在任何本地配置文件，身份按 chat binding 判定，未按显示名猜测）
-FEISHU_CHAT_ID            = oc_516baf0ca1dee279bd080ec1e929bac0（群聊；openclaw + agent-core 两层 binding 一致）
+FEISHU_CHAT_ID            = oc_000000000000000000000000bb219ffc（群聊；openclaw + agent-core 两层 binding 一致）
 SESSION_ID                = main（agent-core Binding activeSessionId = "main"；session key
                             "consolidation:session:main" 出现在 workspace MEMORY.md 条目 Source 中）
 DSH_HOME                  = /Users/authsvc/.agent-core（live agent-core 运行时 root，pid 53919，只读边界外；
-                            同结构可读拷贝 /Users/yanfenma/.agent-core 为 stale 测试副本，用于证据）
-WORKSPACE                 = /Users/yanfenma/.openclaw/groups/workspace-oc_516baf0ca1dee279bd080ec1e929bac0
+                            同结构可读拷贝 /Users/operator/.agent-core 为 stale 测试副本，用于证据）
+WORKSPACE                 = /Users/operator/.openclaw/groups/workspace-oc_000000000000000000000000bb219ffc
                             （播客制作人主 workspace；转录输入文件位于 voice-tech workspace
-                             oc_90142ae290925820dcbac9717011d4af/output/ 下）
+                             oc_000000000000000000000000170289ac/output/ 下）
 
 INCIDENT_A:  TURN_STATE = 有 terminal 但 final text 为空（session 无任何 assistant text）
              SESSION_FINAL_TEXT_LENGTH = 0
@@ -81,15 +81,15 @@ NEXT_TASK = 回复 执行
    - 播客 workspace 记忆条目的 `Source: consolidation:session:main`（agent-core 的 Binding
      `activeSessionId = "main"` 命名），与 openclaw 的 session key（`agent:...:feishu:group:...`）不同。
 2. **Binding 双层一致**（未依赖显示名）：
-   - openclaw：`bindings[] {agentId: podcast-producer-agent, match: {channel: feishu, peer: {kind: group, id: oc_516baf0ca1dee279bd080ec1e929bac0}}}`
-   - agent-core：`bindings.json → feishu:oc_516baf0ca1dee279bd080ec1e929bac0 → activeAgentId: agt_podcast-producer-agent, activeSessionId: main`
-   - agent-core `primary-workspaces.json → agt_podcast-producer-agent → workspace-oc_516baf0ca1dee279bd080ec1e929bac0`
+   - openclaw：`bindings[] {agentId: podcast-producer-agent, match: {channel: feishu, peer: {kind: group, id: oc_000000000000000000000000bb219ffc}}}`
+   - agent-core：`bindings.json → feishu:oc_000000000000000000000000bb219ffc → activeAgentId: agt_podcast-producer-agent, activeSessionId: main`
+   - agent-core `primary-workspaces.json → agt_podcast-producer-agent → workspace-oc_000000000000000000000000bb219ffc`
 3. **「李逍遥」**：在 openclaw.json、agentClients、employees.json、各配置文件均无此字符串；
    它是飞书侧 bot 显示名（飞书开发者后台层面），本地不可见。本调查以 chat id 为准。
 4. **模型路由**（agent-core home settings.yaml，Aug 20 烘焙副本）：`agent-default-model: {provider: zai, model: glm-5.3}`；
    另配置 oc-go/deepseek-v4-flash、opencode-go、ollama 作为 fallback 池。
 5. **输入文件**：转录位于 voice-tech workspace
-   `/Users/yanfenma/.openclaw/groups/workspace-oc_90142ae290925820dcbac9717011d4af/output/逸林港式茶餐厅 5-转录.md`
+   `/Users/operator/.openclaw/groups/workspace-oc_000000000000000000000000170289ac/output/逸林港式茶餐厅 5-转录.md`
    （mtime 2026-08-29 16:33 +08，由语音技术专家群 oc_90142ae 的转录回合产出，该群记忆完整、无本次事故）。
 
 ---
@@ -194,7 +194,7 @@ NEXT_TASK = 回复 执行
 ## 6. 开放问题 / 边界
 
 - **O1（证据边界）**：live 运行时 session jsonl（含 turnExecutionId、generation、childPid、finish_reason、
-  max_tokens）位于 `/Users/authsvc/.agent-core/**` 与 `/Users/authsvc/.dsh/**`，本轮 yanfenma 身份无读权限
+  max_tokens）位于 `/Users/authsvc/.agent-core/**` 与 `/Users/authsvc/.dsh/**`，本轮 operator 身份无读权限
   （与本仓库历史轮次"no access to /Users/authsvc/**"边界一致）。C 的 finish_reason 与 A 的
   provider 空响应原因在 回复 执行 轮需 Owner 侧或授权读取确认。
 - **O2（运行时版本）**：本轮代码证据取自本仓库源码（`docs/lark-ux-phase1-v2-spec` 分支），live 运行时为

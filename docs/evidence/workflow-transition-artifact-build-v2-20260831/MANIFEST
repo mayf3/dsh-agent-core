@@ -1,5 +1,5 @@
 === EVIDENCE MANIFEST — workflow-transition-artifact-build-v2-20260831 ===
-artifact dir (canonical, user-private 0700): /Users/yanfenma/workspace/deployment-artifacts/workflow-transition-final-f4bc431
+artifact dir (canonical, user-private 0700): /Users/operator/workspace/deployment-artifacts/workflow-transition-final-f4bc431
 15be1175082f262783c1d1bca28ab85548bd0073cd69050f4252c897623e635e  DEPLOYMENT_MANIFEST.json
 bfca69d42005f04a5845a7052d8f2f7e6d7ce637b552e16fa8853d6dc5b29f93  SOURCE_STAMP.json
 a86ec671ab7a2ceec5ae53204a1f29335b70a6addd6bc96a80876189ce6bbde3  artifact-dir-MANIFEST.md

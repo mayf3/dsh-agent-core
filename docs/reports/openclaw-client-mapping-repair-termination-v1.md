@@ -15,7 +15,7 @@
 | 对象 | 终态（2026-08-31 21:26–21:30 复核） |
 |---|---|
 | `scripts/repair-efficiency-agent-client-mapping-canary.sh` | 无运行进程；repo 内 untracked 保留原地（sha256 `4a383831…`），另封存去执行位副本 |
-| `gui/505/ai.openclaw.gateway` | 未运行：18789 无监听（`nc -z` rc=1）、无 gateway 进程；yanfenma 无法打印 gui/505 域（125），root kickstart 两次同样 125（见封存 run log） |
+| `gui/505/ai.openclaw.gateway` | 未运行：18789 无监听（`nc -z` rc=1）、无 gateway 进程；operator 无法打印 gui/505 域（125），root kickstart 两次同样 125（见封存 run log） |
 | 端口 `18789` | 关闭 |
 | `~/.openclaw/openclaw.json` | sha256 == runner 的 PRE_SHA256 `3d34b79c…`——两次修复的映射替换已被 runner 自动字节级回滚，**从未生效**；本轮未做任何再写入 |
 | repair lock（`.efficiency-client-mapping-repair.lock`） | 无残留 |

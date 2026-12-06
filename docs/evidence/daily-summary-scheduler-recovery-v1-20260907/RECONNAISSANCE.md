@@ -8,8 +8,8 @@
 | 实例 | 进程 | root / store | 角色 |
 |---|---|---|---|
 | system 域 `ai.agent-core.runtime` | pid 51361 (`launchctl print system/…` state=running) | `/Users/authsvc/.agent-core`；store=`…/scheduler/jobs.json` | **CANONICAL 生产**（feishu 活跃面；09-05 ASM canary f1dda993 实证经此执行） |
-| gui 域 `ai.agent-core.runtime` | pid 35940（runtime-evidence.jsonl: 20:47 SIGTERM 18404 → composed/ready 35940） | `/Users/yanfenma/.agent-core`；store=33B 空 V1（mtime Aug 17 未变） | 用户域 runtime（glm53 wrapper；feishu:false） |
-| gui 域 `ai.agent-core.scheduler-v2` | pid 60339 | `/Users/yanfenma/.agent-core-scheduler-v2`；store=version2、恰 1 job=`stock-daily-market-brief-001`(disabled) | NON-CANONICAL 历史证据（08-30 stock canary），DO_NOT_WRITE |
+| gui 域 `ai.agent-core.runtime` | pid 35940（runtime-evidence.jsonl: 20:47 SIGTERM 18404 → composed/ready 35940） | `/Users/operator/.agent-core`；store=33B 空 V1（mtime Aug 17 未变） | 用户域 runtime（glm53 wrapper；feishu:false） |
+| gui 域 `ai.agent-core.scheduler-v2` | pid 60339 | `/Users/operator/.agent-core-scheduler-v2`；store=version2、恰 1 job=`stock-daily-market-brief-001`(disabled) | NON-CANONICAL 历史证据（08-30 stock canary），DO_NOT_WRITE |
 
 ## 2. 三个 store 的 read-back 结果（本轮实测）
 
@@ -27,7 +27,7 @@
 
 | Goal 要求的字段 | 机械判定 |
 |---|---|
-| CURRENT_AGENT_ID | ZCode main agent（workspace dsh-agent-core，OS 用户 yanfenma）；非 broker registry 的 agt_ Agent，无（也不应有）MachineClient credential |
+| CURRENT_AGENT_ID | ZCode main agent（workspace dsh-agent-core，OS 用户 operator）；非 broker registry 的 agt_ Agent，无（也不应有）MachineClient credential |
 | CURRENT_PROFILE | agent-core-production 工作面（本 ZCode 会话不在 agent-core runtime 内） |
 | SCHEDULER_READ_AVAILABLE | 本 shell 直读 store=NO（§2 权限）；经生产 CLI=需 authsvc 身份；经 broker=需 credential ⇒ 需 Owner sudo 通道 |
 | SCHEDULER_MUTATION_TOOL_VISIBLE | broker scheduler capability 存在于 live app（`app/packages/broker/src/capabilities/scheduler.js`，manifest 含 credential_unavailable / mutation_outcome_unknown 错误码声明）；本 ZCode 会话无内置 scheduler 工具（cron-helper fail-loud 条款适用） |
@@ -49,7 +49,7 @@ ROOT_CAUSE_CLASSIFICATION = **B/C 复合（credential 存在于生产但未注�
 
 ## 5. 任务规格（冻结自 Goal TARGET_BEHAVIOR，业务原型=family fixture）
 
-- 目标 Agent = `agt_daily-thought-agent`（primary-workspaces.json + bindings.json 在证：workspace=`workspace-oc_f2a66066…`，即 daily-thoughts raw/distilled 所在群；delivery to=`chat:oc_f2a6606689691fd7f0a7c7078a0bf2e9`）
+- 目标 Agent = `agt_daily-thought-agent`（primary-workspaces.json + bindings.json 在证：workspace=`workspace-oc_f2a66066…`，即 daily-thoughts raw/distilled 所在群；delivery to=`chat:oc_000000000000000000000000f5ed3350`）
 - 命名对齐 fixture 族（`daily-thoughts-summary-001` 旧 OpenClaw 原型，expr/tz 不同——新任务按 TARGET_BEHAVIOR=22:00 Asia/Shanghai，滚动 7 自然日，raw 只读，只补缺失/明显不完整，最后发预览）
 - 执行载体：live app `scripts/agentcore-cron.mjs`（CONTROL-ONLY CLI：写经 cross-process lock 单一 mutation authority；identity=effective OS user，非 request input——免 credential gate 的 canonical operator 面而**非**绕过：它与 broker capability 同受 store 锁与 V2 引擎消费）
 

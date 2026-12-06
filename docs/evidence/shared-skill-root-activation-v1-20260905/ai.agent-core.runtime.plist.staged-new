@@ -9,7 +9,7 @@
 		<key>BROKER_AUTH_ORIGIN</key>
 		<string>http://127.0.0.1:4001</string>
 		<key>DSH_AGENTS_HOME</key>
-		<string>/Users/yanfenma/.agents</string>
+		<string>/Users/operator/.agents</string>
 		<key>DSH_AGENT_CHILD_GID</key>
 		<string>20</string>
 		<key>DSH_AGENT_CHILD_UID</key>

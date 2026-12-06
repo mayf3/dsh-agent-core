@@ -56,7 +56,7 @@
 - live harness = `/usr/local/libexec/agent-core/harness`，非 git 树，`package.json` =
   `@deepseek-ai/dsh-root 0.1.0-rc.8`，`packageManager: pnpm@11.7.0`，pnpm-lock.yaml（700,679 B，2026-08-22）。
 - **`harness/.source-stamp` 缺失**（reuse 判定失效缺口，前置调查 G9 已记录，至今未修）。
-- HARNESS_SRC 仓库 `/Users/yanfenma/workspace/github/deepseek-harness` 当前 HEAD =
+- HARNESS_SRC 仓库 `/Users/operator/workspace/github/deepseek-harness` 当前 HEAD =
   `ce98f683972755a8733fa3c8c1a5582d0d441bbe`，**dirty = 116 个文件**——与今天失败的 arm64 harness
   stamp（`ce98f68…bbe` + `116`，43 字节，格式 = commit+dirtyCount，`trusted-cp-deploy-install.sh:156`）
   完全一致：**今天那次 arm64 closure 是用 dirty 源构建的**。
@@ -94,7 +94,7 @@
 ### 1.6 launchd / 运行进程
 
 - 服务 `system/ai.agent-core.runtime` running；生产 runtime PID 88683（今日 21:09:58 起，晚于 13:47 回滚）。
-- **共享消费者警示**：调度 V2 side rig（PID 71743，yanfenma）使用**同一** trusted
+- **共享消费者警示**：调度 V2 side rig（PID 71743，operator）使用**同一** trusted
   `node-runtime/bin/node`，其 child（PID 76876）使用**同一** live `harness/apps/cli/lib/bin.js`。
   mobile canary（PID 57064/57788）用 `/usr/local/bin/node` + 独立 harness worktree，与 trusted root 无关。
   → 切换窗口必须协调 side rig（§5.6）；回滚同理。

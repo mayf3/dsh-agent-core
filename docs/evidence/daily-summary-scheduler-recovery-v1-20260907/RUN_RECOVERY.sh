@@ -29,8 +29,8 @@ TARGET_AGENT='agt_daily-thought-agent'
 TARGET_NAME='每日摘要检查 - 滚动7天 raw/distilled 补生成'
 TARGET_CRON='0 22 * * *'
 TARGET_TZ='Asia/Shanghai'
-TARGET_DELIVERY_TO='chat:oc_f2a6606689691fd7f0a7c7078a0bf2e9'
-TARGET_MESSAGE='执行每日摘要检查任务（滚动 7 天模式）：工作目录 /Users/yanfenma/.openclaw/groups/workspace-oc_f2a6606689691fd7f0a7c7078a0bf2e9/daily-thoughts/，raw/ 为原始随想（只读，禁止修改），distilled/ 为提炼摘要。检查范围：今天往前滚动 7 个自然日（D-0 至 D-6），逐日检查 raw 是否存在、distilled 摘要是否存在、已有摘要是否明显不完整（空文件、仅标题、正文明显未覆盖 raw 要点）。处理规则：raw 存在且摘要缺失或明显不完整 → 基于 raw 补生成摘要（核心观点、主题分类、关键词、情绪走向），写入 distilled/YYYY-MM-DD-summary.md；摘要已存在且完整 → 跳过不重写；raw 不存在 → 跳过该日；任何情况下不得修改或删除 raw/ 下原始记录。完成后发送检查结果预览：逐日列出 raw 有/无、摘要状态（缺失/不完整已补/完整跳过）及本次补生成文件清单。'
+TARGET_DELIVERY_TO='chat:oc_000000000000000000000000f5ed3350'
+TARGET_MESSAGE='执行每日摘要检查任务（滚动 7 天模式）：工作目录 /Users/operator/.openclaw/groups/workspace-oc_000000000000000000000000f5ed3350/daily-thoughts/，raw/ 为原始随想（只读，禁止修改），distilled/ 为提炼摘要。检查范围：今天往前滚动 7 个自然日（D-0 至 D-6），逐日检查 raw 是否存在、distilled 摘要是否存在、已有摘要是否明显不完整（空文件、仅标题、正文明显未覆盖 raw 要点）。处理规则：raw 存在且摘要缺失或明显不完整 → 基于 raw 补生成摘要（核心观点、主题分类、关键词、情绪走向），写入 distilled/YYYY-MM-DD-summary.md；摘要已存在且完整 → 跳过不重写；raw 不存在 → 跳过该日；任何情况下不得修改或删除 raw/ 下原始记录。完成后发送检查结果预览：逐日列出 raw 有/无、摘要状态（缺失/不完整已补/完整跳过）及本次补生成文件清单。'
 
 cron_cli() {
   # cron_cli <store-independent args...>  (runs under authsvc identity)
@@ -150,7 +150,7 @@ elif len(targets) == 1:
     if '7 个自然日' not in msgs: deltas.append('--message-refresh')
     if '不得修改' not in msgs: deltas.append('--message-refresh')
     if '预览' not in msgs: deltas.append('--message-refresh')
-    if (j.get('delivery') or {}).get('to') != 'chat:oc_f2a6606689691fd7f0a7c7078a0bf2e9': deltas.append('--deliver-refresh')
+    if (j.get('delivery') or {}).get('to') != 'chat:oc_000000000000000000000000f5ed3350': deltas.append('--deliver-refresh')
     print(f'UPDATE {j["id"]}')
     for d in deltas: print(f'DELTA {d}')
     if not deltas: print('NO_DELTA')

@@ -17,9 +17,9 @@
   => "Mach-O 64-bit bundle arm64"（dormant 菜单项；当前元组
      prebuilds/darwin-x64/pty.node 实测 "Mach-O 64-bit bundle x86_64"）
   修正规则（runner addon_arch_check）对 3 棵真实树全部 PASS：
-    clean-source        /Users/yanfenma/workspace/github/deepseek-harness-clean-coldbackup-514ab7b/node_modules  PASS
+    clean-source        /Users/operator/workspace/github/deepseek-harness-clean-coldbackup-514ab7b/node_modules  PASS
     installed-harness   /usr/local/libexec/agent-core/harness/node_modules                                        PASS
-    candidate-worktree  /Users/yanfenma/workspace/project/dsh-agent-core.worktree-luna-fallback-candidate/node_modules PASS（参考）
+    candidate-worktree  /Users/operator/workspace/project/dsh-agent-core.worktree-luna-fallback-candidate/node_modules PASS（参考）
 [功能性 Rosetta 证明]
   trusted x64 node 启动 clean harness CLI：
   $ /usr/local/libexec/agent-core/node-runtime/bin/node apps/cli/lib/bin.js --version

@@ -4,8 +4,8 @@
  # Authority queries must run as the repository owner (uid 502). Running bare git
  # as root trips git >= 2.35.2 dubious-ownership (CVE-2022-24765) and aborts here.
  git_as_repo_owner() {
--  /usr/bin/sudo -n -u yanfenma /usr/bin/git -C "$REPO" "$@"
-+  /usr/bin/git -C "$REPO" "$@" # GATE-TEST: direct uid-502 identity (identical to sudo -n -u yanfenma output identity; sudo not executable this round)
+-  /usr/bin/sudo -n -u operator /usr/bin/git -C "$REPO" "$@"
++  /usr/bin/git -C "$REPO" "$@" # GATE-TEST: direct uid-502 identity (identical to sudo -n -u operator output identity; sudo not executable this round)
  }
 
  credential_pin_check() {

@@ -31,7 +31,7 @@ DOMAIN_OWNER 导致分页 403）——详见 §3。二者修复都不在本轮�
   （interactive phrase: `APPLY WORKFLOW_CANARY_PREP_V2`）
 - 为什么需要 owner：冻结 canary 身份的 clientSecret 只存在于
   `/usr/local/libexec/agent-core/config/agent-credentials.json`（0600, uid 505
-  authsvc），本会话（yanfenma，无 sudo）无法读取；伪造/绕过身份被
+  authsvc），本会话（operator，无 sudo）无法读取；伪造/绕过身份被
   identity-auth 调查（A_CAN_SPOOF_B=NO 架构）禁止。runner 内 secret 只存在于
   root 进程的 shell 变量，永不回显、永不落盘。
 - runner 逐步：G0 前置（root/文件/健康/**allowlist 必须缺席**/写闸门已开核

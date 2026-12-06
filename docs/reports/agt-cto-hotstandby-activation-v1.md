@@ -77,7 +77,7 @@ strict 验证；零变更失败不重启；exit 1/4 语义与 ROLLBACK_INCOMPLET
 ## 4. 边界
 
 DOCS ONLY（1 报告 + 1 evidence 目录）；零 sudo 执行；零生产变更（runner 从未运行，
-仅在 yanfenma 身份下验证 root 门 exit 2）；候选 worktree 与主 repo 既有 WIP 原样保留。
+仅在 operator 身份下验证 root 门 exit 2）；候选 worktree 与主 repo 既有 WIP 原样保留。
 
 ## 5. 非阻断观察
 

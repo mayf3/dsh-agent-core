@@ -31,7 +31,7 @@ SUMMARY_WRITE_POLICY = ONLY_MISSING_OR_OBVIOUSLY_INCOMPLETE
 RAW_RECORD_MUTATION = NONE
 FINAL_RESULT_PREVIEW = ENABLED
 AGENT = agt_daily-thought-agent
-DELIVERY = {"mode": "announce", "channel": "feishu", "to": "chat:oc_f2a6606689691fd7f0a7c7078a0bf2e9"}
+DELIVERY = {"mode": "announce", "channel": "feishu", "to": "chat:oc_000000000000000000000000f5ed3350"}
 scheduleRevision = 1
 updatedAtMs = 1788788472854
 NEXT_RUN = 2026-09-07 22:00:00 UTC+08:00=+8 (utc=2026-09-07T14:00:00+00:00)
@@ -57,8 +57,8 @@ FINAL_READBACK = PASS
 
 ```
 sudo cp /tmp/dsrs-v1-prod.c4usfZ/pre.json /tmp/dsrs-v1-prod.c4usfZ/post.json \
-  /Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/daily-summary-scheduler-recovery-v1-20260907/ \
-  && sudo chown yanfenma /Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/daily-summary-scheduler-recovery-v1-20260907/{pre,post}.json
+  /Users/operator/workspace/project/dsh-agent-core/docs/evidence/daily-summary-scheduler-recovery-v1-20260907/ \
+  && sudo chown operator /Users/operator/workspace/project/dsh-agent-core/docs/evidence/daily-summary-scheduler-recovery-v1-20260907/{pre,post}.json
 ```
 
 （pre.json 为生产 store 21-job 全量快照，仅任务定义、无 credential 字段；本轮写入前已声明不做 secret 扫描绕过。）

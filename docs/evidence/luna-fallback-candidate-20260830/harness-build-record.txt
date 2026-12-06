@@ -1,5 +1,5 @@
 HARNESS CANDIDATE BUILD RECORD (备用 执行, 2026-08-30)
-source worktree   = /Users/yanfenma/workspace/github/deepseek-harness-clean-coldbackup-514ab7b (git worktree, branch master @ 514ab7b)
+source worktree   = /Users/operator/workspace/github/deepseek-harness-clean-coldbackup-514ab7b (git worktree, branch master @ 514ab7b)
 build commit      = 514ab7b0029141b88c807704764d0d3e1eea1da4 (= Parent V2 POL-V2-010 DSH_COMMIT_PIN; on harness origin/master)
 package           = @deepseek-ai/dsh-root 0.1.0-rc.8 (= DSH_VERSION_PIN)
 pre-build state   = git status --porcelain EMPTY (dirtyCount measured 0 — honest, not assumed)

@@ -1,6 +1,6 @@
 {
  "tool": "agent-memory-sigtrap-migration-v1",
- "file": "/Users/yanfenma/.openclaw/groups/workspace-oc_3ce9cb52ea6d64f64a3197a978dd8c89/MEMORY.md",
+ "file": "/Users/operator/.openclaw/groups/workspace-oc_000000000000000000000000c9150bfe/MEMORY.md",
  "applied": true,
  "mode": "apply",
  "original": {
@@ -1483,7 +1483,7 @@
   }
  ],
  "refused": null,
- "backup": "/Users/yanfenma/workspace/sigtrap-fix-v1-sandbox/deploy/migration-backups/agt_ceo-agent/MEMORY.md.pre-sigtrapfix-v1-2026-09-02T04-40-09-123Z",
+ "backup": "/Users/operator/workspace/sigtrap-fix-v1-sandbox/deploy/migration-backups/agt_ceo-agent/MEMORY.md.pre-sigtrapfix-v1-2026-09-02T04-40-09-123Z",
  "migrated": {
   "bytes": 51151,
   "sha256": "bd3a866b48e96f56e4b3066553a22a0f8ee824292d2f0f70f9f3b96b6f28ca83"

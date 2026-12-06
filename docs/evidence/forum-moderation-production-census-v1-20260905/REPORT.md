@@ -59,7 +59,7 @@ Live broker = **pre-V2 face**：
 
 ## 5. FORUM_MODERATE_GRANT_CLOSURE = AUDITED（路径审计，apply 本身属生产 mutation）
 
-**生产 auth**：pid 56983，`/Users/yanfenma/workspace/project/production-auth-service-57258ec33…/`（launchd `com.auth-service`，system domain）。57258ec（PR #44 scheduler CCR merge）是 github/main ae6da9a 的祖先。
+**生产 auth**：pid 56983，`/Users/operator/workspace/project/production-auth-service-57258ec33…/`（launchd `com.auth-service`，system domain）。57258ec（PR #44 scheduler CCR merge）是 github/main ae6da9a 的祖先。
 
 **Registry 现状**：
 

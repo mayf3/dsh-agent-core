@@ -2,7 +2,7 @@
 
 - TASK_NAME = 制品 执行（TASK_TYPE = 执行；CTR-HD-006 链第 2 环 ARTIFACT_BUILD；Recipient = 新的 Deployment Build Agent）
 - 日期：2026-08-31；Authority = `AGENT_CORE_WORKFLOW_TRANSITION_PINNED_HOTFIX_DEPLOYMENT_V1`（accepted @ github/main `1a9b81de`，PR #131；本轮 fetch 实证 merge commit == origin/main tip 且为其祖先）
-- 制品（canonical，用户私有 0700，非 /tmp）：`/Users/yanfenma/workspace/deployment-artifacts/workflow-transition-final-f4bc431/`
+- 制品（canonical，用户私有 0700，非 /tmp）：`/Users/operator/workspace/deployment-artifacts/workflow-transition-final-f4bc431/`
 - **本轮零生产触碰、零 sudo、零重启、零 Grant/canary/真实 transition；制品完成 ≠ 已部署。**
 
 ## 0. 结论
@@ -18,7 +18,7 @@ TARGET_GIT_BLOB = 577c8778cf35810ce7538aff52ab354e0c1dddc6
 PRODUCTION_PREIMAGE_BLOB = 04ca8550fbdaf9b66624dea42701a8a9af7547a8
 PRODUCTION_PREFLIGHT = PASS（五项全过，fresh 只读；详见 §4）
 
-ARTIFACT_PATH = /Users/yanfenma/workspace/deployment-artifacts/workflow-transition-final-f4bc431/workflow-transition-f4bc431.tar
+ARTIFACT_PATH = /Users/operator/workspace/deployment-artifacts/workflow-transition-final-f4bc431/workflow-transition-f4bc431.tar
 ARTIFACT_SHA256 = 67e5e183722ed50601ff84ca7dc0f6c217bc4f67c4ce826f301f53ef40f82473
 ARTIFACT_BYTE_SIZE = 30720
 
@@ -57,7 +57,7 @@ NEXT_TASK = 制品 审计
 ## 1. Worktree Gate 与停止条件判定（ACC-HD-008）
 
 - fetch 后 `origin/main = 1a9b81de`（fetch 输出 `1fdf8c3..1a9b81d`）；`git merge-base --is-ancestor 1a9b81de origin/main` = PASS（merge commit 即当前 tip）。
-- 独立 clean worktree（detached @ `f4bc431`，porcelain 空；不进入/不清理用户已有 checkout）：`/Users/yanfenma/workspace/deployment-worktrees/workflow-transition-final-f4bc431`。
+- 独立 clean worktree（detached @ `f4bc431`，porcelain 空；不进入/不清理用户已有 checkout）：`/Users/operator/workspace/deployment-worktrees/workflow-transition-final-f4bc431`。
 - 冻结面验证：`HEAD:…workflow.js` blob = `577c8778…`（== dispatch pin）；六兄弟运行时文件 blob（mapping `890d35b9` / schema `13f80f87` / transport `b697850c` / relay `24c0931a` / registry `7cd71350` / index `6c4a60af`）与基线审计 §A 逐项一致。
 - 停止条件五项逐一判定，均未触发：
   1. Authority 撤销/supersede：frontmatter `status: accepted`、`superseded_by: null`（origin/main 实读）——未触发。

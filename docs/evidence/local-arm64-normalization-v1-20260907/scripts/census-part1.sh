@@ -2,7 +2,7 @@
 # LOCAL_NATIVE_ARM64_PLATFORM_NORMALIZATION_V1 — READ-ONLY census part 1
 # system identity / PATH / Rosetta / processes / launchd / dual brew
 # No install, no upgrade, no restart, no rewrite.
-RAW="/Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/raw"
+RAW="/Users/operator/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/raw"
 
 sec(){ echo; echo "===== $1 ====="; }
 
@@ -77,7 +77,7 @@ PYEOF
 
 /usr/bin/python3 - > "$RAW/08-launchd-executables-arch.txt" 2>&1 <<'PYEOF'
 import json,subprocess,os
-RAW="/Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/raw"
+RAW="/Users/operator/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/raw"
 data=json.load(open(RAW+"/07-launchd-plists-sanitized.json"))
 for doc in data:
     if "error" in doc:

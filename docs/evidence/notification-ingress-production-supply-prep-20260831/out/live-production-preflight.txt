@@ -28,7 +28,7 @@ service|disabled|2
 318
 
 ## launchd production target
-/Users/yanfenma/workspace/project/production-auth-service-3b2ae71c/dist/src/server.js
+/Users/operator/workspace/project/production-auth-service-3b2ae71c/dist/src/server.js
 authsvc
 
 ## deploy dir git state

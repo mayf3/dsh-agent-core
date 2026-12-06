@@ -52,7 +52,7 @@ the decisive evidence.
 ## NEXT_EXECUTABLE_ACTION (Owner, unchanged command)
 
 ```sh
-sudo /usr/bin/python3 /Users/yanfenma/workspace/deployment-artifacts/visit-activation-dispatch-v1/recovery-01a07001/authorized-r2/native/run_owner.py --apply
+sudo /usr/bin/python3 /Users/operator/workspace/deployment-artifacts/visit-activation-dispatch-v1/recovery-01a07001/authorized-r2/native/run_owner.py --apply
 ```
 
 Two native prompts: macOS sudo password, then `Password for user postgres:` (local

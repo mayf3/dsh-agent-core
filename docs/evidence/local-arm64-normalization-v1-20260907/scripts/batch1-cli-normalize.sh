@@ -1,7 +1,7 @@
 #!/bin/bash
 # BATCH-1: per-tool ARM-native install + verification (CLASS B, stateless CLIs)
 # Rollback per tool: /opt/homebrew/bin/brew uninstall <tool> (Intel copies retained; PATH untouched).
-RAW="/Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/raw"
+RAW="/Users/operator/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/raw"
 BREW=/opt/homebrew/bin/brew
 export HOMEBREW_NO_AUTO_UPDATE=1
 PROOF="$RAW/32-batch1-proof.txt"
@@ -43,7 +43,7 @@ verify_tool(){
   else
     echo "  NEW_COMMAND_FUNCTION = FAIL (see 34-batch1-function-tests.txt)" | tee -a "$PROOF"
   fi
-  echo "  HARD_CODED_X64_REFERENCE check = $(rg -l --no-messages --glob '!**/node_modules/**' --glob '!**/.git/**' "/usr/local/(bin|opt)/(uv/|wget|tmux|starship|cmake|deno)" /Users/yanfenma/.zshrc /Users/yanfenma/.zprofile /Users/yanfenma/.zshenv "$HOME/Library/LaunchAgents" 2>/dev/null | wc -l | tr -d ' ') files" | tee -a "$PROOF"
+  echo "  HARD_CODED_X64_REFERENCE check = $(rg -l --no-messages --glob '!**/node_modules/**' --glob '!**/.git/**' "/usr/local/(bin|opt)/(uv/|wget|tmux|starship|cmake|deno)" /Users/operator/.zshrc /Users/operator/.zprofile /Users/operator/.zshenv "$HOME/Library/LaunchAgents" 2>/dev/null | wc -l | tr -d ' ') files" | tee -a "$PROOF"
   echo | tee -a "$PROOF"
 }
 

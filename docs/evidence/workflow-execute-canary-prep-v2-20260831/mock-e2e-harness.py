@@ -255,7 +255,7 @@ def build_test_copy():
          f'readonly AUTH_ORIGIN="http://127.0.0.1:{AUTH_PORT}"'),
         ('readonly WF_ORIGIN="http://127.0.0.1:8989"',
          f'readonly WF_ORIGIN="http://127.0.0.1:{WF_PORT}"'),
-        ('readonly WF_ENV="/Users/yanfenma/.local/services/svc-workflow/.env"',
+        ('readonly WF_ENV="/Users/operator/.local/services/svc-workflow/.env"',
          f'readonly WF_ENV="{TEST}/mock.env"'),
         ('export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"',
          f'export PATH="{MOCKBIN}:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"'),

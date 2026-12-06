@@ -12,7 +12,7 @@ INCIDENT 模型 = DAILY_RAW_DISTILLED_SUMMARY_SCHEDULER_RECOVERY_V1（imported e
 
 ## §1 方法与证据面
 
-只读 census，2026-09-07，OS 用户 yanfenma（无 sudo）：
+只读 census，2026-09-07，OS 用户 operator（无 sudo）：
 
 | 证据 | 来源 |
 |---|---|
@@ -78,8 +78,8 @@ AUTHORITATIVE_CREDENTIAL_SOURCE  = AGENT_CORE_CREDENTIALS_FILE=
 | S2 | broker `scheduler` capability（经 S1 的 gateway） | YES | YES | Agent 面权威入口；身份/credential/grant 三重门 |
 | S3 | `agentcore-cron` CLI **以 authsvc 身份**（live app 字节） | YES | YES | Operator 面权威入口（incident 修复通道） |
 | S4 | `agentcore-cron` CLI 以其他 OS user（$HOME 解析） | NO（权限） | NO | 落到**非生产 store**（$HOME/.agent-core/...）；"看似成功"实为写错库——split-brain 错觉之源 |
-| S5 | gui 域 runtime engine（yanfenma，pid 35940，glm53 wrapper） | NO | NO | 写 `/Users/yanfenma/.agent-core/scheduler/jobs.json`（33B 空 V1）；非生产权威 |
-| S6 | gui 域 scheduler-v2 runtime（yanfenma，pid 60339，dsh-agent-core-main 树） | NO | NO | 写 `~/.agent-core-scheduler-v2/`（恰 1 disabled stock job）；NON-CANONICAL 历史证据，DO_NOT_WRITE |
+| S5 | gui 域 runtime engine（operator，pid 35940，glm53 wrapper） | NO | NO | 写 `/Users/operator/.agent-core/scheduler/jobs.json`（33B 空 V1）；非生产权威 |
+| S6 | gui 域 scheduler-v2 runtime（operator，pid 60339，dsh-agent-core-main 树） | NO | NO | 写 `~/.agent-core-scheduler-v2/`（恰 1 disabled stock job）；NON-CANONICAL 历史证据，DO_NOT_WRITE |
 | S7 | root/任意进程直写 /Users/authsvc/.agent-core（如历史 PIV1 run6） | YES（需 root） | NO | 用户 store 目录中遗留 `jobs.json.piv1-run6-leftover-authsvc`（authsvc 属主）实证"跨域直写路径曾经存在"；必须保持关闭 |
 
 ### §2.4 census 发现的实质隐患（MECHANICAL_FIX 级）
@@ -89,7 +89,7 @@ AUTHORITATIVE_CREDENTIAL_SOURCE  = AGENT_CORE_CREDENTIALS_FILE=
    实际执行的是**落后且可变**的代码（当前缺 `update`/`--channel`/V2 对齐），且 store 解析
    =`$HOME/.agent-core/...` → 身份错配时静默写错库。**修复 = 改为 live app 字节的稳定安装
    （byte-pinned copy）+ mutation 输出恒回显 resolved store path。**
-2. 权威 runtime 以 `DSH_AGENT_CHILD_UID=502` spawn agent child → child 内 shell `$HOME=/Users/yanfenma`
+2. 权威 runtime 以 `DSH_AGENT_CHILD_UID=502` spawn agent child → child 内 shell `$HOME=/Users/operator`
    → agent 在 turn 里若直接跑 `agentcore-cron` 会命中 S4（用户 store）而非生产。**纪律：agent
    面一律走 S2 capability；CLI 面仅 operator 以 authsvc 身份走 S3。**
 3. 三 runtime × 三 store 长期共存（S1/S5/S6）+ 非 canonical store 命名不携带"非生产"标记 →

@@ -1,8 +1,8 @@
 # Static sweep of /tmp/run-svc-workflow-deploy-f0c74ee-v2.sh (sha256 e83f52afeb49809590110464fb4f29b8ace4847a1563bf630fac17e7dd9a92b0)
 == sudo ==
-12:#   G0  identity/argument gates      — run as yanfenma (uid 502) WITHOUT sudo;
-103:# Owner execution (single command, interactive, as yanfenma — NOT sudo):
-371:  echo 'REFUSED: run as yanfenma (uid 502) WITHOUT sudo — the service, files,' >&2
+12:#   G0  identity/argument gates      — run as operator (uid 502) WITHOUT sudo;
+103:# Owner execution (single command, interactive, as operator — NOT sudo):
+371:  echo 'REFUSED: run as operator (uid 502) WITHOUT sudo — the service, files,' >&2
 == URLs ==
 92:#   * only URL scheme touched: http://127.0.0.1:8989/… (pinned)
 128:BASE_URL='http://127.0.0.1:8989'

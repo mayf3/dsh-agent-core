@@ -171,7 +171,7 @@ trigger events"）拒绝。删除后、恢复前的冲刷既是通行修复模�
 
 0 TRUNCATE / 0 DROP / 0 UPDATE / 0 GRANT / 0 REVOKE；DELETE 恰 13 条且每条
 `WHERE <pk> IN (SELECT <pk> FROM allow_*)` —— 无前缀 LIKE 删除、无整表删除；对永久表无任何
-INSERT/UPDATE。门禁：身份(root/yanfenma)+DSN 形状(本地 host)+dbname 钉死+事务内
+INSERT/UPDATE。门禁：身份(root/operator)+DSN 形状(本地 host)+dbname 钉死+事务内
 `current_database()` 复核+密码仅走 PGPASSWORD 不打印。单一 SERIALIZABLE 事务 +
 lock_timeout=15s/statement_timeout=120s + ON_ERROR_STOP + 失败即回滚零提交。
 

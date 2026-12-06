@@ -1,4 +1,4 @@
-user: /Users/yanfenma/.openclaw/groups/workspace-oc_90142ae290925820dcbac9717011d4af/output/逸林港式茶餐厅 5-转录.md
+user: /Users/operator/.openclaw/groups/workspace-oc_000000000000000000000000170289ac/output/逸林港式茶餐厅 5-转录.md
 
 你看一看这个转录结果的文稿，然后我想要基于这个文稿写一个播客稿，你帮我规划一下
 assistant: 我先看一下这个转录文稿的内容。

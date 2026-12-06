@@ -67,7 +67,7 @@ re-targeted.
 ONE Owner native action (only when Owner can stay for two prompts, ~3-5 min):
 
 ```sh
-sudo /usr/bin/python3 /Users/yanfenma/workspace/deployment-artifacts/visit-activation-dispatch-v1/recovery-01a07001/authorized-r2/native/run_owner.py --apply
+sudo /usr/bin/python3 /Users/operator/workspace/deployment-artifacts/visit-activation-dispatch-v1/recovery-01a07001/authorized-r2/native/run_owner.py --apply
 ```
 
 Prompt 1: macOS sudo password. Prompt 2: `Password for user postgres:` — the local

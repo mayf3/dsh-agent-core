@@ -5,8 +5,8 @@
 + FALLBACK_WS=/Users/authsvc/.agent-core/workspaces/agt_cto-agent
 + CREDENTIAL_FILE=/Users/authsvc/.agent-core/homes/agt_cto-agent/.credentials.yaml
 + MAP_FILE=/Users/authsvc/.agent-core/primary-workspaces.json
-+ TARGET_WS=/Users/yanfenma/.openclaw/groups/workspace-oc_648db8f3df0ef0249b761ebb0b7a56ab
-+ MARKER_FILE=/Users/yanfenma/.openclaw/groups/workspace-oc_648db8f3df0ef0249b761ebb0b7a56ab/.agent-core-cto-recovery-v4-canary.txt
++ TARGET_WS=/Users/operator/.openclaw/groups/workspace-oc_00000000000000000000000029a64610
++ MARKER_FILE=/Users/operator/.openclaw/groups/workspace-oc_00000000000000000000000029a64610/.agent-core-cto-recovery-v4-canary.txt
 + SERVICE=system/ai.agent-core.runtime
 + BASE_URL=http://127.0.0.1:8790
 + HEALTH_URL=http://127.0.0.1:8790/health
@@ -16,7 +16,7 @@
 + EVIDENCE_JSONL=/Users/authsvc/.agent-core/control/runtime-evidence.jsonl
 + NODE_BIN=/usr/local/libexec/agent-core/node-runtime/bin/node
 + VALIDATOR_MOD=/usr/local/libexec/agent-core/app/node_modules/@agent-core/workspace-bootstrap/src/index.js
-+ REPO=/Users/yanfenma/workspace/project/dsh-agent-core
++ REPO=/Users/operator/workspace/project/dsh-agent-core
 + AUTH_COMMIT=73ec666fb860d7257b2f48c3dc76bc967bb578cd
 + AUTH_SPEC_PATH=docs/specs/AGT_CTO_AGENT_PRIMARY_WORKSPACE_OPENCLAW_IN_PLACE_V1.md
 + CONFIRM_PHRASE='APPLY EXACT_CTO_OPENCLAW_RECOVERY_V5'

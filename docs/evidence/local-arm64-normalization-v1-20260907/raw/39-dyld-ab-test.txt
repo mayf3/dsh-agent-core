@@ -33,5 +33,5 @@ ffmpeg version 8.1.1 Copyright (c) 2000-2026 the FFmpeg developers
 openjdk version "25.0.1" 2025-10-21
 psql (PostgreSQL) 16.14 (Homebrew)
 --- DYLD consumer search (who references these libs/env) ---
-/Users/yanfenma/.zshrc:124:export DYLD_LIBRARY_PATH=<redacted-paths>
+/Users/operator/.zshrc:124:export DYLD_LIBRARY_PATH=<redacted-paths>
 --- otool check: do intel binaries reference these dylibs via env-independent install_name/rpath? (sample) ---

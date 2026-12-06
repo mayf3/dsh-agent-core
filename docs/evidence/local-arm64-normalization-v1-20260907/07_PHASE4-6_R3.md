@@ -58,7 +58,7 @@ consumers are ALL mutation-gated:
 |---|---|
 | CURRENT_EXECUTABLE / ARCH | /usr/local/opt/postgresql@16/bin/postgres 16.14 / x86_64 (Rosetta) |
 | CURRENT_DATA_ROOT | /usr/local/var/postgresql@16 (810 MB, PG_VERSION=16) |
-| CURRENT_CONFIG | postgresql.conf + pg_hba.conf in data root (scram-sha-256; roles postgres/yanfenma/agent_dev + service roles) |
+| CURRENT_CONFIG | postgresql.conf + pg_hba.conf in data root (scram-sha-256; roles postgres/operator/agent_dev + service roles) |
 | PORT / SOCKET | 5432 / /tmp/.s.PGSQL.5432 |
 | CLIENTS | svc_wf @ svc_workflow_dogfood_clean observed; full client census credential-gated |
 | BACKUP | daily crons exist (openclaw-backup/backup-all.sh 03:00; backup-local-mac.sh 07:00) — per-DB coverage to be verified in packet execution |
@@ -83,7 +83,7 @@ consumers are ALL mutation-gated:
 
 ### SVC-WORKFLOW-REBUILD-PREP (P0-OWNED — preparation only)
 
-- Source tree located: /Users/yanfenma/workspace/project/svc-workflow (deploy:
+- Source tree located: /Users/operator/workspace/project/svc-workflow (deploy:
   ~/.local/services/svc-workflow, x86_64 binary + backup lineage).
 - Rebuild plan (executed by owning Goal at its slot): ARM Go toolchain (none installed
   today; `go` absent from PATH), GOARCH=arm64 build → stage binary → swap under

@@ -2,7 +2,7 @@
 # BATCH-2A: developer tooling ARM normalization — claude / op / gpg / pandoc
 # Per tool: wrapper→real executable, OLD arch proof, ARM install, NEW arch proof,
 # functional smoke (REAL_EXECUTED_ARCH), hardcoded x64 reference check, rollback retained.
-RAW="/Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/raw"
+RAW="/Users/operator/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/raw"
 BREW=/opt/homebrew/bin/brew
 export HOMEBREW_NO_AUTO_UPDATE=1
 PROOF="$RAW/36-batch2-proof.txt"
@@ -47,7 +47,7 @@ install_tool(){
     *) echo "  REAL_EXECUTED_ARCH = NOT-ARM64 — DO NOT COUNT AS MIGRATED" | tee -a "$PROOF";;
   esac
   local n; n=$(rg -l --no-messages "/usr/local/(bin/$tool|opt/.*$tool|Caskroom/$tool)" \
-      /Users/yanfenma/.zshrc /Users/yanfenma/.zprofile /Users/yanfenma/.zshenv \
+      /Users/operator/.zshrc /Users/operator/.zprofile /Users/operator/.zshenv \
       "$HOME/Library/LaunchAgents" /Library/LaunchAgents /Library/LaunchDaemons 2>/dev/null | wc -l | tr -d ' ')
   echo "  HARD_CODED_X64_REFERENCE = $n files" | tee -a "$PROOF"
   echo "  ROLLBACK = Intel copy retained; revert via $BREW uninstall $flag $tool (resolution returns to /usr/local)" | tee -a "$PROOF"

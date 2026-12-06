@@ -18,6 +18,6 @@
       return { error }
     }
 
-== observed runtime.err.log (yanfenma test copy /Users/yanfenma/.agent-core/logs/runtime.err.log) ==
+== observed runtime.err.log (operator test copy /Users/operator/.agent-core/logs/runtime.err.log) ==
 [router] ERROR delivery to agt_shopping-list-agent failed: turn timeout for session main (agent agt_shopping-list-agent)
 [router] ERROR delivery to agt_ceo-agent failed: turn timeout for session main (agent agt_ceo-agent)

@@ -89,8 +89,8 @@ DRYRUN="${SVC_WF_CLEANUP_DRYRUN:-0}"
 TS=$(date +%Y%m%dT%H%M%S)
 LOG="/tmp/svc-workflow-test-fixture-cleanup-v2-${TS}.log"
 
-if [ "$(id -un)" != 'root' ] && [ "$(id -un)" != 'yanfenma' ]; then
-  echo 'REFUSED: run as root (sudo) or as yanfenma' >&2; exit 1
+if [ "$(id -un)" != 'root' ] && [ "$(id -un)" != 'operator' ]; then
+  echo 'REFUSED: run as root (sudo) or as operator' >&2; exit 1
 fi
 command -v psql >/dev/null 2>&1 || { echo 'REFUSED: psql not found' >&2; exit 1; }
 [ -r "$ENV_FILE" ] || { echo "REFUSED: cannot read $ENV_FILE" >&2; exit 1; }

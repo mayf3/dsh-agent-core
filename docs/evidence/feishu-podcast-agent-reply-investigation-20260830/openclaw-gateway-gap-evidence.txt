@@ -1,4 +1,4 @@
-== /Users/yanfenma/.openclaw/logs/gateway.log per-day line counts (2026-08-16..30) ==
+== /Users/operator/.openclaw/logs/gateway.log per-day line counts (2026-08-16..30) ==
 Aug 16: 5168
 Aug 17: 3258
 Aug 18: 2055
@@ -16,4 +16,4 @@ Aug 29: 0
 Aug 30: 4675
 
 == last [feishu] event for chat oc_516baf in gateway.log ==
-2026-08-15T15:45:34.063+08:00 [feishu] feishu[default]: dispatching to agent (session=agent:podcast-producer-agent:feishu:group:oc_516baf0ca1dee279bd080ec1e929bac0)
+2026-08-15T15:45:34.063+08:00 [feishu] feishu[default]: dispatching to agent (session=agent:podcast-producer-agent:feishu:group:oc_000000000000000000000000bb219ffc)

@@ -10,7 +10,7 @@ HOME_DIR="$ROOT/homes/$AGENT_ID"
 FALLBACK_WS="$ROOT/workspaces/$AGENT_ID"
 CREDENTIAL_FILE="$HOME_DIR/.credentials.yaml"
 MAP_FILE="$ROOT/primary-workspaces.json"
-TARGET_WS="/Users/yanfenma/.openclaw/groups/workspace-oc_648db8f3df0ef0249b761ebb0b7a56ab"
+TARGET_WS="/Users/operator/.openclaw/groups/workspace-oc_00000000000000000000000029a64610"
 MARKER_FILE="$TARGET_WS/.agent-core-cto-recovery-v4-canary.txt"
 SERVICE="system/ai.agent-core.runtime"
 BASE_URL="http://127.0.0.1:8790"
@@ -563,7 +563,7 @@ PRE_MAP_DEV="$(stat -f '%d' "$MAP_FILE")"
 PRE_MAP_INODE="$(stat -f '%i' "$MAP_FILE")"
 
 [ "$(stat -f '%HT' "$TARGET_WS" 2>/dev/null)" = "Directory" ] || zero_write_exit "target is not a directory"
-for p in /Users /Users/yanfenma /Users/yanfenma/.openclaw /Users/yanfenma/.openclaw/groups "$TARGET_WS"; do
+for p in /Users /Users/operator /Users/operator/.openclaw /Users/operator/.openclaw/groups "$TARGET_WS"; do
   /usr/bin/sudo -n -u '#502' /bin/test -x "$p" 2>/dev/null || zero_write_exit "uid 502 cannot traverse $p"
 done
 /usr/bin/sudo -n -u '#502' /bin/test -r "$TARGET_WS" 2>/dev/null || zero_write_exit "uid 502 cannot read target"

@@ -85,7 +85,7 @@ check 'S3 workflow dest 4 lines' 4 "$(wc -l < $SB/dest/workflow.env | tr -d ' ')
 check 'S3 legacy arrays empty' 0 "$(q "select coalesce(sum(cardinality(allowed_resources)+cardinality(allowed_scopes)),0) from machine_clients where external_ref like 'service:v1:%';")"
 # scrypt cross-verify with the repo's own secret.ts (verifyClientSecret)
 cat > $SB/crossverify.ts <<'TS'
-import { verifyClientSecret } from '/Users/yanfenma/workspace/project/auth-service/src/lib/oauth/secret';
+import { verifyClientSecret } from '/Users/operator/workspace/project/auth-service/src/lib/oauth/secret';
 import fs from 'node:fs';
 import { execSync } from 'node:child_process';
 const q = (s: string) => execSync(`docker exec -i authsvc_ni_sandbox_pg psql -U postgres -d agent_dev_center -t -A -c "${s}"`).toString().trim();
@@ -95,7 +95,7 @@ const f1 = fs.readFileSync('/tmp/ni-sandbox/dest/forum.env','utf8').split('\n').
 const f2 = fs.readFileSync('/tmp/ni-sandbox/dest/workflow.env','utf8').split('\n').find((l)=>l.startsWith('AUTH_NOTIFICATION_INGRESS_CLIENT_SECRET='))!;
 console.log(verifyClientSecret(f1.slice('AUTH_NOTIFICATION_INGRESS_CLIENT_SECRET='.length), db1) + ',' + verifyClientSecret(f2.slice('AUTH_NOTIFICATION_INGRESS_CLIENT_SECRET='.length), db2));
 TS
-XV=$(cd /Users/yanfenma/workspace/project/auth-service && JWT_SECRET=x /usr/local/bin/node ./node_modules/.bin/tsx $SB/crossverify.ts 2>/dev/null | tail -1)
+XV=$(cd /Users/operator/workspace/project/auth-service && JWT_SECRET=x /usr/local/bin/node ./node_modules/.bin/tsx $SB/crossverify.ts 2>/dev/null | tail -1)
 check 'S3 repo verifyClientSecret both true' 'true,true' "$XV"
 
 # S4: idempotent rerun VARIANT-B (NOOP both, zero writes, dest bytes unchanged)

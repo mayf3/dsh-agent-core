@@ -1,6 +1,6 @@
 #!/bin/bash
 # BATCH-2B: bun (official installer, arm64) + rustup (arm64 rustup-init + stable-aarch64 toolchain)
-RAW="/Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/raw"
+RAW="/Users/operator/workspace/project/dsh-agent-core/docs/evidence/local-arm64-normalization-v1-20260907/raw"
 PROOF="$RAW/36-batch2-proof.txt"
 NETLOG="$RAW/37-batch2-install-logs.txt"
 note(){ echo "== $* ==" | tee -a "$PROOF"; }
@@ -64,7 +64,7 @@ if fetch https://static.rust-lang.org/rustup/dist/aarch64-apple-darwin/rustup-in
       echo "  FUNCTION = FAIL (see 38.rust)" | tee -a "$PROOF"
     fi
     rm -rf /tmp/armnorm-rust-hello
-    n=$(rg -l --no-messages '/usr/local/.*(rust|cargo)' /Users/yanfenma/.zshrc /Users/yanfenma/.zprofile /Users/yanfenma/.zshenv "$HOME/Library/LaunchAgents" /Library/LaunchAgents /Library/LaunchDaemons 2>/dev/null | wc -l | tr -d ' ')
+    n=$(rg -l --no-messages '/usr/local/.*(rust|cargo)' /Users/operator/.zshrc /Users/operator/.zprofile /Users/operator/.zshenv "$HOME/Library/LaunchAgents" /Library/LaunchAgents /Library/LaunchDaemons 2>/dev/null | wc -l | tr -d ' ')
     echo "  HARD_CODED_X64_REFERENCE = $n files" | tee -a "$PROOF"
     echo "  ROLLBACK = x86_64 toolchain retained in ~/.rustup; revert: rerun x86_64 rustup-init + rustup default stable-x86_64-apple-darwin" | tee -a "$PROOF"
   else

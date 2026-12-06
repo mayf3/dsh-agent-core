@@ -3,7 +3,7 @@
 # Runs as uid 502. ZERO sudo is executed anywhere in this driver or in any test copy:
 #  - the root gate is neutralized in test copies (audit-established 2-line patch pattern),
 #  - git_as_repo_owner's sudo prefix is replaced by a DIRECT uid-502 git invocation —
-#    the exact process identity `sudo -n -u yanfenma` produces (id -u yanfenma = 502,
+#    the exact process identity `sudo -n -u operator` produces (id -u operator = 502,
 #    repo owner uid = 502). The sudo uid-mapping link itself is deferred to the
 #    independent audit / Owner run by task constraint "不执行 sudo".
 set -u
@@ -12,11 +12,11 @@ V6_SHA=ca47ef9fbbde891484798a10aeda221fa9d1ccca7c326127631b2144af3db018
 EV=/tmp/cto-v6-revision-evidence
 SCRATCH="$EV/scratch"
 GATE="$EV/gate"
-REPO=/Users/yanfenma/workspace/project/dsh-agent-core
+REPO=/Users/operator/workspace/project/dsh-agent-core
 AUTH_COMMIT=73ec666fb860d7257b2f48c3dc76bc967bb578cd
 SPEC_PATH=docs/specs/AGT_CTO_AGENT_PRIMARY_WORKSPACE_OPENCLAW_IN_PLACE_V1.md
 PHRASE="APPLY EXACT_CTO_OPENCLAW_RECOVERY_V6"
-TARGET_WS=/Users/yanfenma/.openclaw/groups/workspace-oc_648db8f3df0ef0249b761ebb0b7a56ab
+TARGET_WS=/Users/operator/.openclaw/groups/workspace-oc_00000000000000000000000029a64610
 PASS=0; FAIL=0
 pass(){ echo "GATE $1 = PASS"; PASS=$((PASS+1)); }
 fail(){ echo "GATE $1 = FAIL: $2"; FAIL=$((FAIL+1)); }
@@ -27,7 +27,7 @@ mkdir -p "$GATE" "$SCRATCH/copies"
 [ "$(shasum -a 256 "$V6" | awk '{print $1}')" = "$V6_SHA" ] || { echo "V6 SEAL MISMATCH"; exit 90; }
 {
   echo "uid=$(id -u) user=$(id -un)"
-  echo "id -u yanfenma = $(/usr/bin/id -u yanfenma)"
+  echo "id -u operator = $(/usr/bin/id -u operator)"
   echo "git binary: $(command -v git) ; $(/usr/bin/git --version)"
   stat -f 'repo: %HT uid=%u %N' "$REPO" "$REPO/.git"
   /bin/realpath "$REPO"
@@ -58,7 +58,7 @@ rm -f "$GATE/t1-stderr.tmp"
 # ---- T2: repo-owner identity (uid 502) succeeds --------------------------------
 T2OUT="$GATE/t2-repo-owner-identity-success.txt"
 {
-  echo "== uid 502 (repo owner; the identity sudo -n -u yanfenma produces) =="
+  echo "== uid 502 (repo owner; the identity sudo -n -u operator produces) =="
   echo "-- cat-file --"
   o="$(/usr/bin/git -C "$REPO" cat-file -t "$AUTH_COMMIT" 2>&1)"; echo "rc=$? out=[$o]"
   echo "-- show spec blob | sed 1,20p --"
@@ -114,12 +114,12 @@ snippets = sys.argv[3:]
 with open(src) as f: text = f.read()
 P_ROOTGATE_OLD = '[ "$(id -u)" = "0" ] || zero_write_exit "must run through sudo as root"\n'
 P_ROOTGATE_NEW = ': # GATE-TEST root gate neutralized\n'
-P_HELPER_OLD  = '  /usr/bin/sudo -n -u yanfenma /usr/bin/git -C "$REPO" "$@"\n'
-P_HELPER_NEW  = '  /usr/bin/git -C "$REPO" "$@" # GATE-TEST: direct uid-502 identity (identical to sudo -n -u yanfenma output identity; sudo not executable this round)\n'
+P_HELPER_OLD  = '  /usr/bin/sudo -n -u operator /usr/bin/git -C "$REPO" "$@"\n'
+P_HELPER_NEW  = '  /usr/bin/git -C "$REPO" "$@" # GATE-TEST: direct uid-502 identity (identical to sudo -n -u operator output identity; sudo not executable this round)\n'
 P_GATESTOP_OLD = 'ok "accepted governing Spec is in main; separate execution and production authorization bound"\n'
 P_GATESTOP_NEW = 'ok "accepted governing Spec is in main; separate execution and production authorization bound"; log "GATE_TEST: authority gate passed as repo-owner identity; controlled stop before any production-path step"; exit 0\n'
-REPO_LINE = 'REPO="/Users/yanfenma/workspace/project/dsh-agent-core"\n'
-PIN_LINE = 'REPO_PIN="/Users/yanfenma/workspace/project/dsh-agent-core"\n'
+REPO_LINE = 'REPO="/Users/operator/workspace/project/dsh-agent-core"\n'
+PIN_LINE = 'REPO_PIN="/Users/operator/workspace/project/dsh-agent-core"\n'
 AUTH_LINE = 'AUTH_COMMIT="73ec666fb860d7257b2f48c3dc76bc967bb578cd"\n'
 def rep(text, old, new, label):
     n = text.count(old)
@@ -139,8 +139,8 @@ PY
 RG="(P_ROOTGATE_OLD, P_ROOTGATE_NEW, 'rootgate')"
 HP="(P_HELPER_OLD, P_HELPER_NEW, 'helper-identity')"
 GS="(P_GATESTOP_OLD, P_GATESTOP_NEW, 'gatestop')"
-REPO_LINE='REPO="/Users/yanfenma/workspace/project/dsh-agent-core"\n'
-PIN_LINE='REPO_PIN="/Users/yanfenma/workspace/project/dsh-agent-core"\n'
+REPO_LINE='REPO="/Users/operator/workspace/project/dsh-agent-core"\n'
+PIN_LINE='REPO_PIN="/Users/operator/workspace/project/dsh-agent-core"\n'
 AUTH_LINE='AUTH_COMMIT="73ec666fb860d7257b2f48c3dc76bc967bb578cd"\n'
 
 make_copy pos "$RG" "$HP" "$GS"
