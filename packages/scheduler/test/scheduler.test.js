@@ -239,20 +239,20 @@ test('acceptance #10: announce target is passed verbatim to the delivery seam', 
     name: 'announcer', agentId: 'stock-agent',
     schedule: atJob(Date.now() + 30),
     payload: { message: 'produce a report' },
-    delivery: { mode: 'announce', channel: 'feishu', to: 'chat:oc_0480991b97f1e27c96514ac66b4f122c' },
+    delivery: { mode: 'announce', channel: 'feishu', to: 'chat:oc_00000000000000000000000064416edc' },
     deleteAfterRun: false, // keep the record so lastDeliveryStatus is observable
   })
   await sleep(150)
   await scheduler.tick()
   await scheduler.whenIdle()
   assert.equal(invoker.calls.length, 1)
-  assert.deepEqual(invoker.calls[0].deliveryTarget, { mode: 'announce', channel: 'feishu', to: 'chat:oc_0480991b97f1e27c96514ac66b4f122c' })
+  assert.deepEqual(invoker.calls[0].deliveryTarget, { mode: 'announce', channel: 'feishu', to: 'chat:oc_00000000000000000000000064416edc' })
   assert.equal(deliver.deliveries.length, 1)
   const d = deliver.deliveries[0]
   assert.equal(d.jobId, job.id)
   assert.equal(d.mode, 'announce')
   assert.equal(d.channel, 'feishu')
-  assert.equal(d.to, 'chat:oc_0480991b97f1e27c96514ac66b4f122c')
+  assert.equal(d.to, 'chat:oc_00000000000000000000000064416edc')
   assert.equal(d.text, 'ok')
   assert.equal((await scheduler.getJob(job.id)).lastDeliveryStatus, 'delivered')
   await scheduler.stop()
