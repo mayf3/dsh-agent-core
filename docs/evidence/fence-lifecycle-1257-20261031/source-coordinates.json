@@ -2,7 +2,7 @@
   "base": "0386b34a3d1054c71cbe51a2310fdff4d55c992b",
   "semanticHead": "38b705a6b2cdd62969bef18b31e69ab974bbc261",
   "branch": "ac-task/1257-fence-lifecycle",
-  "worktree": "/Users/yanfenma/workspace/worktrees/ac-task-1257-fence-lifecycle",
+  "worktree": "/Users/operator/workspace/worktrees/ac-task-1257-fence-lifecycle",
   "files": {
     "docs/investigations/FENCE_LIFECYCLE_1257_20261031.md": "c718585402025d95c5fb6f59bd977dd88dfaf86e0ae9893f0dd60c2044845b5d",
     "docs/runbooks/turn-recovery-offline.md": "8cfe610124ca8954aaa4ba4b4134f53f68460c3a69956361c3ff75abfbbf614a",

@@ -10,7 +10,7 @@
       "question": "Q1 current old-live/preimage/profiles copyset to original metric",
       "saved_evidence": [
         {
-          "path": "/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-r33-final-cohort-20261017/ACTUAL-S-H-ORIGINAL-METRIC.json",
+          "path": "/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-r33-final-cohort-20261017/ACTUAL-S-H-ORIGINAL-METRIC.json",
           "bytes": 75886,
           "sha256": "5970ea3ebd8221521033599be720089a401eb612ef7928b1f441ec591f00fb77"
         }
@@ -34,7 +34,7 @@
       "question": "Q2 same-operation representative groups and extra retained invocation copies",
       "saved_evidence": [
         {
-          "path": "/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-source-readiness-diagnostic/business-readiness-producer-order-amendment/successor-r40-binding/successor-r41-binding-v2/small-output/R41-CONTEXT.json",
+          "path": "/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-source-readiness-diagnostic/business-readiness-producer-order-amendment/successor-r40-binding/successor-r41-binding-v2/small-output/R41-CONTEXT.json",
           "bytes": 16279,
           "sha256": "d1f7b0da0107fb5b9ca2be0636b4785717b7140ccb39d7c7278735af7608c506"
         }
@@ -57,12 +57,12 @@
       "question": "Q3 native/config/prefix dependency basis and typed auxiliary conditions",
       "saved_evidence": [
         {
-          "path": "/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-r33-storage-reservation-readonly/NPM-OPERATIONAL-SOURCE-PINS.json",
+          "path": "/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-r33-storage-reservation-readonly/NPM-OPERATIONAL-SOURCE-PINS.json",
           "bytes": 1490,
           "sha256": "90b2236a5d0474d258a4bf7d9f9a579d5a8d00394606e415aa2b3de80975711f"
         },
         {
-          "path": "/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-r33-storage-reservation-readonly/NPM-OPERATIONAL-ALLOWANCE.json",
+          "path": "/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-r33-storage-reservation-readonly/NPM-OPERATIONAL-ALLOWANCE.json",
           "bytes": 1872,
           "sha256": "9680a975a70400e03233535c0cb2675193242a06de27ec6ad1af19e057860145"
         }

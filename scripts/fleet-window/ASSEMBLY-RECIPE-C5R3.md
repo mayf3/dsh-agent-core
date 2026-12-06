@@ -19,7 +19,7 @@ runner：`/tmp/v5-rebuild/assemble-runner.sh`，SHA256 `90688e01aa8fa28868b81b74
 
 对应原文与 SHA 见 [installer-excerpts.json](c5r3-receipt/installer-excerpts.json)，机器映射见 [assembly-line-map.json](c5r3-receipt/assembly-line-map.json)。映射为选定段的保留/改写关系，不声称整个 runner 是原脚本逐字复制。
 
-固定输入：app=/tmp/fleet-v5-candidate；HARNESS_SRC=/Users/yanfenma/workspace/github/deepseek-harness；装配输出=/tmp/v5-rebuild/assembled-root。要求 app HEAD/status 符合 C3-R2；harness HEAD 必须精确等于本轮远端 master/#9 merge 的 13ecda5c759263c7ce7ab93b678f862f65513f34，且干净。宿主 Node 由 /usr/local/bin/node 的 Cellar 目标推导 NODE_VERSION_DIR，使用同一 Node 运行 pnpm 以固定 native optional arch。宿主输入只读。
+固定输入：app=/tmp/fleet-v5-candidate；HARNESS_SRC=/Users/operator/workspace/github/deepseek-harness；装配输出=/tmp/v5-rebuild/assembled-root。要求 app HEAD/status 符合 C3-R2；harness HEAD 必须精确等于本轮远端 master/#9 merge 的 13ecda5c759263c7ce7ab93b678f862f65513f34，且干净。宿主 Node 由 /usr/local/bin/node 的 Cellar 目标推导 NODE_VERSION_DIR，使用同一 Node 运行 pnpm 以固定 native optional arch。宿主输入只读。
 
 隔离 env：只读 git 使用 env -i、禁 optional locks/lazy fetch/hooks/fsmonitor/global config；装配 HOME/TMPDIR/XDG_CACHE_HOME 位于 OUT。pnpm offline 并不保证 store 只读，因此后续未执行分支要求已准备的隔离 C5R3_PNPM_STORE_DIR 与 COREPACK_HOME（均须在 WORK 下）；本轮未解析、复制或运行宿主 pnpm/corepack/store，也未验证隔离缓存是否具备所需对象。不得把这两个未来输入当作本轮已确认缺件。
 

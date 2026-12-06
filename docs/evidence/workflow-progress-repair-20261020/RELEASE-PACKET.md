@@ -4,7 +4,7 @@
 
 ## 结论
 
-本包只核验既有产物是否闭环，不含新增 API 实现，也不构成发布授权。源、安装、header 三处差异已确认：source 有 read/action/request 三个 manifest（manifests.js 导出、index.js 注册）；安装目录缺该模块与 manifests.js（旧 index 直接注册 workflow.js）；三例目标 session header 均 77 tools 且无 assistance；当前 PID 实际加载的 bytes 仍为 UNKNOWN。873fd520f1e4511a4514d2ab16aecfc2c6f53623 的 request.open 沿用 V1 blocked→Assistance + WEC §4 的 pattern，未改 Spec，不得当作独立 Spec authority；WEC §4 仅显式 read/action。V1 已被 accepted V2 全量替代：CTR-WAE-008 target 以 own Principal open existing assistance，CTR-WAE-009 broker manifests unchanged。UID502 PID62717 绑定 root=/Users/yanfenma/.agent-core，启动日志明确 WEC poller disabled（WORKFLOW_EXECUTION_POLLER_AGENT_ID 未配置；当前可变状态未被独立暴露）；不得归因 UID505 PID43954（root/ledger/WEC/load 为 UNKNOWN）；health 不含 WEC readiness。HANDOFF 是 evidence not authority；旧 pins svc1249ec42、dshfbd2e399 过时，须重冻源码/生产 preimage/完整依赖，不能以单个 JS 热修替代。实现/发布方须对照 accepted 契约完成 scope 判断。
+本包只核验既有产物是否闭环，不含新增 API 实现，也不构成发布授权。源、安装、header 三处差异已确认：source 有 read/action/request 三个 manifest（manifests.js 导出、index.js 注册）；安装目录缺该模块与 manifests.js（旧 index 直接注册 workflow.js）；三例目标 session header 均 77 tools 且无 assistance；当前 PID 实际加载的 bytes 仍为 UNKNOWN。873fd520f1e4511a4514d2ab16aecfc2c6f53623 的 request.open 沿用 V1 blocked→Assistance + WEC §4 的 pattern，未改 Spec，不得当作独立 Spec authority；WEC §4 仅显式 read/action。V1 已被 accepted V2 全量替代：CTR-WAE-008 target 以 own Principal open existing assistance，CTR-WAE-009 broker manifests unchanged。UID502 PID62717 绑定 root=/Users/operator/.agent-core，启动日志明确 WEC poller disabled（WORKFLOW_EXECUTION_POLLER_AGENT_ID 未配置；当前可变状态未被独立暴露）；不得归因 UID505 PID43954（root/ledger/WEC/load 为 UNKNOWN）；health 不含 WEC readiness。HANDOFF 是 evidence not authority；旧 pins svc1249ec42、dshfbd2e399 过时，须重冻源码/生产 preimage/完整依赖，不能以单个 JS 热修替代。实现/发布方须对照 accepted 契约完成 scope 判断。
 
 ## 依赖与顺序
 

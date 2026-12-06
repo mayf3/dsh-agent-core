@@ -87,7 +87,7 @@
   "second_business_operation_included": false,
   "additional_required_call_rule": "if actual original phase needs an additional legitimate externalcall, enumerate it and recompute genuine remaining before that call; do not execute it under this plan or turn this selected bound into a universalcap",
   "canonical_source_OBS": {
-    "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/E42-OFFLINE-TYPED-CALLPLAN-P0-COUNTS-SOL-20261019.json",
+    "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/E42-OFFLINE-TYPED-CALLPLAN-P0-COUNTS-SOL-20261019.json",
     "bytes": 11842,
     "sha256": "50c0e073e1e68aba29ce5ed566f3f2855f5dea473b5b623ca1a150c6b7693697",
     "provenance": "Root supplied independent Sol fixed-pin counts; not rerun by this author"

@@ -15,8 +15,8 @@
   ],
   "env": {
     "PATH": "/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin",
-    "HOME": "/Users/yanfenma",
-    "TMPDIR": "/Users/yanfenma/Documents/Codex/2026-11-02/dsh-525-validation/candidate-final/",
+    "HOME": "/Users/operator",
+    "TMPDIR": "/Users/operator/Documents/Codex/2026-11-02/dsh-525-validation/candidate-final/",
     "LC_ALL": "C",
     "LANG": "C"
   },

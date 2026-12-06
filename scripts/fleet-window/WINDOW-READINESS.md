@@ -34,7 +34,7 @@ SOP30写150s，实际helper570/585写180s，执行器65/853的说明仍写150s�
 
 | 身份 | 绝对路径 | bytes / 行 | SHA-256 |
 |---|---|---:|---|
-| 主仓旧副本 | `/Users/yanfenma/workspace/project/dsh-agent-core/scripts/trusted-cp-deploy-install.sh` | 25297 / 493 | `39144ad6547eb01c4f0d3ffc81c7922f5bb5e7698a4109714821fd57dd2cd52d` |
+| 主仓旧副本 | `/Users/operator/workspace/project/dsh-agent-core/scripts/trusted-cp-deploy-install.sh` | 25297 / 493 | `39144ad6547eb01c4f0d3ffc81c7922f5bb5e7698a4109714821fd57dd2cd52d` |
 | 暂存源码基底 | `/tmp/fleet-roll-src/scripts/trusted-cp-deploy-install.sh` | 76444 / 1315 | `99cc67c971406cd1fc287f2e50b85012bf3123e9532ff0890f925fa8f6edad8c` |
 | **历史窗口权威字节副本** | `/tmp/fleet-binding-diag/r3/window-installer/trusted-cp-deploy-install.sh` | 77569 / 1336 | `2a6b6819b4184254ff83829affbd9cf7458bc22d36ea7fde09d752fb5963f88a` |
 
@@ -72,7 +72,7 @@ SOP30写150s，实际helper570/585写180s，执行器65/853的说明仍写150s�
 
 ## 4. 执行器逐阶段缺口
 
-下表均为静态代码结论；本轮没有执行任何阶段。SOP路径为 `/Users/yanfenma/Documents/Codex/2026-10-18/zcode-assist/tools/b7ctl/SOP-DEPLOY-MASTER.md`。
+下表均为静态代码结论；本轮没有执行任何阶段。SOP路径为 `/Users/operator/Documents/Codex/2026-10-18/zcode-assist/tools/b7ctl/SOP-DEPLOY-MASTER.md`。
 
 | canonical | 实际函数/行 | SOP依据 | 已有与缺口 |
 |---|---|---|---|

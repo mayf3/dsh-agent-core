@@ -26,7 +26,7 @@ svc-forum(3460) → 真实业务结果。控制面重启后链路依旧（RESTAR
   `setgroups(0,NULL)` 清 supplemental groups；setgid→setuid→execv 固定
   argv；冒烟测试（降权 id 输出 groups=20(staff)、拒绝 501/80、502 调用
   无增益）全部通过。
-- `/Users/yanfenma/.openclaw/credentials/dsh-agent-core/`（authsvc:authsvc
+- `/Users/operator/.openclaw/credentials/dsh-agent-core/`（authsvc:authsvc
   0700）：505-private 验收 store 目录；store 文件 0600 authsvc-owned。
 - 未新建任何 daemon / IPC / 通用 sudo 框架 / Auth。
 

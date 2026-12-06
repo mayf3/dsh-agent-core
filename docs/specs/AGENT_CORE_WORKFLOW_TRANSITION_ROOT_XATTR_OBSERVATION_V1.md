@@ -107,11 +107,11 @@ PRODUCTION_TARGET_DIRECTORY =
   /usr/local/libexec/agent-core/app/packages/broker/src/capabilities
 
 USER_OBSERVATION_CANDIDATE_ROOT_CLASS =
-  /Users/yanfenma/workspace/deployment-artifacts/
+  /Users/operator/workspace/deployment-artifacts/
   workflow-root-xattr-observation-<candidate-id>/
 
 GOAL_STATE_ROOT =
-  /Users/yanfenma/workspace/deployment-artifacts/
+  /Users/operator/workspace/deployment-artifacts/
   workflow-transition-goal-state/
 
 AUTHORIZATION_ENVELOPE_CLASS =
@@ -246,7 +246,7 @@ privileged transaction whose sole purpose is to produce the missing tuple.
 The Owner instruction source is:
 
 ```text
-/Users/yanfenma/.codex/attachments/
+/Users/operator/.codex/attachments/
 3a8243dc-c482-4197-8dae-268cfbcc50d0/pasted-text-1.txt
 OWNER_INSTRUCTION_SHA256 =
 a023ad37eb5da0d356c3498ab3f1741c1d324b5088bfd58ebd44ce002ff8d647
@@ -320,7 +320,7 @@ repository implementation authority and does not override this Spec lifecycle.
 - Result: `qualifiedPerObjectRootTupleAvailable=false`,
   `rootStageRead=PERMISSION_DENIED_PREAUTH`, `sealExecuted=false`,
   `productionMutationCount=0`
-- Provenance: `/Users/yanfenma/workspace/deployment-artifacts/
+- Provenance: `/Users/operator/workspace/deployment-artifacts/
   workflow-recovery-r2-7d65b901-9031-4566-9032-001c84e981a5/
   AUTHORITY_CONFLICT_STOP.json`
 
@@ -691,7 +691,7 @@ parent/operation signatures, Reviewer identities, and verdicts. It is not a
 candidate member and cannot change candidate bytes.
 
 Only that exact Gate permits one macOS authorization attempt. Immediately before
-attempt publication, the coordinator MUST verify console user `yanfenma`, uid
+attempt publication, the coordinator MUST verify console user `operator`, uid
 502, execution user/session, GUI availability, `/usr/bin/osascript`, exact Gate
 bytes/digest, the full D1/D2/seal graph, all member metadata, and immutable
 candidate state. It MUST durably publish a unique no-clobber prelaunch attempt
@@ -1891,7 +1891,7 @@ PASS_COMMENT_ID               = 5488997789
 REVIEW_RESULT                 = ACCEPT
 BLOCKERS                      = NONE
 ACCEPTANCE_ACTOR              = mayf3
-OWNER_AUTHORIZATION_SOURCE    = /Users/yanfenma/.codex/attachments/3a8243dc-c482-4197-8dae-268cfbcc50d0/pasted-text-1.txt
+OWNER_AUTHORIZATION_SOURCE    = /Users/operator/.codex/attachments/3a8243dc-c482-4197-8dae-268cfbcc50d0/pasted-text-1.txt
 OWNER_AUTHORIZATION_SHA256    = a023ad37eb5da0d356c3498ab3f1741c1d324b5088bfd58ebd44ce002ff8d647
 OWNER_AUTHORIZATION_BASIS     = GOAL_OWNER=mayf3; all non-privileged phases auto-execute
 ACCEPTED_AT_UTC               = 2026-09-01T04:46:43Z

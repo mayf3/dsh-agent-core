@@ -8,7 +8,7 @@ Status: **M1_COMPLETE_SOURCE_ONLY**. Date: 2026-10-31 (Asia/Shanghai).
 - Actual accepted baseline commit: `e9342280`; direct Owner semantic acceptance dated 2026-10-31, [agent-control #1248](https://github.com/mayf3/agent-control/issues/1248).
 - Docs-only baseline PR: [#593](https://github.com/mayf3/dsh-agent-core/pull/593). The implementation PR is stacked on `ac-task/1248-mem-gov-spec-accepted`, so its diff does not modify the governing Spec.
 - Development base: `d4c7b113ad7dccaeb96c7d65964228e4f5e132b7`. Independently reviewed code/test HEAD: `bdf1efdae7a589523a2d05905f084ba3565c40a4`.
-- Worktree: `/Users/yanfenma/workspace/worktrees/ac-task-1248-mem-gov-m1`; branch: `ac-task/1248-mem-gov-m1`. Shared checkout and its pre-existing changes were preserved.
+- Worktree: `/Users/operator/workspace/worktrees/ac-task-1248-mem-gov-m1`; branch: `ac-task/1248-mem-gov-m1`. Shared checkout and its pre-existing changes were preserved.
 
 Delivered: trusted binding and format/byte coverage; pure `memory_inspect`; explicit bounded `memory_history_search`; actual in-process assembly receipts; read-only CLI. `memory_search` continues to search current core only. Ordinary delete now reports core-only scope/history retention without changing its existing write path.
 

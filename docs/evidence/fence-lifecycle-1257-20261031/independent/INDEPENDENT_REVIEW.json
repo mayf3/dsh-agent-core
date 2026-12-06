@@ -4,7 +4,7 @@
   "reviewed_at_utc": "2026-10-31T08:12:11.290435+00:00",
   "base": "0386b34a3d1054c71cbe51a2310fdff4d55c992b",
   "reviewed_head": "38b705a6b2cdd62969bef18b31e69ab974bbc261",
-  "worktree": "/Users/yanfenma/workspace/worktrees/ac-task-1257-fence-lifecycle",
+  "worktree": "/Users/operator/workspace/worktrees/ac-task-1257-fence-lifecycle",
   "tracked_status": "clean",
   "source_review": "PASS",
   "independent_probes": "PASS",

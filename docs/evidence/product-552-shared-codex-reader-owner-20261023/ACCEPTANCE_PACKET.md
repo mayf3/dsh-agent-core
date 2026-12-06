@@ -26,7 +26,7 @@ cached tokens kept working (delayed detonation).
 Contract authority chain:
 
 - `AGENT_CORE_FLEET_SHARED_CODEX_AUTH_V3` (accepted, governing): CTR-SCA-010 — canonical
-  directory reader-owned (yanfenma:staff) 0700, sensitive files 0600, group/world bits 0;
+  directory reader-owned (operator:staff) 0700, sensitive files 0600, group/world bits 0;
   the dsh-codex reader (uid 502) strict-checks `mode == 600` **and** `owner == its own
   euid` before accepting the credential.
 - Issue #552 comment 6354151781 (Owner, corrected operator evidence, verified on-host):
@@ -35,8 +35,8 @@ Contract authority chain:
   directory owned by the reader at 0700, and **"the rotation write must finalize
   ownership to the reader"** as a hard requirement; the cross-uid writer's directory
   write channel is a deployment-line decision. Emergency operator fix already applied
-  on-host (dir+file → yanfenma:staff 0700/0600) — verified during this action
-  (metadata-only): dir 40700 yanfenma:staff, file 100600 yanfenma:staff.
+  on-host (dir+file → operator:staff 0700/0600) — verified during this action
+  (metadata-only): dir 40700 operator:staff, file 100600 operator:staff.
 
 Root cause in one line: the canonical store-writer machinery had **no reader-owner
 finalization face** — an atomic 0600 write always lands writer-owned, so any cross-uid

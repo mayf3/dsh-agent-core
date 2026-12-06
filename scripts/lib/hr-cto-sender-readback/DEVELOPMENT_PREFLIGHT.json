@@ -17,7 +17,7 @@
   "OPERATION_ALLOWED": "NO",
   "SPEC_GAP_DEPENDENCY": "NONE",
   "OWNER_DECISION_REQUIRED": "NO",
-  "ISOLATED_WRITE_SURFACE": "/Users/yanfenma/.codex/worktrees/hr-carrier-v14-integration",
+  "ISOLATED_WRITE_SURFACE": "/Users/operator/.codex/worktrees/hr-carrier-v14-integration",
   "EVIDENCE_NEEDED": [
     "RED absent action",
     "same-fd complete V3 validation and selected CTO three hashes",

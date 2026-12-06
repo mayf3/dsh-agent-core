@@ -8,10 +8,10 @@
   "observed_effort": "NOT_EXPOSED",
   "not_claimed": "No model backend/effort was inferred from the requested label.",
   "fixed_subject": {
-    "proposal_path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/PROPOSED-E42-REMAINING-PHASE-CAPACITY-A-V2.md",
+    "proposal_path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/PROPOSED-E42-REMAINING-PHASE-CAPACITY-A-V2.md",
     "proposal_bytes": 14938,
     "proposal_sha256": "398303ca62e6104e8ec3a98300b69936cdb31e6b3b579cd76cbfd61b0bafff0d",
-    "table_path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/MAX-FUTURE-EVENT-OCCUPANCY-TABLE-V2.json",
+    "table_path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/MAX-FUTURE-EVENT-OCCUPANCY-TABLE-V2.json",
     "table_bytes": 11610,
     "table_sha256": "2aafeecbe704143b5a47dd932ec711a386941daba4e96510ab14a704ff86e4c5"
   },
@@ -138,7 +138,7 @@
   ],
   "evidence": [
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/PROPOSED-E42-REMAINING-PHASE-CAPACITY-A-V2.md",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/PROPOSED-E42-REMAINING-PHASE-CAPACITY-A-V2.md",
       "bytes": 14938,
       "sha256": "398303ca62e6104e8ec3a98300b69936cdb31e6b3b579cd76cbfd61b0bafff0d",
       "lines": [
@@ -148,7 +148,7 @@
       "total_lines": 95
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/MAX-FUTURE-EVENT-OCCUPANCY-TABLE-V2.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/MAX-FUTURE-EVENT-OCCUPANCY-TABLE-V2.json",
       "bytes": 11610,
       "sha256": "2aafeecbe704143b5a47dd932ec711a386941daba4e96510ab14a704ff86e4c5",
       "lines": [
@@ -158,7 +158,7 @@
       "total_lines": 114
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/PROPOSED-E42-REMAINING-PHASE-CAPACITY-A.md",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/PROPOSED-E42-REMAINING-PHASE-CAPACITY-A.md",
       "bytes": 16800,
       "sha256": "c36fe5986f32e9f09d02de4f9a1f3aca3d4169aa6cb76d09c36a7cf03eb9fbcd",
       "lines": [
@@ -168,7 +168,7 @@
       "total_lines": 128
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/EVIDENCE-INDEX.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/EVIDENCE-INDEX.json",
       "bytes": 17283,
       "sha256": "0b6451cc410c60360f0cc1470fe9722eb324fc554b6c4e55b5457ff6b27eab61",
       "lines": [
@@ -178,7 +178,7 @@
       "total_lines": 114
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/CRITICAL-PATH-SOL-R41-CONTROL-CAPACITY-TERMINAL-OBS-20261019.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/CRITICAL-PATH-SOL-R41-CONTROL-CAPACITY-TERMINAL-OBS-20261019.json",
       "bytes": 9739,
       "sha256": "038746f07b37eca2fc43a40af554b804ca97d40d73949c38c91e4dbac4c619c6",
       "lines": [
@@ -188,7 +188,7 @@
       "total_lines": 214
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/CAPACITY-PLAN-B-ORIGINAL-ACTOR-DECISION-20261018.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/CAPACITY-PLAN-B-ORIGINAL-ACTOR-DECISION-20261018.json",
       "bytes": 15433,
       "sha256": "9412a8825f1871df234347c799c8564c73b2c161239bd90bf625c726619d425d",
       "lines": [
@@ -198,7 +198,7 @@
       "total_lines": 202
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/CAPACITY-PLAN-B-ORIGINAL-ACTOR-ADDENDUM-20261018.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/CAPACITY-PLAN-B-ORIGINAL-ACTOR-ADDENDUM-20261018.json",
       "bytes": 3521,
       "sha256": "6c79c4c8140bc9eca54c582fc925db611743192d26eb1e5dc411dfba49eee35e",
       "lines": [
@@ -208,7 +208,7 @@
       "total_lines": 61
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-source-readiness-diagnostic/business-readiness-producer-order-amendment/successor-r40-binding/successor-r41-binding-v2/control-source/b7-release-executor.sh",
+      "path": "/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-source-readiness-diagnostic/business-readiness-producer-order-amendment/successor-r40-binding/successor-r41-binding-v2/control-source/b7-release-executor.sh",
       "bytes": 174027,
       "sha256": "968d42e94b2d6345aaac2220714c96c105483902f823ad2af48a23f892db212b",
       "lines": [
@@ -222,7 +222,7 @@
       "total_lines": 719
     },
     {
-      "path": "/Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-810/evidence/b7-first-batch-v5-build/v3-pair-maintenance-workblock/v50-release/delegated_owner_session.py",
+      "path": "/Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-810/evidence/b7-first-batch-v5-build/v3-pair-maintenance-workblock/v50-release/delegated_owner_session.py",
       "bytes": 37950,
       "sha256": "39e47fd661332afb38457cccfb435659b619090fefcea0b147e2670a6f5856a4",
       "lines": [
@@ -235,7 +235,7 @@
       "total_lines": 740
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-source-readiness-diagnostic/business-readiness-producer-order-amendment/successor-r40-binding/successor-r41-binding-v2/final-delivery-v2/b7-v3-publication-authority.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-source-readiness-diagnostic/business-readiness-producer-order-amendment/successor-r40-binding/successor-r41-binding-v2/final-delivery-v2/b7-v3-publication-authority.json",
       "bytes": 21062,
       "sha256": "88a81dbc0d2670a8b51658b750aff662c9967f4e4bd9b788491ec96715b71e2b",
       "lines": [
@@ -246,7 +246,7 @@
       "total_lines": 1
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-source-readiness-diagnostic/business-readiness-producer-order-amendment/successor-r40-binding/successor-r41-binding-v2/small-output/R41-FILES-PROJECTED.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-source-readiness-diagnostic/business-readiness-producer-order-amendment/successor-r40-binding/successor-r41-binding-v2/small-output/R41-FILES-PROJECTED.json",
       "bytes": 523003,
       "sha256": "b1d4d5f4b6151c40cd2af36a48f68a082e30abc9c6468f232b777494d17c3a00",
       "lines": [
@@ -256,7 +256,7 @@
       "total_lines": 16154
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-source-readiness-diagnostic/business-readiness-producer-order-amendment/successor-r40-binding/successor-r41-binding-v2/small-output/package-overlay/b7-wired-inputs/INSTALL-PINS.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-source-readiness-diagnostic/business-readiness-producer-order-amendment/successor-r40-binding/successor-r41-binding-v2/small-output/package-overlay/b7-wired-inputs/INSTALL-PINS.json",
       "bytes": 19835,
       "sha256": "e673ee816035ba2eb31c25b89f988ba2199f30d909b1d0170b1f49c5b8a4a090",
       "lines": [
@@ -267,7 +267,7 @@
       "total_lines": 301
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-source-readiness-diagnostic/business-readiness-producer-order-amendment/successor-r40-binding/successor-r41-binding-v2/small-output/package-overlay/packet/b7-wired-stage/stage-seed-once.py",
+      "path": "/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-source-readiness-diagnostic/business-readiness-producer-order-amendment/successor-r40-binding/successor-r41-binding-v2/small-output/package-overlay/packet/b7-wired-stage/stage-seed-once.py",
       "bytes": 31839,
       "sha256": "490bd9570d7915e29213b78bffb625e6970ce3158eb67afc7b4128db5284bc79",
       "lines": [
@@ -278,7 +278,7 @@
       "total_lines": 518
     },
     {
-      "path": "/Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-810/evidence/b7-first-batch-v5-build/v3-pair-maintenance-workblock/v50-release/b7-install-r38/b7-wired-inputs/dsh-agent-core/scripts/lib/deployment-reuse/transaction-recovery.mjs",
+      "path": "/Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-810/evidence/b7-first-batch-v5-build/v3-pair-maintenance-workblock/v50-release/b7-install-r38/b7-wired-inputs/dsh-agent-core/scripts/lib/deployment-reuse/transaction-recovery.mjs",
       "bytes": 21482,
       "sha256": "db45db7230ec25015321081f8c9c1357355c61df517d8f6392924fd7ce06f55f",
       "lines": [
@@ -289,7 +289,7 @@
       "total_lines": 398
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-r39-binding-preparation/small-output/package-overlay/b7-wired-inputs/dsh-agent-core/scripts/lib/deployment-reuse/b7-preparation.mjs",
+      "path": "/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-r39-binding-preparation/small-output/package-overlay/b7-wired-inputs/dsh-agent-core/scripts/lib/deployment-reuse/b7-preparation.mjs",
       "bytes": 38142,
       "sha256": "00811809c5b1fb4a2d64b909f6410051733c8c0fafb97aa576fda97d605bd3b3",
       "lines": [
@@ -299,7 +299,7 @@
       "total_lines": 356
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-r39-binding-preparation/small-output/package-overlay/b7-wired-inputs/dsh-agent-core/scripts/lib/deployment-reuse/six-target-provision.mjs",
+      "path": "/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-r39-binding-preparation/small-output/package-overlay/b7-wired-inputs/dsh-agent-core/scripts/lib/deployment-reuse/six-target-provision.mjs",
       "bytes": 34571,
       "sha256": "dd96d67eca9d27afb1d4b656f870b2a13f45e80d7ab51c444ed549ed0c5f3bb9",
       "lines": [
@@ -310,7 +310,7 @@
       "total_lines": 530
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-r39-binding-preparation/small-output/package-overlay/b7-wired-inputs/dsh-agent-core/docs/evidence/openai-codex-refresh-token-reused-v1-20260910/owner-authsvc-plugin-upgrade-r13.sh",
+      "path": "/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-r39-binding-preparation/small-output/package-overlay/b7-wired-inputs/dsh-agent-core/docs/evidence/openai-codex-refresh-token-reused-v1-20260910/owner-authsvc-plugin-upgrade-r13.sh",
       "bytes": 103362,
       "sha256": "ba571c774dc01b897a074d031a52ec324163382071fb15c1e747563b642d32a0",
       "lines": [
@@ -320,7 +320,7 @@
       "total_lines": 1694
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-r33-storage-reservation-readonly/NPM-OPERATIONAL-ALLOWANCE.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-r33-storage-reservation-readonly/NPM-OPERATIONAL-ALLOWANCE.json",
       "bytes": 1872,
       "sha256": "9680a975a70400e03233535c0cb2675193242a06de27ec6ad1af19e057860145",
       "lines": [
@@ -330,7 +330,7 @@
       "total_lines": 32
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-r33-storage-reservation-readonly/NPM-OPERATIONAL-SOURCE-PINS.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-r33-storage-reservation-readonly/NPM-OPERATIONAL-SOURCE-PINS.json",
       "bytes": 1490,
       "sha256": "90b2236a5d0474d258a4bf7d9f9a579d5a8d00394606e415aa2b3de80975711f",
       "lines": [
@@ -340,7 +340,7 @@
       "total_lines": 37
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e36-terminal-material-retirement/successor-capacity-readonly/R36-REMAINING-RECIPE.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e36-terminal-material-retirement/successor-capacity-readonly/R36-REMAINING-RECIPE.json",
       "bytes": 8058,
       "sha256": "bdfdb505a56514ef1787552b9ede91d308f136d64fd8ff5d6df8e5925d3c598a",
       "lines": [
@@ -350,7 +350,7 @@
       "total_lines": 143
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e36-terminal-material-retirement/successor-capacity-readonly/R36-SIX-NPM-RECOVERY-CONDITION.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e36-terminal-material-retirement/successor-capacity-readonly/R36-SIX-NPM-RECOVERY-CONDITION.json",
       "bytes": 3654,
       "sha256": "14b6567313ab52305e9746e2cf6bb697093228ddeb0518b627388ee9d918f177",
       "lines": [
@@ -360,7 +360,7 @@
       "total_lines": 47
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-r33-storage-reservation-readonly/FINAL-OPERATIONAL-RESERVATION.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-r33-storage-reservation-readonly/FINAL-OPERATIONAL-RESERVATION.json",
       "bytes": 3752,
       "sha256": "19ad2242c2b7c1cc4136d7c91780f7a525d232544240bfb3d7e47994cc092b32",
       "lines": [
@@ -370,7 +370,7 @@
       "total_lines": 64
     },
     {
-      "path": "/Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-810/docs/specs/AGENT_CORE_B7_FIXED_DRIVEN_PUBLIC_LEAF_RETENTION_STOP_COMPLETION_V1.md",
+      "path": "/Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-810/docs/specs/AGENT_CORE_B7_FIXED_DRIVEN_PUBLIC_LEAF_RETENTION_STOP_COMPLETION_V1.md",
       "bytes": 12727,
       "sha256": "01a7f96add721cbed654a818b9a5bc362170f9fee4230569a330c65f330dd72a",
       "lines": [

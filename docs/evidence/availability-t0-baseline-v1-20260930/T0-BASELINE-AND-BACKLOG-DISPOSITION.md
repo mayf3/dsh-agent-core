@@ -1,7 +1,7 @@
 # T0 基线核对与当前一批 backlog 处置（availability rollout 第一轮）
 
 日期：2026-09-30。依据：PR #373 的 T0 任务定义（`docs/superpowers/plans/2026-09-30-availability-and-backlog-rollout.md`）。
-配套：[baseline-inventory.json](baseline-inventory.json)。回流浪：`live-restore/t0-backflow-20260930`（base `51f47739`，commit `1dbfb70b`，独立 worktree `/Users/yanfenma/workspace/worktrees/t0-backflow-20260930`）。
+配套：[baseline-inventory.json](baseline-inventory.json)。回流浪：`live-restore/t0-backflow-20260930`（base `51f47739`，commit `1dbfb70b`，独立 worktree `/Users/operator/workspace/worktrees/t0-backflow-20260930`）。
 
 ## 1. 唯一接手者核对（T0 第一checkbox）
 
@@ -17,7 +17,7 @@
 | 服务 | 状态 | 加载源 | 与 main 51f47739 关系 |
 |---|---|---|---|
 | `ai.agent-core.runtime` **系统域**（authsvc，pid 8971；`/Library/LaunchDaemons`） | 在跑 | 受控根 `/usr/local/libexec/agent-core/app` @ 代际 `d602b592`（plist 部署 SHA，main 祖先已验证）；launcher/package.json 与当前候选**逐字节一致**，entry/compose 停在 d602b592 代 | INSTALL delta = 下一包 |
-| `ai.agent-core.runtime` **gui 用户域**（yanfenma，pid 1753；wrapper zsh 启动） | 在跑 | `/Users/yanfenma/workspace/project/production-dsh-agent-core` @ `549dace` + 未提交现网补丁 | 落后 main ~6 周；5 项回流同 round-1 |
+| `ai.agent-core.runtime` **gui 用户域**（operator，pid 1753；wrapper zsh 启动） | 在跑 | `/Users/operator/workspace/project/production-dsh-agent-core` @ `549dace` + 未提交现网补丁 | 落后 main ~6 周；5 项回流同 round-1 |
 | `ai.agent-core.scheduler-watchdog-w1`（authsvc）/ `-w2`（**root**） | 注册（StartInterval 300，非驻留） | 同受控根 `scripts/scheduler-watchdog.mjs --role w1|w2` | 同 d602b592 代；W1 查询入口=系统域 runtime 的 `127.0.0.1:8790/health` |
 | `com.auth-service`（authsvc，pid 366，4001） | 在跑 | pinned checkout `production-auth-service-862eab3…` | BROKER_AUTH_ORIGIN + JWKS 权威；安装↔repo 映射仅到目录名（T2 输入） |
 | `ai.agent-core.scheduler-v2`（pid 1752） | 在跑 | `dsh-agent-core-main` @ `d6d18787` | main 祖先；**澄清：不是 W1 的监视对象**（W1/W2 与系统域 runtime 共享 `/Users/authsvc/.agent-core/scheduler/jobs.json`，scheduler-v2 有独立状态根） |
