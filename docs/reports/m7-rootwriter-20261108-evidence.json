@@ -499,7 +499,7 @@
         {
           "agent": "agt_article-publisher-agent",
           "dispatchId": "02ef50bc-f5c1-4117-b2de-2ee89bc7cc24",
-          "path": "/Users/authsvc/.agent-core/homes/agt_article-publisher-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_cba6cccee1a9ea30d10cf29757f80d34--/main/session.jsonl",
+          "path": "/Users/authsvc/.agent-core/homes/agt_article-publisher-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000c4cddc28--/main/session.jsonl",
           "line": 7562,
           "rawLineSha256": "a06df3463d95b131882c17809b7fce668535d426210c10e3f6ad8f2c7b845839",
           "type": "agent/inbox/spliced",
@@ -514,7 +514,7 @@
         {
           "agent": "agt_article-publisher-agent",
           "dispatchId": "02ef50bc-f5c1-4117-b2de-2ee89bc7cc24",
-          "path": "/Users/authsvc/.agent-core/homes/agt_article-publisher-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_cba6cccee1a9ea30d10cf29757f80d34--/main/session.jsonl",
+          "path": "/Users/authsvc/.agent-core/homes/agt_article-publisher-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000c4cddc28--/main/session.jsonl",
           "line": 7566,
           "rawLineSha256": "41966188db8745831e15987bcd4ef5bf26490ddbfef0d46bf2eb35ed336b47d6",
           "type": "user/message",
@@ -530,7 +530,7 @@
         {
           "agent": "agt_hr-agent",
           "dispatchId": "17c3d91e-cfc0-4fd6-8cf5-c1126d79a91e",
-          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74--/main/session.jsonl",
+          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_0000000000000000000000005fa7c4a2--/main/session.jsonl",
           "line": 2223,
           "rawLineSha256": "6b29029485d63d8cde5bac88f599d38152372d1a4ebd3a0695fef438e8e4b83a",
           "type": "agent/inbox/spliced",
@@ -545,7 +545,7 @@
         {
           "agent": "agt_hr-agent",
           "dispatchId": "17c3d91e-cfc0-4fd6-8cf5-c1126d79a91e",
-          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74--/main/session.jsonl",
+          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_0000000000000000000000005fa7c4a2--/main/session.jsonl",
           "line": 2227,
           "rawLineSha256": "91dea36198c9bba148ef0c069964f9cac08875522682e6bcb10cf1bcab61307c",
           "type": "user/message",
@@ -561,7 +561,7 @@
         {
           "agent": "agt_hr-agent",
           "dispatchId": "bc8dcedc-f6c2-4e75-8124-3da3ee8cfdfb",
-          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74--/main/session.jsonl",
+          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_0000000000000000000000005fa7c4a2--/main/session.jsonl",
           "line": 1972,
           "rawLineSha256": "cd7c14600654257b15169da0f46df4f1f9d1b207319fa6da5afc6b44efa21d8a",
           "type": "agent/inbox/spliced",
@@ -576,7 +576,7 @@
         {
           "agent": "agt_hr-agent",
           "dispatchId": "bc8dcedc-f6c2-4e75-8124-3da3ee8cfdfb",
-          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74--/main/session.jsonl",
+          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_0000000000000000000000005fa7c4a2--/main/session.jsonl",
           "line": 1976,
           "rawLineSha256": "4030414965ffe17c00c1fbc93d36598bacb962dc1174828823870abf55e09e90",
           "type": "user/message",
@@ -1026,7 +1026,7 @@
         {
           "agent": "agt_article-publisher-agent",
           "dispatchId": "02ef50bc-f5c1-4117-b2de-2ee89bc7cc24",
-          "path": "/Users/authsvc/.agent-core/homes/agt_article-publisher-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_cba6cccee1a9ea30d10cf29757f80d34--/main/session.jsonl",
+          "path": "/Users/authsvc/.agent-core/homes/agt_article-publisher-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000c4cddc28--/main/session.jsonl",
           "line": 7562,
           "rawLineSha256": "a06df3463d95b131882c17809b7fce668535d426210c10e3f6ad8f2c7b845839",
           "type": "agent/inbox/spliced",
@@ -1041,7 +1041,7 @@
         {
           "agent": "agt_article-publisher-agent",
           "dispatchId": "02ef50bc-f5c1-4117-b2de-2ee89bc7cc24",
-          "path": "/Users/authsvc/.agent-core/homes/agt_article-publisher-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_cba6cccee1a9ea30d10cf29757f80d34--/main/session.jsonl",
+          "path": "/Users/authsvc/.agent-core/homes/agt_article-publisher-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000c4cddc28--/main/session.jsonl",
           "line": 7566,
           "rawLineSha256": "41966188db8745831e15987bcd4ef5bf26490ddbfef0d46bf2eb35ed336b47d6",
           "type": "user/message",
@@ -1057,7 +1057,7 @@
         {
           "agent": "agt_hr-agent",
           "dispatchId": "17c3d91e-cfc0-4fd6-8cf5-c1126d79a91e",
-          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74--/main/session.jsonl",
+          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_0000000000000000000000005fa7c4a2--/main/session.jsonl",
           "line": 2223,
           "rawLineSha256": "6b29029485d63d8cde5bac88f599d38152372d1a4ebd3a0695fef438e8e4b83a",
           "type": "agent/inbox/spliced",
@@ -1072,7 +1072,7 @@
         {
           "agent": "agt_hr-agent",
           "dispatchId": "17c3d91e-cfc0-4fd6-8cf5-c1126d79a91e",
-          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74--/main/session.jsonl",
+          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_0000000000000000000000005fa7c4a2--/main/session.jsonl",
           "line": 2227,
           "rawLineSha256": "91dea36198c9bba148ef0c069964f9cac08875522682e6bcb10cf1bcab61307c",
           "type": "user/message",
@@ -1088,7 +1088,7 @@
         {
           "agent": "agt_hr-agent",
           "dispatchId": "bc8dcedc-f6c2-4e75-8124-3da3ee8cfdfb",
-          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74--/main/session.jsonl",
+          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_0000000000000000000000005fa7c4a2--/main/session.jsonl",
           "line": 1972,
           "rawLineSha256": "cd7c14600654257b15169da0f46df4f1f9d1b207319fa6da5afc6b44efa21d8a",
           "type": "agent/inbox/spliced",
@@ -1103,7 +1103,7 @@
         {
           "agent": "agt_hr-agent",
           "dispatchId": "bc8dcedc-f6c2-4e75-8124-3da3ee8cfdfb",
-          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74--/main/session.jsonl",
+          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_0000000000000000000000005fa7c4a2--/main/session.jsonl",
           "line": 1976,
           "rawLineSha256": "4030414965ffe17c00c1fbc93d36598bacb962dc1174828823870abf55e09e90",
           "type": "user/message",
@@ -1553,7 +1553,7 @@
         {
           "agent": "agt_article-publisher-agent",
           "dispatchId": "02ef50bc-f5c1-4117-b2de-2ee89bc7cc24",
-          "path": "/Users/authsvc/.agent-core/homes/agt_article-publisher-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_cba6cccee1a9ea30d10cf29757f80d34--/main/session.jsonl",
+          "path": "/Users/authsvc/.agent-core/homes/agt_article-publisher-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000c4cddc28--/main/session.jsonl",
           "line": 7562,
           "rawLineSha256": "a06df3463d95b131882c17809b7fce668535d426210c10e3f6ad8f2c7b845839",
           "type": "agent/inbox/spliced",
@@ -1568,7 +1568,7 @@
         {
           "agent": "agt_article-publisher-agent",
           "dispatchId": "02ef50bc-f5c1-4117-b2de-2ee89bc7cc24",
-          "path": "/Users/authsvc/.agent-core/homes/agt_article-publisher-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_cba6cccee1a9ea30d10cf29757f80d34--/main/session.jsonl",
+          "path": "/Users/authsvc/.agent-core/homes/agt_article-publisher-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_000000000000000000000000c4cddc28--/main/session.jsonl",
           "line": 7566,
           "rawLineSha256": "41966188db8745831e15987bcd4ef5bf26490ddbfef0d46bf2eb35ed336b47d6",
           "type": "user/message",
@@ -1584,7 +1584,7 @@
         {
           "agent": "agt_hr-agent",
           "dispatchId": "17c3d91e-cfc0-4fd6-8cf5-c1126d79a91e",
-          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74--/main/session.jsonl",
+          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_0000000000000000000000005fa7c4a2--/main/session.jsonl",
           "line": 2223,
           "rawLineSha256": "6b29029485d63d8cde5bac88f599d38152372d1a4ebd3a0695fef438e8e4b83a",
           "type": "agent/inbox/spliced",
@@ -1599,7 +1599,7 @@
         {
           "agent": "agt_hr-agent",
           "dispatchId": "17c3d91e-cfc0-4fd6-8cf5-c1126d79a91e",
-          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74--/main/session.jsonl",
+          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_0000000000000000000000005fa7c4a2--/main/session.jsonl",
           "line": 2227,
           "rawLineSha256": "91dea36198c9bba148ef0c069964f9cac08875522682e6bcb10cf1bcab61307c",
           "type": "user/message",
@@ -1615,7 +1615,7 @@
         {
           "agent": "agt_hr-agent",
           "dispatchId": "bc8dcedc-f6c2-4e75-8124-3da3ee8cfdfb",
-          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74--/main/session.jsonl",
+          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_0000000000000000000000005fa7c4a2--/main/session.jsonl",
           "line": 1972,
           "rawLineSha256": "cd7c14600654257b15169da0f46df4f1f9d1b207319fa6da5afc6b44efa21d8a",
           "type": "agent/inbox/spliced",
@@ -1630,7 +1630,7 @@
         {
           "agent": "agt_hr-agent",
           "dispatchId": "bc8dcedc-f6c2-4e75-8124-3da3ee8cfdfb",
-          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74--/main/session.jsonl",
+          "path": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_0000000000000000000000005fa7c4a2--/main/session.jsonl",
           "line": 1976,
           "rawLineSha256": "4030414965ffe17c00c1fbc93d36598bacb962dc1174828823870abf55e09e90",
           "type": "user/message",
