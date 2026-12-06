@@ -23,7 +23,7 @@ Agent Core Registry  (AgentRegistry.registerAgent → agt_8fea3535…, 身份/�
   OpenClaw production (openclaw id: stock-agent). Identity/display only." }`，id 由 Registry 生成
   （`agt_8fea353504e948169c45b55639bdcaa3`），**无** chatId / role / policy / credential。
 - 业务 workspace 复用：`<runtime>/agents/<agt_id>` 为指向
-  `~/user/.openclaw/groups/workspace-oc_0480991b97f1e27c96514ac66b4f122c` 的 adoption
+  `~/user/.openclaw/groups/workspace-oc_00000000000000000000000064416edc` 的 adoption
   symlink（操作层，非代码）；未拷贝 workspace、未建 stock-agent-v2、未加 Registry 字段。
 - DSH_HOME 完全 Agent Core 独立：`<runtime>/homes/agt_8fea3535…`。
 - 没有新 Agent Directory、没有新 Provisioning System、没有 stock-specific Registry 字段。
@@ -39,7 +39,7 @@ Agent Core Registry  (AgentRegistry.registerAgent → agt_8fea3535…, 身份/�
 | Router | invocation evidence: routerProcessPid=44145, alive=true |
 | 真实 DSH child | `node …/deepseek-harness/apps/cli/lib/bin.js --profile agent-core-demo` (pid 44145) |
 | DSH_HOME 隔离 | child env `DSH_HOME=<runtime>/homes/agt_8fea3535…` |
-| workspace 匹配 | child cwd realpath = `~/user/.openclaw/groups/workspace-oc_0480991b97f1e27c96514ac66b4f122c` |
+| workspace 匹配 | child cwd realpath = `~/user/.openclaw/groups/workspace-oc_00000000000000000000000064416edc` |
 | 真实身份加载 | native session 含 `<system-reminder> Instructions from: AGENTS.md` + 真实内容
   「# AGENTS.md - 投资视角的商业分析 …」+ skills reminder（`~/.agents/skills`） |
 | 真实模型回复 | assistant/message = `STOCK_AGENT_REGISTRY_ADOPTION_V1_OK`（exact）
@@ -63,7 +63,7 @@ Agent Core Registry  (AgentRegistry.registerAgent → agt_8fea3535…, 身份/�
 STOCK_AGENT_REGISTRY_ADOPTION_V1 = PASS
 STOCK_AGENT_ID = stock-agent (股票分析师) -> Agent Core agt_8fea353504e948169c45b55639bdcaa3
 STOCK_AGENT_IN_REGISTRY = YES
-STOCK_AGENT_WORKSPACE = ~/user/.openclaw/groups/workspace-oc_0480991b97f1e27c96514ac66b4f122c
+STOCK_AGENT_WORKSPACE = ~/user/.openclaw/groups/workspace-oc_00000000000000000000000064416edc
 STOCK_AGENT_WORKSPACE_MATCH = YES
 STOCK_AGENT_REAL_PROCESS = YES
 STOCK_AGENT_REAL_DSH_TURN = YES

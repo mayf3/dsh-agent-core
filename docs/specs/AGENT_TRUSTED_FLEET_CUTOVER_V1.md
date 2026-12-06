@@ -436,7 +436,7 @@ auditable。
 
 ```text
 AGENT_ID = agt_build-in-public-agent
-CANARY_BINDING_KEY = feishu:oc_95bd40ab17712fe0f3a7cf7eb6f4e24a
+CANARY_BINDING_KEY = feishu:oc_000000000000000000000000f126ba2b
 ```
 
 - Definition：verify-only，必须已存在（不得创建）；
@@ -504,8 +504,8 @@ proven exact `OLD_ONLY` 的 row；保留 exact channel conversation key 与 exac
 继续保留并禁止触碰（冻结，不得因本修订丢失——对齐 V3 CTR-OW-006）：
 
 ```text
-feishu:oc_92332c45c1cac2ef89857abfee8ed762
-feishu:oc_9dd74b9ed02ce216951260a381eb502d
+feishu:oc_000000000000000000000000cd429467
+feishu:oc_000000000000000000000000535899f4
 
 CONFLICTING_BINDING_COUNT = 2
 CONFLICTING_BINDING_OVERWRITE = FORBIDDEN
@@ -632,7 +632,7 @@ Independent `接管 审计` must verify at least:
    Receipt/Workflow Grant/Forum Grant）零变更；Definition/Credential/Grant missing 均非
    blocker；Credential readiness 只作为真实回复前的可选 verify；
 7. canary pin：`agt_build-in-public-agent` +
-   `feishu:oc_95bd40ab17712fe0f3a7cf7eb6f4e24a`；Binding.workspace=null；无手写 path 值；
+   `feishu:oc_000000000000000000000000f126ba2b`；Binding.workspace=null；无手写 path 值；
 8. §8 十步 transaction 与五个 `BUILD_IN_PUBLIC_*` 返回值完整，V3 CTR-OW-009 functional
    canary 机械化在场；
 9. 两个 conflicting binding keys 以完整未截断形式冻结，五项 FORBIDDEN
@@ -668,7 +668,7 @@ PATH_AUTHORITY = primary-workspaces.json
 BINDING_WORKSPACE = null
 
 CANARY_AGENT = agt_build-in-public-agent
-CANARY_BINDING_KEY = feishu:oc_95bd40ab17712fe0f3a7cf7eb6f4e24a
+CANARY_BINDING_KEY = feishu:oc_000000000000000000000000f126ba2b
 
 EXACT_86_FROZEN = YES
 INVENTORY_DIGEST_PINNED = YES
