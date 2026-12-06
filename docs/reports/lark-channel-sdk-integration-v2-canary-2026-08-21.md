@@ -198,7 +198,7 @@ Raw driver row 的 `sdkHandlerDropLogged` 为 `false`，原因是该检查只读
 ```text
 ingressMessageId = om_x100b67b218080ca0b36912ef6d1cfda
 outboundMessageId = om_x100b67b219db38a4c363bbcb94f7e2c
-chatId = oc_92332c45c1cac2ef89857abfee8ed762
+chatId = oc_000000000000000000000000cd429467
 rootId = om_x100b674e3657dca8c1c4445e2618461
 threadId = omt_19e22f40830f9bb0
 outboundParentId = ingressMessageId
@@ -243,8 +243,8 @@ reply = MC27 DUPLICATE LONG COMPLETE
 ```text
 rootMessageId = om_x100b67b2cc82dca4c4538c1671778a4
 threadMessageId = om_x100b67b2cc92e0a0c43160837739fba
-rootChatId = oc_92332c45c1cac2ef89857abfee8ed762
-threadChatId = oc_92332c45c1cac2ef89857abfee8ed762
+rootChatId = oc_000000000000000000000000cd429467
+threadChatId = oc_000000000000000000000000cd429467
 threadRootId = rootMessageId
 threadThreadId = omt_19ede0edd30f5be9
 rootIdParity = true
