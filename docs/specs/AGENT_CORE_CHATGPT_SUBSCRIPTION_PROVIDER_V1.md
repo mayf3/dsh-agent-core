@@ -77,10 +77,10 @@ per-Agent model override deployment seam**，使唯一目标 Agent 的 DSH 进�
 
 | 项 | 值 |
 |---|---|
-| TARGET_FEISHU_CONVERSATION | `feishu:oc_648db8f3df0ef0249b761ebb0b7a56ab`（group） |
+| TARGET_FEISHU_CONVERSATION | `feishu:oc_00000000000000000000000029a64610`（group） |
 | TARGET_AGENT_ID | `agt_cto-agent`（技术研发总监） |
 | TARGET_SESSION | `main` |
-| TARGET_PRIMARY_WORKSPACE | `~/user/.openclaw/groups/workspace-oc_648db8f3df0ef0249b761ebb0b7a56ab` |
+| TARGET_PRIMARY_WORKSPACE | `~/user/.openclaw/groups/workspace-oc_00000000000000000000000029a64610` |
 | TARGET_DSH_HOME | `~/user/.agent-core/homes/agt_cto-agent`（persistent，现有） |
 
 **当前生产有效模型（本 AMEND 修正）**：
