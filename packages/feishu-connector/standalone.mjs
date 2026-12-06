@@ -48,7 +48,8 @@ function argValue(flag, fallback = '') {
   return i >= 0 && args[i + 1] ? args[i + 1] : fallback
 }
 const sendText = args.includes('--send') ? argValue('--send') : null
-const sendUser = argValue('--user', process.env.FEISHU_USER_ID || 'ou_d8bb7e8e4d9e2a7e8c78b9d6c68a')
+const sendUser = argValue('--user', process.env.FEISHU_USER_ID)
+  if (sendText && !sendUser) throw new Error('Set --user or FEISHU_USER_ID for an outbound message')
 
 const creds = loadFeishuCredentials()
 // load the "onEvent" normalization from core, keeping the plugin shell out of it.
