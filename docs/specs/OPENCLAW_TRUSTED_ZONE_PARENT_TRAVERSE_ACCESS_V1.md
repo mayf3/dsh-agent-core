@@ -329,7 +329,7 @@ WORKSPACE_FILE_CHANGE = NONE
 - Subject: agt_build-in-public-agent frozen-subject child boot
 - Source: docs/reports/build-in-public-canary-home-boot-audit-v1.md §3–§5
 - Environment: cwd = EXACT_WORKSPACE
-  `~/user/.openclaw/groups/workspace-oc_95bd40ab17712fe0f3a7cf7eb6f4e24a`；
+  `~/user/.openclaw/groups/workspace-oc_000000000000000000000000f126ba2b`；
   spawn 链逐字节复刻 agent-router process.js；env = launchd
   system/ai.agent-core.runtime
 - Observed at: 2026-08-24 00:43–00:51
@@ -604,7 +604,7 @@ pre-state 逐字节一致。
 uid502 child CAN：
   traverse ~/user/.openclaw（search）；
   getcwd == exact Workspace（含 fleet canary 冻结主体
-    ~/user/.openclaw/groups/workspace-oc_95bd40ab17712fe0f3a7cf7eb6f4e24a）；
+    ~/user/.openclaw/groups/workspace-oc_000000000000000000000000f126ba2b）；
   stat/read Workspace 子树内已由其自身权限（owner/mode/ACL）允许的内容；
   访问 Workspace 内 memory/；
   访问 Git metadata（~/user/.openclaw/.git，user:staff 0755）。
@@ -651,7 +651,7 @@ cutover 步骤。
 ### CTR-TZ-007 — Canary-first staged production transaction（顺序不可弱化）
 
 第一 canary 固定 `agt_build-in-public-agent`（穿越验证冻结主体 =
-`~/user/.openclaw/groups/workspace-oc_95bd40ab17712fe0f3a7cf7eb6f4e24a`）。
+`~/user/.openclaw/groups/workspace-oc_000000000000000000000000f126ba2b`）。
 production transaction MUST 按以下顺序执行（任一步 FAIL → STOP 并按 CTR-TZ-008
 回滚）：
 
