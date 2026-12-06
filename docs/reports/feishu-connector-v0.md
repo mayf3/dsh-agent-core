@@ -163,7 +163,7 @@ node --test
 |---|---|---|
 | **连接建立** | ✅ 成功 | `standalone.mjs` 起长连接：`client ready` → `event-dispatch is ready` → `connected (long connection established, heartbeat handled by SDK)` → `[ws] ws client ready`。连接保持 30s 无断线。说明 SDK 长连接已连同**心跳/保活**由 SDK 负责。 |
 | **心跳/重连** | ✅（SDK 内置） | 长连接模式心跳与断线重连由 SDK `WSClient` 内置；插件层 `transport` 额外提供状态事件 / 重连计数 / onReconnect 钩子（已 mock 测试）。真实链路多次重启（kill 后重连、修复后重启）均成功建立。 |
-| **收消息（p2p 私聊）** | ✅ 已验收 | 用户私聊发 `hi` → `[standalone] ingress channel=p2p chat=oc_9dd74b9ed02ce216951260a381eb502d sender=ou_1e4... text="hi" forward=true`。 |
+| **收消息（p2p 私聊）** | ✅ 已验收 | 用户私聊发 `hi` → `[standalone] ingress channel=p2p chat=oc_000000000000000000000000535899f4 sender=ou_1e4... text="hi" forward=true`。 |
 | **收消息（group 群聊）** | ✅ 已验收 | 用户在大侠-小虾米群（`oc_92332c45c1cac2ef...`）@bot 发消息 → `channel=group ... text="@_user_1 hi" forward=true`。 |
 | **收消息（thread 话题）** | ✅ 已验收 | 用户在群内话题回复 → `channel=thread chat=oc_92332c45... text="@_user_1 hi" forward=true`（thread 正确分类、@bot 识别）。 |
 | **出站回复** | ✅ 已验收 | 用入站获得的 chat_id（`oc_9dd74b...`，p2p）经 `api.reply()` 发送测试文本 → **`code:0 success`**，返回真实 `messageId=om_x100b68c68e407ca4c25d537c765ba4b`，用户实际收到 bot 回复。 |
