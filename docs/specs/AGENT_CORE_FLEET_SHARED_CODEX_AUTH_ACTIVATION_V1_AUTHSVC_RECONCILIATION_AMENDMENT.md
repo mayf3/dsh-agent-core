@@ -160,7 +160,7 @@ known_blockers:
 
 （沿 v1 draft §3/§5 全文：one lineage one owner、禁复制 lineage、禁 token surgery、
 92 旧 store 留证、无 coordinator 服务、不碰 Workflow/Scheduler/Forum/routing、
-yanfenma credential 不给 authsvc 消费。）
+operator credential 不给 authsvc 消费。）
 
 ## ReviewDisposition
 

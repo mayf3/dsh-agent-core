@@ -74,7 +74,7 @@ const AUTHSVC_SETTINGS = '/Users/authsvc/.dsh'
 const PROD_ROOT = process.env.PROD_ROOT ?? '/Users/authsvc/.agent-core'
 const PROD_LAYOUT = resolveProductionLayout(PROD_ROOT)
 
-const USER_YANFENMA = { uid: 502, gid: 20 }
+const USER_OPERATOR = { uid: 502, gid: 20 }
 const USER_AUTHSVC = { uid: 505, gid: 601 }
 const PROD_AGENT_PROFILE = 'agent-core-production'
 
@@ -94,7 +94,7 @@ const ACCEPTANCE_MODEL = CANONICAL_DEFAULT_MODEL_ROUTE.model
 const ACCEPTANCE_PROVIDER = CANONICAL_DEFAULT_MODEL_ROUTE.provider
 
 const REAL_CLIENT_ID = 'mc_oc_AdXrOjACKpodtqSPo3HA5fq_'
-const REAL_SECRET_FILE = '/Users/yanfenma/.openclaw/credentials/agent-knowledge-curator-agent-secret'
+const REAL_SECRET_FILE = '/Users/operator/.openclaw/credentials/agent-knowledge-curator-agent-secret'
 
 const EVIDENCE = join(process.cwd(), '.demo', 'production-integration-v1', 'evidence.md')
 const EVIDENCE_DIR = dirname(EVIDENCE)
@@ -143,8 +143,8 @@ function runtimeEnv(extra = {}) {
     FEISHU_CREDS_PATH: process.env.FEISHU_CREDS_PATH ?? '',
     AGENT_CORE_CREDENTIALS_FILE: CREDENTIALS_STORE,
     BROKER_AUTH_ORIGIN: AUTH_ORIGIN,
-    DSH_AGENT_CHILD_UID: String(USER_YANFENMA.uid),
-    DSH_AGENT_CHILD_GID: String(USER_YANFENMA.gid),
+    DSH_AGENT_CHILD_UID: String(USER_OPERATOR.uid),
+    DSH_AGENT_CHILD_GID: String(USER_OPERATOR.gid),
     DSH_AGENT_SPAWN_HELPER: HELPER,
     DSH_AGENT_PROVIDER: ACCEPTANCE_PROVIDER,
     DSH_AGENT_MODEL: ACCEPTANCE_MODEL,
@@ -318,9 +318,9 @@ function staticChecks() {
   // demo prod dependency: production composition must not import .demo / demo profile
   const prodCompose = readFileSync(join(app, 'packages', 'production-runtime', 'src', 'compose.js'), 'utf8')
   record('DEMO_DEPENDENCY', !/\.demo|agent-core-demo|profile-demo\b/.test(prodCompose), 'production composition has no demo dependency')
-  // dev-repo pre-drop dependency: 505-executed trusted production code must not reference /Users/yanfenma
-  const devHits = sh(`grep -rl '/Users/yanfenma' ${JSON.stringify(join(app, 'packages', 'production-runtime'))} ${JSON.stringify(join(app, 'packages', 'agent-provisioning'))} ${JSON.stringify(join(app, 'profile-production'))} --include='*.js' --include='*.mjs' --include='*.yml' 2>/dev/null || true`).stdout.trim()
-  record('DEV_REPO_PRE_DROP_DEPENDENCY', devHits === '', devHits === '' ? 'no /Users/yanfenma refs in trusted production closure' : devHits)
+  // dev-repo pre-drop dependency: 505-executed trusted production code must not reference /Users/operator
+  const devHits = sh(`grep -rl '/Users/operator' ${JSON.stringify(join(app, 'packages', 'production-runtime'))} ${JSON.stringify(join(app, 'packages', 'agent-provisioning'))} ${JSON.stringify(join(app, 'profile-production'))} --include='*.js' --include='*.mjs' --include='*.yml' 2>/dev/null || true`).stdout.trim()
+  record('DEV_REPO_PRE_DROP_DEPENDENCY', devHits === '', devHits === '' ? 'no /Users/operator refs in trusted production closure' : devHits)
   // Agent Definition single authority: no agent-registry in trusted app, and the production package reads agents.json only
   record('AGENT_DEFINITION_SINGLE_AUTHORITY', !existsSync(join(app, 'packages', 'agent-registry')), 'agent-registry absent from trusted closure')
   record('AGENT_DEFINITION_CONFIG_PRESENT', existsSync(AGENTS_CONFIG), AGENTS_CONFIG)
@@ -388,7 +388,7 @@ async function main() {
   const workspacesOwn = own(PROD_LAYOUT.workspacesRoot)
   const homesOwn = own(PROD_LAYOUT.homesRoot)
   record('PROD_ROOT_CONTROL_OWNED_505', /^authsvc:authsvc drwx------$/.test(controlOwn), controlOwn || `${PROD_LAYOUT.controlDir} missing`)
-  record('PROD_ROOT_CHILD_WRITABLE_502', /^yanfenma:/.test(workspacesOwn) && /^yanfenma:/.test(homesOwn), `workspaces ${workspacesOwn || 'missing'}; homes ${homesOwn || 'missing'}`)
+  record('PROD_ROOT_CHILD_WRITABLE_502', /^operator:/.test(workspacesOwn) && /^operator:/.test(homesOwn), `workspaces ${workspacesOwn || 'missing'}; homes ${homesOwn || 'missing'}`)
   const agentsJsonLink = sh(`readlink ${JSON.stringify(PROD_LAYOUT.agentsConfig)} 2>/dev/null || true`).stdout.trim()
   record('PROD_ROOT_AGENTS_JSON_SINGLE_AUTHORITY', agentsJsonLink === AGENTS_CONFIG, agentsJsonLink || `${PROD_LAYOUT.agentsConfig} is not a symlink`)
 
@@ -406,7 +406,7 @@ async function main() {
   record('PROD_AGENT_TREES_PREPROVISIONED', prov.status === 0, prov.status === 0 ? provLast : `${provLast} stderr=${(prov.stderr ?? '').trim().slice(-300)}`)
   const agentHomeStat = sh(`stat -f '%Su:%Sg' ${JSON.stringify(join(PROD_LAYOUT.homesRoot, agent.id))} 2>/dev/null`).stdout.trim()
   const agentWsStat = sh(`stat -f '%Su:%Sg' ${JSON.stringify(join(PROD_LAYOUT.workspacesRoot, agent.id))} 2>/dev/null`).stdout.trim()
-  record('PROD_AGENT_TREES_OWNED_502', agentHomeStat === 'yanfenma:staff' && agentWsStat === 'yanfenma:staff', `home ${agentHomeStat}; workspace ${agentWsStat}`)
+  record('PROD_AGENT_TREES_OWNED_502', agentHomeStat === 'operator:staff' && agentWsStat === 'operator:staff', `home ${agentHomeStat}; workspace ${agentWsStat}`)
   // the child must be able to REACH its trees: traverse /Users/authsvc and
   // the production root (run-4 root cause: a 0700 PROD_ROOT made the spawn
   // cwd unreachable for uid 502 — every spawn died silently after this point)
@@ -446,7 +446,7 @@ async function main() {
   }
   const childSettingsPath = join(PROD_LAYOUT.homesRoot, agent.id, 'settings.yaml')
   applySettingsOverride(childSettingsPath)
-  chownSync(childSettingsPath, USER_YANFENMA.uid, USER_YANFENMA.gid)
+  chownSync(childSettingsPath, USER_OPERATOR.uid, USER_OPERATOR.gid)
   chmodSync(childSettingsPath, 0o644)
   record('MODEL_OVERRIDE_APPLIED', true, `${ACCEPTANCE_PROVIDER}/${ACCEPTANCE_MODEL} -> child home settings only (production default untouched; key injection retired, REASON=oc-go-retired)`)
 
@@ -463,7 +463,7 @@ async function main() {
   record('CP_NODE_NOT_SYSTEM_NODE', !cpCmd.includes('/usr/local/bin/node'), '/usr/local/bin/node absent from control-plane argv')
   const cpEnv = sh(`ps eww -p ${cpPid} -o command=`).stdout
   record('CP_ENV_TRUSTED_HARNESS', cpEnv.includes(`DSH_HARNESS_ROOT=${TRUSTED_HARNESS}`), 'control plane resolves the trusted harness')
-  const devFiles = sh(`lsof -p ${cpPid} 2>/dev/null | grep -c '/Users/yanfenma/workspace/project/dsh-agent-core' || true`).stdout.trim()
+  const devFiles = sh(`lsof -p ${cpPid} 2>/dev/null | grep -c '/Users/operator/workspace/project/dsh-agent-core' || true`).stdout.trim()
   record('PRE_DROP_NO_DEV_REPO_FILES', devFiles === '0', `open dev-repo files by 505: ${devFiles}`)
 
   // ── real Agent start @502: deliver -> router -> workspace -> child(502) ────

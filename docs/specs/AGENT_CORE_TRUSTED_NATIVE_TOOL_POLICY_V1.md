@@ -108,7 +108,7 @@ This contract limits calls made through the DSH native tool dispatcher. It does 
 - DSH final dispatch and scoped guards: frozen native candidate `9d8678057be9bdbcc37b640ad8cb18279dc5f971`, `packages/core/tools/src/index.ts` (`guard`, `restrict`, and execution resolution) and `packages/core/tools/src/code-mode.ts`.
 - Existing scoped filtering limitation: DSH `docs/subsystems/tools.md` and Agent Note `2026-07-12-subagent-persona-tool-filter-and-depth`.
 - Existing Code Mode transport limitation: DSH Agent Note `2026-06-15-code-mode`.
-- Runtime observation motivating opt-in: task-local A43 audit artifacts under `/Users/yanfenma/workspace/artifacts/workflow-unattended-mechanisms-20261027/e2e-runs/trial-20261027-a43`; no session body or credential content is used by this Spec.
+- Runtime observation motivating opt-in: task-local A43 audit artifacts under `/Users/operator/workspace/artifacts/workflow-unattended-mechanisms-20261027/e2e-runs/trial-20261027-a43`; no session body or credential content is used by this Spec.
 
 ## 7. Acceptance criteria
 

@@ -78,7 +78,7 @@ function repairOwnershipNoFollow({ mode, execFileSync, path, kind, uidSpec, gidS
  * truncated — ownership/mode repair only, bytes preserved (size receipted
  * pre/post); a missing log is pre-created empty.
  * Also retires the RUNBOOK's 0777 placeholder on the reconciliation-evidence
- * dir: 0750 yanfenma:oc-canary (oc-canary 599 is the existing group both the
+ * dir: 0750 operator:oc-canary (oc-canary 599 is the existing group both the
  * relay owner and the W1 reader already share; root bypasses; no world bits).
  */
 export function repairWatchdogEvidenceChannel({ ctx, mode, phase, execFileSync }) {
@@ -95,7 +95,7 @@ export function repairWatchdogEvidenceChannel({ ctx, mode, phase, execFileSync }
   const evidenceDir = dirname(ctx.evidenceFile ?? '/usr/local/var/scheduler-watchdog/reconciliation-evidence.jsonl')
   mkdirSync(evidenceDir, { recursive: true })
   const dirPre = statSync(evidenceDir).mode & 0o7777
-  const dirPostSt = repairOwnershipNoFollow({ mode, execFileSync, path: evidenceDir, kind: 'directory', uidSpec: 'yanfenma', gidSpec: 'oc-canary', fileMode: 0o750 })
+  const dirPostSt = repairOwnershipNoFollow({ mode, execFileSync, path: evidenceDir, kind: 'directory', uidSpec: 'operator', gidSpec: 'oc-canary', fileMode: 0o750 })
   const dirPost = dirPostSt.mode & 0o7777
   phase('reconciliation-dir-tightening', (dirPost & 0o002) === 0, `reconciliation dir mode ${dirPost.toString(8)} (was ${dirPre.toString(8)}); 0777 placeholder retired`)
   if ((dirPost & 0o002) !== 0) throw new Error('phase reconciliation-dir-tightening failed: still world-writable')

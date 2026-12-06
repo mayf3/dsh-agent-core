@@ -44,8 +44,7 @@
  *   DSH_SRF_RUNTIME                  runtime root (default .demo/scheduler-router-final-v1/runtime)
  *   DSH_SRF_KEEP=1                   keep existing runtime (default: wipe)
  *   DSH_SRF_FEISHU=0                 disable real feishu delivery phase
- *   DSH_SRF_TEST_CHAT                chat id for announce (default the canary
- *                                    test group oc_92332c45c1cac2ef89857abfee8ed762)
+ *   DSH_SRF_TEST_CHAT                destination for real announce (required with Feishu delivery)
  *   DSH_AGENT_PROVIDER / DSH_AGENT_MODEL   LLM route (default: the canonical
  *                                          built-in openai-codex / gpt-5.6-luna)
  * Exit 0 on full acceptance, 1 on failed assertion, 2 on infra failure.
@@ -92,7 +91,8 @@ const JOBS_STORE = join(RUNTIME, 'control', 'jobs.json')
 const RUNS_LOG = join(RUNTIME, 'control', 'runs.jsonl')
 const KEEP = process.env.DSH_SRF_KEEP === '1'
 const FEISHU_ENABLED = process.env.DSH_SRF_FEISHU !== '0'
-const TEST_CHAT = process.env.DSH_SRF_TEST_CHAT ?? 'oc_92332c45c1cac2ef89857abfee8ed762'
+const TEST_CHAT = process.env.DSH_SRF_TEST_CHAT ?? (FEISHU_ENABLED ? '' : 'synthetic-test-room')
+if (FEISHU_ENABLED && !TEST_CHAT) throw new Error('Set DSH_SRF_TEST_CHAT or disable real delivery with DSH_SRF_FEISHU=0')
 const FEISHU_CREDS = process.env.FEISHU_CREDS_PATH ?? join(homedir(), '.dsh', 'feishu-creds.json')
 const AGENT_PROFILE = 'agent-core-demo'
 const FIXTURE_NAME = 'Scheduler Router Fixture'

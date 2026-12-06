@@ -469,9 +469,9 @@ test('DEFAULT_MODEL_ROUTING_CONFIG_V1 prerequisite: provisioning stays PATH_ONLY
   assert.doesNotMatch(source, /credentialBoundary\s*\(/iu, 'provisionAgentHome must not invoke any credential boundary probe')
 })
 
-test('FLEET_SHARED_CODEX_AUTH A2/A4: canonical store resolves per deployment root; the yanfenma-domain constant stays frozen', () => {
-  // The yanfenma-domain freeze (ACTIVATION_V2 CTR-ACT2-002) is preserved byte-for-byte…
-  assert.equal(canonicalOpenAICodexCredentialFileFor('/Users/yanfenma/.agent-core'), CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE)
+test('FLEET_SHARED_CODEX_AUTH A2/A4: canonical store resolves per deployment root; the operator-domain constant stays frozen', () => {
+  // The operator-domain freeze (ACTIVATION_V2 CTR-ACT2-002) is preserved byte-for-byte…
+  assert.equal(canonicalOpenAICodexCredentialFileFor('/Users/operator/.agent-core'), CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE)
   // …and the SAME layout resolves under a foreign surface's own deployment root.
   assert.equal(
     canonicalOpenAICodexCredentialFileFor('/Users/authsvc/.agent-core'),
@@ -486,14 +486,14 @@ test('FLEET_SHARED_CODEX_AUTH A2/A4: canonical store resolves per deployment roo
 
 test('FLEET_SHARED_CODEX_AUTH A4: cross-surface credential references are refused — one OAuth lineage per security surface', () => {
   // Same-domain references pass; the foreign surface's canonical is refused.
-  assertSameDomainCredentialFile('/Users/yanfenma/.agent-core/homes/agt_x', CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE)
+  assertSameDomainCredentialFile('/Users/operator/.agent-core/homes/agt_x', CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE)
   assert.throws(
     () => assertSameDomainCredentialFile('/Users/authsvc/.agent-core/homes/agt_x', CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE),
     /cross-surface/,
   )
   assert.throws(
     () => assertSameDomainCredentialFile(
-      '/Users/yanfenma/.agent-core/homes/agt_x',
+      '/Users/operator/.agent-core/homes/agt_x',
       '/Users/authsvc/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json',
     ),
     /cross-surface/,
@@ -521,7 +521,7 @@ test('FLEET_SHARED_CODEX_AUTH A4: persistOpenAICodexCredentialFile refuses drift
   )
   // …including a per-home store sitting under an agent home.
   assert.throws(
-    () => persistOpenAICodexCredentialFile(patch, '/Users/yanfenma/.agent-core/homes/agt_x/.openai-codex-auth.json'),
+    () => persistOpenAICodexCredentialFile(patch, '/Users/operator/.agent-core/homes/agt_x/.openai-codex-auth.json'),
     /<deploymentRoot>\/shared-credentials/,
   )
   // A canonical path of a FOREIGN surface fails loud against an explicit deployment pin…
@@ -590,7 +590,7 @@ test('FLEET_SHARED_CODEX_AUTH A4: provisioning a production-layout home refuses 
   const dir = mkdtempSync(join(tmpdir(), 'agent-cross-surface-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const home = join(dir, 'homes', 'agt_cross')
-  // The yanfenma-domain catalog value pointed at an authsvc-layout home: the
+  // The operator-domain catalog value pointed at an authsvc-layout home: the
   // <root>/homes/<agent> shape alone is enough to derive the home surface and
   // fail loud — the foreign lineage must never land in any patch file.
   assert.throws(

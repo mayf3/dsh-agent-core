@@ -11,33 +11,33 @@
     "role": "Same original material reader; qualified acceptance belongs to original1378 via exclusive14c relay. No additional reviewer/Owner or full code-review gate created."
   },
   "final_unit": {
-    "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/PROPOSED-FIXED-FRESH-SIX-TARGET-OFFLINE-CARRIER.v2.md",
+    "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/PROPOSED-FIXED-FRESH-SIX-TARGET-OFFLINE-CARRIER.v2.md",
     "bytes": 24967,
     "sha256": "c9c606481cf6f98721dbdb1ed8b917ab918eace6b3f7276d50457db1a94ade2b"
   },
   "final_index": {
-    "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/INDEX.v2.json",
+    "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/INDEX.v2.json",
     "bytes": 3926,
     "sha256": "316261060b100cfb8012d7cbb09a7d2c5c781dd22d788a269133b9874ede576f"
   },
   "unchanged_closure": {
-    "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/SOURCE-CLOSURE.v1.json",
+    "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/SOURCE-CLOSURE.v1.json",
     "bytes": 7550,
     "sha256": "e0440427753c43269fa133c250bb4968e1ee3655739bbc239bcdb91cdb29d7be"
   },
   "predecessor": {
     "index": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/INDEX.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/INDEX.v1.json",
       "bytes": 3141,
       "sha256": "f7ec11fa1951b9ba9b45b7fefaea58e10ff17c2f799781cdbc0ad68d8666ed45"
     },
     "unit": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/PROPOSED-FIXED-FRESH-SIX-TARGET-OFFLINE-CARRIER.v1.md",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/PROPOSED-FIXED-FRESH-SIX-TARGET-OFFLINE-CARRIER.v1.md",
       "bytes": 23917,
       "sha256": "628156444ebe197654684068bcd3a9adba71d4a171b46be79c8d22e2655fb0b6"
     },
     "diff": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/v1-to-v2-METADATA-SHADOW-COST.diff",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/v1-to-v2-METADATA-SHADOW-COST.diff",
       "bytes": 6009,
       "sha256": "cb8df54c810030864132e3fede57dae418e052969205add6f8cb6a2c49f77077"
     }
@@ -69,12 +69,12 @@
   },
   "saved_scope_fact": {
     "artifact": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/HELD-C-FIXED-SIX-SCOPE-FACT.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/HELD-C-FIXED-SIX-SCOPE-FACT.v1.json",
       "bytes": 1463,
       "sha256": "72d1b20b1f646474c7eabe068d98ba6faede5a4b379b6351c87f422950aeee79"
     },
     "primary": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-source-readiness-diagnostic/business-readiness-producer-order-amendment/successor-r40-binding/successor-r41-binding-v2/actual-business-admission/capacity-facts-only/actual-observation-public-selector-v2/RESULT.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-source-readiness-diagnostic/business-readiness-producer-order-amendment/successor-r40-binding/successor-r41-binding-v2/actual-business-admission/capacity-facts-only/actual-observation-public-selector-v2/RESULT.json",
       "bytes": 111092,
       "sha256": "6d9179ad1b2c57e791498cc1d2b784621cc9391e1ad560fbfa53ba1c1291b342"
     },

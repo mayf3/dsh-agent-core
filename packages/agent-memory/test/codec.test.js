@@ -76,7 +76,7 @@ describe('source codec contract (SIGTRAP fix v1)', () => {
   test('mixed sources: normal, path, URL, literal backslash, repeated backslash, markdown, unicode, empty', () => {
     const sources = [
       'plain text',
-      'C:\\Users\\yanfenma\\notes',
+      'C:\\Users\\operator\\notes',
       'https://example.com/a?b=c#frag',
       '\\',
       '\\\\\\',

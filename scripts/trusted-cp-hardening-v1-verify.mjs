@@ -21,7 +21,7 @@
  *   Phase 3  boot the REAL control plane from the TRUSTED install as uid 505
  *            (sudo -u authsvc node <trusted>/harness/apps/cli/lib/bin.js);
  *            verify: PARENT_UID=505, argv/env point into the trusted root,
- *            and the 505 process opens ZERO files under /Users/yanfenma.
+ *            and the 505 process opens ZERO files under /Users/operator.
  *   Phase 4  restart the control plane; it comes back on the same trusted
  *            closure and the gateway is up.
  *   Phase 5  REAL broker smoke: child (uid 502, via the frozen setuid
@@ -110,9 +110,9 @@ const AGENT_B_NAME = 'Agent B'
 const REAL_CLIENT_ID = 'mc_oc_AdXrOjACKpodtqSPo3HA5fq_'
 const REAL_AGENT_ID = 'knowledge-curator-agent'
 const EXPECTED_SUB = '87047adb-2931-400b-b5f0-c384cba37b8d'
-const REAL_SECRET_FILE = '/Users/yanfenma/.openclaw/credentials/agent-knowledge-curator-agent-secret'
+const REAL_SECRET_FILE = '/Users/operator/.openclaw/credentials/agent-knowledge-curator-agent-secret'
 
-const USER_YANFENMA = { uid: 502, gid: 20 }
+const USER_OPERATOR = { uid: 502, gid: 20 }
 const USER_AUTHSVC = { uid: 505, gid: 601 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -194,10 +194,10 @@ async function attackMatrix() {
   if (isSymlink) ok = false
   record('TRUSTED_NODE_NO_CELLAR_HARDLINK', !nodeStat.endsWith(systemStat), `trusted inode != ${SYSTEM_NODE} inode`)
   if (nodeStat.endsWith(systemStat)) ok = false
-  const symlink1 = as502(`ln -s /Users/yanfenma/workspace/project/dsh-agent-core ${JSON.stringify(join(TRUSTED_APP, 'packages/agent-router'))}`)
+  const symlink1 = as502(`ln -s /Users/operator/workspace/project/dsh-agent-core ${JSON.stringify(join(TRUSTED_APP, 'packages/agent-router'))}`)
   record('TRUSTED_PATH_502_SYMLINK_REDIRECT_DENIED', symlink1.status !== 0, `status=${symlink1.status}`)
   if (symlink1.status === 0) ok = false
-  const symlink2 = as502(`ln -s /Users/yanfenma/workspace/project/dsh-agent-core ${JSON.stringify(join(TRUSTED_APP, 'packages/agent-router/evil-link'))}`)
+  const symlink2 = as502(`ln -s /Users/operator/workspace/project/dsh-agent-core ${JSON.stringify(join(TRUSTED_APP, 'packages/agent-router/evil-link'))}`)
   record('TRUSTED_TREE_502_SYMLINK_DENIED', symlink2.status !== 0, `status=${symlink2.status}`)
   if (symlink2.status === 0) ok = false
 
@@ -308,8 +308,8 @@ function provisionChildRuntime(agentA, agentB) {
       symlinkSync(join(TRUSTED_APP, rel), link)
     }
   }
-  chownSync(RUNTIME, USER_YANFENMA.uid, USER_YANFENMA.gid)
-  sh(`chown -R ${USER_YANFENMA.uid}:${USER_YANFENMA.gid} ${JSON.stringify(RUNTIME)}`)
+  chownSync(RUNTIME, USER_OPERATOR.uid, USER_OPERATOR.gid)
+  sh(`chown -R ${USER_OPERATOR.uid}:${USER_OPERATOR.gid} ${JSON.stringify(RUNTIME)}`)
   sh(`chmod -R u+rwX,go+rX,go-w ${JSON.stringify(RUNTIME)}`)
   // the sweep above re-opens .credentials.yaml to 644; the harness
   // credentials-local plugin refuses anything wider than owner-only.
@@ -326,7 +326,7 @@ function provisionChildRuntime(agentA, agentB) {
  *  Applies ONLY to the trusted test-home and the per-agent child homes used by
  *  this verify run — never to /Users/authsvc/.dsh or the install script.
  *  Preserves every other existing setting. Re-owns the files to authsvc (CP) /
- *  yanfenma (children) so they remain readable by the process that loads them.
+ *  operator (children) so they remain readable by the process that loads them.
  */
 function applyCanonicalModelSettings(agentA, agentB) {
   // Providers dict stays present and EMPTY: the openai-codex provider
@@ -375,7 +375,7 @@ function applyCanonicalModelSettings(agentA, agentB) {
   ]
   for (const agentId of [agentA?.id ?? '', agentB?.id ?? '']) {
     if (agentId === '') continue
-    paths.push({ path: join(HOMES_DIR, agentId, 'settings.yaml'), uid: USER_YANFENMA.uid, gid: USER_YANFENMA.gid, mode: 0o644 })
+    paths.push({ path: join(HOMES_DIR, agentId, 'settings.yaml'), uid: USER_OPERATOR.uid, gid: USER_OPERATOR.gid, mode: 0o644 })
   }
   for (const { path, uid, gid, mode } of paths) {
     apply(path)
@@ -406,8 +406,8 @@ function controlEnv(extra = {}) {
     DSH_MEMORY_WORKSPACE_ROOT: AGENTS_DIR,
     AGENT_CORE_CREDENTIALS_FILE: CREDENTIALS_STORE,
     BROKER_AUTH_ORIGIN: AUTH_ORIGIN,
-    DSH_AGENT_CHILD_UID: String(USER_YANFENMA.uid),
-    DSH_AGENT_CHILD_GID: String(USER_YANFENMA.gid),
+    DSH_AGENT_CHILD_UID: String(USER_OPERATOR.uid),
+    DSH_AGENT_CHILD_GID: String(USER_OPERATOR.gid),
     DSH_AGENT_SPAWN_HELPER: HELPER,
     // Model route for the routed child: the canonical built-in default
     // (the router's own process default composes from this exact constant),
@@ -578,7 +578,7 @@ async function main() {
   // sweep the trusted closure for any old registry-model assumption (import
   // path, package name, env var, store filename) in hardening artifacts and
   // CP-executed wiring. The two root-only orchestration drivers are
-  // allowlisted (exactly like the /Users/yanfenma audit — not executed by
+  // allowlisted (exactly like the /Users/operator audit — not executed by
   // the control plane). The FORMAL packages/agent-definition product is
   // excluded by design: its convertRegistryStore is the sanctioned ONE-TIME
   // cutover migration (consumes the old store to convert it away), NOT an
@@ -628,7 +628,7 @@ async function main() {
   record('CP_PATH_TRUSTED_NODE_FIRST', pathFirst.startsWith(dirname(TRUSTED_NODE)),
     `PATH first entry: ${pathFirst.split(':')[0]}`)
   // pre-drop leak check: the 505 process must not open ANY dev-repo file
-  const devFiles = sh(`lsof -p ${cpNodePid} 2>/dev/null | grep -c '/Users/yanfenma/workspace/project/dsh-agent-core' || true`).stdout.trim()
+  const devFiles = sh(`lsof -p ${cpNodePid} 2>/dev/null | grep -c '/Users/operator/workspace/project/dsh-agent-core' || true`).stdout.trim()
   record('PRE_DROP_NO_DEV_REPO_FILES', devFiles === '0', `open dev-repo files by 505: ${devFiles}`)
   // ... and nothing from the 502-writable Homebrew Node installation
   const cellarFiles = sh(`lsof -p ${cpNodePid} 2>/dev/null | grep -cE '/usr/local/Cellar/node|/usr/local/bin/node' || true`).stdout.trim()

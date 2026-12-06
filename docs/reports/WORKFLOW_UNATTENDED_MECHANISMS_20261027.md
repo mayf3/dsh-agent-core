@@ -37,7 +37,7 @@ NEXT_ACTION = independent concrete-contract review, docs-first acceptance, imple
 
 ## Existing evidence and limits
 
-Artifacts reside at `/Users/yanfenma/workspace/artifacts/workflow-acceptance-binding-20261027/`:
+Artifacts reside at `/Users/operator/workspace/artifacts/workflow-acceptance-binding-20261027/`:
 
 | Artifact | SHA-256 | What it establishes |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ Native admission and service implementation use separate worktrees and writers. 
 
 The candidate adds `workflow_current_task_input` once to the default inventory and binds the accepted GET protocol through the existing generic transport. It preserves service qualification/errors and gives body assembly, digest and stale-input guidance. It adds no write, identity input, retry or semantic verdict.
 
-Executed evidence is under `/Users/yanfenma/workspace/artifacts/workflow-unattended-mechanisms-20261027/`:
+Executed evidence is under `/Users/operator/workspace/artifacts/workflow-unattended-mechanisms-20261027/`:
 
 - `broker-red-capability.log` / `.json`: four new cases fail against the missing capability (exit 1). The earlier dependency-import failure is separately retained in `broker-red.log`, not counted as behavioral RED.
 - `broker-regression-final.log` / `.json`: 538 Broker tests pass, zero failures/skips, exit 0. The JSON binds the tested file hashes. Log SHA-256: `6460f87e8739c38d701060fadfc5670f84e6c1f6aef32c609d6132c1f9bf35ea`.
@@ -133,7 +133,7 @@ Raw evidence: `run-freeze.json` SHA-256 `00fad768230d7bc28cbb07ca9cc10e2040287c6
 
 ### Route correction and subsequent actual trials
 
-Production HR completed a real `openai-codex/gpt-5.6-luna` turn at 04:50:45Z through the `authsvc` deployment. A2 had selected the separate `yanfenma` deployment credential. `auth-route-correction-20261027.json` (SHA-256 `83d89d233627de2e0623ed89087ae0b32c4f949e3cc39540f123ee4cbec7263b`) withdraws the request for user re-login. Existing canonical credential references are reused normally; no credential contents were copied/read into evidence, no OS identity switch or existing Agent restart occurred.
+Production HR completed a real `openai-codex/gpt-5.6-luna` turn at 04:50:45Z through the `authsvc` deployment. A2 had selected the separate `operator` deployment credential. `auth-route-correction-20261027.json` (SHA-256 `83d89d233627de2e0623ed89087ae0b32c4f949e3cc39540f123ee4cbec7263b`) withdraws the request for user re-login. Existing canonical credential references are reused normally; no credential contents were copied/read into evidence, no OS identity switch or existing Agent restart occurred.
 
 - **A3:** corrected domain, transport failure before model progress. Its isolated configuration lacked provider proxy settings; the specific provider failure cause remains UNKNOWN.
 - **A4:** explicit public macOS proxy configuration passed a credential-free connectivity check, but required Node 25.6.1 x64 exposed missing exact optional native dependencies before model progress. Four version/integrity-pinned packages were installed only into task-owned artifacts and ignored candidate dependencies. Tracked source, locks and original build outputs stayed unchanged.
@@ -209,7 +209,7 @@ At this preparation checkpoint A9 remained PENDING. Its eventual verdict must bi
 
 ## Evidence references
 
-All paths below are relative to /Users/yanfenma/workspace/artifacts/workflow-unattended-mechanisms-20261027. Hashes were read back while preparing this draft. These hashes were checked independently before report integration; none of the sealed originals was rewritten.
+All paths below are relative to /Users/operator/workspace/artifacts/workflow-unattended-mechanisms-20261027. Hashes were read back while preparing this draft. These hashes were checked independently before report integration; none of the sealed originals was rewritten.
 
 | Artifact | SHA-256 |
 | --- | --- |

@@ -753,7 +753,7 @@ ok 80 - UX-SEAM-4: Router source keeps the frozen UX call shapes (main-stable st
 # [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
 # [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
 # [router] binding created: channelConversation feishu:oc_92332c45c1cac2... -> agent agt_stock_agent + session main + workspace (agent default)
-# [router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_92332c45c1cac2ef89857abfee8ed762 sender=ou_sen text="hello")
+# [router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_000000000000000000000000cd429467 sender=ou_sen text="hello")
 # [router] route-chain {"kind":"route_attempt","tsWallMs":1793769797931,"routeChainId":"single-route","agentId":"agt_stock_agent","attemptIndex":0,"route":"global","primaryRoute":"global","failureClass":"NONE","admissionProven":"admitted","attemptOutcome":"success"}
 # [router] route-chain {"kind":"route_chain_final","tsWallMs":1793769797931,"routeChainId":"single-route","agentId":"agt_stock_agent","primaryRoute":"global","finalRoute":"global","finalOutcome":"SUCCESS","totalRouteAttempts":1,"fallbackActivated":false,"fallbackRoute":null}
 # [router] agent agt_stock_agent (pid 9301) produced a 8B reply
@@ -767,7 +767,7 @@ ok 81 - V2 normal: first contact binds workspace=null + session main, turns in t
 # [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
 # [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
 # [router] binding created: channelConversation feishu:oc_92332c45c1cac2... -> agent agt_stock_agent + session main + workspace (agent default)
-# [router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_92332c45c1cac2ef89857abfee8ed762 sender=ou_sen text="hello")
+# [router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_000000000000000000000000cd429467 sender=ou_sen text="hello")
 # [router] route-chain {"kind":"route_attempt","tsWallMs":1793769798078,"routeChainId":"single-route","agentId":"agt_stock_agent","attemptIndex":0,"route":"global","primaryRoute":"global","failureClass":"NONE","admissionProven":"admitted","attemptOutcome":"success"}
 # [router] route-chain {"kind":"route_chain_final","tsWallMs":1793769798078,"routeChainId":"single-route","agentId":"agt_stock_agent","primaryRoute":"global","finalRoute":"global","finalOutcome":"SUCCESS","totalRouteAttempts":1,"fallbackActivated":false,"fallbackRoute":null}
 # [router] agent agt_stock_agent (pid 9302) produced a 8B reply
@@ -781,11 +781,11 @@ ok 82 - V2 normal: the conversation-derived workspace is NEVER chosen
 # [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
 # [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
 # [router] binding created: channelConversation feishu:oc_92332c45c1cac2... -> agent agt_stock_agent + session main + workspace (agent default)
-# [router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_92332c45c1cac2ef89857abfee8ed762 sender=ou_sen text="first")
+# [router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_000000000000000000000000cd429467 sender=ou_sen text="first")
 # [router] route-chain {"kind":"route_attempt","tsWallMs":1793769798205,"routeChainId":"single-route","agentId":"agt_stock_agent","attemptIndex":0,"route":"global","primaryRoute":"global","failureClass":"NONE","admissionProven":"admitted","attemptOutcome":"success"}
 # [router] route-chain {"kind":"route_chain_final","tsWallMs":1793769798205,"routeChainId":"single-route","agentId":"agt_stock_agent","primaryRoute":"global","finalRoute":"global","finalOutcome":"SUCCESS","totalRouteAttempts":1,"fallbackActivated":false,"fallbackRoute":null}
 # [router] agent agt_stock_agent (pid 9303) produced a 8B reply
-# [router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_92332c45c1cac2ef89857abfee8ed762 sender=ou_sen text="second")
+# [router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_000000000000000000000000cd429467 sender=ou_sen text="second")
 # [router] route-chain {"kind":"route_attempt","tsWallMs":1793769798205,"routeChainId":"single-route","agentId":"agt_stock_agent","attemptIndex":0,"route":"global","primaryRoute":"global","failureClass":"NONE","admissionProven":"admitted","attemptOutcome":"success"}
 # [router] route-chain {"kind":"route_chain_final","tsWallMs":1793769798205,"routeChainId":"single-route","agentId":"agt_stock_agent","primaryRoute":"global","finalRoute":"global","finalOutcome":"SUCCESS","totalRouteAttempts":1,"fallbackActivated":false,"fallbackRoute":null}
 # [router] agent agt_stock_agent (pid 9303) produced a 9B reply
@@ -813,12 +813,12 @@ ok 84 - V2 normal: p2p ingress has the same shape (no p2p special case)
 # [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
 # [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
 # [router] binding created: channelConversation feishu:oc_92332c45c1cac2... -> agent agt_stock_agent + session main + workspace (agent default)
-# [router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_92332c45c1cac2ef89857abfee8ed762 sender=ou_sen text="main turn")
+# [router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_000000000000000000000000cd429467 sender=ou_sen text="main turn")
 # [router] route-chain {"kind":"route_attempt","tsWallMs":1793769798573,"routeChainId":"single-route","agentId":"agt_stock_agent","attemptIndex":0,"route":"global","primaryRoute":"global","failureClass":"NONE","admissionProven":"admitted","attemptOutcome":"success"}
 # [router] route-chain {"kind":"route_chain_final","tsWallMs":1793769798573,"routeChainId":"single-route","agentId":"agt_stock_agent","primaryRoute":"global","finalRoute":"global","finalOutcome":"SUCCESS","totalRouteAttempts":1,"fallbackActivated":false,"fallbackRoute":null}
 # [router] agent agt_stock_agent (pid 9305) produced a 12B reply
 # [router] switch: feishu:oc_92332c45c1cac2... -> agent agt_stock_agent + session cron-run-1 + workspace (agent default)
-# [router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session cron-run-1 (channel=group chat=oc_92332c45c1cac2ef89857abfee8ed762 sender=ou_sen text="cron turn")
+# [router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session cron-run-1 (channel=group chat=oc_000000000000000000000000cd429467 sender=ou_sen text="cron turn")
 # [router] route-chain {"kind":"route_attempt","tsWallMs":1793769798597,"routeChainId":"single-route","agentId":"agt_stock_agent","attemptIndex":0,"route":"global","primaryRoute":"global","failureClass":"NONE","admissionProven":"admitted","attemptOutcome":"success"}
 # [router] route-chain {"kind":"route_chain_final","tsWallMs":1793769798597,"routeChainId":"single-route","agentId":"agt_stock_agent","primaryRoute":"global","finalRoute":"global","finalOutcome":"SUCCESS","totalRouteAttempts":1,"fallbackActivated":false,"fallbackRoute":null}
 # [router] agent agt_stock_agent (pid 9305) produced a 12B reply

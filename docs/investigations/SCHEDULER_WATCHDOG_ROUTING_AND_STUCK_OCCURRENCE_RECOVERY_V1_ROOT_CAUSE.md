@@ -227,7 +227,7 @@ IMPLEMENTATION_ALLOWED_NOW        = NO
 Fresh isolated worktree:
 
 ```text
-WORKTREE = /Users/yanfenma/workspace/worktrees/scheduler-watchdog-routing-stuck-recovery-v1
+WORKTREE = /Users/operator/workspace/worktrees/scheduler-watchdog-routing-stuck-recovery-v1
 BRANCH   = codex/scheduler-watchdog-routing-stuck-recovery-v1
 HEAD     = 49a5d42c053401036550aac84d2427a61832a457
 ```

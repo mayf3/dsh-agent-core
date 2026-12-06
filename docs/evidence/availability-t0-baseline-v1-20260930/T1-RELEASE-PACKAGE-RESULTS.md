@@ -29,8 +29,8 @@
 ## 候选构建结果（可重建）
 
 ```text
-sourceRoot = /Users/yanfenma/workspace/worktrees/t0-backflow-20260930 (branch live-restore/t0-backflow-20260930)
-outputRoot = /Users/yanfenma/workspace/worktrees/t0-release-candidate-20260930
+sourceRoot = /Users/operator/workspace/worktrees/t0-backflow-20260930 (branch live-restore/t0-backflow-20260930)
+outputRoot = /Users/operator/workspace/worktrees/t0-release-candidate-20260930
 artifactDigest = bd2307e453337efe…（完整值见 out/manifest.json）
 files=901  bytes=9,212,271（不含 node_modules）
 deps summary=8 外部依赖  configStructure=20  sourceSha=9c6d9edb
@@ -119,17 +119,17 @@ import('packages/production-runtime/src/entry.js') -> ENTRY_IMPORT_OK
   phase2 (pid 72246, 全新进程同一持久根): 再次 ready; 新请求均 200 delivered
     phase-1 请求重放: 200 {outcome:'delivered', duplicate:true}（durable 幂等跨重启）
     worker pid 72254/72255（4 个互异 worker pid）; 错误凭据 401
-  证据根: /Users/yanfenma/.agent-core-closure/closure-Qy2E2Y（runtime-evidence.jsonl 含 composed/deliver 行）
+  证据根: /Users/operator/.agent-core-closure/closure-Qy2E2Y（runtime-evidence.jsonl 含 composed/deliver 行）
 ```
 
 调试期如实记录的合同事实（已化为驱动设计，不是产品缺陷）：macOS home 默认 ACL 使 `$HOME` 下任何路径无法过 watchdog 父链校验（生产以 root-owned `/usr/local/...` routing manifest 满足；隔离根经 compose 的 `schedulerRoutingSecurity` seam 只放宽 `parentBoundary`，uid/gid/maxMode 校验保持生产默认）；fixture provider 身份必须与子进程 `registeredProviders` 一致（`ready()` 门校验）。
 
 ## R2.4 身份等价性与限制（如实清单）
 
-- **等价**：uid/gid=调用者本人（gui 域生产服务同为 yanfenma）；受控 node v25.6.1 与生产 runtime 同款；配置结构（agents.json/凭据 store/auth config/routing manifest/ incident state）与生产同构；entry 级启动门（含 readiness census）与生产 launcher 同bar。
+- **等价**：uid/gid=调用者本人（gui 域生产服务同为 operator）；受控 node v25.6.1 与生产 runtime 同款；配置结构（agents.json/凭据 store/auth config/routing manifest/ incident state）与生产同构；entry 级启动门（含 readiness census）与生产 launcher 同bar。
 - **不等价（明确列出，不以 root 结果替代）**：①worker 为 tool-free fixture provider（无真实模型路由）；②notification 认证的 token endpoint 为 fetchImpl 本地替身（verifier 全链真实执行，无网络 auth-service）；③飞书通道 OFF（无凭据，诚实离线）；④authsvc（uid 505）与 root 域（W2/DS/shim）服务身份**未**复制——需要 sudo，不在本轮授权内；⑤未接生产 Feishu/Scheduler/真实写入工具，未发生产 canary。
 - 无生产凭据的完整隔离成功路径已实测通过——"没有生产凭据"不再是不做的理由，但**用户服务已验证仍不成立**（须 T2 部署后以真实身份验收）。
 
 ## R2.5 制品与源绑定
 
-closure 构建绑定 `sourceSha=eb2b1a21`；文档终版 commit 后按同一配方重建（rebuild 命令 = `release-candidate-cli.mjs --recipe candidate-recipe.json`，recipe 文件在 `/Users/yanfenma/workspace/worktrees/t1-closure-assembly-20260930/`），最终候选以 `t1-release-candidate-v2-20260930/manifest.json` 为权威摘要；终版重建与最后一次 `--full` 实测结果记录于 PR 终态评论。
+closure 构建绑定 `sourceSha=eb2b1a21`；文档终版 commit 后按同一配方重建（rebuild 命令 = `release-candidate-cli.mjs --recipe candidate-recipe.json`，recipe 文件在 `/Users/operator/workspace/worktrees/t1-closure-assembly-20260930/`），最终候选以 `t1-release-candidate-v2-20260930/manifest.json` 为权威摘要；终版重建与最后一次 `--full` 实测结果记录于 PR 终态评论。

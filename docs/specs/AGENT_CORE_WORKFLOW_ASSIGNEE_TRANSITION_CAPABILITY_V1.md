@@ -1007,7 +1007,7 @@ PRODUCT_CODE_CHANGE = NONE；GRANT_CHANGE = NONE；PRODUCTION_CHANGE = NONE。
   本轮 Owner 裁决明确 `workflow_execute` 是**统一/替代**入口而非第二入口，
   构成 NEW_EVIDENCE，拒绝前提不复存在。
 - 前置事实核对（本轮只读探查，非新调查 Goal）：svc-workflow（本地 repo
-  `/Users/yanfenma/workspace/project/svc-workflow`）`POST
+  `/Users/operator/workspace/project/svc-workflow`）`POST
   /internal/v1/workflow-instances` **已存在**（CASE A）：route
   `src/http/mod.rs:37-43`，handler `src/http/handlers/instances.rs:26-76`，
   DTO `src/http/dto.rs:12-31`，事务

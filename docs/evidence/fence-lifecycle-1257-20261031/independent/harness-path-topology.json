@@ -40,11 +40,11 @@
     }
   },
   {
-    "repo": "/Users/yanfenma/workspace/worktrees/ac-task-1257-fence-lifecycle",
-    "harnessRoot": "/Users/yanfenma/workspace/github/deepseek-harness",
-    "cli": "/Users/yanfenma/workspace/github/deepseek-harness/apps/cli/lib/bin.js",
+    "repo": "/Users/operator/workspace/worktrees/ac-task-1257-fence-lifecycle",
+    "harnessRoot": "/Users/operator/workspace/github/deepseek-harness",
+    "cli": "/Users/operator/workspace/github/deepseek-harness/apps/cli/lib/bin.js",
     "error": null,
-    "requestedRoot": "/Users/yanfenma/workspace/worktrees/ac-task-1257-fence-lifecycle",
+    "requestedRoot": "/Users/operator/workspace/worktrees/ac-task-1257-fence-lifecycle",
     "head": "38b705a6b2cdd62969bef18b31e69ab974bbc261",
     "resolverSha256": "ba397d8cb92d56f11158400256097379edbea69271a6ac5fee471b56127eb0cf",
     "bridgePresent": true,

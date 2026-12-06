@@ -443,7 +443,7 @@ B7 主分支前进触碰 §9 引用的 blob（idempotent.ts 通道、direct.ts �
 ## 12. Evidence appendix（2026-09-15 fresh，只读取证）
 
 ```text
-生产 audit：/Users/yanfenma/.openclaw/logs/auth-service.stderr.log [AUDIT] 行
+生产 audit：/Users/operator/.openclaw/logs/auth-service.stderr.log [AUDIT] 行
   - v1.direct.issued resource=agent-session-messaging：
       agt_hr-agent（mc_IuBMfCYe9…，dc702687）531 次（2026-09-05T23:58Z 起，持续）
       agt_efficiency-agent（mc_cF81D…，b21ddb23）6 次（canary）

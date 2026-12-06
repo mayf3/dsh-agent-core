@@ -49,7 +49,7 @@ Non-goals held: workflow_global_instances 保持 scheduler-free（测试 narrowe
 ## 5. Boundaries
 
 - DOCS ONLY：exactly 1 file（本记录）；PRODUCT_CODE_CHANGE = NONE。
-- 用户主 checkout（docs/lark-ux-phase1-v2-spec 分支 + 既有 broker WIP）零接触；review 在独立干净 worktree（/Users/yanfenma/workspace/worktrees/dsh-dispatch-fresh-main-integration，detached @ 40d0924）执行，node_modules 复制自已验证的同依赖 impl worktree（deps zero drift 为复制前提，已机械核实）。
+- 用户主 checkout（docs/lark-ux-phase1-v2-spec 分支 + 既有 broker WIP）零接触；review 在独立干净 worktree（/Users/operator/workspace/worktrees/dsh-dispatch-fresh-main-integration，detached @ 40d0924）执行，node_modules 复制自已验证的同依赖 impl worktree（deps zero drift 为复制前提，已机械核实）。
 - 生产访问 = NONE（本 round 未读生产、未写生产、未 restart）；svc-workflow/auth-service 仅本地 git 只读。
 - 显式 pathspec 提交；不携带任何其他在制变更。
 

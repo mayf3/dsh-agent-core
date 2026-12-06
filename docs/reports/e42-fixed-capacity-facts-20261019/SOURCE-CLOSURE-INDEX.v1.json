@@ -2,23 +2,23 @@
   "kind": "E42_FIXED_COPYSET_CAPACITY_FACTS_ONLY_SOURCE_ABI_PROPOSAL_CLOSURE",
   "status": "PROPOSED_NOT_IMPLEMENTATION_OR_CALL_PERMISSION",
   "contract": {
-    "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/PROPOSED-E42-FIXED-COPYSET-CAPACITY-FACTS-CONTRACT.v1.md",
+    "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/PROPOSED-E42-FIXED-COPYSET-CAPACITY-FACTS-CONTRACT.v1.md",
     "bytes": 17039,
     "sha256": "efe4c25079a36801837f337a39d4c7456f85df017ad001d1a83132d5e31510f3"
   },
   "selected_offline_callplan": {
-    "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/SELECTED-STOP-ONLY-CALLPLAN.v1.json",
+    "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/SELECTED-STOP-ONLY-CALLPLAN.v1.json",
     "bytes": 3727,
     "sha256": "294746d9ed266a1b77480b060064f39129266839b54c46841b626e4fe5ee7c15"
   },
   "direction": {
-    "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/E42-Q1-Q3-PRODUCER-AUTHORITY-ROUTING-DECISION-20261019.json",
+    "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/E42-Q1-Q3-PRODUCER-AUTHORITY-ROUTING-DECISION-20261019.json",
     "bytes": 17075,
     "sha256": "42a39af5ad6cdc74e7d57bc4f8f7f91e2184aa8607126476a6bfd7afbb5c0872",
     "read": "full once/hash verified"
   },
   "bounded_original_routing": {
-    "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/E42-Q1-Q3-ORIGINAL-PRODUCER-ROUTING-SOL-20261019.json",
+    "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/E42-Q1-Q3-ORIGINAL-PRODUCER-ROUTING-SOL-20261019.json",
     "bytes": 20504,
     "sha256": "51860487a558a244e69999d23f3ab1cf6e2a672df4ae68d31f5e70fa6d5a93f5",
     "read": "full in memory, selected fields output; original source observations attributed to original author"

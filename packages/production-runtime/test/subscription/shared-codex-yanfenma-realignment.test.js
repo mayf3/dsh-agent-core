@@ -1,7 +1,7 @@
 /**
  * AGENT_CORE_FLEET_SHARED_CODEX_AUTH_ACTIVATION_V2 CTR-ACT2-002/003 —
- * yanfenma-domain realignment focus tests. Proves: (1) the canonical
- * credential constant is the yanfenma path in both carrying modules and the
+ * operator-domain realignment focus tests. Proves: (1) the canonical
+ * credential constant is the operator path in both carrying modules and the
  * authsvc-frame canonical is rejected; (2) the executable's normal (reauth)
  * path is reachable in this domain with a NON-92 provenance inventory (the
  * EXPECTED_FLEET=92 constant binds only the bootstrap branch, which this
@@ -32,9 +32,9 @@ import {
   persistOpenAICodexCredentialFile,
 } from '../../../agent-provisioning/src/shared-codex.js'
 
-const YANFENMA_CANONICAL = '/Users/yanfenma/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json'
+const OPERATOR_CANONICAL = '/Users/operator/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json'
 const AUTHSVC_CANONICAL = '/Users/authsvc/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json'
-const SHARED = '/Users/yanfenma/.agent-core/agent-model-overrides.json'
+const SHARED = '/Users/operator/.agent-core/agent-model-overrides.json'
 const OK = ['node', '-e', 'process.exit(0)']
 
 const codeOf = (error) => error?.code
@@ -49,9 +49,9 @@ function lunaRoute(extra = {}) {
   }
 }
 
-test('canonical credential constant is the yanfenma path in both carrying modules', () => {
-  assert.equal(CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE, YANFENMA_CANONICAL)
-  assert.equal(PROVISIONING_CANONICAL, YANFENMA_CANONICAL)
+test('canonical credential constant is the operator path in both carrying modules', () => {
+  assert.equal(CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE, OPERATOR_CANONICAL)
+  assert.equal(PROVISIONING_CANONICAL, OPERATOR_CANONICAL)
   assert.notEqual(CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE, AUTHSVC_CANONICAL)
 })
 
@@ -69,10 +69,10 @@ test('provisioning boundary accepts the realigned default and stamps the patch b
   writeFileSync(patchFile, 'base: {}\n', { mode: 0o600 })
   // persistOpenAICodexCredentialFile is locked to the canonical constant by
   // design — prove the lock AND that the stamped block carries the realigned
-  // yanfenma path.
+  // operator path.
   assert.throws(() => persistOpenAICodexCredentialFile(patchFile, store), (e) => e?.code === 'credential_path_invalid')
   persistOpenAICodexCredentialFile(patchFile, CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE)
-  assert.equal(readFileSync(patchFile, 'utf8').includes(YANFENMA_CANONICAL), true)
+  assert.equal(readFileSync(patchFile, 'utf8').includes(OPERATOR_CANONICAL), true)
 })
 
 function normalPathRig({ candidates, canaryBindingKeys = ['STOCK', 'CEO', 'CTO'] } = {}) {
@@ -197,11 +197,11 @@ test('ACC-ACT2-003 migrated real-snapshot-shape v3 document loads with providerE
   const cto = loaded.resolve('agt_cto-agent', { provider: 'openai-codex', model: 'gpt-5.6-luna' })
   assert.equal(cto.provider, 'openai-codex')
   assert.equal(cto.model, 'gpt-5.6-luna')
-  assert.equal(cto.credentialFile, YANFENMA_CANONICAL)
+  assert.equal(cto.credentialFile, OPERATOR_CANONICAL)
   assert.equal(cto.providerEnv.HTTP_PROXY, 'http://127.0.0.1:7890')
   assert.equal(cto.plugin, 'dsh-codex')
   const stock = loaded.resolve('agt_stock_agent', { provider: 'openai-codex', model: 'gpt-5.6-luna' })
-  assert.equal(stock.credentialFile, YANFENMA_CANONICAL)
+  assert.equal(stock.credentialFile, OPERATOR_CANONICAL)
   assert.equal(stock.providerEnv, undefined)
   const other = loaded.resolve('agt_other-agent', { provider: 'openai-codex', model: 'gpt-5.6-luna' })
   assert.deepEqual(other, { provider: 'openai-codex', model: 'gpt-5.6-luna' })

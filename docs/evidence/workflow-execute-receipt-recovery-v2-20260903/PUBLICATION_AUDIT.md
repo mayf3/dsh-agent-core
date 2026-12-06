@@ -7,8 +7,8 @@ accepted_commit      = 062120bd3a588c4bede5d3130772355f7d4c25e0
 audit_time_epoch_ms  = 1788418996610 (2026-09-03 ~15:03 CST)
 auditor              = INDEPENDENT_READ_ONLY_PUBLICATION_AUDIT
 round                = CTR-RR-005 final stage; post-publication, production-READ-ONLY re-verification
-declared_path        = /Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/workflow-execute-receipt-recovery-v2-20260903/PUBLICATION_AUDIT.md
-written_at           = /Users/yanfenma/workspace/worktrees/dsh-receipt-recovery-v2-audit/docs/evidence/workflow-execute-receipt-recovery-v2-20260903/PUBLICATION_AUDIT.md (branch docs/workflow-execute-receipt-recovery-v2-audit, base 4c384ccb14fa7e023912098a07f045df5cda871e)
+declared_path        = /Users/operator/workspace/project/dsh-agent-core/docs/evidence/workflow-execute-receipt-recovery-v2-20260903/PUBLICATION_AUDIT.md
+written_at           = /Users/operator/workspace/worktrees/dsh-receipt-recovery-v2-audit/docs/evidence/workflow-execute-receipt-recovery-v2-20260903/PUBLICATION_AUDIT.md (branch docs/workflow-execute-receipt-recovery-v2-audit, base 4c384ccb14fa7e023912098a07f045df5cda871e)
 ```
 
 Frozen inputs re-hashed independently this round:
@@ -21,7 +21,7 @@ supplement_body.sha256 / bytes (manifest)                  = 70bb1672361d52ec0ad
 
 ## 1. Published supplement — PASS
 
-Path: `/Users/yanfenma/workspace/deployment-artifacts/workflow-execute-unified-a7e732f/DEPLOYMENT_RECEIPT_RECOVERY_V1.json`
+Path: `/Users/operator/workspace/deployment-artifacts/workflow-execute-unified-a7e732f/DEPLOYMENT_RECEIPT_RECOVERY_V1.json`
 
 | Check | Observed | Verdict |
 |---|---|---|
@@ -32,7 +32,7 @@ Path: `/Users/yanfenma/workspace/deployment-artifacts/workflow-execute-unified-a
 | `.receipt_kind` | `RECEIPT_RECOVERY_SUPPLEMENT_V2` | PASS |
 | `.recovery_authority.accepted_commit` | `062120bd3a588c4bede5d3130772355f7d4c25e0` | PASS |
 | `.recovery_authority.artifact_sha256` | `3ed44a2171fd655cf964a356226789daf35740b4e9c13043dc2fba7fa428bd82` (== frozen wrapper sha) | PASS |
-| body sha vs manifest | `cmp` vs `/Users/yanfenma/workspace/deployment-artifacts/workflow-execute-receipt-recovery-v2-artifact/supplement.body.json` → BYTE_IDENTICAL; body sha == manifest `.supplement_body.sha256` | PASS |
+| body sha vs manifest | `cmp` vs `/Users/operator/workspace/deployment-artifacts/workflow-execute-receipt-recovery-v2-artifact/supplement.body.json` → BYTE_IDENTICAL; body sha == manifest `.supplement_body.sha256` | PASS |
 | `.failure_cause` | `null` | PASS |
 | forbidden keys | top-level keys = [control_flow, current_reobserved, failure_cause, original_receipt, original_transaction, post_publication_audit_evidence, pre_recovery_durable, receipt_kind, recovery_authority, recovery_transaction_id]; `has("identity_after") or has("receipt_recovery_publication") or has("workflow_execute_production_ready")` = false (pointer names in `.post_publication_audit_evidence.carries` only, as allowed) | PASS |
 
@@ -45,7 +45,7 @@ stat census: `dev=16777230 inode=62733028 mode=100644 nlink=1 uid=0 gid=0 size=8
 ```json
 {
   "value": "device=16777230 inode=62490135 size=0 uid=0 gid=0 mode=0644 mtime_epoch=1788391655 birthtime_epoch=1788391655 nlink=1 flags=- acl=empty xattr=empty sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "path": "/Users/yanfenma/workspace/deployment-artifacts/workflow-execute-unified-a7e732f/DEPLOYMENT_RECEIPT.json",
+  "path": "/Users/operator/workspace/deployment-artifacts/workflow-execute-unified-a7e732f/DEPLOYMENT_RECEIPT.json",
   "time": 1788418996590,
   "extract_sha256": "d0b8e3dd14a59caf7b0fb7b8f600b2bc7572481ffb11c8906383a5f7d87b155d",
   "provenance": "CURRENT_REOBSERVED"
@@ -61,7 +61,7 @@ stat census: `dev=16777230 inode=62733028 mode=100644 nlink=1 uid=0 gid=0 size=8
 ```json
 {
   "value": "device=16777230 inode=62733028 size=8437 uid=0 gid=0 mode=0644 mtime_epoch=1788418352 birthtime_epoch=1788418352 nlink=1 flags=- acl=empty xattr=com.apple.provenance sha256=70bb1672361d52ec0ad1d87cfbc3d01af1fd113cde079f9eea704c9a61ac2239",
-  "path": "/Users/yanfenma/workspace/deployment-artifacts/workflow-execute-unified-a7e732f/DEPLOYMENT_RECEIPT_RECOVERY_V1.json",
+  "path": "/Users/operator/workspace/deployment-artifacts/workflow-execute-unified-a7e732f/DEPLOYMENT_RECEIPT_RECOVERY_V1.json",
   "time": 1788418996610,
   "extract_sha256": "a3f74555c9160c6893dbf65a83bda5cbe0b63d770bb9023d660561c84b39927b",
   "provenance": "CURRENT_REOBSERVED"
@@ -72,17 +72,17 @@ stat census: `dev=16777230 inode=62733028 mode=100644 nlink=1 uid=0 gid=0 size=8
 
 ## 4. receipt_recovery_publication = PASS
 
-- Owner transcript locator: `/Users/yanfenma/workspace/deployment-artifacts/workflow-execute-receipt-recovery-v2-artifact/OWNER_EXECUTION_TRANSCRIPT.txt`
+- Owner transcript locator: `/Users/operator/workspace/deployment-artifacts/workflow-execute-receipt-recovery-v2-artifact/OWNER_EXECUTION_TRANSCRIPT.txt`
   - `exit_code=0`
-  - `RESULT_PUBLISHED final_path=/Users/yanfenma/workspace/deployment-artifacts/workflow-execute-unified-a7e732f/DEPLOYMENT_RECEIPT_RECOVERY_V1.json sha256=70bb1672361d52ec0ad1d87cfbc3d01af1fd113cde079f9eea704c9a61ac2239 bytes=8437` — sha and bytes MATCH this round's independent re-hash of the live file.
+  - `RESULT_PUBLISHED final_path=/Users/operator/workspace/deployment-artifacts/workflow-execute-unified-a7e732f/DEPLOYMENT_RECEIPT_RECOVERY_V1.json sha256=70bb1672361d52ec0ad1d87cfbc3d01af1fd113cde079f9eea704c9a61ac2239 bytes=8437` — sha and bytes MATCH this round's independent re-hash of the live file.
   - `ORIGINAL_RECEIPT_IDENTITY_AFTER=device=16777230 inode=62490135 size=0 uid=0 gid=0 mode=0644 mtime_epoch=1788391655 birthtime_epoch=1788391655 nlink=1 flags=- acl=empty xattr=empty sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` — MATCHES §2 value byte-for-byte.
   - `TRANSIENT_CLEANED=yes`
   - transcript sha256 = `84347dd8f658f5fb135fcc25722c2e6fa139428d2815c47e258683793d28bb61`; mtime 2026-09-03 14:52 CST (publication execution time).
 
 ## 5. transient_cleaned = YES
 
-- staging dir `/Users/yanfenma/workspace/deployment-artifacts/.rr2-staging-e01de92c4331076553f87de1` — ABSENT (`No such file or directory`).
-- temp receipt `/Users/yanfenma/workspace/deployment-artifacts/.rr2-staging-e01de92c4331076553f87de1/DEPLOYMENT_RECEIPT_RECOVERY_V1.json.tmp` — ABSENT.
+- staging dir `/Users/operator/workspace/deployment-artifacts/.rr2-staging-e01de92c4331076553f87de1` — ABSENT (`No such file or directory`).
+- temp receipt `/Users/operator/workspace/deployment-artifacts/.rr2-staging-e01de92c4331076553f87de1/DEPLOYMENT_RECEIPT_RECOVERY_V1.json.tmp` — ABSENT.
 - `ls deployment-artifacts | grep -i rr2` → NO_RR2_LEFTOVERS.
 
 ## 6. p1_p2_unchanged = YES
@@ -104,7 +104,7 @@ Loader consistency (verify #8, no E2E re-run): deployed workflow.js is the exact
 Per §7 the publication transaction is bound against the 13:36:11 baseline in the published body (the child production-runtime restart at ~13:36:11 PRE-DATES the publication transaction and is the baseline):
 
 - PID 69904 `/usr/local/libexec/agent-core/node-runtime/bin/node /usr/local/libexec/agent-core/app/scripts/production-runtime.mjs --root /Users/authsvc/.agent-core --catchup 0` — started `Thu Sep  3 13:36:11 2026`, STILL RUNNING at audit time (identical PID + start time to baseline `.current_reobserved.parent_child_pid_start` → no restart caused by the publication transaction).
-- PID 1696 `... production-runtime.mjs --root /Users/yanfenma/.agent-core-scheduler-v2 --catchup 0` — started `Sun Aug 30 01:17:33 2026`, matches baseline.
+- PID 1696 `... production-runtime.mjs --root /Users/operator/.agent-core-scheduler-v2 --catchup 0` — started `Sun Aug 30 01:17:33 2026`, matches baseline.
 
 ## 8. runtime_health = PASS
 
@@ -122,8 +122,8 @@ Per §7 the publication transaction is bound against the 13:36:11 baseline in th
 - Credential (metadata-only census, no content read): `/usr/local/libexec/agent-core/config/agent-credentials.json` size=`11723` mtime epoch=`1787881119` (uid=505 gid=601 mode=`0600` inode=56011171) — EXACTLY equals baseline `.current_reobserved.credential_current` (size_bytes 11723, mtime_epoch 1787881119). CREDENTIAL_CHANGED = NO.
 - File mtime scans (`find <tree> -newermt "2026-09-03 13:38:00"`, artifact freeze time):
   - `/usr/local/libexec/agent-core` → ZERO paths modified after 13:38.
-  - `/Users/yanfenma/workspace/project/production-auth-service-3b2ae71c` (auth-service install, per `/Library/LaunchDaemons/com.auth-service.plist`) → ZERO paths modified after 13:38 (excl. node_modules).
-  - `/Users/yanfenma/.local/services/svc-workflow` → exactly ONE path with post-13:38 mtime: `monitor/fail-counter.state` (size 2, content `0`, mtime 1788418788 = 14:59:48 CST, uid 502). Determined to be the pre-existing svc-workflow-monitor's own per-60s health-check bookkeeping: `monitor/check.sh` (dated Jul 28) rewrites the fail counter (`write_state 0`) on EVERY healthy cycle; `~/Library/Logs/svc-workflow/monitor.log` shows `OK port=1 healthz=200 readyz=200 jwks=200` every minute (30683 OK entries; last alert Aug 13). Healthy value, by-design periodic churn of observability infrastructure — NOT a production code/config/data/Grant/credential/receipt mutation, NOT caused by the receipt publication (the transaction's only durable output was the allowlisted supplement JSON). Recorded for transparency.
+  - `/Users/operator/workspace/project/production-auth-service-3b2ae71c` (auth-service install, per `/Library/LaunchDaemons/com.auth-service.plist`) → ZERO paths modified after 13:38 (excl. node_modules).
+  - `/Users/operator/.local/services/svc-workflow` → exactly ONE path with post-13:38 mtime: `monitor/fail-counter.state` (size 2, content `0`, mtime 1788418788 = 14:59:48 CST, uid 502). Determined to be the pre-existing svc-workflow-monitor's own per-60s health-check bookkeeping: `monitor/check.sh` (dated Jul 28) rewrites the fail counter (`write_state 0`) on EVERY healthy cycle; `~/Library/Logs/svc-workflow/monitor.log` shows `OK port=1 healthz=200 readyz=200 jwks=200` every minute (30683 OK entries; last alert Aug 13). Healthy value, by-design periodic churn of observability infrastructure — NOT a production code/config/data/Grant/credential/receipt mutation, NOT caused by the receipt publication (the transaction's only durable output was the allowlisted supplement JSON). Recorded for transparency.
 
 ## 10. §9 Success criterion
 

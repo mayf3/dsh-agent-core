@@ -28,8 +28,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 // Execution coordinates (frozen by the investigation preflight).
-const PROD_REPO = '/Users/yanfenma/workspace/project/production-dsh-agent-core'
-const HARNESS = '/Users/yanfenma/workspace/github/deepseek-harness'
+const PROD_REPO = '/Users/operator/workspace/project/production-dsh-agent-core'
+const HARNESS = '/Users/operator/workspace/github/deepseek-harness'
 const AGENT_CORE_MAIN = '34d7c73456f2b177b8ad042e67359bc86fae8861'
 const CANDIDATE = Object.freeze({
   dshVersion: '0.1.0-rc.8',
@@ -77,7 +77,7 @@ const packed = readFileSync(tarball)
 check('A4 packed artifact sha256 = accepted-round frozen artifact', sha256(packed) === CANDIDATE.frozenArtifactSha256, sha256(packed).slice(0, 16))
 
 // Same-code proof: packed lib byte-identical to the production-installed plugin.
-const installed = '/Users/yanfenma/.agent-core/homes/agt_cto-agent/profiles/node_modules/dsh-codex'
+const installed = '/Users/operator/.agent-core/homes/agt_cto-agent/profiles/node_modules/dsh-codex'
 const packList = execFileSync('tar', ['-tzf', tarball], { encoding: 'utf8' }).trim().split('\n')
 const libFiles = packList.filter((f) => /^package\/lib\/[^/]+\.js$/.test(f))
 let byteIdentical = 0

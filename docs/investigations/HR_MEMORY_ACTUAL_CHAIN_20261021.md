@@ -8,7 +8,7 @@
 
 | 问题 | 本轮结论 | 能证明 / 不能证明 |
 |---|---|---|
-| HR 使用哪个 workspace？ | 保存的 main 和最近一个 cron session header 的 `cwd` 均为 `/Users/yanfenma/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74` | 是实际 session 持久记录；不是当前所有进程的环境证明 |
+| HR 使用哪个 workspace？ | 保存的 main 和最近一个 cron session header 的 `cwd` 均为 `/Users/operator/.openclaw/groups/workspace-oc_0000000000000000000000005fa7c4a2` | 是实际 session 持久记录；不是当前所有进程的环境证明 |
 | memory 插件是否配置？ | HR 实际 production profile 包含 `@agent-core/bundle-memory`；patch 配置 agent-core-memory；包链接指向安装目录 | 证明磁盘配置和解析目标 |
 | 模型是否拿到记忆工具？ | 两份保存 request/header 都列出六个 `memory_*` 工具 | 证明这些保存请求的工具注册；本次两份日志未发现实际 memory tool/call |
 | 自动注入是否已实证？ | 保存的 system 字符串未见安装源码使用的 `[memory] cross-session long-term memory of this agent:` 标记 | 不得据此断言禁用：尚未证明该保存字段包含最终所有 prompt context；当前注入成功仍 UNKNOWN |
@@ -58,7 +58,7 @@ flowchart TD
 - `profiles/node_modules/@agent-core/agent-memory` 是指向上述安装包的 symlink。
 - 安装 compose.js:155–161 / 176–202 把 layout workspace root 和可选 primary-workspaces map 交给 bootstrap。实际 map `/Users/authsvc/.agent-core/primary-workspaces.json` 本次读取 EACCES；未重试、未改权限、未寻找替代文件绕过。
 
-保存 session 根为 `/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-yanfenma-.openclaw-groups-workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74--/`。只枚举一层名称，选择 main 与最新 cron，各读取不超过 2MiB；没有扫描全部 1,008 个 session 目录。
+保存 session 根为 `/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-operator-.openclaw-groups-workspace-oc_0000000000000000000000005fa7c4a2--/`。只枚举一层名称，选择 main 与最新 cron，各读取不超过 2MiB；没有扫描全部 1,008 个 session 目录。
 
 | 相对路径 | 完整稳定快照 bytes / SHA256 | 实际读取范围 |
 |---|---|---|

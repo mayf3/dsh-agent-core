@@ -36,7 +36,7 @@ PRODUCTION_DSH_FULL_COMMIT= 514ab7b0029141b88c807704764d0d3e1eea1da4
                                ahead of origin/master 13；含 1 个未跟踪目录）
 PRODUCTION_NODE_VERSION   = v25.6.1
 PRODUCTION_AGENT_CORE_MAIN= 34d7c73456f2b177b8ad042e67359bc86fae8861（clean）
-HARNESS_ROOT              = /Users/yanfenma/workspace/github/deepseek-harness
+HARNESS_ROOT              = /Users/operator/workspace/github/deepseek-harness
                              （launchd DSH_HARNESS_ROOT 直接指向的活跃 dev checkout）
 ```
 

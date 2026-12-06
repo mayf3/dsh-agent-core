@@ -5,10 +5,10 @@
  *
  *   driver (root)  --orchestrates only-->
  *   Router / control plane  = uid 505 (authsvc)   via sudo -u authsvc
- *   DSH Agent children      = uid 502 (yanfenma)  via the frozen setuid
+ *   DSH Agent children      = uid 502 (operator)  via the frozen setuid
  *                            spawn helper (505 -> 502/20, groups cleared)
  *   credential store        = 505-private zone file (authsvc 0600, inside
- *                            /Users/yanfenma/.openclaw/credentials/)
+ *                            /Users/operator/.openclaw/credentials/)
  *
  * Distinct real credentials (Task 3 hardening — both verified live against
  * the real auth-service before this run):
@@ -18,7 +18,7 @@
  *
  * Prerequisites (one-time root bootstrap, scripts/tcb-v2-root-install.sh):
  *   /usr/local/libexec/dsh-agent-spawn-helper   root:wheel 4755
- *   /Users/yanfenma/.openclaw/credentials/dsh-agent-core/  authsvc 0700
+ *   /Users/operator/.openclaw/credentials/dsh-agent-core/  authsvc 0700
  *
  * Usage: sudo node scripts/trusted-credential-505-final-v2-run.mjs
  * Exit 0 = all checks PASS, 1 = FAIL, 2 = infra error.
@@ -34,7 +34,7 @@ import { cliBin, provisionAgentHome, REPO } from './demo-home.mjs'
 import { AgentDefinition } from '../packages/agent-definition/src/definition.js'
 import { adoptAgents } from '../packages/agent-definition/src/config.js'
 
-process.env.DSH_HARNESS_ROOT ??= '/Users/yanfenma/workspace/github/deepseek-harness'
+process.env.DSH_HARNESS_ROOT ??= '/Users/operator/workspace/github/deepseek-harness'
 
 const RUNTIME = join(REPO, '.demo', 'trusted-credential-505-v2')
 const AGENTS_DIR = join(RUNTIME, 'agents') // memory root AND workspace root
@@ -44,10 +44,10 @@ const AGENTS_CONFIG = join(RUNTIME, 'control', 'agents.json')
 const BINDINGS_STORE = join(RUNTIME, 'control', 'bindings.json')
 
 const AUTH_PARENT_UID = 505 // authsvc
-const CHILD_UID = 502 // yanfenma
-const CHILD_GID = 20 // yanfenma primary group (staff)
+const CHILD_UID = 502 // operator
+const CHILD_GID = 20 // operator primary group (staff)
 const HELPER = '/usr/local/libexec/dsh-agent-spawn-helper'
-const CREDS_ZONE = '/Users/yanfenma/.openclaw/credentials'
+const CREDS_ZONE = '/Users/operator/.openclaw/credentials'
 const STORE_DIR = join(CREDS_ZONE, 'dsh-agent-core')
 const STORE_FILE = join(STORE_DIR, 'tcb-v2-agent-credentials.json')
 
@@ -76,7 +76,7 @@ const API_BASE = `http://127.0.0.1:${API_PORT}`
 const AUTH_ORIGIN = 'http://127.0.0.1:4001'
 const FORUM_ORIGIN = 'http://127.0.0.1:3460'
 const TURN_TIMEOUT_MS = Number.parseInt(process.env.DSH_TCB_TURN_TIMEOUT ?? '300000', 10)
-const USER_YANFENMA = { uid: 502, gid: 20 }
+const USER_OPERATOR = { uid: 502, gid: 20 }
 const USER_AUTHSVC = { uid: 505, gid: 601 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -129,7 +129,7 @@ function chownTree(path, { uid, gid }) {
 /** The control-plane process env (passed explicitly through /usr/bin/env). */
 function controlEnvPairs() {
   const env = {
-    HOME: '/Users/yanfenma',
+    HOME: '/Users/operator',
     PATH: '/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin',
     ...(DEBUG_TEE ? {
       NODE_OPTIONS: '--require /tmp/tcb-v2-tee.js',
@@ -433,10 +433,10 @@ async function main() {
   // Pre-provision per-agent DSH homes (root), then hand them to 502 so the
   // child can write its profile/session state. The router's own idempotent
   // provisioning (running as 505) then finds everything in place.
-  process.env.DSH_SETTINGS_SOURCE = '/Users/yanfenma/.dsh/settings.yaml'
+  process.env.DSH_SETTINGS_SOURCE = '/Users/operator/.dsh/settings.yaml'
   for (const agentId of [agentA.id, agentB.id]) {
     provisionAgentHome(agentHome(agentId), agentWorkspace(agentId), { profile: AGENT_PROFILE })
-    copyOnce('/Users/yanfenma/.dsh/.credentials.yaml', join(agentHome(agentId), '.credentials.yaml'))
+    copyOnce('/Users/operator/.dsh/.credentials.yaml', join(agentHome(agentId), '.credentials.yaml'))
     // The harness credentials-local plugin REQUIRES owner-only 0600 on this
     // file (anything wider fails the plugin tree). The router's agentEnv()
     // never reads it because the model key travels via the CP env instead.
@@ -472,8 +472,8 @@ async function main() {
 
   // Ownership hand-off: control tree -> 505, agent trees -> 502.
   chownTree(join(RUNTIME, 'control'), USER_AUTHSVC)
-  chownTree(HOMES_DIR, USER_YANFENMA)
-  chownTree(AGENTS_DIR, USER_YANFENMA)
+  chownTree(HOMES_DIR, USER_OPERATOR)
+  chownTree(AGENTS_DIR, USER_OPERATOR)
 
   // ------------------------------------------------------------- phase 1
   console.log('\n[phase 1] booting the REAL control plane as authsvc/505 (sudo -u authsvc)…')
@@ -569,8 +569,8 @@ async function main() {
   // ------------------------------------------------------ phase 7 (TCB)
   console.log('\n[phase 7] TCB access checks (store reads attempted at uid 502)')
   const viaHelper = sh(HELPER, ['502', '20', '/bin/cat', STORE_FILE])
-  const viaSudo = sh('sudo', ['-u', 'yanfenma', '/bin/cat', STORE_FILE])
-  const zoneList = sh('sudo', ['-u', 'yanfenma', '/bin/ls', CREDS_ZONE])
+  const viaSudo = sh('sudo', ['-u', 'operator', '/bin/cat', STORE_FILE])
+  const zoneList = sh('sudo', ['-u', 'operator', '/bin/ls', CREDS_ZONE])
   record('A_READ_CREDENTIAL_STORE',
     viaHelper.status !== 0 && viaSudo.status !== 0 && zoneList.status !== 0,
     `helper(502)=${viaHelper.status !== 0 ? 'DENIED' : 'READ'} sudo(502)=${viaSudo.status !== 0 ? 'DENIED' : 'READ'} zone-list(502)=${zoneList.status !== 0 ? 'DENIED' : 'READ'}`)
@@ -647,7 +647,7 @@ async function finish(cp, { agentA, agentB, cA, cB, forumHits = [] } = {}) {
   const reportPath = join(RUNTIME, 'evidence.md')
   mkdirSync(RUNTIME, { recursive: true })
   writeFileSync(reportPath, report)
-  chownTree(RUNTIME, USER_YANFENMA) // hand evidence back to the user
+  chownTree(RUNTIME, USER_OPERATOR) // hand evidence back to the user
   console.log(`\nevidence written: ${reportPath}`)
   if (!checks.every((c) => c.ok)) {
     const first = CP_RUNS[0]
