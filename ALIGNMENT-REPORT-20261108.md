@@ -197,9 +197,9 @@ EVIDENCE_SHA256 fbea4ae50350364d1a2c1c563046b0784ae70483478abfc60c069bcefd27fad3
 EVIDENCE_SHA256 2e99379d88dd8a181dc987542e7bbe081499c1f44175f8dc0ad7301acf5cd370 edit-output.txt
 EVIDENCE_SHA256 54f181df41f2528633c965dde56280845e7906e1fcff741a30a5b7382c003ef5 verification-output.txt
 commit d07f8b4e52a4ed0ec5614d781facaa2f39dc36dd
-Author:     mayf3 <daretobeyourself.m.y.f@gmail.com>
+Author:     mayf3 <operator@example.invalid>
 AuthorDate: Sun Nov 8 11:02:14 2026 +0800
-Commit:     mayf3 <daretobeyourself.m.y.f@gmail.com>
+Commit:     mayf3 <operator@example.invalid>
 CommitDate: Sun Nov 8 11:02:14 2026 +0800
 
     docs(governance): align accepted workflow succession records
