@@ -69,7 +69,8 @@ const AGENTCORE_CRON = process.env.AGENTCORE_CRON ?? '/usr/local/bin/agentcore-c
 // ── the REAL production stock-agent facts (live-verified, 2026-08-15) ────────
 const OPENCLAW_AGENT_ID = 'stock-agent'                                     // openclaw.json agents.list id
 const OPENCLAW_AGENT_NAME = '股票分析师'                                     // openclaw.json display name
-const OPENCLAW_WORKSPACE = '~/user/.openclaw/groups/workspace-oc_0480991b97f1e27c96514ac66b4f122c'
+const OPENCLAW_WORKSPACE = process.env.OPENCLAW_STOCK_WORKSPACE
+if (!OPENCLAW_WORKSPACE) throw new Error('Set OPENCLAW_STOCK_WORKSPACE for the stock agent')
 const OPENCLAW_CONFIG = '~/user/.openclaw/openclaw.json'
 const OPENCLAW_CRON_JOBS = '~/user/.openclaw/cron/jobs.json'
 const OPENCLAW_AGENT_MODELS = '~/user/.openclaw/agents/stock-agent/agent/models.json'
