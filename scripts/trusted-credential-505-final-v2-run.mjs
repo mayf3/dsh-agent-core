@@ -75,7 +75,7 @@ const API_BASE = `http://127.0.0.1:${API_PORT}`
 const AUTH_ORIGIN = 'http://127.0.0.1:4001'
 const FORUM_ORIGIN = 'http://127.0.0.1:3460'
 const TURN_TIMEOUT_MS = Number.parseInt(process.env.DSH_TCB_TURN_TIMEOUT ?? '300000', 10)
-const USER_YANFENMA = { uid: 502, gid: 20 }
+const USER_OPERATOR = { uid: 502, gid: 20 }
 const USER_AUTHSVC = { uid: 505, gid: 601 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -480,8 +480,8 @@ async function main() {
 
   // Ownership hand-off: control tree -> 505, agent trees -> 502.
   chownTree(join(RUNTIME, 'control'), USER_AUTHSVC)
-  chownTree(HOMES_DIR, USER_YANFENMA)
-  chownTree(AGENTS_DIR, USER_YANFENMA)
+  chownTree(HOMES_DIR, USER_OPERATOR)
+  chownTree(AGENTS_DIR, USER_OPERATOR)
 
   // ------------------------------------------------------------- phase 1
   console.log('\n[phase 1] booting the REAL control plane as authsvc/505 (sudo -u authsvc)…')
@@ -655,7 +655,7 @@ async function finish(cp, { agentA, agentB, cA, cB, forumHits = [] } = {}) {
   const reportPath = join(RUNTIME, 'evidence.md')
   mkdirSync(RUNTIME, { recursive: true })
   writeFileSync(reportPath, report)
-  chownTree(RUNTIME, USER_YANFENMA) // hand evidence back to the user
+  chownTree(RUNTIME, USER_OPERATOR) // hand evidence back to the user
   console.log(`\nevidence written: ${reportPath}`)
   if (!checks.every((c) => c.ok)) {
     const first = CP_RUNS[0]
