@@ -97,7 +97,7 @@ const REAL_AGENT_ID = 'knowledge-curator-agent'
 const EXPECTED_SUB = '87047adb-2931-400b-b5f0-c384cba37b8d'
 const REAL_SECRET_FILE = '~/user/.openclaw/credentials/agent-knowledge-curator-agent-secret'
 
-const USER_YANFENMA = { uid: 502, gid: 20 }
+const USER_OPERATOR = { uid: 502, gid: 20 }
 const USER_AUTHSVC = { uid: 505, gid: 601 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -267,8 +267,8 @@ function provisionChildRuntime(agentA, agentB) {
       symlinkSync(join(TRUSTED_APP, rel), link)
     }
   }
-  chownSync(RUNTIME, USER_YANFENMA.uid, USER_YANFENMA.gid)
-  sh(`chown -R ${USER_YANFENMA.uid}:${USER_YANFENMA.gid} ${JSON.stringify(RUNTIME)}`)
+  chownSync(RUNTIME, USER_OPERATOR.uid, USER_OPERATOR.gid)
+  sh(`chown -R ${USER_OPERATOR.uid}:${USER_OPERATOR.gid} ${JSON.stringify(RUNTIME)}`)
   sh(`chmod -R u+rwX,go+rX,go-w ${JSON.stringify(RUNTIME)}`)
   // the sweep above re-opens .credentials.yaml to 644; the harness
   // credentials-local plugin refuses anything wider than owner-only.
@@ -301,8 +301,8 @@ function controlEnv(extra = {}) {
     DSH_MEMORY_WORKSPACE_ROOT: AGENTS_DIR,
     AGENT_CORE_CREDENTIALS_FILE: CREDENTIALS_STORE,
     BROKER_AUTH_ORIGIN: AUTH_ORIGIN,
-    DSH_AGENT_CHILD_UID: String(USER_YANFENMA.uid),
-    DSH_AGENT_CHILD_GID: String(USER_YANFENMA.gid),
+    DSH_AGENT_CHILD_UID: String(USER_OPERATOR.uid),
+    DSH_AGENT_CHILD_GID: String(USER_OPERATOR.gid),
     DSH_AGENT_SPAWN_HELPER: HELPER,
     OPENCODE_GO_API_KEY: modelKey,
     PRODUCT_API_ENABLED: '1',
