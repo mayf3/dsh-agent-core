@@ -232,7 +232,7 @@
         {
           "line": 142910,
           "raw_line_sha256": "3df1768c817943e2823bbd1783fc3407ca58315f3d8d88c9b30f07fd68011456",
-          "text": "[router] channelConversation feishu:oc_a5e904510bbf4b... -> binding -> agent agt_hr-agent + session main (channel=group chat=oc_a5e904510bbf4b983d6cd97b9f7bbb74 sender=ou_eb5 text=\"【交办·M7契约】Dispatch-ID:dc062eab-f4ec-4f56-8e02-4b40c14da236"
+          "text": "[router] channelConversation feishu:oc_a5e904510bbf4b... -> binding -> agent agt_hr-agent + session main (channel=group chat=oc_0000000000000000000000005fa7c4a2 sender=ou_eb5 text=\"【交办·M7契约】Dispatch-ID:dc062eab-f4ec-4f56-8e02-4b40c14da236"
         },
         {
           "line": 142911,
@@ -1191,7 +1191,7 @@
             "delivery": {
               "mode": "announce",
               "channel": "feishu",
-              "to": "chat:oc_a5e904510bbf4b983d6cd97b9f7bbb74",
+              "to": "chat:oc_0000000000000000000000005fa7c4a2",
               "bestEffort": true
             },
             "createdAtMs": 1788833211135,
@@ -1229,7 +1229,7 @@
             "delivery": {
               "mode": "announce",
               "channel": "feishu",
-              "to": "chat:oc_a5e904510bbf4b983d6cd97b9f7bbb74",
+              "to": "chat:oc_0000000000000000000000005fa7c4a2",
               "bestEffort": true
             },
             "createdAtMs": 1790160523396,
@@ -1267,7 +1267,7 @@
             "delivery": {
               "mode": "announce",
               "channel": "feishu",
-              "to": "chat:oc_a5e904510bbf4b983d6cd97b9f7bbb74",
+              "to": "chat:oc_0000000000000000000000005fa7c4a2",
               "bestEffort": true
             },
             "createdAtMs": 1791706939987,
@@ -1305,7 +1305,7 @@
             "delivery": {
               "mode": "announce",
               "channel": "feishu",
-              "to": "chat:oc_a5e904510bbf4b983d6cd97b9f7bbb74",
+              "to": "chat:oc_0000000000000000000000005fa7c4a2",
               "bestEffort": true
             },
             "createdAtMs": 1791818788888,
@@ -1344,7 +1344,7 @@
             "delivery": {
               "mode": "announce",
               "channel": "feishu",
-              "to": "chat:oc_a5e904510bbf4b983d6cd97b9f7bbb74",
+              "to": "chat:oc_0000000000000000000000005fa7c4a2",
               "bestEffort": true
             },
             "createdAtMs": 1792892096410,
@@ -1417,7 +1417,7 @@
             "delivery": {
               "mode": "announce",
               "channel": "feishu",
-              "to": "chat:oc_a5e904510bbf4b983d6cd97b9f7bbb74",
+              "to": "chat:oc_0000000000000000000000005fa7c4a2",
               "bestEffort": true
             },
             "createdAtMs": 1793593169624,
@@ -1454,7 +1454,7 @@
             "delivery": {
               "mode": "announce",
               "channel": "feishu",
-              "to": "chat:oc_a5e904510bbf4b983d6cd97b9f7bbb74",
+              "to": "chat:oc_0000000000000000000000005fa7c4a2",
               "bestEffort": true
             },
             "createdAtMs": 1793593169791,
@@ -1493,7 +1493,7 @@
             "delivery": {
               "mode": "announce",
               "channel": "feishu",
-              "to": "chat:oc_a5e904510bbf4b983d6cd97b9f7bbb74",
+              "to": "chat:oc_0000000000000000000000005fa7c4a2",
               "bestEffort": true
             },
             "createdAtMs": 1793593169925,
