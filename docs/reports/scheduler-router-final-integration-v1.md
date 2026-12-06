@@ -84,7 +84,7 @@ Router.onIngress 回复路径用的是同一条缝。Scheduler 的 `delivery.{ch
 保持 opaque，适配器（`createFeishuDeliver`）是唯一读它的地方，把
 `chat:oc_…` 映射为 directChat ReplyTarget 后调用 `feishu.reply`。没有第二套 outbound。
 
-**真实发送证据**（announce job，`{mode:'announce', channel:'feishu', to:'chat:oc_92332c45c1cac2ef89857abfee8ed762'}`，
+**真实发送证据**（announce job，`{mode:'announce', channel:'feishu', to:'chat:oc_000000000000000000000000cd429467'}`，
 即本仓库既有测试群）：
 
 ```
