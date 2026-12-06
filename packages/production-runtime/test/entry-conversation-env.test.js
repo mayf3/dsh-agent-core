@@ -47,7 +47,7 @@ test('history env forwards the pre-pilot overlay shape verbatim', () => {
     productApiCompositionFromEnv({
       PRODUCT_API_CONVERSATION_AUTH_CONFIG_FILE: '~/user/.agent-core/config/native-conversation.json',
       PRODUCT_API_HISTORY_ENABLED: '1',
-      PRODUCT_API_HISTORY_HOST: '100.103.205.36',
+      PRODUCT_API_HISTORY_HOST: '100.64.0.42',
       PRODUCT_API_HISTORY_PORT: '8789',
       PRODUCT_API_AUTH_CONFIG_FILE: '~/user/.agent-core/config/product-api-history-auth.json',
       PRODUCT_API_HISTORY_TAILSALED_SOCKET: '/var/run/tailscaled.sock',
@@ -56,7 +56,7 @@ test('history env forwards the pre-pilot overlay shape verbatim', () => {
       productApi: {
         conversation: { enabled: true, authConfigFile: '~/user/.agent-core/config/native-conversation.json' },
         history: {
-          enabled: true, host: '100.103.205.36', port: 8789,
+          enabled: true, host: '100.64.0.42', port: 8789,
           authConfigFile: '~/user/.agent-core/config/product-api-history-auth.json',
           tailscaledSocket: '/var/run/tailscaled.sock', whoisTimeoutMs: 1500,
         },
@@ -66,7 +66,7 @@ test('history env forwards the pre-pilot overlay shape verbatim', () => {
 })
 
 test('history enabled alone composes productApi without the conversation mount', () => {
-  const composed = productApiCompositionFromEnv({ PRODUCT_API_HISTORY_ENABLED: '1', PRODUCT_API_HISTORY_HOST: '100.103.205.36' })
+  const composed = productApiCompositionFromEnv({ PRODUCT_API_HISTORY_ENABLED: '1', PRODUCT_API_HISTORY_HOST: '100.64.0.42' })
   assert.equal(composed.productApi.conversation, undefined)
   assert.equal(composed.productApi.history.enabled, true)
 })
