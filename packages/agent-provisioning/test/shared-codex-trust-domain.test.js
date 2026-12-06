@@ -20,7 +20,7 @@ const AUTHSVC_CANONICAL = '/Users/authsvc/.agent-core/shared-credentials/openai-
 // macOS /var is itself a symlink — the boundary's component scan requires a
 // realpath base for fixture stores.
 const BASE = () => mkdtempSync(join(realpathSync(tmpdir()), 'trust-domain-'))
-const YANFENMA_CANONICAL = CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE
+const OPERATOR_CANONICAL = CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE
 
 function canonicalStoreFixture(dir) {
   const storeDir = join(dir, 'shared-credentials', 'openai-codex')
@@ -48,12 +48,12 @@ test('cross-domain: authsvc declaration with user actual fails credential_path_i
   const patch = join(tmpdir(), `patch-${Math.random().toString(36).slice(2)}.yml`)
   // persist: expected authsvc, actual user — rejected before any filesystem touch
   assert.throws(
-    () => persistOpenAICodexCredentialFile(patch, YANFENMA_CANONICAL, { expectedCredentialFile: AUTHSVC_CANONICAL }),
+    () => persistOpenAICodexCredentialFile(patch, OPERATOR_CANONICAL, { expectedCredentialFile: AUTHSVC_CANONICAL }),
     (e) => e.code === 'credential_path_invalid',
   )
   // boundary: same mismatch — rejected before any filesystem touch
   assert.throws(
-    () => assertOAuthCredentialBoundary('/tmp', YANFENMA_CANONICAL, { expectedCredentialFile: AUTHSVC_CANONICAL }),
+    () => assertOAuthCredentialBoundary('/tmp', OPERATOR_CANONICAL, { expectedCredentialFile: AUTHSVC_CANONICAL }),
     (e) => e.code === 'credential_path_invalid',
   )
 })
@@ -61,10 +61,10 @@ test('cross-domain: authsvc declaration with user actual fails credential_path_i
 test('user domain remains valid by default (no options): path check passes, only the absent store stats-fails', () => {
   const patch = join(tmpdir(), `patch-${Math.random().toString(36).slice(2)}.yml`)
   writeFileSync(patch, '', { mode: 0o644 })
-  persistOpenAICodexCredentialFile(patch, YANFENMA_CANONICAL)
+  persistOpenAICodexCredentialFile(patch, OPERATOR_CANONICAL)
   // The real user-domain canonical store exists on this machine: the
   // default declaration must remain fully valid end-to-end.
-  assert.equal(assertOAuthCredentialBoundary('/tmp', YANFENMA_CANONICAL), YANFENMA_CANONICAL)
+  assert.equal(assertOAuthCredentialBoundary('/tmp', OPERATOR_CANONICAL), OPERATOR_CANONICAL)
 })
 
 test('case 7: a fresh ordinary Agent home provisions with the authsvc canonical path end-to-end', (t) => {
