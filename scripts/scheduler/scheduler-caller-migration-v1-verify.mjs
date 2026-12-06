@@ -31,12 +31,12 @@ import { join } from 'node:path'
 const HOME = process.env.HOME
 const LIVE_JOBS = join(HOME, '.openclaw', 'cron', 'jobs.json')
 const FORUM_SH = join(HOME, '.openclaw', 'cron', 'scripts', 'forum-scheduler.sh')
-const DSCRIPTS = join(HOME, '.openclaw', 'groups',
-  'workspace-oc_648db8f3df0ef0249b761ebb0b7a56ab', 'skills', 'cron-domain-scheduler', 'scripts')
+const dispatchWorkspace = process.env.OPENCLAW_DISPATCH_WORKSPACE
+if (!dispatchWorkspace) throw new Error('Set OPENCLAW_DISPATCH_WORKSPACE for the verification target')
+const DSCRIPTS = join(dispatchWorkspace, 'skills', 'cron-domain-scheduler', 'scripts')
 const UNIFIED = join(DSCRIPTS, 'unified-dispatcher.py')
 const HEALTH = join(DSCRIPTS, 'check-dispatch-health.py')
-const DOMAINS_YAML = join(HOME, '.openclaw', 'groups',
-  'workspace-oc_ddee1a74b160d0fd81d0bacb5dad7fd4', 'candidate-skills', 'skills',
+const DOMAINS_YAML = join(dispatchWorkspace, 'candidate-skills', 'skills',
   'cron-domain-scheduler', 'references', 'domains.yaml')
 const OPENCLAW_CFG = join(HOME, '.openclaw', 'openclaw.json')
 
