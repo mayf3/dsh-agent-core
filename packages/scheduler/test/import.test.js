@@ -61,8 +61,8 @@ test('compatibility scan: announce target chat ids survive verbatim', () => {
   assert.equal(announce.length, 90)
   const targets = new Set(announce.map((j) => j.delivery.to))
   // the real chat ids must appear unchanged
-  assert.ok(targets.has('chat:oc_0480991b97f1e27c96514ac66b4f122c'))
-  assert.ok(targets.has('chat:oc_2b5cfb7fca287c81cba3397ca9e07ce5'))
+  assert.ok(targets.has('chat:oc_00000000000000000000000064416edc'))
+  assert.ok(targets.has('chat:oc_00000000000000000000000039a05c09'))
   // 1 announce job has no explicit target (channel last, bestEffort) — opaque passthrough
   const noTo = announce.filter((j) => !j.delivery.to)
   assert.equal(noTo.length, 1)
