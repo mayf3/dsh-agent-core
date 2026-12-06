@@ -24,15 +24,15 @@ import {
 } from '../src/shared-codex.js'
 
 const USER_ROOT = join(homedir(), '.agent-core')
-const YANFENMA_ROOT = '~/user/.agent-core'
+const OPERATOR_ROOT = '~/user/.agent-core'
 const AUTHSVC_ROOT = '/Users/authsvc/.agent-core'
 const AUTHSVC_CANONICAL = canonicalOpenAICodexCredentialFileFor(AUTHSVC_ROOT)
-const YANFENMA_CANONICAL = canonicalOpenAICodexCredentialFileFor(YANFENMA_ROOT)
+const OPERATOR_CANONICAL = canonicalOpenAICodexCredentialFileFor(OPERATOR_ROOT)
 
 test('the canonical constant is derived from the executing deployment root, never a foreign literal', () => {
   assert.equal(CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE, canonicalOpenAICodexCredentialFileFor(USER_ROOT))
   // CTR-ACT2-002 byte-freeze on the user surface (the suite's home machine).
-  if (USER_ROOT === YANFENMA_ROOT) {
+  if (USER_ROOT === OPERATOR_ROOT) {
     assert.equal(CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE, '~/user/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json')
   }
   // The authsvc surface's own canonical is a DIFFERENT store.
@@ -42,12 +42,12 @@ test('the canonical constant is derived from the executing deployment root, neve
 
 test('deploymentRootOfAgentHome + same-domain guard keep attributing homes to their own root', () => {
   assert.equal(deploymentRootOfAgentHome(join(AUTHSVC_ROOT, 'homes', 'agt_cto-agent')), AUTHSVC_ROOT)
-  assert.equal(deploymentRootOfAgentHome(join(YANFENMA_ROOT, 'homes', 'agt_cto-agent')), YANFENMA_ROOT)
+  assert.equal(deploymentRootOfAgentHome(join(OPERATOR_ROOT, 'homes', 'agt_cto-agent')), OPERATOR_ROOT)
   // authsvc home + authsvc canonical: same domain, accepted.
   assert.equal(assertSameDomainCredentialFile(join(AUTHSVC_ROOT, 'homes', 'agt_cto-agent'), AUTHSVC_CANONICAL), AUTHSVC_CANONICAL)
   // authsvc home + user-domain canonical: cross-surface, refused (§5).
   assert.throws(
-    () => assertSameDomainCredentialFile(join(AUTHSVC_ROOT, 'homes', 'agt_cto-agent'), YANFENMA_CANONICAL),
+    () => assertSameDomainCredentialFile(join(AUTHSVC_ROOT, 'homes', 'agt_cto-agent'), OPERATOR_CANONICAL),
     (e) => e?.code === 'credential_path_invalid',
   )
 })
@@ -60,7 +60,7 @@ test('persist keeps the same-domain pin: authsvc deploymentRoot accepts only the
   persistOpenAICodexCredentialFile(patchFile, AUTHSVC_CANONICAL, { deploymentRoot: AUTHSVC_ROOT })
   assert.equal(readFileSync(patchFile, 'utf8').includes(AUTHSVC_CANONICAL), true)
   assert.throws(
-    () => persistOpenAICodexCredentialFile(patchFile, YANFENMA_CANONICAL, { deploymentRoot: AUTHSVC_ROOT }),
+    () => persistOpenAICodexCredentialFile(patchFile, OPERATOR_CANONICAL, { deploymentRoot: AUTHSVC_ROOT }),
     (e) => e?.code === 'credential_path_invalid',
   )
 })
