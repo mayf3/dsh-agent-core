@@ -9,14 +9,14 @@ import { test } from 'node:test'
 import { createServer } from 'node:http'
 import { mkdtemp, writeFile, rm } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { tmpdir, homedir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { createBrokerGateway, createT3OracleGuard } from '../src/index.js'
 import { workflowAssistanceActionManifest, workflowAssistanceReadManifest } from '../src/capabilities/workflow/assistance.js'
 
 const ORACLE_BIN = process.env.T7_TEST_ORACLE_BIN
-  ?? '/Users/yanfenma/mayf3/primitives/.lake/build/bin/certified_preflight'
+  ?? `${homedir()}/mayf3/primitives/.lake/build/bin/certified_preflight`
 const oracleReady = existsSync(ORACLE_BIN)
 
 function fakeServices(t) {

@@ -7,7 +7,7 @@
 - Repository: `mayf3/dsh-agent-core`
 - 本轮隔离集成父提交: `85d754c4184e5d1de362a5110ac646665e203e1b`
 - 观察到的 main: `71d02e3c0d907d7b08f37fbefdb721b480bfab1b`
-- 隔离工作树: `/Users/yanfenma/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core`
+- 隔离工作树: `/Users/operator/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core`
 - PRIMARY_AUTHORITY: SCHEDULER_TIMEOUT_OUTCOME_V3 C-026 与 SCHEDULER_SELF_HEALING_FROM_FEISHU_V1 C-SH-002；调度排序的已有实现与独立条件公平性评审。
 - AUTHORITY_ACTION = REUSE
 - PLAN_LEVEL = EXEC_PLAN（独立证明切片、集成复核、同一 PR 交付）

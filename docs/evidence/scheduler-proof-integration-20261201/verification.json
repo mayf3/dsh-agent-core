@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "PASS",
   "started_utc": "2026-12-01T11:03:53.374379+00:00",
-  "root": "/Users/yanfenma/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
+  "root": "/Users/operator/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
   "output": "/private/tmp/scheduler-proof-root-review-20261201-8dckfw41",
   "platform": "macOS-26.6.2-arm64-arm-64bit",
   "python": "3.9.6 (default, Dec  2 2025, 07:27:58) \n[Clang 17.0.0 (clang-1700.6.3.2)]",
@@ -11,10 +11,10 @@
   "commands": [
     {
       "argv": [
-        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "/Users/operator/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
         "--version"
       ],
-      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
+      "cwd": "/Users/operator/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
       "exit_code": 0,
       "duration_seconds": 0.252,
       "log": "lean-version.log",
@@ -26,7 +26,7 @@
         "/usr/local/libexec/agent-core/node-runtime/bin/node",
         "--version"
       ],
-      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
+      "cwd": "/Users/operator/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
       "exit_code": 0,
       "duration_seconds": 0.088,
       "log": "node-version.log",
@@ -39,7 +39,7 @@
         "rev-parse",
         "HEAD"
       ],
-      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
+      "cwd": "/Users/operator/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
       "exit_code": 0,
       "duration_seconds": 0.021,
       "log": "git-head.log",
@@ -52,7 +52,7 @@
         "status",
         "--short"
       ],
-      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
+      "cwd": "/Users/operator/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
       "exit_code": 0,
       "duration_seconds": 0.045,
       "log": "git-status.log",
@@ -61,13 +61,13 @@
     },
     {
       "argv": [
-        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "/Users/operator/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
         "-DwarningAsError=true",
         "-o",
         "/private/tmp/scheduler-proof-root-review-20261201-8dckfw41/build/Admission.olean",
-        "/Users/yanfenma/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core/formal/scheduler/Admission.lean"
+        "/Users/operator/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core/formal/scheduler/Admission.lean"
       ],
-      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
+      "cwd": "/Users/operator/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
       "exit_code": 0,
       "duration_seconds": 2.364,
       "log": "compile-Admission.log",
@@ -76,13 +76,13 @@
     },
     {
       "argv": [
-        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "/Users/operator/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
         "-DwarningAsError=true",
         "-o",
         "/private/tmp/scheduler-proof-root-review-20261201-8dckfw41/build/Conformance.olean",
-        "/Users/yanfenma/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core/formal/scheduler/Conformance.lean"
+        "/Users/operator/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core/formal/scheduler/Conformance.lean"
       ],
-      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
+      "cwd": "/Users/operator/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
       "exit_code": 0,
       "duration_seconds": 0.377,
       "log": "compile-Conformance.log",
@@ -91,11 +91,11 @@
     },
     {
       "argv": [
-        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "/Users/operator/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
         "-DwarningAsError=true",
-        "/Users/yanfenma/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core/formal/scheduler/Audit.lean"
+        "/Users/operator/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core/formal/scheduler/Audit.lean"
       ],
-      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
+      "cwd": "/Users/operator/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
       "exit_code": 0,
       "duration_seconds": 14.056,
       "log": "axiom-audit.log",
@@ -104,12 +104,12 @@
     },
     {
       "argv": [
-        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "/Users/operator/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
         "-DwarningAsError=true",
         "--run",
-        "/Users/yanfenma/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core/formal/scheduler/Conformance.lean"
+        "/Users/operator/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core/formal/scheduler/Conformance.lean"
       ],
-      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
+      "cwd": "/Users/operator/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
       "exit_code": 0,
       "duration_seconds": 0.797,
       "log": "vectors.jsonl",
@@ -119,9 +119,9 @@
     {
       "argv": [
         "/usr/local/libexec/agent-core/node-runtime/bin/node",
-        "/Users/yanfenma/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core/formal/scheduler/check-conformance.mjs",
+        "/Users/operator/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core/formal/scheduler/check-conformance.mjs",
         "--root",
-        "/Users/yanfenma/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
+        "/Users/operator/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
         "--vectors",
         "/private/tmp/scheduler-proof-root-review-20261201-8dckfw41/vectors.jsonl",
         "--slices",
@@ -129,7 +129,7 @@
         "--out",
         "/private/tmp/scheduler-proof-root-review-20261201-8dckfw41"
       ],
-      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
+      "cwd": "/Users/operator/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
       "exit_code": 0,
       "duration_seconds": 0.171,
       "log": "conformance.log",
@@ -138,13 +138,13 @@
     },
     {
       "argv": [
-        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "/Users/operator/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
         "-DwarningAsError=true",
         "--root",
         "/private/tmp/scheduler-proof-root-review-20261201-8dckfw41",
         "/private/tmp/scheduler-proof-root-review-20261201-8dckfw41/negative-constant-admission-age.lean"
       ],
-      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
+      "cwd": "/Users/operator/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
       "exit_code": 1,
       "duration_seconds": 1.386,
       "log": "negative-constant-admission-age.log",
@@ -153,13 +153,13 @@
     },
     {
       "argv": [
-        "/Users/yanfenma/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "/Users/operator/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
         "-DwarningAsError=true",
         "--root",
         "/private/tmp/scheduler-proof-root-review-20261201-8dckfw41",
         "/private/tmp/scheduler-proof-root-review-20261201-8dckfw41/negative-false-N-minus-two-bound.lean"
       ],
-      "cwd": "/Users/yanfenma/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
+      "cwd": "/Users/operator/.codex/worktrees/workflow-core-formal-integration-20261201/dsh-agent-core",
       "exit_code": 1,
       "duration_seconds": 1.75,
       "log": "negative-false-N-minus-two-bound.log",

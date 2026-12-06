@@ -13,7 +13,7 @@ TEST_FILE = ROOT / "packages" / "owner-guard" / "test" / "owner-guard.test.js"
 def find_lean() -> str:
     res = subprocess.run(
         ["elan", "which", "lean"],
-        env={"ELAN_TOOLCHAIN": "leanprover/lean4:v4.19.0", "PATH": "/Users/yanfenma/.elan/bin:/usr/bin:/bin"},
+        env={"ELAN_TOOLCHAIN": "leanprover/lean4:v4.19.0", "PATH": f"{Path.home()}/.elan/bin:/usr/bin:/bin"},
         capture_output=True,
         text=True,
     )
