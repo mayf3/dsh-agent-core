@@ -36,17 +36,17 @@
     "source_implementation_scope_accepted": true,
     "accepted_units": [
       {
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/PROPOSED-E42-FIXED-COPYSET-CAPACITY-FACTS-CONTRACT.v1.md",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/PROPOSED-E42-FIXED-COPYSET-CAPACITY-FACTS-CONTRACT.v1.md",
         "bytes": 17039,
         "sha256": "efe4c25079a36801837f337a39d4c7456f85df017ad001d1a83132d5e31510f3"
       },
       {
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/SELECTED-STOP-ONLY-CALLPLAN.v1.json",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/SELECTED-STOP-ONLY-CALLPLAN.v1.json",
         "bytes": 3727,
         "sha256": "294746d9ed266a1b77480b060064f39129266839b54c46841b626e4fe5ee7c15"
       },
       {
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/SOURCE-CLOSURE-INDEX.v1.json",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/SOURCE-CLOSURE-INDEX.v1.json",
         "bytes": 4453,
         "sha256": "9c20e408ad2600e06600ccec21662784ab6a9a064ddbcd01a2f36972301d1f61"
       }
@@ -59,33 +59,33 @@
   "EVIDENCE": {
     "exact_artifacts_read_and_length_sha_verified": [
       {
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/PROPOSED-E42-FIXED-COPYSET-CAPACITY-FACTS-CONTRACT.v1.md",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/PROPOSED-E42-FIXED-COPYSET-CAPACITY-FACTS-CONTRACT.v1.md",
         "bytes": 17039,
         "sha256": "efe4c25079a36801837f337a39d4c7456f85df017ad001d1a83132d5e31510f3"
       },
       {
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/SELECTED-STOP-ONLY-CALLPLAN.v1.json",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/SELECTED-STOP-ONLY-CALLPLAN.v1.json",
         "bytes": 3727,
         "sha256": "294746d9ed266a1b77480b060064f39129266839b54c46841b626e4fe5ee7c15"
       },
       {
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/SOURCE-CLOSURE-INDEX.v1.json",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/SOURCE-CLOSURE-INDEX.v1.json",
         "bytes": 4453,
         "sha256": "9c20e408ad2600e06600ccec21662784ab6a9a064ddbcd01a2f36972301d1f61"
       },
       {
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/FINAL-PROPOSED-CAPACITY-FACTS-INDEX.v1.json",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/FINAL-PROPOSED-CAPACITY-FACTS-INDEX.v1.json",
         "bytes": 4767,
         "sha256": "45d8de7ca3af6a5c0e4c89b4cddec6737327738d9d72d32fe36942af4c4ef2f4"
       },
       {
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/independent-sol-readback/E42-CAPACITY-FACTS-PRODUCER-CONTRACT-MATERIAL-RECEIPT.v1.json",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/independent-sol-readback/E42-CAPACITY-FACTS-PRODUCER-CONTRACT-MATERIAL-RECEIPT.v1.json",
         "bytes": 12069,
         "sha256": "24073688ed632a5760a87f6387b361640dab700c22ab3913d3485232da946914"
       }
     ],
     "review_reused": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/independent-sol-readback/E42-CAPACITY-FACTS-PRODUCER-CONTRACT-MATERIAL-RECEIPT.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-copyset-capacity-facts-contract/independent-sol-readback/E42-CAPACITY-FACTS-PRODUCER-CONTRACT-MATERIAL-RECEIPT.v1.json",
       "bytes": 12069,
       "sha256": "24073688ed632a5760a87f6387b361640dab700c22ab3913d3485232da946914",
       "verdict": "PASS_PROPOSED_PRODUCER_CONTRACT_MATERIAL_ONLY_WITH_NONBLOCKING_CITATION_ERRATUM",
@@ -94,17 +94,17 @@
     },
     "authority_reused": {
       "direction": {
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/E42-Q1-Q3-PRODUCER-AUTHORITY-ROUTING-DECISION-20261019.json",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/E42-Q1-Q3-PRODUCER-AUTHORITY-ROUTING-DECISION-20261019.json",
         "bytes": 17075,
         "sha256": "42a39af5ad6cdc74e7d57bc4f8f7f91e2184aa8607126476a6bfd7afbb5c0872"
       },
       "source_routing": {
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/E42-Q1-Q3-ORIGINAL-PRODUCER-ROUTING-SOL-20261019.json",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/E42-Q1-Q3-ORIGINAL-PRODUCER-ROUTING-SOL-20261019.json",
         "bytes": 20504,
         "sha256": "51860487a558a244e69999d23f3ab1cf6e2a672df4ae68d31f5e70fa6d5a93f5"
       },
       "saved_issue386": {
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-r33-storage-reservation-readonly/issue386.json",
+        "path": "/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-r33-storage-reservation-readonly/issue386.json",
         "sha256": "010f69bc2ece2b70945e9209bfc6c37879f82d939fd0285bf671f0fc7c0b6375",
         "body_lines": [
           136,

@@ -18,7 +18,7 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 ROOT=/Users/authsvc/.agent-core
 CANONICAL_DIR=$ROOT/shared-credentials/openai-codex
 CANONICAL=$CANONICAL_DIR/.openai-codex-auth.json
-EVIDENCE=/Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/router-durable-generation-restart-safety-v1-20260921
+EVIDENCE=/Users/operator/workspace/project/dsh-agent-core/docs/evidence/router-durable-generation-restart-safety-v1-20260921
 NODE=/usr/local/libexec/agent-core/node-runtime/bin/node
 STAMP=$(date '+%Y%m%dT%H%M%S')
 
@@ -86,8 +86,8 @@ census() { # full duplicate-credential census over the authsvc surface
   done
   echo "patch_files=$total credentialFile→canonical=$to_canonical credentialFile→legacy=$to_legacy path_only_marker=$path_only no_block=$none"
   echo
-  echo "## cross-surface reference scan (any authsvc config referencing /Users/yanfenma)"
-  XF=$(grep -rl "/Users/yanfenma" "$ROOT/homes" "$ROOT/agent-model-overrides.json" 2>/dev/null | head -5)
+  echo "## cross-surface reference scan (any authsvc config referencing /Users/operator)"
+  XF=$(grep -rl "/Users/operator" "$ROOT/homes" "$ROOT/agent-model-overrides.json" 2>/dev/null | head -5)
   [ -n "$XF" ] && { echo "CROSS_SURFACE_REFERENCES:"; echo "$XF"; } || echo "none"
   echo
   echo "## runtime identity (user/system drift check)"
@@ -120,7 +120,7 @@ verdicts() { # $1 = json-lines census file; emits the custody verdicts
     console.log(`LEGACY_LINEAGE_VS_CANONICAL: same-lineage copies=${canonicalCopyCount} foreign-lineage stores=${foreignLineages.length}`);
     for (const [k, n] of foreignLineages) console.log(`  FOREIGN_LINEAGE sha12=${k} stores=${n} (must carry LEGACY_COPY_AUTHORITY=NONE)`);
     console.log(`NO_DUPLICATE_CREDENTIAL_PATH = ${foreignLineages.length === 0 ? "PASS" : "PASS-WITH-NOTE (foreign-lineage physical files exist — authority ruling required)"}`);
-    console.log(`YANFENMA_LINEAGE_SEPARATE = YES (authsvc canonical lineage ${canonical.refresh_sha12} is not any yanfenma-surface value; cross-surface runtime references are separately scanned)`);
+    console.log(`OPERATOR_LINEAGE_SEPARATE = YES (authsvc canonical lineage ${canonical.refresh_sha12} is not any operator-surface value; cross-surface runtime references are separately scanned)`);
   ' dummy "$1" "$CANONICAL"
 }
 
@@ -206,7 +206,7 @@ NO_DUPLICATE_CREDENTIAL_PATH = see verdicts above (physical legacy copies may ex
 canonical realpath / owner / group / mode / mtime / refresh_sha12 / expiry: see $OUT (non-secret fingerprints only)
 credentialFile resolution contract: <deploymentRoot>/shared-credentials/openai-codex/.openai-codex-auth.json; all production consumers reference THIS path
 runtime expected consumer path = same canonical (A4 same-domain guard refuses any foreign surface)
-yanfenma canonical (/Users/yanfenma/.agent-core/...) is ANOTHER security surface / lineage — NOT an authsvc source; never copy, never converge, never re-login on its behalf
+operator canonical (/Users/operator/.agent-core/...) is ANOTHER security surface / lineage — NOT an authsvc source; never copy, never converge, never re-login on its behalf
 Deployment Agent MUST NOT: re-login, copy tokens, converge 92 homes, or touch the canonical bytes.
 Deployment Agent MUST re-verify after restart/release: every consumer's credentialFile still resolves to THIS canonical (G4 drift check = the census above, re-run).
 \`\`\`

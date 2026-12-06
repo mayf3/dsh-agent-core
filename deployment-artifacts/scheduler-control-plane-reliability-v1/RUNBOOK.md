@@ -100,7 +100,7 @@ runtime 复制凭据）；不修改 occurrence/run 语义；SECRET_OUTPUT=NO；P
 ## §7 EXECUTED RECORD (2026-09-08, PRODUCTION_ADOPTION complete)
 
 Admission executed via scripts/scheduler-cp-admission.mjs (PR #204/#205/#207/#208, terminal receipt:
-/Users/yanfenma/workspace/artifacts/production-candidates/SCHEDULER_CONTROL_PLANE_RELIABILITY_V1-admission/terminal-receipt.json).
+/Users/operator/workspace/artifacts/production-candidates/SCHEDULER_CONTROL_PLANE_RELIABILITY_V1-admission/terminal-receipt.json).
 
 Deviations from the frozen template (all recorded, none silent):
 1. §3.5 executed as a NEW SEALED OPERATOR GENERATION

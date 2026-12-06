@@ -3,7 +3,7 @@
 # r255 manifest superseded in place; its original bytes are preserved in git at af9733e1.
 #
 # P1 FIX (review 5422747406): the seven r255 execution logs are NOW COMMITTED at the repo
-# paths below, SANITIZED by the single mechanical rule  /Users/yanfenma -> <LOCAL_HOME>
+# paths below, SANITIZED by the single mechanical rule  /Users/operator -> <LOCAL_HOME>
 # (local-username worktree paths in stack-trace file URLs). Scanned: no secrets, credentials,
 # private runtime data, production dumps, or personal data otherwise present; Feishu
 # oc_*/ou_* strings are synthetic test fixtures. Logs with zero /Users/ occurrences are

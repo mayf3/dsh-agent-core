@@ -19,7 +19,7 @@ test at packages/scheduler/test/self-service/never-materialized-fail-closed.test
   
   true !== false
   
-      at TestContext.<anonymous> (file:///Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/scheduler/test/self-service/never-materialized-fail-closed.test.js:149:10)
+      at TestContext.<anonymous> (file:///Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/scheduler/test/self-service/never-materialized-fail-closed.test.js:149:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
     generatedMessage: false,
@@ -44,7 +44,7 @@ test at packages/scheduler/test/self-service/never-materialized-fail-closed.test
   + ]
   - []
   
-      at TestContext.<anonymous> (file:///Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/scheduler/test/self-service/never-materialized-fail-closed.test.js:176:10)
+      at TestContext.<anonymous> (file:///Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/scheduler/test/self-service/never-materialized-fail-closed.test.js:176:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
     generatedMessage: false,

@@ -4,7 +4,7 @@ Lane: Mobile Session History owning source lane (source blocker closure only).
 Base: canonical `origin/main` = `966c35d9ea996c863ad5202290db2a3a7ac7b67e`
 (handoff was cut against `2ee6f47788b51b165267b9edec37ca5656b69954`; the gap
 was re-verified present on the fresh head before any change).
-Worktree: `/Users/yanfenma/workspace/worktrees/night-mobile-session-history-wiring-v1`
+Worktree: `/Users/operator/workspace/worktrees/night-mobile-session-history-wiring-v1`
 Branch: `goal/night-mobile-session-history-wiring-v1`
 Governing specs: `MOBILE_SESSION_HISTORY_V1` (accepted) + sibling
 `PRODUCT_API_AUTHENTICATION_V1` (accepted). GOVERNING_SPEC_UNMODIFIED = YES.

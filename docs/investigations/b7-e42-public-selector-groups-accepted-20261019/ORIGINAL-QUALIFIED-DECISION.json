@@ -36,27 +36,27 @@
   "conditional_meaning": "Both exact contract items are finally accepted, with no pending textual revision or discretionary reapproval. Their written implementation/admission requirements remain operative; this is not a finding those future requirements are currently satisfied.",
   "exact_inputs": {
     "exact_unit": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-public-selector-independent-groups/PROPOSED-E42-PUBLIC-SELECTOR-AND-INDEPENDENT-GROUPS.v1.1.md",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-public-selector-independent-groups/PROPOSED-E42-PUBLIC-SELECTOR-AND-INDEPENDENT-GROUPS.v1.1.md",
       "bytes": 18664,
       "sha256": "6241dcd1212295b7179d7fbcafe6032aef2425fe5dd4c7394cb7612128090ab9"
     },
     "source_closure": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-public-selector-independent-groups/SOURCE-CLOSURE-INDEX.v1.1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-public-selector-independent-groups/SOURCE-CLOSURE-INDEX.v1.1.json",
       "bytes": 3943,
       "sha256": "6fa56a7fb683fad5d0fccc821861656f5a2cbb9ab0c3ddb2596841b1d0e038c2"
     },
     "same_chain_material_review": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-public-selector-independent-groups/independent-sol-readback/E42-PUBLIC-SELECTOR-INDEPENDENT-GROUPS-MATERIAL-RECEIPT.v1.1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-public-selector-independent-groups/independent-sol-readback/E42-PUBLIC-SELECTOR-INDEPENDENT-GROUPS-MATERIAL-RECEIPT.v1.1.json",
       "bytes": 8748,
       "sha256": "2f9d83c830d083d32152e5be7c6f2fb2d16e71a6f665849c80d3a09ba3badc86"
     },
     "ready_index": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-public-selector-independent-groups/READY-INDEX.v1.1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-public-selector-independent-groups/READY-INDEX.v1.1.json",
       "bytes": 3067,
       "sha256": "5d3f42ecba57746c4ea234613a26f32664ae026ae94663fbe4f0ef89ea8884b8"
     },
     "historical_material_index": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-public-selector-independent-groups/INDEX.v1.1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-public-selector-independent-groups/INDEX.v1.1.json",
       "bytes": 1631,
       "sha256": "b66980d4c233359917dfd629c2cf72d16742dd7d1e0f87d571be9d35f517d96e"
     }
@@ -112,7 +112,7 @@
     "basis": "This decision explicitly accepts the finite cardinality/private-destination exception. It is not derived from S, a changed PID/window/path or old general authority alone. The purpose/readset/sole executor remain within the already applied B7 maintenance/nonsecret capacity scope; no new OS right or general retry permission is introduced.",
     "identity": "E42_CAPACITY_FACTS_PUBLIC_SELECTOR_CONTINUATION_V2",
     "entry": "Original zero-argument e42-capacity-facts through original /usr/local/libexec/b7-release-executor and peer502/internal-root channel; no separate group API or caller-selected path",
-    "fixed_private_destination": "/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-source-readiness-diagnostic/business-readiness-producer-order-amendment/successor-r40-binding/successor-r41-binding-v2/actual-business-admission/capacity-facts-only/actual-observation-public-selector-v2",
+    "fixed_private_destination": "/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-e38-cohort-binding-repair/successor-source-readiness-diagnostic/business-readiness-producer-order-amendment/successor-r40-binding/successor-r41-binding-v2/actual-business-admission/capacity-facts-only/actual-observation-public-selector-v2",
     "predecessor": {
       "intent_bytes": 329,
       "intent_sha256": "ce4436675363e2c4a989192266134915fb2cbd4eaf236affd1e042ed57afe406",

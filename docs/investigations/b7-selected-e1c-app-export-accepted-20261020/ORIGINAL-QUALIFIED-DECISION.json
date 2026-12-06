@@ -112,11 +112,11 @@
     "positive_scope_mapping": "The unresolved c9f9 dependency belongs to original B7 packaging/provisioning source preparation. Selecting five exact code bodies plus bounded source-side inventory from the already-known same repository is a finite candidate-input acquisition under that delegated work. The current route expressly asks this role to decide this concrete new effect. I accept that purpose now; I do not pretend the prior docs-read/merge authority already enumerated it.",
     "ref": {
       "current_route": "E42_SELECTED_E1C_APP_EXPORT_V1 expressly requests a separate finite source-read effect decision",
-      "decision_path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/ORIGINAL-FIXED-SELECTED-E1C-APP-GIT-EXPORT-TECHNICAL-DECISION.v1.json",
+      "decision_path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/ORIGINAL-FIXED-SELECTED-E1C-APP-GIT-EXPORT-TECHNICAL-DECISION.v1.json",
       "exact_decision_bytes_sha256": "Bound by companion decision index and final immutable readback; no self-hash cycle",
       "exact_unit": {
         "bytes": 19756,
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/PROPOSED-FIXED-SELECTED-E1C-APP-GIT-EXPORT.v1.md",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/PROPOSED-FIXED-SELECTED-E1C-APP-GIT-EXPORT.v1.md",
         "sha256": "d8d4cf59301a142c53e7e5cd9d412dc121a43c0dbe48129400f1747e04c0e314"
       },
       "original_user_delegation_ids": [
@@ -138,7 +138,7 @@
       "max_GET_attempts": 330,
       "max_exports": 1,
       "operator": "Original1437 unprivileged UID502 only",
-      "output": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/actual-fixed-git-object-export-v1",
+      "output": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/actual-fixed-git-object-export-v1",
       "repository": "mayf3/dsh-agent-core",
       "request_forms": [
         "GET fixed commit",
@@ -170,7 +170,7 @@
       "field": "clarification_before_relay",
       "ready": {
         "bytes": 4388,
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/MATERIAL-READY.v1.json",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/MATERIAL-READY.v1.json",
         "sha256": "0e3c3ec79f38db721896ab2204a1f44b194c9b8a991564ded0c20c97d91bab61"
       }
     }
@@ -251,7 +251,7 @@
   },
   "exactUnit": {
     "bytes": 19756,
-    "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/PROPOSED-FIXED-SELECTED-E1C-APP-GIT-EXPORT.v1.md",
+    "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/PROPOSED-FIXED-SELECTED-E1C-APP-GIT-EXPORT.v1.md",
     "sha256": "d8d4cf59301a142c53e7e5cd9d412dc121a43c0dbe48129400f1747e04c0e314"
   },
   "exportCountMax": 1,
@@ -260,32 +260,32 @@
   "materialPins": {
     "READY": {
       "bytes": 4388,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/MATERIAL-READY.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/MATERIAL-READY.v1.json",
       "sha256": "0e3c3ec79f38db721896ab2204a1f44b194c9b8a991564ded0c20c97d91bab61"
     },
     "cleanup": {
       "bytes": 482,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/OWN-CLEANUP-MATERIAL.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/OWN-CLEANUP-MATERIAL.v1.json",
       "sha256": "50840c0ebd534933b2ab80fb14ad319fc74f1c997c9d5c29fa107b358da388ba"
     },
     "closure": {
       "bytes": 5831,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/SOURCE-CLOSURE.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/SOURCE-CLOSURE.v1.json",
       "sha256": "cb4ce07bab9881ee3f57d38bcf9c5c73fcf1e2f13db429b36b7ba0ffc6ac8c97"
     },
     "index": {
       "bytes": 3919,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/INDEX.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/INDEX.v1.json",
       "sha256": "44f6c70015fe3511e2eab99fde805171cabf476ae1e997a7567c3972a79fafda"
     },
     "material_review": {
       "bytes": 11798,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/independent-sol-readback/FIXED-SELECTED-E1C-APP-EXPORT-MATERIAL-RECEIPT.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/independent-sol-readback/FIXED-SELECTED-E1C-APP-EXPORT-MATERIAL-RECEIPT.v1.json",
       "sha256": "d955aec1a839ac0d905089cb1065a71d944650a92d5f4a1ff4ce3d3284cb8d4b"
     },
     "unit": {
       "bytes": 19756,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/PROPOSED-FIXED-SELECTED-E1C-APP-GIT-EXPORT.v1.md",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/PROPOSED-FIXED-SELECTED-E1C-APP-GIT-EXPORT.v1.md",
       "sha256": "d8d4cf59301a142c53e7e5cd9d412dc121a43c0dbe48129400f1747e04c0e314"
     }
   },
@@ -365,7 +365,7 @@
     "commit": "72a097bd65f05adf26d7929dbb4d32384e124d37",
     "commit_provenance": {
       "bytes": 2280,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/DOCS-MAIN-TERMINAL-INDEX.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/DOCS-MAIN-TERMINAL-INDEX.v1.json",
       "sha256": "f616fdca970608ba4dca5cf681d27aca4487d2da0c0502e7046d00d188c13407",
       "use": "Held prior main readback repository+72a exact commit, not reread/rehash this turn."
     },
@@ -376,10 +376,10 @@
   },
   "terminalCallback": {
     "ACK_meaning": "Coordination delivery only; not export source-read permission by itself, actual export success or business PASS",
-    "input": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/ORIGINAL-FIXED-SELECTED-E1C-APP-GIT-EXPORT-TERMINAL-CALLBACK.v1.json",
+    "input": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/ORIGINAL-FIXED-SELECTED-E1C-APP-GIT-EXPORT-TERMINAL-CALLBACK.v1.json",
     "max_invocations": 1,
     "on_UNKNOWN": "Preserve once attempt, no resend, never old1486",
-    "receipt": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/ORIGINAL-FIXED-SELECTED-E1C-APP-GIT-EXPORT-TERMINAL-CALLBACK.v1.RECEIPT.json",
+    "receipt": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/ORIGINAL-FIXED-SELECTED-E1C-APP-GIT-EXPORT-TERMINAL-CALLBACK.v1.RECEIPT.json",
     "state_at_freeze": "NOT_YET_CALLED",
     "target": "01a14c3f-4210-76f2-86ce-f7bcf7da1d38"
   },

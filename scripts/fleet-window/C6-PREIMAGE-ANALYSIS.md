@@ -31,7 +31,7 @@
 
 **代码版本限制：** 比较逻辑来自 `P:1730–1747` 的既有代码摘录；函数定义来自日志 `W:2903–2980`。运行入口 `invocation.json` 记录路径，没有记录执行器 SHA；输入 manifest 也没有其成员记录。因此这些摘录与本次 traceback/清单 schema 强一致，但本轮不能补造“历史执行字节已完全封印”的证明。下述基于实现顺序的推断均带此前提。
 
-日志中的生产路径只是历史文本：`worker.log:1482` 记录 `live=/usr/local/libexec/agent-core`、`prod=/Users/authsvc/.agent-core`；本轮没有访问这两个树，也没有访问用户特别禁止的 `/Users/yanfenma/workspace/project/production-dsh-agent-core`。
+日志中的生产路径只是历史文本：`worker.log:1482` 记录 `live=/usr/local/libexec/agent-core`、`prod=/Users/authsvc/.agent-core`；本轮没有访问这两个树，也没有访问用户特别禁止的 `/Users/operator/workspace/project/production-dsh-agent-core`。
 
 ## 2. 差异结论与首批可疑条目
 

@@ -92,19 +92,19 @@
     ],
     "positive_existing_records": [
       {
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/CAPACITY-PLAN-B-ORIGINAL-ACTOR-DECISION-20261018.json",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/CAPACITY-PLAN-B-ORIGINAL-ACTOR-DECISION-20261018.json",
         "bytes": 15433,
         "sha256": "9412a8825f1871df234347c799c8564c73b2c161239bd90bf625c726619d425d",
         "scope": "A/B有限技术准备及精确原链接受；C降低floor不涵盖"
       },
       {
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/CAPACITY-PLAN-B-ORIGINAL-ACTOR-ADDENDUM-20261018.json",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/CAPACITY-PLAN-B-ORIGINAL-ACTOR-ADDENDUM-20261018.json",
         "bytes": 3521,
         "sha256": "6c79c4c8140bc9eca54c582fc925db611743192d26eb1e5dc411dfba49eee35e",
         "scope": "旧路径可按原契约继续，不为Plan B新增等待；无新的floor或外池效应"
       },
       {
-        "path": "/Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-810/docs/specs/AGENT_CORE_B7_FIXED_DRIVEN_PUBLIC_LEAF_RETENTION_STOP_COMPLETION_V1.md",
+        "path": "/Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-810/docs/specs/AGENT_CORE_B7_FIXED_DRIVEN_PUBLIC_LEAF_RETENTION_STOP_COMPLETION_V1.md",
         "bytes": 12727,
         "sha256": "01a7f96add721cbed654a818b9a5bc362170f9fee4230569a330c65f330dd72a",
         "clause": "§4 L79",
@@ -150,17 +150,17 @@
   ],
   "EVIDENCE": {
     "accepted_proposal": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/PROPOSED-E42-REMAINING-PHASE-CAPACITY-A-V2.md",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/PROPOSED-E42-REMAINING-PHASE-CAPACITY-A-V2.md",
       "bytes": 14938,
       "sha256": "398303ca62e6104e8ec3a98300b69936cdb31e6b3b579cd76cbfd61b0bafff0d"
     },
     "accepted_conditional_table": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/MAX-FUTURE-EVENT-OCCUPANCY-TABLE-V2.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/MAX-FUTURE-EVENT-OCCUPANCY-TABLE-V2.json",
       "bytes": 11610,
       "sha256": "2aafeecbe704143b5a47dd932ec711a386941daba4e96510ab14a704ff86e4c5"
     },
     "nonauthor_review": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/independent-review/REVIEW-RECEIPT-V2.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/independent-review/REVIEW-RECEIPT-V2.json",
       "bytes": 22644,
       "sha256": "68b4fa6b522be0ca4266c48feb6fa7efb009d3733e0ed87fdde9610d8a201b4d",
       "verdict": "PASS_FIXED_METHOD_AND_CONDITIONAL_PLANNING_ONLY",
@@ -170,22 +170,22 @@
       "review_itself_is_not_acceptance": true
     },
     "source_evidence_index": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/EVIDENCE-INDEX.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/EVIDENCE-INDEX.json",
       "bytes": 17283,
       "sha256": "0b6451cc410c60360f0cc1470fe9722eb324fc554b6c4e55b5457ff6b27eab61"
     },
     "author_return": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/RETURN.md",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-capacity-plan-a-20261019/RETURN.md",
       "bytes": 2516,
       "sha256": "ca4a51e80668a9d4702a6a4e60bad6767e44a185ce50abcdfe1d4f807c4dae34"
     },
     "saved_capacity_primary": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/CRITICAL-PATH-SOL-R41-CONTROL-CAPACITY-TERMINAL-OBS-20261019.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/CRITICAL-PATH-SOL-R41-CONTROL-CAPACITY-TERMINAL-OBS-20261019.json",
       "bytes": 9739,
       "sha256": "038746f07b37eca2fc43a40af554b804ca97d40d73949c38c91e4dbac4c619c6"
     },
     "B_separate_ready_decision": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/AUTH-P4-B-FIXED-SOURCE-AUTHORITY-NEXT-20261019.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/AUTH-P4-B-FIXED-SOURCE-AUTHORITY-NEXT-20261019.json",
       "bytes": 9141,
       "sha256": "f0d8ed807065be7a085518d03cdcc2e6420e72193f2f97f737a8d668a2849846"
     }

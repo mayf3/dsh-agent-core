@@ -9,7 +9,7 @@
 #           backup present) loads clean under the SAME loader → gate exit 0.
 # Usage: bash red-green-fleet-config-gate.sh [DEPLOY_SRC]   (default: the v2.3 pin worktree)
 set -u
-REPO=/Users/yanfenma/workspace/project/dsh-agent-core
+REPO=/Users/operator/workspace/project/dsh-agent-core
 DEPLOY_SRC="${1:-$REPO/.worktrees/b7-v23-packet-repair-20261002}"
 GATE="$DEPLOY_SRC/scripts/lib/trusted-cp-model-overrides-config-gate.mjs"
 MIGRATE="$DEPLOY_SRC/scripts/lib/trusted-cp-fleet-config-v2v3-migration.mjs"

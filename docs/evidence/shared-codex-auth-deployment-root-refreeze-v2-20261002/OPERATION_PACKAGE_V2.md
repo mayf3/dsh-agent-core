@@ -95,7 +95,7 @@
 > ACTIVATION_V1 as amended by the AUTHSVC_RECONCILIATION_AMENDMENT (accepted,
 > merged b08db324/PR #311) — §3 froze "config v2 / overrides==92" as the
 > execution preimage and A3 binds carrier r12 (9f835448) whose G3 proves v2;
-> ACTIVATION_V2 (CTR-ACT2) governs the yanfenma domain ONLY (MUST NOT touch
+> ACTIVATION_V2 (CTR-ACT2) governs the operator domain ONLY (MUST NOT touch
 > /Users/authsvc/**) but its accepted pattern for this exact transition is the
 > one-time quiesce-window **v2→v3 config migration + canonical credentialFile
 > injection**; the version:3 loader requirement is main-line f222b59f, whose

@@ -123,7 +123,7 @@ Deployment proof is still pending, so no recovery operation is authorized.
 
 The original authoring-session statement that this packet was unavailable is
 superseded by the independent review's §3 finding. The authentic Owner packet
-is `/Users/yanfenma/workspace/artifacts/DEPLOYMENT_BACKLOG/HR_AGENT_OUTCOME_UNKNOWN_EXACT_RECOVERY_V1/OWNER_DECISION_PACKET-TRUSTED-OPERATOR-RECOVERY-20260925.md`
+is `/Users/operator/workspace/artifacts/DEPLOYMENT_BACKLOG/HR_AGENT_OUTCOME_UNKNOWN_EXACT_RECOVERY_V1/OWNER_DECISION_PACKET-TRUSTED-OPERATOR-RECOVERY-20260925.md`
 (SHA-256 `42de489c4ff826fda9aca8478fd345c05cedea7f8db24a2788444b95d1c71a32`),
 also pinned by the adjacent single-record s256 binding handoff (SHA-256
 `02a12d47e1ba46863e083740b56c2b1701c4a375ff62d0ee0df630bc5b2603d2`).

@@ -1,8 +1,8 @@
 {
   "observed_at": "2026-09-06T23:41:50.476269+00:00",
   "roots": {
-    "business-harness": "/Users/yanfenma/workspace/github/deepseek-harness/.worktree/luna-production-rc8-20260822-090003",
-    "business-app": "/Users/yanfenma/workspace/project/production-dsh-agent-core"
+    "business-harness": "/Users/operator/workspace/github/deepseek-harness/.worktree/luna-production-rc8-20260822-090003",
+    "business-app": "/Users/operator/workspace/project/production-dsh-agent-core"
   },
   "method": "Mach-O magic inspection of regular files, no symlink traversal, excludes git/worktree/cache/env. App scans packages,scripts,profile-production,node_modules. Node and bundled dylibs inspected separately. Dependencies outside these roots require closure reconciliation. Presence does not prove required runtime loading.",
   "native_files": [

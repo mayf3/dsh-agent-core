@@ -9,7 +9,7 @@
     "projected_distinct_identity": "ba397d8cb92d56f11158400256097379edbea69271a6ac5fee471b56127eb0cf /21784B, not selected by this unit",
     "selected_saved_member": {
       "bytes": 21325,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/primary-excerpts/app-agent-provisioning-index.js",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/primary-excerpts/app-agent-provisioning-index.js",
       "sha256": "e1c3dc586f0cede58a9c1f8fce4d2ff025c49600816af9e7d2f75beb5284df01",
       "span": "33-40,291-309"
     },
@@ -114,13 +114,13 @@
   },
   "exact_acceptance_unit": {
     "bytes": 24967,
-    "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/PROPOSED-FIXED-FRESH-SIX-TARGET-OFFLINE-CARRIER.v2.md",
+    "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/PROPOSED-FIXED-FRESH-SIX-TARGET-OFFLINE-CARRIER.v2.md",
     "sha256": "c9c606481cf6f98721dbdb1ed8b917ab918eace6b3f7276d50457db1a94ade2b"
   },
   "handoff": {
     "ACK_limit": "Transport/coordination acceptance only; not implementation PASS, actual source access, runtime admission, build success, numeric PASS or business completion",
-    "callback_input": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/ORIGINAL-FIXED-FRESH-SIX-TARGET-OFFLINE-CARRIER-TERMINAL-CALLBACK.v2.json",
-    "callback_receipt": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/ORIGINAL-FIXED-FRESH-SIX-TARGET-OFFLINE-CARRIER-TERMINAL-CALLBACK.v2.RECEIPT.json",
+    "callback_input": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/ORIGINAL-FIXED-FRESH-SIX-TARGET-OFFLINE-CARRIER-TERMINAL-CALLBACK.v2.json",
+    "callback_receipt": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/ORIGINAL-FIXED-FRESH-SIX-TARGET-OFFLINE-CARRIER-TERMINAL-CALLBACK.v2.RECEIPT.json",
     "destination_thread": "01a14c3f-4210-76f2-86ce-f7bcf7da1d38",
     "failure_rule": "Preserve ACK or UNKNOWN once; never resend or notify old1486",
     "mechanism": "Existing rpc.py callback with exactly one JSON-list entry and at most one invocation",
@@ -305,42 +305,42 @@
   "supporting_material_pins": {
     "acceptanceUnit": {
       "bytes": 24967,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/PROPOSED-FIXED-FRESH-SIX-TARGET-OFFLINE-CARRIER.v2.md",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/PROPOSED-FIXED-FRESH-SIX-TARGET-OFFLINE-CARRIER.v2.md",
       "sha256": "c9c606481cf6f98721dbdb1ed8b917ab918eace6b3f7276d50457db1a94ade2b"
     },
     "cleanup": {
       "bytes": 584,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/OWN-CLEANUP.v2.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/OWN-CLEANUP.v2.json",
       "sha256": "8bfc481ae337113e2c80a6adbc9891facc5b7a4b13348c363f41a0665964be55"
     },
     "delta": {
       "bytes": 6009,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/v1-to-v2-METADATA-SHADOW-COST.diff",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/v1-to-v2-METADATA-SHADOW-COST.diff",
       "sha256": "cb8df54c810030864132e3fede57dae418e052969205add6f8cb6a2c49f77077"
     },
     "index": {
       "bytes": 3926,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/INDEX.v2.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/INDEX.v2.json",
       "sha256": "316261060b100cfb8012d7cbb09a7d2c5c781dd22d788a269133b9874ede576f"
     },
     "ready": {
       "bytes": 5021,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/MATERIAL-READY.v2.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/MATERIAL-READY.v2.json",
       "sha256": "30b95129f79c17300cfaac150c9f20a9f1de1f9a5888927cf29b17daec9e8954"
     },
     "review": {
       "bytes": 11366,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/independent-sol-readback/FIXED-FRESH-SIX-TARGET-OFFLINE-CARRIER-MATERIAL-RECEIPT.v2.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/independent-sol-readback/FIXED-FRESH-SIX-TARGET-OFFLINE-CARRIER-MATERIAL-RECEIPT.v2.json",
       "sha256": "2b3d68589e89c53ba3da130c80c81c537d2c9582fdce8340583b452741136205"
     },
     "scopeFact": {
       "bytes": 1463,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/HELD-C-FIXED-SIX-SCOPE-FACT.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/HELD-C-FIXED-SIX-SCOPE-FACT.v1.json",
       "sha256": "72d1b20b1f646474c7eabe068d98ba6faede5a4b379b6351c87f422950aeee79"
     },
     "sourceClosure": {
       "bytes": 7550,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/SOURCE-CLOSURE.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/SOURCE-CLOSURE.v1.json",
       "sha256": "e0440427753c43269fa133c250bb4968e1ee3655739bbc239bcdb91cdb29d7be"
     }
   }
