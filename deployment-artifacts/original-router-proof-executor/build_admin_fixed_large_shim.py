@@ -9,7 +9,7 @@ from pathlib import Path
 from textwrap import indent
 
 
-BASE = Path('/Users/yanfenma/workspace/artifacts/DEPLOYMENT_BACKLOG/'
+BASE = Path('/Users/operator/workspace/artifacts/DEPLOYMENT_BACKLOG/'
     'p0-travel-terminal-readback-20260928-v14/shim-artdir/deploy_shim.py')
 BASE_SHA256 = '5661fbd0c7fde5139b10cb1adf9546a1ce507e413d89177b821ddd683146d7f8'
 PUBLISHER = Path(__file__).resolve().parent / 'admin_fixed_shim_publisher.py'

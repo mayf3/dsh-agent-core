@@ -167,8 +167,8 @@ SUBJECT_COUNT     = 1（本 Spec 唯一 subject；禁止任何第二个 Agent）
 
 ```text
 EXACT_HISTORICAL_WORKSPACE_PATH =
-  /Users/yanfenma/.openclaw/groups/workspace-oc_648db8f3df0ef0249b761ebb0b7a56ab
-BINDING_KEY = feishu:oc_648db8f3df0ef0249b761ebb0b7a56ab
+  /Users/operator/.openclaw/groups/workspace-oc_00000000000000000000000029a64610
+BINDING_KEY = feishu:oc_00000000000000000000000029a64610
 EXACT_ROSTER_SHA256 = f046d18f76da838ba94775af7c960d0ee548f2e392c22e6c7b0e3add36cb8e5f
   (86；agt_cto-agent ∈ roster = FALSE —— 本 Spec 不改变该 digest、不加入 roster)
 ```
@@ -186,8 +186,8 @@ primaryWorkspace=同一路径`）；旧 USER runtime 实进程 env（PID 17922�
 `AGENT_CORE_CHATGPT_SUBSCRIPTION_PROVIDER_V1` §1 目标事实表冻结同一路径。
 
 Workspace 实体核验（read-only）：真实目录（lstat 非 symlink；通过
-`validatePrimaryWorkspaces` 同构检查）；mode 0700 uid 502(yanfenma) gid 20(staff)；
-git worktree（`git -C <ws> rev-parse --show-toplevel` = `/Users/yanfenma/.openclaw`，
+`validatePrimaryWorkspaces` 同构检查）；mode 0700 uid 502(operator) gid 20(staff)；
+git worktree（`git -C <ws> rev-parse --show-toplevel` = `/Users/operator/.openclaw`，
 workspace 根无自有 `.git` 文件）；路径对 uid 502 child 可达；identity 文件齐全
 （AGENTS.md / IDENTITY.md / SOUL.md / MEMORY.md / USER.md / HEARTBEAT.md / TOOLS.md，
 OpenClaw workspace 形态）。
@@ -200,7 +200,7 @@ canonical 文档（compact、sort_keys、UTF-8；canary-canonical 字段集，�
 build-in-public canary plan §2.2 同集）：
 
 ```json
-{"agent_id":"agt_cto-agent","agents_md_sha256":"6c444f213afd600db77a4af8e3c6e718aea529036bba8c5237f82970dc695c44","historical_conversation_key":"feishu:oc_648db8f3df0ef0249b761ebb0b7a56ab","historical_workspace_absolute_path":"/Users/yanfenma/.openclaw/groups/workspace-oc_648db8f3df0ef0249b761ebb0b7a56ab","identity_md_sha256":"3fa744bf13c40d4feaf7a00d03f2d8e13bdcea50d7fa92a8b449090f8bca0a58","inventory_primary_workspaces_sha256":"e3c27c39af8b6810f511caa4ef7bfad5f4fcb98b10cb47e13941bd5b296733ce","openclaw_agent_id":"cto-agent","openclaw_registry_record_sha256":"c8eb0b3da0742d5af3de4c81134227a6d08e5ab5c5a1474f0fe63a368c31e0f2","soul_md_sha256":"c64263052d2ab097c4ac93523353e11bf270b814cade55252542a8adfc98aee8"}
+{"agent_id":"agt_cto-agent","agents_md_sha256":"6c444f213afd600db77a4af8e3c6e718aea529036bba8c5237f82970dc695c44","historical_conversation_key":"feishu:oc_00000000000000000000000029a64610","historical_workspace_absolute_path":"/Users/operator/.openclaw/groups/workspace-oc_00000000000000000000000029a64610","identity_md_sha256":"3fa744bf13c40d4feaf7a00d03f2d8e13bdcea50d7fa92a8b449090f8bca0a58","inventory_primary_workspaces_sha256":"e3c27c39af8b6810f511caa4ef7bfad5f4fcb98b10cb47e13941bd5b296733ce","openclaw_agent_id":"cto-agent","openclaw_registry_record_sha256":"c8eb0b3da0742d5af3de4c81134227a6d08e5ab5c5a1474f0fe63a368c31e0f2","soul_md_sha256":"c64263052d2ab097c4ac93523353e11bf270b814cade55252542a8adfc98aee8"}
 ```
 
 组成证据（read-only）：
@@ -252,25 +252,25 @@ DSH_HOME sessions = 6 个（main + 5×fresh-*），header cwd 全部 = fallback 
 
 ```text
 PROPOSED_MAPPING_ENTRY =
-  {"agt_cto-agent":"/Users/yanfenma/.openclaw/groups/workspace-oc_648db8f3df0ef0249b761ebb0b7a56ab"}
+  {"agt_cto-agent":"/Users/operator/.openclaw/groups/workspace-oc_00000000000000000000000029a64610"}
 PROPOSED_MAPPING_ENTRY_SHA256 = 1ce350e03a74baa3c4453589b1cde3f1fb44bb6aa1ddad7838a0eeb31e3b3005
 
 PROPOSED_FILE（仅当 pre-state = ABSENT 时的整文件首建形态：单条目、2-space JSON +
 trailing newline、104 bytes）：
 {
-  "agt_cto-agent": "/Users/yanfenma/.openclaw/groups/workspace-oc_648db8f3df0ef0249b761ebb0b7a56ab"
+  "agt_cto-agent": "/Users/operator/.openclaw/groups/workspace-oc_00000000000000000000000029a64610"
 }
 PROPOSED_FILE_SHA256 = 2814c909d3f4597e78f2647a7df60be2d3a42e87e8d37e7bf00bbe043c35e659
 
 PROPOSED_BINDING_ROW（冻结字段；updatedAt 为 runtime-owned 不参与 hash）：
-{"channelConversationId":"feishu:oc_648db8f3df0ef0249b761ebb0b7a56ab","activeAgentId":"agt_cto-agent","activeSessionId":"main","workspace":null}
+{"channelConversationId":"feishu:oc_00000000000000000000000029a64610","activeAgentId":"agt_cto-agent","activeSessionId":"main","workspace":null}
 PROPOSED_BINDING_ROW_SHA256 = 7f11e541c08cc7b48a86935ce7fd4b5797b084488dee27e888ca124b1f4fbff9
 语义：仅确保 workspace = null（historical path 永不写入 Binding.workspace）；
 等价目标 -> NOOP。
 
 冻结冲突 binding key（零触碰）：
-feishu:oc_92332c45c1cac2ef89857abfee8ed762
-feishu:oc_9dd74b9ed02ce216951260a381eb502d
+feishu:oc_000000000000000000000000cd429467
+feishu:oc_000000000000000000000000535899f4
 
 REQUIRED_RELOAD_MODE = CONTROLLED_RUNTIME_RESTART
   seam = sudo launchctl kickstart -k system/ai.agent-core.runtime
@@ -423,9 +423,9 @@ immutable binding 必须逐字节成立，任何一项不符即在 mutation 前 
 
 ```text
 agent_id                    = agt_cto-agent
-historical_workspace_path   = /Users/yanfenma/.openclaw/groups/workspace-oc_648db8f3df0ef0249b761ebb0b7a56ab
+historical_workspace_path   = /Users/operator/.openclaw/groups/workspace-oc_00000000000000000000000029a64610
 workspace identity evidence = WORKSPACE_IDENTITY_DIGEST 042926010f…355aa（§2.2）
-binding key                 = feishu:oc_648db8f3df0ef0249b761ebb0b7a56ab
+binding key                 = feishu:oc_00000000000000000000000029a64610
 ```
 
 并保持：
@@ -528,7 +528,7 @@ Binding 处置（fail-closed）：
 
 ```text
 预期 row（冻结字段，§2.4）：
-  channelConversationId = feishu:oc_648db8f3df0ef0249b761ebb0b7a56ab
+  channelConversationId = feishu:oc_00000000000000000000000029a64610
   activeAgentId         = agt_cto-agent
   activeSessionId       = main
   workspace             = null
@@ -537,8 +537,8 @@ Binding 处置（fail-closed）：
   fallback）；row 已等价（workspace 已为 null）-> NOOP
 冻结冲突 key（零触碰，五项 FORBIDDEN：OVERWRITE/DELETE/REASSIGN/AUTO_REPAIR/
   FALLBACK）：
-  feishu:oc_92332c45c1cac2ef89857abfee8ed762
-  feishu:oc_9dd74b9ed02ce216951260a381eb502d
+  feishu:oc_000000000000000000000000cd429467
+  feishu:oc_000000000000000000000000535899f4
 端到端证明 = 从原飞书会话经恢复后 Binding + basic runtime path 发真实 basic reply；
   mock / bearer / direct-call / alternate Agent / grant-dependent reply 不算证据
   （credential readiness 可先 read-only verify，创建/修复属外部 auth 线）。
@@ -605,7 +605,7 @@ T6 验证 runtime 可见 mapping：resolveWorkspace(agt_cto-agent) == exact path
 T7 验证旧 Workspace 内容可见：旧 AGENTS.md、MEMORY.md、memory/、Git repository
    对 child 可见（identity digest 按 §2.2 复核；MEMORY.md 记录型比对，不做内容
    相等性断言）
-T8 原飞书会话（feishu:oc_648db8f3df0ef0249b761ebb0b7a56ab）真实 basic reply
+T8 原飞书会话（feishu:oc_00000000000000000000000029a64610）真实 basic reply
    （CTR-CW-005 证据口径）
 T9 exact rerun = NOOP（幂等重跑：mapping 已存在 -> verify-only；binding 已 null ->
    NOOP；不产生第二次 mutation、不重复消息）
@@ -642,7 +642,7 @@ authoring round：只新增本 Spec 一个文件；不修改 V3 / fleet Spec / P
 - `STATE-CW-002` — production `primary-workspaces.json` =
   `/Users/authsvc/.agent-core/primary-workspaces.json` = ABSENT（调查轮基线；
   执行轮必须重核）。Basis: `OBS-CW-001`。observed at 2026-08-23。
-- `STATE-CW-003` — binding key `feishu:oc_648db8f3df0ef0249b761ebb0b7a56ab` 判定
+- `STATE-CW-003` — binding key `feishu:oc_00000000000000000000000029a64610` 判定
   MATCH（provenance + PREBOUND_ONLY 功能证据；production store 字节未读——
   0700 authsvc）。Basis: `OBS-CW-002`。observed at 2026-08-23。
 - `STATE-CW-004` — `agt_cto-agent` Definition 存在于 production agents.json
@@ -702,7 +702,7 @@ authoring round：只新增本 Spec 一个文件；不修改 V3 / fleet Spec / P
 
 - Subject: production runtime 进程拓扑
 - Source: ps/pgrep 核实（authsvc runtime 运行中；pgrep openclaw = 0；
-  /Users/authsvc 下无 .openclaw；yanfenma 侧仅 isolated-root mobile canary）
+  /Users/authsvc 下无 .openclaw；operator 侧仅 isolated-root mobile canary）
 - Environment: production host
 - Observed at: 2026-08-23
 - Method: 进程枚举（read-only）
@@ -930,7 +930,7 @@ Open authority-changing assumptions: **NONE**（全部 load-bearing 输入已冻
 ```text
 CTO_PRIMARY_WORKSPACE_READY = YES
 CTO_EXACT_WORKSPACE_PATH =
-  /Users/yanfenma/.openclaw/groups/workspace-oc_648db8f3df0ef0249b761ebb0b7a56ab
+  /Users/operator/.openclaw/groups/workspace-oc_00000000000000000000000029a64610
 CTO_BINDING_READY = YES
 CTO_RUNTIME_VISIBLE = YES
 CTO_OLD_AGENTS_MD_VISIBLE = YES

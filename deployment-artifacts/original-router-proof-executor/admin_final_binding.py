@@ -16,7 +16,7 @@ import admin_package as package
 from admin_fixed_shim_publisher import ADMIN_FIXED_NAMES
 
 
-CANDIDATE_DIRECTORY = Path('/Users/yanfenma/workspace/artifacts/DEPLOYMENT_BACKLOG/'
+CANDIDATE_DIRECTORY = Path('/Users/operator/workspace/artifacts/DEPLOYMENT_BACKLOG/'
     'HR-ADMIN-EXACT-OFFLINE-CANDIDATE-20260929-v11')
 CANDIDATE_SHA256 = '8abc9a47b180bf0cb93e30157913d46a705ef735ec0994c61967f7814d61514b'
 FINAL_TREE_SHA = '508b4042c5b1dd718c8c0858164a32ccbee65f68486c0aec4ee27b7601234968'

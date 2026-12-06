@@ -22,7 +22,7 @@ above. Operator captured the real request/header, actual tool/call and tool/resu
 records from the session. No internal runner is substituted for this observation.
 The sanitized immutable extraction is retained at:
 
-`/Users/yanfenma/workspace/deployment-artifacts/workflow-authoring-usability-v1/model-render-evidence-immutable.json`
+`/Users/operator/workspace/deployment-artifacts/workflow-authoring-usability-v1/model-render-evidence-immutable.json`
 
 SHA256: `c04a64cd46dbfb767d53c728cd5d14092207fa38d09b021b521b5c02dabfb200`.
 
@@ -63,7 +63,7 @@ provider quota before any tool call; it is excluded from production evidence.
 Root receipt:
 `/private/var/tmp/wau-20260906-authoring-v1-r3/FINAL_RECEIPT.json`.
 Operator copy:
-`/Users/yanfenma/workspace/deployment-artifacts/workflow-authoring-usability-v1/production-attempt-20260906-r3/ROOT_FINAL_RECEIPT.json`.
+`/Users/operator/workspace/deployment-artifacts/workflow-authoring-usability-v1/production-attempt-20260906-r3/ROOT_FINAL_RECEIPT.json`.
 The immutable extraction above is the review snapshot; the earlier mutable working
 extraction path is not the durable snapshot authority.
 
