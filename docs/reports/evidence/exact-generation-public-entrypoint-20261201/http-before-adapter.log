@@ -26,7 +26,7 @@ not ok 2 - actual HTTP recovery refuses live REAP without clearing its lifecycle
   ---
   duration_ms: 46.740417
   type: 'test'
-  location: '/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:53:1'
+  location: '/Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:53:1'
   failureType: 'testCodeFailure'
   error: |-
     Expected values to be strictly equal:
@@ -39,7 +39,7 @@ not ok 2 - actual HTTP recovery refuses live REAP without clearing its lifecycle
   actual: 500
   operator: 'strictEqual'
   stack: |-
-    TestContext.<anonymous> (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:61:10)
+    TestContext.<anonymous> (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:61:10)
     process.processTicksAndRejections (node:internal/process/task_queues:104:5)
     async Test.run (node:internal/test_runner/test:1404:7)
     async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
@@ -56,7 +56,7 @@ not ok 3 - actual HTTP recovery reports insufficient termination proof as a dete
   ---
   duration_ms: 62.345875
   type: 'test'
-  location: '/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:68:1'
+  location: '/Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:68:1'
   failureType: 'testCodeFailure'
   error: |-
     Expected values to be strictly equal:
@@ -69,7 +69,7 @@ not ok 3 - actual HTTP recovery reports insufficient termination proof as a dete
   actual: 500
   operator: 'strictEqual'
   stack: |-
-    TestContext.<anonymous> (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:74:10)
+    TestContext.<anonymous> (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:74:10)
     process.processTicksAndRejections (node:internal/process/task_queues:104:5)
     async Test.run (node:internal/test_runner/test:1404:7)
     async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
@@ -85,7 +85,7 @@ not ok 4 - actual HTTP recovery accepts exact proven cleanup, retains audit prin
   ---
   duration_ms: 76.231875
   type: 'test'
-  location: '/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:82:1'
+  location: '/Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:82:1'
   failureType: 'testCodeFailure'
   error: |-
     Expected values to be strictly equal:
@@ -98,7 +98,7 @@ not ok 4 - actual HTTP recovery accepts exact proven cleanup, retains audit prin
   actual: 500
   operator: 'strictEqual'
   stack: |-
-    TestContext.<anonymous> (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:86:10)
+    TestContext.<anonymous> (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:86:10)
     process.processTicksAndRejections (node:internal/process/task_queues:104:5)
     async Test.run (node:internal/test_runner/test:1404:7)
     async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
@@ -114,7 +114,7 @@ not ok 5 - actual HTTP recovery preserves the other-generation fence and startup
   ---
   duration_ms: 98.535667
   type: 'test'
-  location: '/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:100:1'
+  location: '/Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:100:1'
   failureType: 'testCodeFailure'
   error: |-
     Expected values to be strictly equal:
@@ -127,7 +127,7 @@ not ok 5 - actual HTTP recovery preserves the other-generation fence and startup
   actual: 500
   operator: 'strictEqual'
   stack: |-
-    TestContext.<anonymous> (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:105:10)
+    TestContext.<anonymous> (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/product-api/test/operator-recovery-public.test.js:105:10)
     process.processTicksAndRejections (node:internal/process/task_queues:104:5)
     async Test.run (node:internal/test_runner/test:1404:7)
     async Test.processPendingSubtests (node:internal/test_runner/test:969:7)

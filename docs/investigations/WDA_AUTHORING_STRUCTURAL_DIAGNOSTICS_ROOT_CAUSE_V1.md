@@ -17,7 +17,7 @@ DRAFT VERSION 2cba2687-073a-420e-a49c-ab271d1583aa  v1 / DRAFT / semantic_model_
 DB            postgres 本机 svc_workflow_dogfood_clean（只读事务）
 ```
 
-svc 请求日志（/Users/yanfenma/Library/Logs/svc-workflow/stdout.log，49938 行）：
+svc 请求日志（/Users/operator/Library/Logs/svc-workflow/stdout.log，49938 行）：
 该 definition 仅 3 次触达——09-09T02:14:16Z POST definitions（建定义）、
 02:14:27Z POST versions（建 draft）、02:15:39Z POST versions（第二次，未产生新行）。
 **`PUT .../draft` = 0 次**。结论：所有 replace_draft_graph 尝试全部死于

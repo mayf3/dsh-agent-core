@@ -7,7 +7,7 @@
 # Non-production: throwaway homes, no restart, no credentials, no live patches.
 set -euo pipefail
 WT="$(cd "$(dirname "$0")/.." && pwd)"
-MAIN=/Users/yanfenma/workspace/project/dsh-agent-core
+MAIN=/Users/operator/workspace/project/dsh-agent-core
 NODE=/usr/local/libexec/agent-core/node-runtime/bin/node
 GATE=$WT/scripts/lib/trusted-cp-runtime-app-graph-gate.mjs
 CANARY=$WT/scripts/lib/trusted-cp-fresh-child-boot-canary.mjs

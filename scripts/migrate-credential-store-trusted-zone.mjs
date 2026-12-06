@@ -22,9 +22,9 @@ import { classifyLayout } from './credential-store-trusted-zone-lib.mjs'
 const PINNED_STORE = '/usr/local/libexec/agent-core/config/agent-credentials.json'
 const ZONE_DIR = '/usr/local/libexec/agent-core/credential-store'
 const ZONE_STORE = '/usr/local/libexec/agent-core/credential-store/agent-credentials.json'
-const PREIMAGE_FILE = '/Users/yanfenma/workspace/deployment-artifacts/canonical-onboarding-v1/preimages/agent-credentials.json.preimage'
-const PREIMAGE_DIR = '/Users/yanfenma/workspace/deployment-artifacts/canonical-onboarding-v1/preimages'
-const RECEIPT_FILE = '/Users/yanfenma/workspace/deployment-artifacts/canonical-onboarding-v1/migration-receipt.json'
+const PREIMAGE_FILE = '/Users/operator/workspace/deployment-artifacts/canonical-onboarding-v1/preimages/agent-credentials.json.preimage'
+const PREIMAGE_DIR = '/Users/operator/workspace/deployment-artifacts/canonical-onboarding-v1/preimages'
+const RECEIPT_FILE = '/Users/operator/workspace/deployment-artifacts/canonical-onboarding-v1/migration-receipt.json'
 
 const args = process.argv.slice(2)
 

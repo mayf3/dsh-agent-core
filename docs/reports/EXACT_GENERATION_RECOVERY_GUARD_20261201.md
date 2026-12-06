@@ -6,8 +6,8 @@ Owner authorized direct repair of the unattended workflow audit findings. The ro
 
 - Base: `21696607eab1d1f22db6261c711533f021e34255` in the production-dsh-agent-core Git repository.
 - Branch: `codex/workflow-g11-recovery-guard-20261201`.
-- Isolated worktree: `/Users/yanfenma/.codex/worktrees/workflow-g11-recovery-guard-20261201/dsh-agent-core`.
-- Installed code observation: `/Users/yanfenma/.local/libexec/agent-core/app-g11-s4-b3-f9849097`.
+- Isolated worktree: `/Users/operator/.codex/worktrees/workflow-g11-recovery-guard-20261201/dsh-agent-core`.
+- Installed code observation: `/Users/operator/.local/libexec/agent-core/app-g11-s4-b3-f9849097`.
 - Scope: operator entrypoint, the reconciliation store's fence cleanup gate, and the directly dependent committed-REAP cleanup handoff; no new recovery authority, termination collector, or business replay path.
 - Route: REUSE / BRIEF / DURABLE / IMPLEMENTATION. Mandatory review remains independent. Installation and live business acceptance are outside this evidence.
 - Authority: accepted `AGENT_PROCESS_LIFECYCLE_HARDENING_V4` C-015, C-016, C-017, C-019, C-025; accepted `HR_RESTART_LOST_FENCE_TRUSTED_RECOVERY_SPEC_V2`; local recovery-first rule requiring proof before reopening.

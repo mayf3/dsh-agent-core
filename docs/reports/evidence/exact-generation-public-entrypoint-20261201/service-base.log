@@ -8,7 +8,7 @@ not ok 1 - published recovery service cannot clear a live REAP slot
   ---
   duration_ms: 64.394541
   type: 'test'
-  location: '/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:12:1'
+  location: '/Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:12:1'
   failureType: 'testCodeFailure'
   error: |-
     Expected values to be strictly equal:
@@ -22,7 +22,7 @@ not ok 1 - published recovery service cannot clear a live REAP slot
   expected: 'LIVE_GENERATION_OWNERSHIP'
   operator: 'strictEqual'
   stack: |-
-    TestContext.<anonymous> (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:22:10)
+    TestContext.<anonymous> (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:22:10)
     async Test.run (node:internal/test_runner/test:1404:7)
     async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
   ...
@@ -36,7 +36,7 @@ not ok 2 - published recovery service rejects an EMPTY slot without exact durabl
   ---
   duration_ms: 75.885041
   type: 'test'
-  location: '/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:29:1'
+  location: '/Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:29:1'
   failureType: 'testCodeFailure'
   error: |-
     Expected values to be strictly deep-equal:
@@ -54,16 +54,16 @@ not ok 2 - published recovery service rejects an EMPTY slot without exact durabl
   actual:
   error: 'exact lifecycle generation fence does not match'
   stack: |-
-    Object.operatorExactGenerationRecovery (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process-registry.js:467:27)
-    assert.rejects.code (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:35:46)
+    Object.operatorExactGenerationRecovery (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process-registry.js:467:27)
+    assert.rejects.code (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:35:46)
     waitForActual (node:assert:601:21)
     strict.rejects (node:assert:738:31)
-    TestContext.<anonymous> (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:35:16)
+    TestContext.<anonymous> (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:35:16)
     async Test.run (node:internal/test_runner/test:1404:7)
     async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
   operator: 'rejects'
   stack: |-
-    async TestContext.<anonymous> (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:35:3)
+    async TestContext.<anonymous> (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:35:3)
     async Test.run (node:internal/test_runner/test:1404:7)
     async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
   ...
@@ -76,13 +76,13 @@ not ok 3 - published recovery service reaches the guard, clears exact proven fen
   ---
   duration_ms: 90.137417
   type: 'test'
-  location: '/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:42:1'
+  location: '/Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:42:1'
   failureType: 'testCodeFailure'
   error: 'exact lifecycle generation fence does not match'
   code: 'EXACT_GENERATION_FENCE_MISMATCH'
   stack: |-
-    Object.operatorExactGenerationRecovery (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process-registry.js:467:27)
-    TestContext.<anonymous> (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:46:34)
+    Object.operatorExactGenerationRecovery (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process-registry.js:467:27)
+    TestContext.<anonymous> (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:46:34)
     async Test.run (node:internal/test_runner/test:1404:7)
     async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
   ...
@@ -95,7 +95,7 @@ not ok 4 - published recovery service preserves generation and exact-input check
   ---
   duration_ms: 107.803083
   type: 'test'
-  location: '/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:59:1'
+  location: '/Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:59:1'
   failureType: 'testCodeFailure'
   error: |-
     Expected values to be strictly deep-equal:
@@ -113,16 +113,16 @@ not ok 4 - published recovery service preserves generation and exact-input check
   actual:
   error: 'exact lifecycle generation fence does not match'
   stack: |-
-    Object.operatorExactGenerationRecovery (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process-registry.js:467:27)
-    assert.rejects.code (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:63:46)
+    Object.operatorExactGenerationRecovery (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process-registry.js:467:27)
+    assert.rejects.code (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:63:46)
     waitForActual (node:assert:601:21)
     strict.rejects (node:assert:738:31)
-    TestContext.<anonymous> (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:63:16)
+    TestContext.<anonymous> (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:63:16)
     async Test.run (node:internal/test_runner/test:1404:7)
     async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
   operator: 'rejects'
   stack: |-
-    async TestContext.<anonymous> (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:63:3)
+    async TestContext.<anonymous> (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:63:3)
     async Test.run (node:internal/test_runner/test:1404:7)
     async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
   ...
@@ -135,7 +135,7 @@ not ok 5 - public recovery keeps another generation fenced at the real ensureRun
   ---
   duration_ms: 102.59425
   type: 'test'
-  location: '/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:70:1'
+  location: '/Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:70:1'
   failureType: 'testCodeFailure'
   error: |-
     Expected values to be strictly deep-equal:
@@ -153,16 +153,16 @@ not ok 5 - public recovery keeps another generation fenced at the real ensureRun
   actual:
   error: 'exact lifecycle generation fence does not match'
   stack: |-
-    Object.operatorExactGenerationRecovery (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process-registry.js:467:27)
-    assert.rejects.code (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:74:46)
+    Object.operatorExactGenerationRecovery (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process-registry.js:467:27)
+    assert.rejects.code (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:74:46)
     waitForActual (node:assert:601:21)
     strict.rejects (node:assert:738:31)
-    TestContext.<anonymous> (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:74:16)
+    TestContext.<anonymous> (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:74:16)
     async Test.run (node:internal/test_runner/test:1404:7)
     async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
   operator: 'rejects'
   stack: |-
-    async TestContext.<anonymous> (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:74:3)
+    async TestContext.<anonymous> (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:74:3)
     async Test.run (node:internal/test_runner/test:1404:7)
     async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
   ...
@@ -175,7 +175,7 @@ not ok 6 - public recovery still obeys the real disabled-Agent startup gate afte
   ---
   duration_ms: 84.142833
   type: 'test'
-  location: '/Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:81:1'
+  location: '/Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:81:1'
   failureType: 'testCodeFailure'
   error: |-
     Expected values to be strictly deep-equal:
@@ -193,16 +193,16 @@ not ok 6 - public recovery still obeys the real disabled-Agent startup gate afte
   actual:
   error: 'exact lifecycle generation fence does not match'
   stack: |-
-    Object.operatorExactGenerationRecovery (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process-registry.js:467:27)
-    assert.rejects.code (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:85:46)
+    Object.operatorExactGenerationRecovery (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/src/process-registry.js:467:27)
+    assert.rejects.code (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:85:46)
     waitForActual (node:assert:601:21)
     strict.rejects (node:assert:738:31)
-    TestContext.<anonymous> (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:85:16)
+    TestContext.<anonymous> (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:85:16)
     async Test.run (node:internal/test_runner/test:1404:7)
     async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
   operator: 'rejects'
   stack: |-
-    async TestContext.<anonymous> (file:///Users/yanfenma/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:85:3)
+    async TestContext.<anonymous> (file:///Users/operator/.codex/worktrees/workflow-g11-public-entrypoint-20261201/dsh-agent-core/packages/agent-router/test/operator-public-entrypoint.test.js:85:3)
     async Test.run (node:internal/test_runner/test:1404:7)
     async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
   ...

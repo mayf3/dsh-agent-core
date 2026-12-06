@@ -42,13 +42,13 @@
  * Usage (the ONE bounded Owner native read-only gate):
  *   sudo -u authsvc /bin/bash -c '
  *     set -euo pipefail
- *     ENV_FILE=/Users/yanfenma/workspace/project/auth-service/.env
+ *     ENV_FILE=/Users/operator/workspace/project/auth-service/.env
  *     test -r "$ENV_FILE"
  *     DATABASE_URL="$(grep -m1 "^DATABASE_URL=" "$ENV_FILE" | cut -d= -f2-)"
  *     test -n "$DATABASE_URL"
  *     export DATABASE_URL
  *     exec /usr/local/bin/node \
- *       /Users/yanfenma/workspace/project/dsh-agent-core/scripts/agent-credential-metadata-census.mjs \
+ *       /Users/operator/workspace/project/dsh-agent-core/scripts/agent-credential-metadata-census.mjs \
  *       --out /tmp/cred-census.json \
  *       --psql /opt/homebrew/bin/psql
  *   '

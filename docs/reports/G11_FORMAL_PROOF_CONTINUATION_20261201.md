@@ -8,7 +8,7 @@
 - 隔离父提交: `397bb4025bed96f7dda69b077422fd86d5fe9c00`
 - 已审阅运行时补丁: `b32c66870b9b04d5bce343ea5d250090361616d1`
 - 原 carrier 基线: `21696607eab1d1f22db6261c711533f021e34255`
-- 隔离集成工作树: `/Users/yanfenma/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core`
+- 隔离集成工作树: `/Users/operator/.codex/worktrees/workflow-g11-proof-integration-20261201/dsh-agent-core`
 - PRIMARY_AUTHORITY: `AGENT_PROCESS_LIFECYCLE_HARDENING_V4` 在本父提交中 accepted/contracts，承接 C-015/C-023/C-024/C-025；V3 为 superseded 历史。
 - AUTHORITY_ACTION = REUSE
 - PLAN_LEVEL = BRIEF

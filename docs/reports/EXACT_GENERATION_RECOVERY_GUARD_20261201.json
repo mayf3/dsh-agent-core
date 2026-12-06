@@ -8,7 +8,7 @@
     "node": "v26.7.0",
     "os": "macOS arm64",
     "source_copy": "/private/tmp/workflow-g11-recovery-guard-20261201-installed-copy",
-    "installed_code_source": "/Users/yanfenma/.local/libexec/agent-core/app-g11-s4-b3-f9849097",
+    "installed_code_source": "/Users/operator/.local/libexec/agent-core/app-g11-s4-b3-f9849097",
     "no_production_state_copied": true,
     "actual_agent_process_spawn_count": 0
   },
