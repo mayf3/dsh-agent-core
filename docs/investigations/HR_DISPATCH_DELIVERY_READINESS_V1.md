@@ -18,7 +18,7 @@ Stop at HR_DISPATCH_DELIVERY_PRODUCTION_READY=YES. The complete Workflow loop
 belongs to REAL_AUTONOMOUS_WORKFLOW_LOOP_V1.
 
 Task authority: Owner attachment
-`/Users/yanfenma/.codex/attachments/3e9844dd-9e6a-4f3d-8bb2-b052a7d7eebd/pasted-text-1.txt`.
+`/Users/operator/.codex/attachments/3e9844dd-9e6a-4f3d-8bb2-b052a7d7eebd/pasted-text-1.txt`.
 This investigation records evidence and execution state; it is not implementation
 or semantic acceptance authority.
 
@@ -388,7 +388,7 @@ Deployment closure built and frozen (all unprivileged):
   provider wiring, ingress-delivery.js exact-ID guard); preimage extraction +
   readback plan in ARTIFACT_MANIFEST.json (manifest_sha256 frozen).
 - ONE Owner execution packet:
-  /Users/yanfenma/workspace/deployment-artifacts/hr-dispatch-delivery-v1/
+  /Users/operator/workspace/deployment-artifacts/hr-dispatch-delivery-v1/
   (DEPLOY_HR_DISPATCH_DELIVERY_V1.sh + OWNER_PACKET.md + ARTIFACT_MANIFEST.json +
   staged/ + preimage/), mirroring the proven auth-bundle-1.6.0 deploy:
   user-phase self-verification -> sudo re-exec -> frozen verification ->

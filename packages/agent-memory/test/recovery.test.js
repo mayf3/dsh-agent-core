@@ -55,9 +55,9 @@ describe('recoverSource: mechanical esc^k recovery', () => {
   })
 
   test('backslash-bearing originals without special pairs recover exactly', () => {
-    // C:\Users\yanfenma — `\U`,`\y` are NOT escape pairs; esc only doubles
+    // C:\Users\operator — `\U`,`\y` are NOT escape pairs; esc only doubles
     // the backslashes; unwrapping stops at the true original.
-    const seed = 'C:\\Users\\yanfenma\\notes'
+    const seed = 'C:\\Users\\operator\\notes'
     let stored = seed
     for (let k = 0; k < 5; k++) stored = oldEsc(stored)
     const r = recoverSource(stored, MIGRATION_GUARD_LIMITS)

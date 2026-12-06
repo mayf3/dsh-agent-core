@@ -14,7 +14,7 @@ accepted_date: 2026-09-27
 accepted_text_sha256: 4a8b1871af060594ba56d422aebcd65202a1f32802dea7560e53012bdcc6776d
 independent_review_sha256: 502b35a00318a40b9db8589d37e80ff7f1703556bee308ac1b9e76a651d028ce
 delegated_acceptance_sha256: 4aa7320c3d39fe4a0ef0d06df82959385f1fa9b7b02158da18a8a8a0225fddf8
-delegated_acceptance_record: /Users/yanfenma/workspace/artifacts/DEPLOYMENT_BACKLOG/HR-CAUSAL-QUALIFICATION-SEAM-DELEGATED-TECHNICAL-ACCEPTANCE-20260927/ACCEPTANCE.json
+delegated_acceptance_record: /Users/operator/workspace/artifacts/DEPLOYMENT_BACKLOG/HR-CAUSAL-QUALIFICATION-SEAM-DELEGATED-TECHNICAL-ACCEPTANCE-20260927/ACCEPTANCE.json
 scope: [fixed original separate proof-executor private causal qualification completion seam]
 ---
 

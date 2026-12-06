@@ -67,7 +67,7 @@
   "bootstrap rejects an unknown candidateClass",
   "non-bootstrap regression: ownerReauthCanonical binding is still REQUIRED and reauth still fires on non-reuse selection",
   "packages/production-runtime/test/subscription/shared-codex-migration.test.js",
-  "canonical credential constant is the yanfenma path in both carrying modules",
+  "canonical credential constant is the operator path in both carrying modules",
   "provisioning boundary accepts the realigned default and stamps the patch block with it",
   "normal reauth path accepts a 1-candidate (non-92) inventory: cardinality gate is bootstrap-only",
   "canaries execute in the realigned STOCK \u2192 CEO \u2192 CTO order",

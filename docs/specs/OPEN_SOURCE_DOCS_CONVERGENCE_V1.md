@@ -527,7 +527,7 @@ public: <PUBLIC | PUBLIC_AFTER_SANITIZE | INTERNAL_EVIDENCE>
 > evaluate git-history cleanup。**Docs Agent 不自行处理 secret rotation**（见 §16 Amendment 4）。
 >
 > 本 Spec Amendment 的轻量核查（对 current main tracked docs）未发现真实 secret value
-> （`SECRET_EXPOSURE_FOUND = NO`，见 §16）；PRIVACY/HYGIENE 命中（`/Users/yanfenma`、uid、
+> （`SECRET_EXPOSURE_FOUND = NO`，见 §16）；PRIVACY/HYGIENE 命中（`/Users/operator`、uid、
 > `oc_*`、凭据路径、launchd）已记录，属于 implementation 阶段 sanitize 范围。
 
 ## 7.1 审计结论（真实扫描）
@@ -536,19 +536,19 @@ public: <PUBLIC | PUBLIC_AFTER_SANITIZE | INTERNAL_EVIDENCE>
 （Amendment 4：这些是 hygiene 命中，不是 secret leak）：
 
 - `docs/investigations/stock-agent-registry-adoption-v1.md`：含绝对路径
-  `/Users/yanfenma/.openclaw/groups/...`、真实 OpenClaw group id `oc_…`、`chat:oc_…`、launchd
-  daemon 名（`com.openclaw.workflow-dispatcher`、HOME=/Users/yanfenma）。
+  `/Users/operator/.openclaw/groups/...`、真实 OpenClaw group id `oc_…`、`chat:oc_…`、launchd
+  daemon 名（`com.openclaw.workflow-dispatcher`、HOME=/Users/operator）。
 - `docs/investigations/openclaw-scheduler-caller-migration-v1.md`：含 UID 505 `authsvc`、
-  `HOME=/Users/yanfenma`、真实 `oc_*` id、launchctl 运行证据。
+  `HOME=/Users/operator`、真实 `oc_*` id、launchctl 运行证据。
 - `docs/investigations/scheduler-replacement-audit.md`：真实 job 清单字段、`oc_*` 群 id、
   `~/.openclaw/...`。
 - `docs/investigations/test-agent-feishu-product-semantics-v1.md` / `agent-core-backup-retention-v1-proposal.md`：
-  `/Users/yanfenma` 等路径。
-- `docs/reports/trusted-credential-505-final-acceptance-v2.md`：`/Users/yanfenma/.openclaw/
+  `/Users/operator` 等路径。
+- `docs/reports/trusted-credential-505-final-acceptance-v2.md`：`/Users/operator/.openclaw/
   credentials/dsh-agent-core/`、`authsvc:authsvc`（uid/gid）—— **凭据路径命中**（hygiene），
   但不构成 secret value 泄漏；仍需 sanitize 判定。
 - `docs/reports/stock-agent-registry-adoption-v1.md` / `trusted-control-plane-deployment-hardening-v1.md`：
-  绝对 workspace 路径、真实 `oc_*`、`/Users/yanfenma`。
+  绝对 workspace 路径、真实 `oc_*`、`/Users/operator`。
 - 其余 reports/investigations：以 `~/.agent-core/`、`~/.dsh/`、`~/.openclaw/`、真实群 id、
   内部服务地址、`uid/*` 引用为主的证据文档，均需过 sanitize 或 INTERNAL 判定。
 
@@ -561,7 +561,7 @@ public: <PUBLIC | PUBLIC_AFTER_SANITIZE | INTERNAL_EVIDENCE>
 | 级别 | 规则 | 处理建议 |
 |---|---|---|
 | **PUBLIC** | 不含本机路径、uid/gid、真实 id、凭据位置、内部服务地址、私有 workspace 信息 | 可直接进公开 GitHub `docs/history/` |
-| **PUBLIC_AFTER_SANITIZE** | 技术价值高，但含至少一种第 7.1 类 PRIVACY/HYGIENE 信息 | 公开前执行 sanitize：把 `/Users/yanfenma`→`<home>`、`oc_<hex>`→`oc_<redacted>`、UID→`<uid>`、launchd 名→描述化、`~/.openclaw/...`→`~/.agent-core/<redacted>`；sanitize 后重新判 PUBLIC |
+| **PUBLIC_AFTER_SANITIZE** | 技术价值高，但含至少一种第 7.1 类 PRIVACY/HYGIENE 信息 | 公开前执行 sanitize：把 `/Users/operator`→`<home>`、`oc_<hex>`→`oc_<redacted>`、UID→`<uid>`、launchd 名→描述化、`~/.openclaw/...`→`~/.agent-core/<redacted>`；sanitize 后重新判 PUBLIC |
 | **INTERNAL_EVIDENCE** | 含可落地的真实凭据 **value** / 内部身份 / 足以定位内部系统的信息，且 sanitize 会显著损害其证据价值 | **不公开**：留在私有分支/内部归档；在公开 repo 中仅留一条 `INTERNAL_EVIDENCE` 指针（无内容），或整篇不进公开分支 |
 
 公开判定原则：本文档只判断**是否适合作为公开 GitHub 文档**；不打印任何 secret；不修改任何

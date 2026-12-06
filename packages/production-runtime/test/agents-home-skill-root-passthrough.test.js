@@ -6,7 +6,7 @@
  * DeepSeek Harness skill-filesystem resolved its shared user skill root as
  * config.agentsHome ?? $DSH_AGENTS_HOME ?? ~/.agents against the runtime
  * uid's home (/Users/authsvc/.agents) and never saw the canonical shared
- * skills under /Users/yanfenma/.agents/skills (e.g. brave-browser-agent).
+ * skills under /Users/operator/.agents/skills (e.g. brave-browser-agent).
  *
  *   ACC-1 — renderPlist forwards DSH_AGENTS_HOME when the installing shell
  *           carries it, and stays absent (no hardcoded user path) when unset.
@@ -32,7 +32,7 @@ import { renderPlist } from '../../../scripts/production-runtime-launchd.mjs'
 import { AGENT_CHILD_TMPDIR, agentEnv } from '../../agent-router/src/process/env.js'
 import { apply as applyBootstrap } from '../../workspace-bootstrap/src/index.js'
 
-const FIXTURE_AGENTS_HOME = '/Users/yanfenma/.agents'
+const FIXTURE_AGENTS_HOME = '/Users/operator/.agents'
 const PLIST_ARGS = {
   root: '/fixtures/agent-core',
   label: 'ai.agent-core.runtime',

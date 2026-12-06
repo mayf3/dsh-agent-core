@@ -9,7 +9,7 @@ from pathlib import Path
 from textwrap import indent
 
 
-BASE = Path('/Users/yanfenma/workspace/artifacts/DEPLOYMENT_BACKLOG/'
+BASE = Path('/Users/operator/workspace/artifacts/DEPLOYMENT_BACKLOG/'
     'p0-travel-terminal-readback-20260928-v14/artdir/deployment_system.py')
 BASE_SHA256 = 'daeb44fc0c23a7a2949519a5d6abcc9459e38936e10bc704d85b25794f7a74d6'
 HERE = Path(__file__).resolve().parent

@@ -88,7 +88,7 @@ run_phase "0. sanity"
 [ -f "$REPO/scripts/production-integration-v1-acceptance.mjs" ] || { echo "ERROR: acceptance orchestrator missing" >&2; exit 2; }
 [ -f "$REPO/scripts/production-runtime-launchd.mjs" ] || { echo "ERROR: launchd script missing" >&2; exit 2; }
 id authsvc >/dev/null 2>&1 || { echo "ERROR: user authsvc (uid 505) missing" >&2; exit 2; }
-id '502' >/dev/null 2>&1 || id -u yanfenma | grep -q '^502$' || true
+id '502' >/dev/null 2>&1 || id -u operator | grep -q '^502$' || true
 # the scheduler smoke drives the agentcore-cron control seam through the
 # TRUSTED copy shipped by step 1 (as uid 505) — never the /usr/local/bin
 # dev-repo symlink; here we only verify the source that step 1 ships
@@ -108,7 +108,7 @@ if [ ! -d "$MAIN_REPO/node_modules" ]; then
   MAIN_REPO="$REPO"
 fi
 set +e
-bash "$REPO/scripts/trusted-cp-deploy-install.sh" "$REPO" /Users/yanfenma/workspace/github/deepseek-harness "$MAIN_REPO" 2>&1 | tee -a "$LOG" | tail -25
+bash "$REPO/scripts/trusted-cp-deploy-install.sh" "$REPO" /Users/operator/workspace/github/deepseek-harness "$MAIN_REPO" 2>&1 | tee -a "$LOG" | tail -25
 INSTALL_EXIT="${PIPESTATUS[0]}"
 set -e
 note "trusted install exit=$INSTALL_EXIT TRUSTED_INSTALL_PATH=/usr/local/libexec/agent-core"

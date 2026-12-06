@@ -11,7 +11,7 @@
   "nativeObservedModel": "UNKNOWN",
   "attribution": "Personally read only the new proposal/closure/index, c932 direction document and same-block provenance diff/new pins. Reused held96a1 source context/ab3b review; did not reopen old source, actual failed records/paths, input/API or tests."
  },
- "referenceBaseDirectory": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract",
+ "referenceBaseDirectory": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract",
  "exactInputs": {
   "unit": {
    "path": "PROPOSED-FIXED-FIRST-ANCHOR-BLOB-SHAPE-PREDICATE-RECORDING-CONTRACT.v1.1.md",
@@ -35,7 +35,7 @@
   },
   "direction": {
    "role": "newdirection; onlyprimarynewdocumentreadthisworkblock",
-   "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/implementation-v1/actual-export-launch-v1/ORIGINAL-ACTUAL-BLOB-SHAPE-EXHAUSTED-E-TECHNICAL-DECISION.v1.json",
+   "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/implementation-v1/actual-export-launch-v1/ORIGINAL-ACTUAL-BLOB-SHAPE-EXHAUSTED-E-TECHNICAL-DECISION.v1.json",
    "bytes": 22404,
    "sha256": "c932e3bd663d6a83af0f2e4152699072725ca65e746f5d20ba7528c00ed3c8c4"
   },

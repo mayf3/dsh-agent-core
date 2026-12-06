@@ -9,7 +9,7 @@
       "pluginVersion": "0.2.3-dshr1",
       "credentialReadiness": "owner-reauth-pending",
       "reasoningEffort": "medium",
-      "credentialFile": "/Users/yanfenma/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json",
+      "credentialFile": "/Users/operator/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json",
       "providerEnv": {
         "HTTP_PROXY": "http://127.0.0.1:7890",
         "HTTPS_PROXY": "http://127.0.0.1:7890",

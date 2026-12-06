@@ -17,7 +17,7 @@ accepted_reviewed_head: 9622151cad2026dab59d1ead779a3d28ad1e3b85
 accepted_reviewed_spec_sha256: 733853dfd3b4b4631bc0b8fcf07034b4a2e53c23b572959c95b9594bb8a3204d
 independent_review_sha256: 33c864987221b5bea9cb668dccbc5bde9d1c5c723e5c111c30b20d70eb46c15c
 delegated_acceptance_sha256: d3b580c5a7b32fce79d38660b7ae50ddf18a2b699ee5cb364c501cffc9487b09
-delegated_acceptance_record: /Users/yanfenma/workspace/artifacts/DEPLOYMENT_BACKLOG/HR-QUALIFICATION-PHASE-DELEGATED-TECHNICAL-ACCEPTANCE-20260927-v1/ACCEPTANCE.json
+delegated_acceptance_record: /Users/operator/workspace/artifacts/DEPLOYMENT_BACKLOG/HR-QUALIFICATION-PHASE-DELEGATED-TECHNICAL-ACCEPTANCE-20260927-v1/ACCEPTANCE.json
 ---
 
 # Original executor qualification-only private startup

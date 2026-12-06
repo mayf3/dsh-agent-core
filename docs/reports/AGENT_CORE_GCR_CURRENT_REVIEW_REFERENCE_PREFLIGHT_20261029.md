@@ -37,7 +37,7 @@ NEXT_ACTION = REVIEW
 
 ## Bounded evidence
 
-- A68 immutable excerpt: `/Users/yanfenma/workspace/artifacts/workflow-unattended-mechanisms-20261027/ART/a68-typed-reference-diagnosis-20261029/a68-typed-resolve-excerpt.json`, SHA-256 `ba18c78480b38f229d6c063735a4bf075fdea34779c52318ec9737237aeaeeef`. It records the correct service digest and a one-character-different explicit typed digest, followed by HTTP 409.
+- A68 immutable excerpt: `/Users/operator/workspace/artifacts/workflow-unattended-mechanisms-20261027/ART/a68-typed-reference-diagnosis-20261029/a68-typed-resolve-excerpt.json`, SHA-256 `ba18c78480b38f229d6c063735a4bf075fdea34779c52318ec9737237aeaeeef`. It records the correct service digest and a one-character-different explicit typed digest, followed by HTTP 409.
 - Accepted Core base `f63eaf6e000d2bbf4343c727d38474147db7f6cb`: CTR-GCR-005 defines caller-supplied typed projection authority; it does not contain `packages/broker/src/transport/body-projection.js`. Separate unmerged candidate `be067723947786b392dfe1ac178a98fb5386bad2` contains that source mechanism, which accepts current operation args only and has no read-result association. This source observation is not accepted-main behavior.
 - Accepted Svc companion `SVC_WORKFLOW_GOVERNANCE_CHILD_RETURN_V1` §4 exposes immutable binding and terminal-proof references in the existing Owner-visible detail projection. Its closed five-field resolve validation and service-side transaction remain unchanged.
 

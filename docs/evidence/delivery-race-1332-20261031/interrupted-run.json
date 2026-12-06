@@ -5,7 +5,7 @@
     56920,
     56934
   ],
-  "lsof": "COMMAND   PID     USER   FD   TYPE DEVICE SIZE/OFF      NODE NAME\nnode    56920 yanfenma    1w   REG   1,13   340005 330946434 /private/tmp/dsh-1332-baseline/full-suite.tap\nnode    56920 yanfenma    2w   REG   1,13   340005 330946434 /private/tmp/dsh-1332-baseline/full-suite.tap\nnode    56934 yanfenma    1w   REG   1,13   340005 330946434 /private/tmp/dsh-1332-baseline/full-suite.tap\nnode    56934 yanfenma    2w   REG   1,13   340005 330946434 /private/tmp/dsh-1332-baseline/full-suite.tap\n",
+  "lsof": "COMMAND   PID     USER   FD   TYPE DEVICE SIZE/OFF      NODE NAME\nnode    56920 operator    1w   REG   1,13   340005 330946434 /private/tmp/dsh-1332-baseline/full-suite.tap\nnode    56920 operator    2w   REG   1,13   340005 330946434 /private/tmp/dsh-1332-baseline/full-suite.tap\nnode    56934 operator    1w   REG   1,13   340005 330946434 /private/tmp/dsh-1332-baseline/full-suite.tap\nnode    56934 operator    2w   REG   1,13   340005 330946434 /private/tmp/dsh-1332-baseline/full-suite.tap\n",
   "signal_command_attempt": "os.kill exact node56934 SIGTERM rejected EPERM",
   "actual_termination": "write_stdin Control-C",
   "termination_rc": 130,

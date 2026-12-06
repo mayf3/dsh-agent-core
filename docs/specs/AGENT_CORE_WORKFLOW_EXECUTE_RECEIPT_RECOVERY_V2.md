@@ -60,7 +60,7 @@ owners:
 - success path 使用 `failure_cause:($cause|select(length>0))`。当 `$cause=""` 时，
   jq 输出空流但退出 0；后续 `install` 因而发布了零字节文件；
 - 原 receipt 路径 =
-  `/Users/yanfenma/workspace/deployment-artifacts/workflow-execute-unified-a7e732f/DEPLOYMENT_RECEIPT.json`；
+  `/Users/operator/workspace/deployment-artifacts/workflow-execute-unified-a7e732f/DEPLOYMENT_RECEIPT.json`；
 - 该文件 read-only census = `size=0 uid=0 gid=0 mode=0644`，SHA-256 =
   `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`；
 - 原 scratch/root stage 已随 wrapper 退出删除；原 `tx_id`、A4 before census、Grant
@@ -111,7 +111,7 @@ proposal = BLOCKED，必须先按该结论改形，不能自行接受。
 唯一允许的 durable production-side output 是创建：
 
 ```text
-/Users/yanfenma/workspace/deployment-artifacts/
+/Users/operator/workspace/deployment-artifacts/
   workflow-execute-unified-a7e732f/DEPLOYMENT_RECEIPT_RECOVERY_V1.json
 ```
 
@@ -184,7 +184,7 @@ durable exact source，MUST 写为 `null` 且 provenance =
     "artifact_sha256": "<exact audited artifact hash>"
   },
   "post_publication_audit_evidence": {
-    "declared_path": "<exact absolute repo evidence path frozen by the artifact manifest; e.g. /Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/workflow-execute-receipt-recovery-v2-<UTC-date>/PUBLICATION_AUDIT.md>",
+    "declared_path": "<exact absolute repo evidence path frozen by the artifact manifest; e.g. /Users/operator/workspace/project/dsh-agent-core/docs/evidence/workflow-execute-receipt-recovery-v2-<UTC-date>/PUBLICATION_AUDIT.md>",
     "recorded_by": "INDEPENDENT_READ_ONLY_PUBLICATION_AUDIT",
     "carries": [
       "original_receipt.identity_after (CURRENT_REOBSERVED post-publication census)",
@@ -196,7 +196,7 @@ durable exact source，MUST 写为 `null` 且 provenance =
   "original_receipt": {
     "identity_before": {
       "value": "device=16777230 inode=62490135 size=0 uid=0 gid=0 mode=0644 mtime_epoch=1788391655 birthtime_epoch=1788391655 nlink=1 flags=- acl=empty xattr=empty sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "path": "/Users/yanfenma/workspace/deployment-artifacts/workflow-execute-unified-a7e732f/DEPLOYMENT_RECEIPT.json",
+      "path": "/Users/operator/workspace/deployment-artifacts/workflow-execute-unified-a7e732f/DEPLOYMENT_RECEIPT.json",
       "time": "<recovery preflight epoch-ms>",
       "extract_sha256": "<exact census extract hash>",
       "provenance": "CURRENT_REOBSERVED"
@@ -220,19 +220,19 @@ durable exact source，MUST 写为 `null` 且 provenance =
   "pre_recovery_durable": {
     "catalog_header": {
       "value": "workflow_execute visible; operations=create_instance,transition; workflow_transition absent",
-      "session_id": "/Users/authsvc/.agent-core/homes/agt_efficiency-agent/sessions/--Users-yanfenma-.openclaw-groups-workspace-oc_c6fa97d6255912b25a277e25441f6c11--/main/session.jsonl",
+      "session_id": "/Users/authsvc/.agent-core/homes/agt_efficiency-agent/sessions/--Users-operator-.openclaw-groups-workspace-oc_000000000000000000000000fb6375e8--/main/session.jsonl",
       "seq": 49984,
       "time": 1788391646586,
       "extract_sha256": "9e17c49b828651f4aa062b60a7a50e0be83fa1cb7053ada914765c74663dc7e9",
       "provenance": "PRE_RECOVERY_DURABLE"
     },
     "e2e_events": [
-      {"value":"create_instance call: external_reference=wfexec-production-ready-canary-20260903-0742, disposable=true","session_id":"/Users/authsvc/.agent-core/homes/agt_efficiency-agent/sessions/--Users-yanfenma-.openclaw-groups-workspace-oc_c6fa97d6255912b25a277e25441f6c11--/main/session.jsonl","seq":50593,"time":1788392601576,"extract_sha256":"eae7d5bd8c75ffa63ec68e43f1d3f3b3493a6f99820b7d5a184bea5ed3fa38f3","provenance":"PRE_RECOVERY_DURABLE"},
-      {"value":"create_instance PASS: instance=dbf46d4c-26bd-410a-b8fa-441758ec0658, version=1, node_visit=b1cf751e-6174-44ce-9911-f72e1d092524, event_sequence=1","session_id":"/Users/authsvc/.agent-core/homes/agt_efficiency-agent/sessions/--Users-yanfenma-.openclaw-groups-workspace-oc_c6fa97d6255912b25a277e25441f6c11--/main/session.jsonl","seq":50594,"time":1788392601763,"extract_sha256":"6b587ea7f2b75fa7507c04587c3f57383d63dead520edf98af3cd19165134dbf","provenance":"PRE_RECOVERY_DURABLE"},
-      {"value":"transition call exactly once: instance=dbf46d4c-26bd-410a-b8fa-441758ec0658, transition=7493f6ca-6cf0-4ebf-95f8-f565f2b231ec, expected_version=1","session_id":"/Users/authsvc/.agent-core/homes/agt_efficiency-agent/sessions/--Users-yanfenma-.openclaw-groups-workspace-oc_c6fa97d6255912b25a277e25441f6c11--/main/session.jsonl","seq":50976,"time":1788392635037,"extract_sha256":"61271699713f1459a3b3117bfe867657029a7fa268a650a8df5225144e6ab386","provenance":"PRE_RECOVERY_DURABLE"},
-      {"value":"transition PASS: same instance, version=2, node_visit=734910f2-c59d-4522-9c32-3285fd19dbff, submission=269d55c9-452a-48eb-9d36-e37805fb1b17, event_sequence=2","session_id":"/Users/authsvc/.agent-core/homes/agt_efficiency-agent/sessions/--Users-yanfenma-.openclaw-groups-workspace-oc_c6fa97d6255912b25a277e25441f6c11--/main/session.jsonl","seq":50977,"time":1788392635135,"extract_sha256":"55c89022619c3eb10f7ea0ce4aab15386ec12fc7741d3858730a87f75ecbb440","provenance":"PRE_RECOVERY_DURABLE"},
-      {"value":"final read call: instance=dbf46d4c-26bd-410a-b8fa-441758ec0658","session_id":"/Users/authsvc/.agent-core/homes/agt_efficiency-agent/sessions/--Users-yanfenma-.openclaw-groups-workspace-oc_c6fa97d6255912b25a277e25441f6c11--/main/session.jsonl","seq":51037,"time":1788392640436,"extract_sha256":"9d736e23807d6d279eb6b5e24539caf90c80378e13768b700a1ffc981e751497","provenance":"PRE_RECOVERY_DURABLE"},
-      {"value":"final readback PASS: same instance, version=2, node=completed, node_type=TERMINAL, is_terminal=true, outgoing_transitions=empty; together with the single transition call/result binds EXACTLY_ONCE=PASS","session_id":"/Users/authsvc/.agent-core/homes/agt_efficiency-agent/sessions/--Users-yanfenma-.openclaw-groups-workspace-oc_c6fa97d6255912b25a277e25441f6c11--/main/session.jsonl","seq":51038,"time":1788392640488,"extract_sha256":"536f7c82683bc811f7087c6d35b45cc7210c8a36cd69b01132be79b86248ad38","provenance":"PRE_RECOVERY_DURABLE"}
+      {"value":"create_instance call: external_reference=wfexec-production-ready-canary-20260903-0742, disposable=true","session_id":"/Users/authsvc/.agent-core/homes/agt_efficiency-agent/sessions/--Users-operator-.openclaw-groups-workspace-oc_000000000000000000000000fb6375e8--/main/session.jsonl","seq":50593,"time":1788392601576,"extract_sha256":"eae7d5bd8c75ffa63ec68e43f1d3f3b3493a6f99820b7d5a184bea5ed3fa38f3","provenance":"PRE_RECOVERY_DURABLE"},
+      {"value":"create_instance PASS: instance=dbf46d4c-26bd-410a-b8fa-441758ec0658, version=1, node_visit=b1cf751e-6174-44ce-9911-f72e1d092524, event_sequence=1","session_id":"/Users/authsvc/.agent-core/homes/agt_efficiency-agent/sessions/--Users-operator-.openclaw-groups-workspace-oc_000000000000000000000000fb6375e8--/main/session.jsonl","seq":50594,"time":1788392601763,"extract_sha256":"6b587ea7f2b75fa7507c04587c3f57383d63dead520edf98af3cd19165134dbf","provenance":"PRE_RECOVERY_DURABLE"},
+      {"value":"transition call exactly once: instance=dbf46d4c-26bd-410a-b8fa-441758ec0658, transition=7493f6ca-6cf0-4ebf-95f8-f565f2b231ec, expected_version=1","session_id":"/Users/authsvc/.agent-core/homes/agt_efficiency-agent/sessions/--Users-operator-.openclaw-groups-workspace-oc_000000000000000000000000fb6375e8--/main/session.jsonl","seq":50976,"time":1788392635037,"extract_sha256":"61271699713f1459a3b3117bfe867657029a7fa268a650a8df5225144e6ab386","provenance":"PRE_RECOVERY_DURABLE"},
+      {"value":"transition PASS: same instance, version=2, node_visit=734910f2-c59d-4522-9c32-3285fd19dbff, submission=269d55c9-452a-48eb-9d36-e37805fb1b17, event_sequence=2","session_id":"/Users/authsvc/.agent-core/homes/agt_efficiency-agent/sessions/--Users-operator-.openclaw-groups-workspace-oc_000000000000000000000000fb6375e8--/main/session.jsonl","seq":50977,"time":1788392635135,"extract_sha256":"55c89022619c3eb10f7ea0ce4aab15386ec12fc7741d3858730a87f75ecbb440","provenance":"PRE_RECOVERY_DURABLE"},
+      {"value":"final read call: instance=dbf46d4c-26bd-410a-b8fa-441758ec0658","session_id":"/Users/authsvc/.agent-core/homes/agt_efficiency-agent/sessions/--Users-operator-.openclaw-groups-workspace-oc_000000000000000000000000fb6375e8--/main/session.jsonl","seq":51037,"time":1788392640436,"extract_sha256":"9d736e23807d6d279eb6b5e24539caf90c80378e13768b700a1ffc981e751497","provenance":"PRE_RECOVERY_DURABLE"},
+      {"value":"final readback PASS: same instance, version=2, node=completed, node_type=TERMINAL, is_terminal=true, outgoing_transitions=empty; together with the single transition call/result binds EXACTLY_ONCE=PASS","session_id":"/Users/authsvc/.agent-core/homes/agt_efficiency-agent/sessions/--Users-operator-.openclaw-groups-workspace-oc_000000000000000000000000fb6375e8--/main/session.jsonl","seq":51038,"time":1788392640488,"extract_sha256":"536f7c82683bc811f7087c6d35b45cc7210c8a36cd69b01132be79b86248ad38","provenance":"PRE_RECOVERY_DURABLE"}
     ]
   },
   "current_reobserved": {

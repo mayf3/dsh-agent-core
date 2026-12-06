@@ -220,7 +220,7 @@ AUTHORIZATION_GATE      = 本 Spec accepted AND 本 Spec 存在于 implementatio
   process-admission 路径；无任何入口自带路由编排。Basis: `OBS-IMPL-002`、
   `OBS-IMPL-006`、`OBS-IMPL-007`。
 - `STATE-IMPL-005` — 生产 root（authsvc）`agent-model-overrides.json` 仍
-  ABSENT（父 Spec OBS-003 复核成立）；旧 root（yanfenma）存在 v1 legacy 文件
+  ABSENT（父 Spec OBS-003 复核成立）；旧 root（operator）存在 v1 legacy 文件
   （Luna + providerEnv），对生产 root 无影响，v2 loader 对它 fail-loud
   （version ≠ 2）符合预期。Basis: `OBS-IMPL-010`。
 - `STATE-IMPL-006` — Scheduler invokeAgent 的 `request.model` 当前仅进入
@@ -297,7 +297,7 @@ AUTHORIZATION_GATE      = 本 Spec accepted AND 本 Spec 存在于 implementatio
   packages/ --include="*.js"` = 0 匹配（父 Spec OBS-010 在最新 main 复核成立）。
 - `OBS-IMPL-010` — 配置文件现状（只读，2026-08-26）。
   生产 root `/Users/authsvc/.agent-core/agent-model-overrides.json` = ENOENT
-  （父 Spec OBS-003 成立）。旧 root `/Users/yanfenma/.agent-core/
+  （父 Spec OBS-003 成立）。旧 root `/Users/operator/.agent-core/
   agent-model-overrides.json` 存在 v1 形态（version 1、Luna override +
   providerEnv 四键）——旧 root 非 production root（父 Spec STATE-001），
   对 v2 loader 是 version ≠ 2 fail-loud 的预期输入，无需迁移动作。

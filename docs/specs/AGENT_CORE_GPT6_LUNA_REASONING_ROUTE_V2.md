@@ -117,7 +117,7 @@ provider = openai-codex
 model = gpt-6-luna
 plugin = dsh-codex
 pluginVersion = 0.2.3-dshr1
-credentialFile = /Users/yanfenma/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
+credentialFile = /Users/operator/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
 credentialReadiness = deployment-owned existing same-domain reference
 providerEnv = existing version-3 optional allowlisted proxy block, unchanged
 ```

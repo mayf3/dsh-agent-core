@@ -13,7 +13,7 @@ Scheduler, Session Messaging, generic model framework. Done when exact proposed
 head and implementation plan are reviewable. Parent/base:
 `ec074d568f7b99ec76118e6d45abab410b55198d`. Isolated branch:
 `codex/model3-broker-authority-01a07001`; isolated worktree:
-`/Users/yanfenma/workspace/project/dsh-model3-broker-authority-01a07001`.
+`/Users/operator/workspace/project/dsh-model3-broker-authority-01a07001`.
 
 ## DEVELOPMENT_PREFLIGHT
 

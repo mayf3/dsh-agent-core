@@ -13,9 +13,9 @@
 set -euo pipefail
 
 TS=$(date +%Y%m%d-%H%M%S)
-HOME_DIR="${HOME:-/Users/yanfenma}"
+HOME_DIR="${HOME:-/Users/operator}"
 FORUM_SCRIPT="$HOME_DIR/.openclaw/cron/scripts/forum-scheduler.sh"
-DISPATCHER_DIR="$HOME_DIR/.openclaw/groups/workspace-oc_648db8f3df0ef0249b761ebb0b7a56ab/skills/cron-domain-scheduler/scripts"
+DISPATCHER_DIR="${OPENCLAW_DISPATCH_WORKSPACE:?Set the designated dispatch workspace}/skills/cron-domain-scheduler/scripts"
 AGENTCORE_STORE="$HOME_DIR/.agent-core/scheduler/jobs.json"
 
 echo "=== [1/3] preserve migrated live copies (do not lose migration code) ==="
@@ -30,7 +30,7 @@ cp -p "$DISPATCHER_DIR/check-dispatch-health.py.bak-caller-migration-v1-20260815
 
 # forum-scheduler.sh ACL（launchd daemon 以 UID505 authsvc 执行；备份文件无 ACL）
 chmod -E "$FORUM_SCRIPT" <<'EOF'
-user:yanfenma allow read,execute,readattr,readextattr
+user:operator allow read,execute,readattr,readextattr
 user:authsvc allow read,write,append,readattr,writeattr,readextattr,writeextattr
 EOF
 

@@ -3,7 +3,7 @@
 ```text
 DATE = 2026-09-26
 REPOSITORY = mayf3/dsh-agent-core
-WORKTREE = /Users/yanfenma/.codex/worktrees/hr-restart-fence-b1-b3/dsh-agent-core
+WORKTREE = /Users/operator/.codex/worktrees/hr-restart-fence-b1-b3/dsh-agent-core
 BASE_HEAD = f228fa522eeb1f099a755cd99f8a6141ad99cc6f
 SINGLE_WRITER = /root/hr_recovery_impl
 GOAL_OR_TARGET = one fixed s256 same-DS maintained-custody installation seam

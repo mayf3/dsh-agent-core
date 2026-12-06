@@ -45,7 +45,7 @@ config.
 
 ## 3. Local evidence (untruncated, in the private task dir)
 
-`/Users/yanfenma/Documents/Codex/2026-10-07/task-4/`:
+`/Users/operator/Documents/Codex/2026-10-07/task-4/`:
 
 - `sh562-pipe-gateway-captured-args.json` — 57,593 bytes, **byte-identical**
   to `shopping-repair-draft.arguments.json` (sha256 `e7a2bd0d41cdcca6d1cf2d3e0e78a7696a33a74bb2af8074f03a445ed28001e9`); what the gateway received, captured at the gateway boundary.
@@ -74,8 +74,8 @@ and verify the PUBLISHED version row exposes the exact `context_schema` (require
 Live serving topology, located by read-only evidence (pids/paths, not assumptions):
 
 - Control plane serving the agents: pid 99017 `node /usr/local/libexec/agent-core/app/scripts/production-runtime.mjs --root /Users/authsvc/.agent-core` (launchd; parent of all per-agent children). A SECOND runtime pid 1329 (workspace clone `~/workspace/project/production-dsh-agent-core` @549dace, 73 dirty, root `~/.agent-core`) and scheduler-v2 pid 1328 (`dsh-agent-core-main`, root `~/.agent-core-scheduler-v2`) coexist — do NOT confuse them; the agents' parent is the app-dir runtime.
-- Family steward child: pid 273 (`DSH_AGENT_ID=agt_family-steward-agent`), harness CLI from `/usr/local/libexec/agent-core/harness`, `DSH_HOME=/Users/authsvc/.agent-core/homes/agt_family-steward-agent`, `DSH_PRIMARY_WORKSPACE=/Users/yanfenma/.openclaw/groups/workspace-oc_6331d216dd4911f0966d3683f8451ad4` (the family Feishu chat workspace — the args file goes THERE), `AGENT_CORE_DEPLOYED_SHA=d602b592…`.
-- Deployed code generation: `d602b592` (2026-09-17, PR #303; a sealed generation of SCHEDULER_CONTROL_PLANE lineage). Installed `broker/src/index.js` is byte-identical to d602b59. authsvc = uid 505 (owns installed app files + agent homes); runtime processes run as yanfenma (uid 502).
+- Family steward child: pid 273 (`DSH_AGENT_ID=agt_family-steward-agent`), harness CLI from `/usr/local/libexec/agent-core/harness`, `DSH_HOME=/Users/authsvc/.agent-core/homes/agt_family-steward-agent`, `DSH_PRIMARY_WORKSPACE=/Users/operator/.openclaw/groups/workspace-oc_000000000000000000000000ce325fcd` (the family Feishu chat workspace — the args file goes THERE), `AGENT_CORE_DEPLOYED_SHA=d602b592…`.
+- Deployed code generation: `d602b592` (2026-09-17, PR #303; a sealed generation of SCHEDULER_CONTROL_PLANE lineage). Installed `broker/src/index.js` is byte-identical to d602b59. authsvc = uid 505 (owns installed app files + agent homes); runtime processes run as operator (uid 502).
 - Broker resolution chain for children: `<DSH_HOME>/profiles/agent-core-production` → harness → `app/node_modules/@agent-core/bundle-broker` → `app/packages/broker` (authsvc-owned). So the install target is EXACTLY `/usr/local/libexec/agent-core/app/packages/broker/src/`.
 
 **Conflict conclusion (precise):** origin/main has NOT moved (5181c211 still tip; no concurrent writer on packages/broker). Between deployed base d602b59 and my base main, `index.js` drifted 124 lines and `manifests.js` was CREATED (manifest hub refactor) — third-party drift my files must NOT carry. My own hunks' regions have ZERO overlap with that drift (mechanically checked), so the correct install is a surgical 4-file closure against the DEPLOYED base:
@@ -88,7 +88,7 @@ Live serving topology, located by read-only evidence (pids/paths, not assumption
 **Preview proof (executed locally on a temp worktree at d602b59, zero production touch):** patched deployed `index.js` loads; ALL 21 tests pass on the preview tree (incl. the DEPLOYED generation's parent-rpc-relay with the HR-specific stop barrier); the delivery pipe re-runs with the real 57,593-byte args file and the gateway capture is BYTE-identical.
 
 **Apply prerequisites (Owner, serialized with B7/#595 which is currently source-stage-only in ac-592 — no live install activity to collide with):**
-- Privileges: installed files are authsvc:authsvc (uid 505); the write step requires the existing admin/deploy path (trusted-cp deploy / sealed-generation runner pattern per PRODUCTION_STAGE_ISOLATION_AND_ARTIFACT_INTEGRITY_V1) — NOT writable from the yanfenma session that runs the agents.
+- Privileges: installed files are authsvc:authsvc (uid 505); the write step requires the existing admin/deploy path (trusted-cp deploy / sealed-generation runner pattern per PRODUCTION_STAGE_ISOLATION_AND_ARTIFACT_INTEGRITY_V1) — NOT writable from the operator session that runs the agents.
 - Gates: preimage drift check (installed bytes == d602b59 bytes at capture), untouched-guard on the live line (relay/gateway/transport/registry/workflow.js/wda capability), post-install in-place smoke via the runtime's own node, atomic rollback to preimages.
 - Activation: broker code is loaded at child spawn — new tools appear for an agent after its DSH child respawns (next runtime-managed restart/turn cycle); no svc/auth/data change.
 - Post-install acceptance: runbook §4 cases A (family steward: place args file in the OpenClaw group workspace above, one tool call, independent read-back zero-diff, 16-example re-validation) and B (blog agent: `workflow_definition_read.get_definition` precise schema; honest 404 on foreign definitions).

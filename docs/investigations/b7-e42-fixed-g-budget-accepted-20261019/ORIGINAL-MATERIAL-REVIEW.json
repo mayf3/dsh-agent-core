@@ -8,17 +8,17 @@
   "disposition": "PASS_CONTRACT_MATERIAL_ONLY",
   "inputs": {
     "index": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/INDEX.v2.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/INDEX.v2.json",
       "bytes": 963,
       "sha256": "18160b794392130678d5b354cf135110e83188e0fe43f9471324a04df60d214d"
     },
     "exact_proposal": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/PROPOSED-E42-FIXED-G-BUDGET-CALLER-CONTRACT.v2.md",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/PROPOSED-E42-FIXED-G-BUDGET-CALLER-CONTRACT.v2.md",
       "bytes": 14462,
       "sha256": "70abd83505b0af98fb6346753d0014834c346e93d20b7bcdfb5d757d2d8e521d"
     },
     "source_closure": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/SOURCE-CLOSURE-INDEX.v2.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/SOURCE-CLOSURE-INDEX.v2.json",
       "bytes": 4193,
       "sha256": "34e15a6dd66548486011ed66644e2ffeb05975dc7fa7cba98d0b1d1ad920e6d6"
     }

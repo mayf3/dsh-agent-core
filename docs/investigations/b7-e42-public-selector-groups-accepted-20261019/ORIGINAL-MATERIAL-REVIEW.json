@@ -12,17 +12,17 @@
   },
   "exact_inputs": {
     "unit": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-public-selector-independent-groups/PROPOSED-E42-PUBLIC-SELECTOR-AND-INDEPENDENT-GROUPS.v1.1.md",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-public-selector-independent-groups/PROPOSED-E42-PUBLIC-SELECTOR-AND-INDEPENDENT-GROUPS.v1.1.md",
       "bytes": 18664,
       "sha256": "6241dcd1212295b7179d7fbcafe6032aef2425fe5dd4c7394cb7612128090ab9"
     },
     "source_closure": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-public-selector-independent-groups/SOURCE-CLOSURE-INDEX.v1.1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-public-selector-independent-groups/SOURCE-CLOSURE-INDEX.v1.1.json",
       "bytes": 3943,
       "sha256": "6fa56a7fb683fad5d0fccc821861656f5a2cbb9ab0c3ddb2596841b1d0e038c2"
     },
     "index": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-public-selector-independent-groups/INDEX.v1.1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-public-selector-independent-groups/INDEX.v1.1.json",
       "bytes": 1631,
       "sha256": "b66980d4c233359917dfd629c2cf72d16742dd7d1e0f87d571be9d35f517d96e"
     }

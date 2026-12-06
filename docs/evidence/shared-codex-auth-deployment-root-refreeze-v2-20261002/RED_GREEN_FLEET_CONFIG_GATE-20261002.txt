@@ -1,5 +1,5 @@
 == RED_GREEN_FLEET_CONFIG_GATE (DEFECT C / agent-control#195) ==
-DEPLOY_SRC=/Users/yanfenma/workspace/project/dsh-agent-core/.worktrees/b7-v23-packet-repair-20261002
+DEPLOY_SRC=/Users/operator/workspace/project/dsh-agent-core/.worktrees/b7-v23-packet-repair-20261002
 PIN=4f14ff00acd0b6584d857a0c42d447da529f8cd0 TREE=6eae0c23c27109d47a102a7eb9762bbbc6b3b8ad
 -- fixture written: 92-override v2 preimage shape (routeCatalog.luna without credentialFile)
 

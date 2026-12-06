@@ -331,7 +331,7 @@ class BootstrapTest(unittest.TestCase):
             builder = __import__('importlib.util', fromlist=['']).module_from_spec(spec)
             spec.loader.exec_module(builder)
             raw = builder.build_current_bytes().decode()
-            base = Path('/Users/yanfenma/workspace/artifacts/DEPLOYMENT_BACKLOG/coherent-v5-ds-update-prep-20260926-v1/artdir/deployment_system.py').read_text()
+            base = Path('/Users/operator/workspace/artifacts/DEPLOYMENT_BACKLOG/coherent-v5-ds-update-prep-20260926-v1/artdir/deployment_system.py').read_text()
             def definitions(source):
                 return {node.name: ast.get_source_segment(source, node) for node in ast.parse(source).body
                     if isinstance(node, ast.FunctionDef)}

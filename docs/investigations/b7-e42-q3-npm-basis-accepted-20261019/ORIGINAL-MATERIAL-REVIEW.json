@@ -8,23 +8,23 @@
   "disposition": "PASS_CONTRACT_MATERIAL_ONLY",
   "exact_inputs": {
     "unit": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/PROPOSED-E42-FIXED-NPM-MATERIALIZATION-BASIS-CONTRACT.v2.1.md",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/PROPOSED-E42-FIXED-NPM-MATERIALIZATION-BASIS-CONTRACT.v2.1.md",
       "bytes": 11550,
       "sha256": "6af696a123c79f814444c63139da8dcbfe6cdeafdfe458a4418da5c1399b4d88"
     },
     "source_closure": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/SOURCE-CLOSURE-INDEX.v2.1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/SOURCE-CLOSURE-INDEX.v2.1.json",
       "bytes": 2253,
       "sha256": "a138714915521ee650108acacfa9be543abc10c14e9e374d61addd4e631e5f66"
     },
     "index": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/INDEX.v2.1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/INDEX.v2.1.json",
       "bytes": 1324,
       "sha256": "3adfde6b96f5daa059bc99cac90e52e889575f130d3cfd0af50be4c34955ffae"
     }
   },
   "superseded_proposed_unit": {
-    "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/PROPOSED-E42-FIXED-NPM-MATERIALIZATION-BASIS-CONTRACT.v2.md",
+    "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/PROPOSED-E42-FIXED-NPM-MATERIALIZATION-BASIS-CONTRACT.v2.md",
     "bytes": 11351,
     "sha256": "89a6e559c5444aead5967d98cae731fbed0bf8d56a2cfd514f9719ed0559c3fa"
   },

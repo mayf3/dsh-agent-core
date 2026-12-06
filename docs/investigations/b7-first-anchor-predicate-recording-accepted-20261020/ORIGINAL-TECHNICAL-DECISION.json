@@ -107,32 +107,32 @@
   "exactInputs": {
     "authorCleanup": {
       "bytes": 681,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/OWN-CLEANUP-MATERIAL.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/OWN-CLEANUP-MATERIAL.v1.json",
       "sha256": "2d0bfd1f20e23312b56793ea7e9879fa37cc4c9400eff7495446ede150559a0f"
     },
     "closure": {
       "bytes": 7827,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/SOURCE-CLOSURE.v1.1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/SOURCE-CLOSURE.v1.1.json",
       "sha256": "6a875effdaed86b5a16fce5f2d8a5b6f75cbdd32801913eb0302dcb4b3110fa0"
     },
     "index": {
       "bytes": 3427,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/MATERIAL-INDEX.v1.1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/MATERIAL-INDEX.v1.1.json",
       "sha256": "a37f5a9cfa815c62360d7421631d02a69762623d84a72c6a20c0b05050350a67"
     },
     "materialReview": {
       "bytes": 8814,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/independent-sol-readback/FIRST-ANCHOR-PREDICATE-RECORDING-MATERIAL-RECEIPT.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/independent-sol-readback/FIRST-ANCHOR-PREDICATE-RECORDING-MATERIAL-RECEIPT.v1.json",
       "sha256": "376c816c3c909f4d71c1640ff8769851909f7e49e1d026898a20f3bfa5679dc9"
     },
     "ready": {
       "bytes": 4947,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/READY.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/READY.v1.json",
       "sha256": "64bf1f061eb7ad28d5c96e568aa00d50167b639c4058a3a7e6c61e99e2e2cd68"
     },
     "unit": {
       "bytes": 15193,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/PROPOSED-FIXED-FIRST-ANCHOR-BLOB-SHAPE-PREDICATE-RECORDING-CONTRACT.v1.1.md",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/PROPOSED-FIXED-FIRST-ANCHOR-BLOB-SHAPE-PREDICATE-RECORDING-CONTRACT.v1.1.md",
       "sha256": "20a1c8ef74415e4dc6dd7d4611f7859443189ff7ed9b0e7b7cdb33dd1ca6ddbe"
     }
   },
@@ -223,24 +223,24 @@
   "priorHeldBasis": {
     "direction": {
       "bytes": 22404,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/implementation-v1/actual-export-launch-v1/ORIGINAL-ACTUAL-BLOB-SHAPE-EXHAUSTED-E-TECHNICAL-DECISION.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/implementation-v1/actual-export-launch-v1/ORIGINAL-ACTUAL-BLOB-SHAPE-EXHAUSTED-E-TECHNICAL-DECISION.v1.json",
       "sha256": "c932e3bd663d6a83af0f2e4152699072725ca65e746f5d20ba7528c00ed3c8c4"
     },
     "originalSourceReview": {
       "bytes": 20246,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/implementation-v1/independent-sol-readback/FIXED-APP-GIT-EXPORT-AFFECTED-SOURCE-RECEIPT.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/implementation-v1/independent-sol-readback/FIXED-APP-GIT-EXPORT-AFFECTED-SOURCE-RECEIPT.v1.json",
       "sha256": "ab3b0ae3e55cf606317fe2cfec7c7fb051f4075cf4357e6516aa9aad1b215fd0"
     },
     "reuse": "Already held direction, parent context and review remain at original scope; no old source/review/raw/failure/intent/archive/gate/diff reread or re-stat.",
     "roleBasis": "The original user delegation and B7 finite technical role recorded in5e8b, andc932.minimalNextMaterial.acceptance_points, cover this precise source/result decision. c932 authorized preparation only; this artifact now expressly accepts the fixed15193B unit. Material PASS and transport ACK are not substituted for acceptance.",
     "source": {
       "bytes": 18689,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/implementation-v1/tools/fixed_selected_e1c_app_export.py",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/implementation-v1/tools/fixed_selected_e1c_app_export.py",
       "sha256": "96a1e16f7ea97aab0013f02781f00cd977780421699240158344a734605b5c38"
     },
     "transportAndQuota": {
       "bytes": 20902,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-bounded-transport-amendment/ORIGINAL-FIXED-BOUNDED-PUBLIC-GIT-TRANSPORT-AMENDMENT-TECHNICAL-DECISION.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-bounded-transport-amendment/ORIGINAL-FIXED-BOUNDED-PUBLIC-GIT-TRANSPORT-AMENDMENT-TECHNICAL-DECISION.v1.json",
       "sha256": "5e8b07450772b58bea4d17b95c09ddd00e468be7e1e961f09211152fe3c63c05"
     }
   },
