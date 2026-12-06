@@ -158,7 +158,7 @@ PRESERVE = 其余 94 个源码文件逐 blob == BASE，外加 node_modules/、bu
      stock-daily-market-brief-001 --store ~/.agent-core-scheduler-v2/scheduler/jobs.json`；
   2. root（§3 R-7）：在生产 store 创建恰一个 job（冻结字段与旁路轮一致：cron
      `44 2 * * 1-5` / tz Asia/Shanghai / payload 原文 + timeoutSeconds 1800 /
-     announce→`chat:oc_0480991b97f1e27c96514ac66b4f122c` / **显式 id
+     announce→`chat:oc_00000000000000000000000064416edc` / **显式 id
      stock-daily-market-brief-001**）。CLI `add` 不携带 delivery target → 用等价
      JobStore 锁定 mutate 一次写入（同旁路轮已验证的脚本形态，经 overlay 后的 live 树执行）。
   3. 若 P0 发现 agents.json 缺 agt_stock_agent → 先 R-5；若 workspaces 缺 → 先 R-6。
