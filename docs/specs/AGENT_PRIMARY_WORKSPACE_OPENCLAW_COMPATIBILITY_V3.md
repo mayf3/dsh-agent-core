@@ -498,8 +498,8 @@ FUTURE_SUPPORTED_BINDING_TYPES = subject to immutable cutover plan and canary ev
 承接 PR #47 既有冻结 binding 冲突（不得因修订 PR #47 而丢失）：
 
 ```text
-feishu:oc_92332c45c1cac2ef89857abfee8ed762
-feishu:oc_9dd74b9ed02ce216951260a381eb502d
+feishu:oc_000000000000000000000000cd429467
+feishu:oc_000000000000000000000000535899f4
 
 CONFLICTING_BINDING_OVERWRITE   = FORBIDDEN
 CONFLICTING_BINDING_DELETE      = FORBIDDEN
@@ -1003,8 +1003,8 @@ workspace paths 已由 PR #47 pinned roster + 本 Spec CTR-OW-001 的 immutable 
 - Contracts: `CTR-OW-006`
 - Method: canary Agent 通过原 binding 收发真实消息；核对 appId/conversation key/
   agent_id/group、P2P entry 不变；对照 frozen conflicting binding keys
-  （`feishu:oc_92332c45c1cac2ef89857abfee8ed762`、
-  `feishu:oc_9dd74b9ed02ce216951260a381eb502d`）测试 overwrite/delete/reassign/
+  （`feishu:oc_000000000000000000000000cd429467`、
+  `feishu:oc_000000000000000000000000535899f4`）测试 overwrite/delete/reassign/
   auto-repair/fallback 全部被拒绝；核对 evidence 区分（historical conversation-key
   bindings vs subject-to-plan types）未被夸大。
 - Expected: same app、same binding、正常回复；无新 app、无 mapping 变更；两个冲突
