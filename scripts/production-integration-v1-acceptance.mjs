@@ -74,7 +74,7 @@ const AUTHSVC_SETTINGS = '/Users/authsvc/.dsh'
 const PROD_ROOT = process.env.PROD_ROOT ?? '/Users/authsvc/.agent-core'
 const PROD_LAYOUT = resolveProductionLayout(PROD_ROOT)
 
-const USER_YANFENMA = { uid: 502, gid: 20 }
+const USER_OPERATOR = { uid: 502, gid: 20 }
 const USER_AUTHSVC = { uid: 505, gid: 601 }
 const PROD_AGENT_PROFILE = 'agent-core-production'
 
@@ -159,8 +159,8 @@ function runtimeEnv(extra = {}) {
     FEISHU_CREDS_PATH: process.env.FEISHU_CREDS_PATH ?? '',
     AGENT_CORE_CREDENTIALS_FILE: CREDENTIALS_STORE,
     BROKER_AUTH_ORIGIN: AUTH_ORIGIN,
-    DSH_AGENT_CHILD_UID: String(USER_YANFENMA.uid),
-    DSH_AGENT_CHILD_GID: String(USER_YANFENMA.gid),
+    DSH_AGENT_CHILD_UID: String(USER_OPERATOR.uid),
+    DSH_AGENT_CHILD_GID: String(USER_OPERATOR.gid),
     DSH_AGENT_SPAWN_HELPER: HELPER,
     DSH_AGENT_PROVIDER: ACCEPTANCE_PROVIDER,
     DSH_AGENT_MODEL: ACCEPTANCE_MODEL,
@@ -470,7 +470,7 @@ async function main() {
   }
   const childSettingsPath = join(PROD_LAYOUT.homesRoot, agent.id, 'settings.yaml')
   applySettingsOverride(childSettingsPath)
-  chownSync(childSettingsPath, USER_YANFENMA.uid, USER_YANFENMA.gid)
+  chownSync(childSettingsPath, USER_OPERATOR.uid, USER_OPERATOR.gid)
   chmodSync(childSettingsPath, 0o644)
   record('MODEL_OVERRIDE_APPLIED', true, `${ACCEPTANCE_PROVIDER}/${ACCEPTANCE_MODEL} -> child home settings only (production default untouched)`)
 
