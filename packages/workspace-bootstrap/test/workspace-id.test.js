@@ -31,7 +31,7 @@ import {
 
 /** Every id the Spec calls legal (AC11): normal conversation/agent shapes. */
 const VALID_IDS = [
-  'feishu-oc_92332c45c1cac2ef89857abfee8ed762',
+  'feishu-oc_000000000000000000000000cd429467',
   'secretary',
   'investment',
   'paper',
