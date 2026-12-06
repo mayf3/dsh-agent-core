@@ -190,7 +190,7 @@ async function freshRig(t, { bindings = {}, primaryWorkspaces = {} } = {}) {
 
 // The real production group conversation shape: pre-bound, workspace null.
 const GROUP_BINDING = (agentId = STOCK.id) => ({
-  channelConversationId: 'feishu:oc_92332c45c1cac2ef89857abfee8ed762',
+  channelConversationId: 'feishu:oc_000000000000000000000000cd429467',
   activeAgentId: agentId,
   activeSessionId: 'main',
   workspace: null,
@@ -199,10 +199,10 @@ const GROUP_BINDING = (agentId = STOCK.id) => ({
 
 // The real old p2p transitional row: same agent, EXPLICIT non-primary workspace.
 const P2P_COMPAT_BINDING = {
-  channelConversationId: 'feishu:oc_9dd74b9ed02ce216951260a381eb502d',
+  channelConversationId: 'feishu:oc_000000000000000000000000535899f4',
   activeAgentId: STOCK.id,
-  activeSessionId: 'main-oc_9dd74b9ed02ce216951260a381eb502d',
-  workspace: 'feishu-oc_9dd74b9ed02ce216951260a381eb502d',
+  activeSessionId: 'main-oc_000000000000000000000000535899f4',
+  workspace: 'feishu-oc_000000000000000000000000535899f4',
   updatedAt: '2026-07-01T00:00:00.000Z',
 }
 
@@ -245,14 +245,14 @@ test('UNKNOWN conversation (direct gate call): unbound verdict, store untouched'
 })
 
 test('PRE-BOUND primary conversation -> forwarded: canonical main + Agent primary workspace, no override', async (t) => {
-  const rig = await freshRig(t, { bindings: { 'feishu:oc_92332c45c1cac2ef89857abfee8ed762': GROUP_BINDING() } })
-  await rig.handleIngress(rig.groupEvent('oc_92332c45c1cac2ef89857abfee8ed762', 'ping'))
+  const rig = await freshRig(t, { bindings: { 'feishu:oc_000000000000000000000000cd429467': GROUP_BINDING() } })
+  await rig.handleIngress(rig.groupEvent('oc_000000000000000000000000cd429467', 'ping'))
 
   assert.equal(rig.forwarded.length, 1)
   assert.equal(rig.receipts.length, 0)
   assert.equal(rig.spawned.length, 1, 'the bound agent process ran')
 
-  const binding = rig.router.getBinding('feishu:oc_92332c45c1cac2ef89857abfee8ed762')
+  const binding = rig.router.getBinding('feishu:oc_000000000000000000000000cd429467')
   assert.equal(binding.workspace, null, 'Binding.workspace stays null (no conversation override)')
   assert.equal(binding.activeAgentId, STOCK.id)
 
@@ -260,14 +260,14 @@ test('PRE-BOUND primary conversation -> forwarded: canonical main + Agent primar
   const turn = rig.spawned[0].turns[0]
   assert.equal(turn.sessionId, 'main', 'canonical main (native sessionId), not main-<conversationId>')
   assert.equal(turn.cwd, primaryWorkspace, 'session cwd == Agent primary workspace == resolveWorkspace(agentId)')
-  assert.notEqual(turn.cwd, join(rig.workspacesRoot, conversationWorkspaceId('oc_92332c45c1cac2ef89857abfee8ed762')),
+  assert.notEqual(turn.cwd, join(rig.workspacesRoot, conversationWorkspaceId('oc_000000000000000000000000cd429467')),
     'NOT the old conversation workspace')
 })
 
 test('PRE-BOUND primary conversation: second message RESUMES the same main (regression)', async (t) => {
-  const rig = await freshRig(t, { bindings: { 'feishu:oc_92332c45c1cac2ef89857abfee8ed762': GROUP_BINDING() } })
-  await rig.handleIngress(rig.groupEvent('oc_92332c45c1cac2ef89857abfee8ed762', 'first'))
-  await rig.handleIngress(rig.groupEvent('oc_92332c45c1cac2ef89857abfee8ed762', 'second'))
+  const rig = await freshRig(t, { bindings: { 'feishu:oc_000000000000000000000000cd429467': GROUP_BINDING() } })
+  await rig.handleIngress(rig.groupEvent('oc_000000000000000000000000cd429467', 'first'))
+  await rig.handleIngress(rig.groupEvent('oc_000000000000000000000000cd429467', 'second'))
 
   const turns = rig.spawned[0].turns
   assert.deepEqual(turns.map(x => x.sessionId), ['main', 'main'], 'same canonical main across messages')
@@ -276,10 +276,10 @@ test('PRE-BOUND primary conversation: second message RESUMES the same main (regr
 })
 
 test('PRE-BOUND NON-PRIMARY compatibility row -> BLOCKED from the V2 normal path, state preserved', async (t) => {
-  const rig = await freshRig(t, { bindings: { 'feishu:oc_9dd74b9ed02ce216951260a381eb502d': { ...P2P_COMPAT_BINDING } } })
+  const rig = await freshRig(t, { bindings: { 'feishu:oc_000000000000000000000000535899f4': { ...P2P_COMPAT_BINDING } } })
   const before = await readFile(join(rig.dir, 'bindings.json'), 'utf8')
 
-  await rig.handleIngress(rig.groupEvent('oc_9dd74b9ed02ce216951260a381eb502d'))
+  await rig.handleIngress(rig.groupEvent('oc_000000000000000000000000535899f4'))
 
   assert.equal(rig.forwarded.length, 0, 'must NOT enter the V2 normal route')
   assert.equal(rig.spawned.length, 0, 'no process started for the compatibility row')
@@ -289,15 +289,15 @@ test('PRE-BOUND NON-PRIMARY compatibility row -> BLOCKED from the V2 normal path
   // not rewritten.
   const after = await readFile(join(rig.dir, 'bindings.json'), 'utf8')
   assert.equal(after, before, 'the p2p compatibility row is untouched on disk')
-  const row = rig.router.getBinding('feishu:oc_9dd74b9ed02ce216951260a381eb502d')
-  assert.equal(row.workspace, 'feishu-oc_9dd74b9ed02ce216951260a381eb502d')
+  const row = rig.router.getBinding('feishu:oc_000000000000000000000000535899f4')
+  assert.equal(row.workspace, 'feishu-oc_000000000000000000000000535899f4')
   assert.equal(row.activeAgentId, STOCK.id)
 })
 
 test('NON-PRIMARY row (direct gate call): non_primary_workspace verdict', async (t) => {
-  const rig = await freshRig(t, { bindings: { 'feishu:oc_9dd74b9ed02ce216951260a381eb502d': { ...P2P_COMPAT_BINDING } } })
+  const rig = await freshRig(t, { bindings: { 'feishu:oc_000000000000000000000000535899f4': { ...P2P_COMPAT_BINDING } } })
   const gate = makeV2PreboundIngressGate({ router: rig.router, workspaceBootstrap: rig.workspaceBootstrap })
-  const verdict = await gate({ conversationId: 'oc_9dd74b9ed02ce216951260a381eb502d' })
+  const verdict = await gate({ conversationId: 'oc_000000000000000000000000535899f4' })
   assert.equal(verdict.allowed, false)
   assert.equal(verdict.reason, 'non_primary_workspace')
 })
@@ -389,9 +389,9 @@ test('IMPORTED primary: workspace-null binding stays allowed and the turn runs i
 
   const rig = await freshRig(t, {
     primaryWorkspaces: { [STOCK.id]: imported },
-    bindings: { 'feishu:oc_92332c45c1cac2ef89857abfee8ed762': GROUP_BINDING() },
+    bindings: { 'feishu:oc_000000000000000000000000cd429467': GROUP_BINDING() },
   })
-  await rig.handleIngress(rig.groupEvent('oc_92332c45c1cac2ef89857abfee8ed762', 'post-import turn'))
+  await rig.handleIngress(rig.groupEvent('oc_000000000000000000000000cd429467', 'post-import turn'))
 
   assert.equal(rig.forwarded.length, 1, 'pre-bound primary shape still allowed')
   assert.equal(rig.spawned.length, 1)
