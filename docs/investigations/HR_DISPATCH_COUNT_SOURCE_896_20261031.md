@@ -43,7 +43,7 @@ EXPANSION_TRIGGER = need production/private reads or change durable product beha
 精确源根（来自 [原 #896 交付](https://github.com/mayf3/agent-control/issues/896#issuecomment-6110658264)，本轮只读这两个普通源码文件与其 AGENTS 派发段）：
 
 ```text
-~/user/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74/
+~/user/.openclaw/groups/workspace-oc_0000000000000000000000005fa7c4a2/
 ```
 
 | 当前源相对路径 | 字节数 | 本轮 SHA-256 |

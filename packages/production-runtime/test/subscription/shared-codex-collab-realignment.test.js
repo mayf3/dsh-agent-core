@@ -32,7 +32,7 @@ import {
   persistOpenAICodexCredentialFile,
 } from '../../../agent-provisioning/src/shared-codex.js'
 
-const YANFENMA_CANONICAL = '~/user/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json'
+const OPERATOR_CANONICAL = '~/user/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json'
 const AUTHSVC_CANONICAL = '/Users/authsvc/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json'
 const SHARED = '~/user/.agent-core/agent-model-overrides.json'
 const OK = ['node', '-e', 'process.exit(0)']
@@ -50,8 +50,8 @@ function lunaRoute(extra = {}) {
 }
 
 test('canonical credential constant is the user path in both carrying modules', () => {
-  assert.equal(CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE, YANFENMA_CANONICAL)
-  assert.equal(PROVISIONING_CANONICAL, YANFENMA_CANONICAL)
+  assert.equal(CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE, OPERATOR_CANONICAL)
+  assert.equal(PROVISIONING_CANONICAL, OPERATOR_CANONICAL)
   assert.notEqual(CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE, AUTHSVC_CANONICAL)
 })
 
@@ -72,7 +72,7 @@ test('provisioning boundary accepts the realigned default and stamps the patch b
   // user path.
   assert.throws(() => persistOpenAICodexCredentialFile(patchFile, store), (e) => e?.code === 'credential_path_invalid')
   persistOpenAICodexCredentialFile(patchFile, CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE)
-  assert.equal(readFileSync(patchFile, 'utf8').includes(YANFENMA_CANONICAL), true)
+  assert.equal(readFileSync(patchFile, 'utf8').includes(OPERATOR_CANONICAL), true)
 })
 
 function normalPathRig({ candidates, canaryBindingKeys = ['STOCK', 'CEO', 'CTO'] } = {}) {
@@ -197,11 +197,11 @@ test('ACC-ACT2-003 migrated real-snapshot-shape v3 document loads with providerE
   const cto = loaded.resolve('agt_cto-agent', { provider: 'oc-go', model: 'deepseek-v4-flash' })
   assert.equal(cto.provider, 'openai-codex')
   assert.equal(cto.model, 'gpt-5.6-luna')
-  assert.equal(cto.credentialFile, YANFENMA_CANONICAL)
+  assert.equal(cto.credentialFile, OPERATOR_CANONICAL)
   assert.equal(cto.providerEnv.HTTP_PROXY, 'http://127.0.0.1:7890')
   assert.equal(cto.plugin, 'dsh-codex')
   const stock = loaded.resolve('agt_stock_agent', { provider: 'oc-go', model: 'deepseek-v4-flash' })
-  assert.equal(stock.credentialFile, YANFENMA_CANONICAL)
+  assert.equal(stock.credentialFile, OPERATOR_CANONICAL)
   assert.equal(stock.providerEnv, undefined)
   const other = loaded.resolve('agt_other-agent', { provider: 'oc-go', model: 'deepseek-v4-flash' })
   assert.deepEqual(other, { provider: 'oc-go', model: 'deepseek-v4-flash' })
