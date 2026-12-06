@@ -6,7 +6,7 @@ DEVELOPMENT_PREFLIGHT
 Problem =
   B7 fail-closed deploy sequence (2026-10-01/02, Product #414 execution log) proved two
   remaining gaps in the repo's OWN trusted deploy tooling (scripts/trusted-cp-deploy-install.sh):
-  (a) NO-MUTATION-RECEIPT: only the §8 /Users/yanfenma late gate carries mutation-truth
+  (a) NO-MUTATION-RECEIPT: only the §8 /Users/operator late gate carries mutation-truth
       text; the §7 helper gate, §8 symlink-escape gate, §9 uid-502 spot check and ANY
       `set -e` failure after the §1 preimage mv exit with no mutation truth — the exact
       "wrapper reported NOTHING was deployed while the app tree WAS written" class B7

@@ -23,7 +23,7 @@ await prisma.machineClient.update({ where: { clientId }, data: { secretHash: has
 2. **不产生任何审计/收据**（绕过 `rotateClientSecret`，无 `client.rotated` audit line）；
 3. **不同步中央 credential store**（`/usr/local/libexec/agent-core/config/agent-credentials.json`，
    自 08-28 起未变）——新 secret 只写入 proof fixture
-   `~/.agent-core/control/p4-agent-caller.secret`（yanfenma 0600）；
+   `~/.agent-core/control/p4-agent-caller.secret`（operator 0600）；
 4. 目标被注释为 "ONE **unused** agent"，但该 Agent 实际持有活跃 workflow 业务（instance c4168be0，
    publishing 阶段），其 runtime 侧按调用读 store 的 credential 因此失效。
 
@@ -35,7 +35,7 @@ rotate：DB hash+rotated_at+updated_at + store 原子换装 + re-mint PASS）为
 | # | 证据 | 来源 | 证明 |
 |---|---|---|---|
 | E1 | `=== P4 final proof 2026-09-07T12:41:37Z ===` | `~/workspace/deployment-artifacts/workflow-directory/p4-final.log:1` | proof 起始时刻与漂移行 `updated_at` **精确到秒**一致 |
-| E2 | `ROTATED clientId=mc_IbXwCGnMH10uc9630c1xojFE secret_file=0600 yanfenma` | 同上 :5 | 轮换实际发生，目标是 book-deconstructor 的生产 client |
+| E2 | `ROTATED clientId=mc_IbXwCGnMH10uc9630c1xojFE secret_file=0600 operator` | 同上 :5 | 轮换实际发生，目标是 book-deconstructor 的生产 client |
 | E3 | Prisma schema `updatedAt DateTime @updatedAt` | auth-service `prisma/schema.prisma`（MachineClient） | 任何 Prisma update 必碰 `updated_at`；漂移行 updated_at=12:41:37Z（轮换时刻）且之后再未变 ⇒ 之后**无任何 Prisma 写** |
 | E4 | `rotated_at` 从未设置（bdcred diagnose 输出 `rotated_at=-`） | E2E_FINAL_VERIFICATION_20260908.md | 写手未走 rotateClientSecret（canonical rotate 恒同写 rotatedAt，见 `src/lib/oauth/service.ts:315-321`） |
 | E5 | 审计全史 `client.rotated` 出现次数 = **0**；无 09-07T12:41Z 邻域的任何 client 审计行 | `~/.openclaw/logs/auth-service.stderr.log`（64,993 行全量 tally） | p4 轮换零审计（脚本直接 prisma 调用，无 auditLog）——与 E3/E4 互证 |

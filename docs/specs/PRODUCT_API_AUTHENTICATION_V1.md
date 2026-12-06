@@ -306,7 +306,7 @@ Session/Binding owner。
   `toRadixString(16)`（小写 hex、两位补零）拼成 `8-4-4-4-12`、连字符分隔的 36 字符文本；
   首次生成后本地持久化（SharedPreferences key `product_surface.surface_id.v1`），重启复
   用；不从 agentId / device name / Android ID 推导。即 **canonical lowercase UUID v4**。
-- Provenance: `/Users/yanfenma/workspace/project/agent-core-mobile/lib/core/surface_identity.dart`（read-only 检查记录）
+- Provenance: `/Users/operator/workspace/project/agent-core-mobile/lib/core/surface_identity.dart`（read-only 检查记录）
 
 ## 6. Claims and assumptions
 

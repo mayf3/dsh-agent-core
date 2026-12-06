@@ -59,7 +59,7 @@ C6 SCOPE = PASS
   package.json 零触碰；两枚未跟踪工具 delta 限于两缺陷本身。
 C7 TEST MATRIX = PASS（评审人独立复跑）
   provisioning 29/29、model-overrides 25/25、model-overrides-runtime 5/5、
-  default-model-route 5/5、shared-codex-migration 11/11、yanfenma-realignment 9/9、
+  default-model-route 5/5、shared-codex-migration 11/11、operator-realignment 9/9、
   bootstrap 8/8、compose 12/12、subscription-refreeze 11/11、compose-deployment-root 2/2、
   provisioning-refreeze 4/4、router trio 37/37；luna-credential-chain 3 败 = pristine
   main 同款 documented pre-existing（agent-router 本 commit 未触碰）。
@@ -78,9 +78,9 @@ C9 HOMEDIR DERIVATION = PASS
 
 ```text
 GAP-1 canonicalDefaultGlobalRoute 内建默认 subscription block 仍携带执行面（homedir 派生）
-  canonical 而非 layout.root 派生——pre-existing 分歧类（改前对任意 --root 恒指 yanfenma），
+  canonical 而非 layout.root 派生——pre-existing 分歧类（改前对任意 --root 恒指 operator），
   生产拓扑不可达；未来加固项，不入本包。
-GAP-2 打包闭包仍物理含 /Users/yanfenma 字面量于两枚 scan-excluded 工具自身
+GAP-2 打包闭包仍物理含 /Users/operator 字面量于两枚 scan-excluded 工具自身
   （trusted-cp-deploy-install.sh gate 文案 / trusted-cp-hardening-v1-verify.mjs）——
   pre-existing 排除（非 control-plane 执行码），本 commit 未改；re-freeze manifest 如实登记。
 GAP-3 os.homedir() 尊重 $HOME：伪造 HOME 的带外未 pin 调用方会解析不同默认常量；全部生产
@@ -94,7 +94,7 @@ GAP-3 os.homedir() 尊重 $HOME：伪造 HOME 的带外未 pin 调用方会解�
   非 in-place patch；artifact pin 有意不动，SHA re-binding 在包冻结完成（本包 §1/§4.0）。
 - 安装器新前置：首次 mutation 前 PATH 内须有 node（§0b 缺失即 exit 2）。
 - 两枚未跟踪工具修复位于主 checkout 的 WGR 证据目录（release tooling，不进打包闭包）。
-- 测试环境条件：node v25.6.1 + DSH_HARNESS_ROOT；新套件 yanfenma byte-freeze 断言带
+- 测试环境条件：node v25.6.1 + DSH_HARNESS_ROOT；新套件 operator byte-freeze 断言带
   homedir 守卫，其余 homedir 无关 ⇒ 套件可在 authsvc 验收机移植。
 - 残余部署风险与改前同位：§8 保留为 post-pack 复验；0b↔§3 间源漂移由 P5 TOCTOU stamp
   捕获（documented abort shape + BAK restore）。

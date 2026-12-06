@@ -48,11 +48,11 @@ The deploy script that produced the current install and all today's backups is:
 - Live installed copy: `/usr/local/libexec/agent-core/app/scripts/trusted-cp-deploy-install.sh`
   - MD5 `d84c79d62f1c9fbf74ceef4f2f50e00b`
   - **identical** to the repo worktree variant
-    `/Users/yanfenma/workspace/project/dsh-agent-core/.worktree/production-integration-v1/scripts/trusted-cp-deploy-install.sh`
+    `/Users/operator/workspace/project/dsh-agent-core/.worktree/production-integration-v1/scripts/trusted-cp-deploy-install.sh`
 - Deploy source branch/worktree: `feat/production-integration-v1`
   (worktree `.worktree/production-integration-v1`, HEAD moved during the day; final
   observed `da7ac27`, last commit 22:50).
-- Harness source: `/Users/yanfenma/workspace/github/deepseek-harness` (HEAD moves
+- Harness source: `/Users/operator/workspace/github/deepseek-harness` (HEAD moves
   between runs; observed at `a8872508` clean, and earlier `e02d85b19e` during the day).
 
 There is a second, older deploy variety in

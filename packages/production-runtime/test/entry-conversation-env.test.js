@@ -32,10 +32,10 @@ test('empty env value is treated as unset (no productApi key)', () => {
 
 test('history-disabled conversation env forwards conversation with inert history defaults', () => {
   assert.deepEqual(
-    productApiCompositionFromEnv({ PRODUCT_API_CONVERSATION_AUTH_CONFIG_FILE: '/Users/yanfenma/.agent-core/config/native-conversation.json' }),
+    productApiCompositionFromEnv({ PRODUCT_API_CONVERSATION_AUTH_CONFIG_FILE: '/Users/operator/.agent-core/config/native-conversation.json' }),
     {
       productApi: {
-        conversation: { enabled: true, authConfigFile: '/Users/yanfenma/.agent-core/config/native-conversation.json' },
+        conversation: { enabled: true, authConfigFile: '/Users/operator/.agent-core/config/native-conversation.json' },
         history: { enabled: false, host: '', port: 8788, authConfigFile: '', whoisTimeoutMs: 1500 },
       },
     },
@@ -45,19 +45,19 @@ test('history-disabled conversation env forwards conversation with inert history
 test('history env forwards the pre-pilot overlay shape verbatim', () => {
   assert.deepEqual(
     productApiCompositionFromEnv({
-      PRODUCT_API_CONVERSATION_AUTH_CONFIG_FILE: '/Users/yanfenma/.agent-core/config/native-conversation.json',
+      PRODUCT_API_CONVERSATION_AUTH_CONFIG_FILE: '/Users/operator/.agent-core/config/native-conversation.json',
       PRODUCT_API_HISTORY_ENABLED: '1',
-      PRODUCT_API_HISTORY_HOST: '100.103.205.36',
+      PRODUCT_API_HISTORY_HOST: '100.64.0.42',
       PRODUCT_API_HISTORY_PORT: '8789',
-      PRODUCT_API_AUTH_CONFIG_FILE: '/Users/yanfenma/.agent-core/config/product-api-history-auth.json',
+      PRODUCT_API_AUTH_CONFIG_FILE: '/Users/operator/.agent-core/config/product-api-history-auth.json',
       PRODUCT_API_HISTORY_TAILSALED_SOCKET: '/var/run/tailscaled.sock',
     }),
     {
       productApi: {
-        conversation: { enabled: true, authConfigFile: '/Users/yanfenma/.agent-core/config/native-conversation.json' },
+        conversation: { enabled: true, authConfigFile: '/Users/operator/.agent-core/config/native-conversation.json' },
         history: {
-          enabled: true, host: '100.103.205.36', port: 8789,
-          authConfigFile: '/Users/yanfenma/.agent-core/config/product-api-history-auth.json',
+          enabled: true, host: '100.64.0.42', port: 8789,
+          authConfigFile: '/Users/operator/.agent-core/config/product-api-history-auth.json',
           tailscaledSocket: '/var/run/tailscaled.sock', whoisTimeoutMs: 1500,
         },
       },
@@ -66,7 +66,7 @@ test('history env forwards the pre-pilot overlay shape verbatim', () => {
 })
 
 test('history enabled alone composes productApi without the conversation mount', () => {
-  const composed = productApiCompositionFromEnv({ PRODUCT_API_HISTORY_ENABLED: '1', PRODUCT_API_HISTORY_HOST: '100.103.205.36' })
+  const composed = productApiCompositionFromEnv({ PRODUCT_API_HISTORY_ENABLED: '1', PRODUCT_API_HISTORY_HOST: '100.64.0.42' })
   assert.equal(composed.productApi.conversation, undefined)
   assert.equal(composed.productApi.history.enabled, true)
 })

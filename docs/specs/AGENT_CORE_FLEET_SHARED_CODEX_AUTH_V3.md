@@ -28,7 +28,7 @@ external_authorities:
     revision: 75d98d5b10bb926d53108e49019668c1bde2a9eb
     relation: interoperates_with
 scope:
-  - trust-domain realignment of the fleet-wide canonical OpenAI Codex OAuth credential topology to the actual unified production backend (yanfenma domain, control plane on 127.0.0.1:8787, 88-agent registry)
+  - trust-domain realignment of the fleet-wide canonical OpenAI Codex OAuth credential topology to the actual unified production backend (operator domain, control plane on 127.0.0.1:8787, 88-agent registry)
   - carries forward the entire V2 protocol unchanged (dsh-codex 0.2.3-line explicit credentialFile, durable refresh-intent, same-filename writer lock, fail-loud admission, Permission Model adapted same-uid)
   - one-time CTR-SCA-017 bootstrap branch NOT selected for this domain (LEGACY_CONVERGED_BOOTSTRAP_SELECTED = NO); normal canonical Owner reauth is the activation credential-acquisition mode
 owners:
@@ -51,18 +51,18 @@ owners:
 ### 0.1 Mechanical observation（frozen 2026-09-05, fresh at activation gate）
 
 ```text
-ACTUAL_PRODUCTION_BACKEND = yanfenma-domain unified control plane
+ACTUAL_PRODUCTION_BACKEND = operator-domain unified control plane
   Product API = 127.0.0.1:8787 (loopback; bound by the formal production control plane)
   Feishu channel + 89 production bindings + 88-agent registry + Agent Homes + main Session
   authority + model execution path = same control plane (mechanically proven SAME_BACKEND)
 CONTROL_PLANE_IDENTITY_AT_FREEZE = pid 18234, uid 502, gid 20 (staff), started 2026-09-05T09:40:10,
-  argv = node /Users/yanfenma/workspace/project/production-dsh-agent-core/scripts/production-runtime.mjs --root /Users/yanfenma/.agent-core
+  argv = node /Users/operator/workspace/project/production-dsh-agent-core/scripts/production-runtime.mjs --root /Users/operator/.agent-core
   (pid is a scene coordinate only, NOT the persistent authority identity; the persistent identity
-  is: the yanfenma-domain control plane that binds 127.0.0.1:8787 and owns /Users/yanfenma/.agent-core)
+  is: the operator-domain control plane that binds 127.0.0.1:8787 and owns /Users/operator/.agent-core)
 CHILD_IDENTITY = same uid 502 (control plane spawns children under its own uid; no setuid seam in
-  this domain; 88 Agent Homes are drwx------ yanfenma:staff)
-ACTUAL_PRODUCTION_ROOT = /Users/yanfenma/.agent-core
-ACTUAL_REGISTRY = /Users/yanfenma/.agent-core/agents.json, FLEET_COUNT = 88 (fresh-verified)
+  this domain; 88 Agent Homes are drwx------ operator:staff)
+ACTUAL_PRODUCTION_ROOT = /Users/operator/.agent-core
+ACTUAL_REGISTRY = /Users/operator/.agent-core/agents.json, FLEET_COUNT = 88 (fresh-verified)
 ACTUAL_HOMES_COUNT = 88 (fresh-verified)
 PERMISSION_IDENTITY = control plane and children share uid 502; NO separate child uid exists
 ```
@@ -72,14 +72,14 @@ PERMISSION_IDENTITY = control plane and children share uid 502; NO separate chil
 ```text
 FLEET_SHARED_CODEX_AUTH = YES
 CANONICAL_CREDENTIAL_PATH =
-  /Users/yanfenma/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
+  /Users/operator/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
 PROVIDER = openai-codex
 LUNA_MODEL = gpt-5.6-luna
 DSH_CODEX_COMPATIBILITY_LINE = 0.2.3
 PER_AGENT_RUNTIME_OAUTH_STORE = FORBIDDEN
 REMOTE_REFRESH_CALL_MAX_PER_GENERATION = 1
 PRODUCTION_APPLY_AUTHORITY = NONE
-CANONICAL_DOMAIN_OWNER = yanfenma (uid 502, group staff 20)
+CANONICAL_DOMAIN_OWNER = operator (uid 502, group staff 20)
 CANONICAL_DIRECTORY_MODE = 0700
 CANONICAL_FILES_MODE = 0600
 GROUP_WORLD_ACCESS = NONE
@@ -98,7 +98,7 @@ CREDENTIAL_ACQUISITION_MODE = ONE_CANONICAL_OWNER_REAUTH (CTR-SCA-009, one login
 
 The accepted `AGENT_CORE_FLEET_SHARED_CODEX_AUTH_V2` froze its coordinates against the authsvc
 domain (91→92 fleet, launchd runtime, per-home 92-store converged snapshot). Fresh mechanical
-observation shows the ACTUAL unified production backend is the yanfenma-domain control plane:
+observation shows the ACTUAL unified production backend is the operator-domain control plane:
 different root, different registry (88), different deployment checkout, and control-plane/children
 share uid 502 (no uid505/uid502 split exists). V2's authsvc coordinates do not hold in this domain;
 carrying V2 forward verbatim would freeze wrong paths and an inapplicable Permission Model. This
@@ -127,7 +127,7 @@ refresh，并对不可判定的 refresh 结果 fail closed。
 ```text
 FLEET_SHARED_CODEX_AUTH = YES
 CANONICAL_CREDENTIAL_PATH =
-  /Users/yanfenma/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
+  /Users/operator/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
 PROVIDER = openai-codex
 LUNA_MODEL = gpt-5.6-luna
 DSH_CODEX_COMPATIBILITY_LINE = 0.2.3
@@ -182,7 +182,7 @@ PARTIAL_SUPERSESSION = NONE
 accepted V2 owns the shared OAuth topology, migration candidate rules and implementation scope.
 This successor realigns its production trust-domain coordinates to the actual unified backend
 (§0); the protocol semantics are carried forward unchanged. The activation domain mismatch
-(authsvc/92 vs yanfenma/88) is the documented reason for the realignment; no converged-snapshot
+(authsvc/92 vs operator/88) is the documented reason for the realignment; no converged-snapshot
 provenance is claimed for this domain (bootstrap branch NOT selected, CTR-SCA-017).
 
 Proposal stage:
@@ -254,7 +254,7 @@ proposal/acceptance 事务以上面的 V2→V3 块为准，此处不再重复。
   (`/Users/authsvc/.agent-core/shared-credentials`); carried forward verbatim as V2 historical
   evidence — this V3's own domain observation is fresh and lives in §0.1/§0.3 and in
   AGENT_CORE_FLEET_SHARED_CODEX_AUTH_ACTIVATION_V2 §4 (CANONICAL_DOMAIN = ABSENT for
-  `/Users/yanfenma/.agent-core/shared-credentials`, observed 2026-09-05)
+  `/Users/operator/.agent-core/shared-credentials`, observed 2026-09-05)
 - As of observation: 2026-08-31T06:57:00+08:00
 - Environment: production filesystem (authsvc domain), metadata-only check
 - Projection: `/Users/authsvc/.agent-core/shared-credentials` and descendants are absent.
@@ -357,7 +357,7 @@ proposal/acceptance 事务以上面的 V2→V3 块为准，此处不再重复。
 ### OBS-SCA-008 — Canonical path is absent before this Spec (prior authsvc domain; historical evidence)
 
 - Subject: `/Users/authsvc/.agent-core/shared-credentials/openai-codex` (authsvc domain; the V2
-  original observation, retained verbatim. This V3's own yanfenma-domain freshness evidence lives
+  original observation, retained verbatim. This V3's own operator-domain freshness evidence lives
   in §0.1 and in AGENT_CORE_FLEET_SHARED_CODEX_AUTH_ACTIVATION_V2 §4: canonical absent,
   observed 2026-09-05.)
 - Commit/artifact: production filesystem metadata
@@ -544,8 +544,8 @@ proposal/acceptance 事务以上面的 V2→V3 块为准，此处不再重复。
 
 - Decision owner: repository Owner `mayf3`
 - Decision: realigned to the actual unified production backend's same-uid domain
-  (`CONTROL_PLANE_IDENTITY`/`CHILD_IDENTITY` both uid 502, §0.1): preserve yanfenma-owned roots/Homes
-  with private POSIX modes (`/Users/yanfenma/.agent-core` = 0700, Agent Homes = 0700); canonical
+  (`CONTROL_PLANE_IDENTITY`/`CHILD_IDENTITY` both uid 502, §0.1): preserve operator-owned roots/Homes
+  with private POSIX modes (`/Users/operator/.agent-core` = 0700, Agent Homes = 0700); canonical
   refresh access is held by uid 502 as the single domain principal — the canonical-filename writer
   lock and the atomic-replacement protocol are the concurrency authority, NOT filesystem ownership
   separation. No ACL grant list is needed because no second principal exists in this domain.
@@ -594,7 +594,7 @@ proposal/acceptance 事务以上面的 V2→V3 块为准，此处不再重复。
 Production shared mode MUST use exactly:
 
 ```text
-/Users/yanfenma/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
+/Users/operator/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
 ```
 
 Every Luna-enabled process MUST resolve `OpenAICodexCredentialStore.filename` to those exact bytes
@@ -689,7 +689,7 @@ The intent path is fixed:
 
 ```text
 REFRESH_INTENT_PATH =
-  /Users/yanfenma/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json.refresh-intent.json
+  /Users/operator/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json.refresh-intent.json
 ```
 
 Before remote dispatch and while holding the canonical lock, the process MUST durably create one exact
@@ -755,15 +755,15 @@ Realigned to the same-uid unified backend domain (§0.2). The authsvc split-iden
 replicated here:
 
 ```text
-production root  = yanfenma (uid 502, group staff): /Users/yanfenma/.agent-core 0700
-Agent Home       = yanfenma:staff 0700 (all 88; unchanged)
-canonical dir    = yanfenma:staff 0700
+production root  = operator (uid 502, group staff): /Users/operator/.agent-core 0700
+Agent Home       = operator:staff 0700 (all 88; unchanged)
+canonical dir    = operator:staff 0700
 sensitive files  = POSIX 0600; group/world bits 0
 Luna child       = uid 502 (same as control plane)
 Control plane    = uid 502 (same as child)
 ```
 
-The canonical `openai-codex` directory MUST be yanfenma-owned, mode `0700`. Because control plane
+The canonical `openai-codex` directory MUST be operator-owned, mode `0700`. Because control plane
 and Luna children share uid 502, ordinary POSIX bits already grant both principals exactly the
 capabilities required for lock creation, same-directory temp creation and atomic replacement —
 and deny every other uid. The security invariants V2 protected via split-identity ACLs are
@@ -889,7 +889,7 @@ Outside the named P0 bootstrap transaction, the only allowed recovery from that 
 OpenAI Codex login/reauth written directly to:
 
 ```text
-/Users/yanfenma/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
+/Users/operator/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
 ```
 
 It MUST NOT first write an Agent Home and copy from there. For the named P0 bootstrap transaction,
@@ -991,7 +991,7 @@ Permission Model A and perform exactly one canonical commit:
 ```text
 SOURCE = any deterministic registry member already proved inside the 91/91 equality set
 OPERATION = COPY EXACT BYTES ONCE
-DESTINATION = /Users/yanfenma/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
+DESTINATION = /Users/operator/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
 CANONICAL_DIRECTORY_MODE = 0700
 CANONICAL_CREDENTIAL_MODE = 0600
 CANONICAL_COMMIT_COUNT = 1
@@ -1454,9 +1454,9 @@ SUPERSEDES_ON_ACCEPTANCE = AGENT_CORE_FLEET_SHARED_CODEX_AUTH_V2
 EXTERNAL_AUTHORITIES = Yan-Zero/dsh-codex@75d98d5b10bb926d53108e49019668c1bde2a9eb
 
 SEMANTIC_DELTA = TRUST_DOMAIN_REALIGNMENT_ONLY
-REALIGNED_DOMAIN = yanfenma (uid 502) unified production backend (127.0.0.1:8787, 88-agent registry)
-CANONICAL_CREDENTIAL_PATH = /Users/yanfenma/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
-CANONICAL_DIRECTORY_MODE = 0700 (yanfenma:staff)
+REALIGNED_DOMAIN = operator (uid 502) unified production backend (127.0.0.1:8787, 88-agent registry)
+CANONICAL_CREDENTIAL_PATH = /Users/operator/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
+CANONICAL_DIRECTORY_MODE = 0700 (operator:staff)
 CANONICAL_FILES_MODE = 0600, GROUP_WORLD_ACCESS = NONE
 SAME_UID_TRUST_MODEL = YES (control plane and Luna children share uid 502; no split-identity ACL)
 PER_AGENT_OAUTH_RUNTIME_USE = FORBIDDEN

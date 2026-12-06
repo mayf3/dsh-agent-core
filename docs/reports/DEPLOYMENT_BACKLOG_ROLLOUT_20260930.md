@@ -10,7 +10,7 @@
 
 ## 1. 找回的是原 backlog，不是另起一套工程
 
-历史部署工件定位：`/Users/yanfenma/workspace/artifacts/DEPLOYMENT_BACKLOG`。本路径来自既有交接，仅供本地执行者按 Goal 寻找原记录；本轮未读取其文件，也未确认它是完整权威清单。
+历史部署工件定位：`/Users/operator/workspace/artifacts/DEPLOYMENT_BACKLOG`。本路径来自既有交接，仅供本地执行者按 Goal 寻找原记录；本轮未读取其文件，也未确认它是完整权威清单。
 
 历史主线包括 Workflow Active Pool V2、Watchdog、Forum Runtime、Development Execution Surface、Execution History、Session-Centric Traceability，以及后来的 WEC、Fixed Operation、Trusted Progress、Domain Owner Assistance、Human Attention。各项“完成”曾混指源码、局部部署、离线验证或业务验收，不能整批标成待重新开发，也不能整批标成可直接发布。
 
