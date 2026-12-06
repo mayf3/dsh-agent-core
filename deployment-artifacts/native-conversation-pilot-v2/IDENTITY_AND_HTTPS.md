@@ -47,7 +47,7 @@ Recommended identity creation is defined in `AUTH_CCR_DRAFT.md`: one attested co
 
 System `/Users/authsvc/.agent-core/bindings/bindings.json` has 110 Bindings: 90 feishu, 20 mobile, zero mcp. BIP has exactly one current Binding:
 
-`feishu:oc_95bd40ab17712fe0f3a7cf7eb6f4e24a` -> `agt_build-in-public-agent` / `main`, workspace null, updated 2026-10-08T08:41:42.246Z.
+`feishu:oc_000000000000000000000000f126ba2b` -> `agt_build-in-public-agent` / `main`, workspace null, updated 2026-10-08T08:41:42.246Z.
 
 It must remain Feishu-owned. The approved Router operation should create only dedicated `mcp:dot-native-conversation-pilot-v1` -> the same canonical BIP / original main in the system root. Creation must use the original Router/supervision lane and preserve all existing rows, sessions and fences. This investigation did not create it. Readback must verify the exact Binding and current main generation; a missing/moved target remains fail-closed.
 
