@@ -56,7 +56,7 @@ E1  AUTH 1.7.0 deployment (auth-service snapshot 57258ec → launchd com.auth-se
     EXECUTED_PRODUCTION_IDENTITY       = auth-service bundle face @ 57258ec33700af8057ab2ed63fd8e52b3225e749,
                                          8-audience registry
     EXECUTED_PRODUCTION_IDENTITY (cont) = durable evidence:
-                                         /Users/yanfenma/workspace/deployment-artifacts/auth-service-bundle-1-7-0-deploy/DEPLOY_TRANSCRIPT_20260904T042708Z.txt
+                                         /Users/operator/workspace/deployment-artifacts/auth-service-bundle-1-7-0-deploy/DEPLOY_TRANSCRIPT_20260904T042708Z.txt
                                          sha256 7940fbd19f6e643a2b916f734f747a2d5aac3016af2bc01ece972144c654bae3
     ACTUAL_ACCEPTED_AUTHORITY_AT_EXEC  = NO (AUTH_SERVICE_SCHEDULER_BUNDLE_1_7_DEPLOYMENT_V1
                                          was proposed inside auth PR #49; never accepted/merged)
@@ -86,7 +86,7 @@ E3  operational Grant Phase C — scheduler.admin v1 for agt_efficiency-agent
                                          {scheduler.admin}, version 1, live;
                                          positive claims proofs + 3 negatives fail-closed;
                                          durable evidence:
-                                         /Users/yanfenma/workspace/deployment-artifacts/scheduler-admin-grant-v1/TRANSCRIPT_apply_20260904T054913Z.txt
+                                         /Users/operator/workspace/deployment-artifacts/scheduler-admin-grant-v1/TRANSCRIPT_apply_20260904T054913Z.txt
                                          sha256 51e0e89ff69f74f06abc46b9508416019a1a0c2ff9bd710738fabd11af6f6634
     ACTUAL_ACCEPTED_AUTHORITY_AT_EXEC  = NO (AUTH_SERVICE_DAILY_AUTONOMY_OPERATIONAL_GRANTS_V1
                                          was proposed inside auth PR #49)

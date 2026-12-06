@@ -15,7 +15,7 @@
 | `openclaw cron list/add` 调用点 | 全部确认并逐一迁移（见 §2~§4 前后对照） |
 | `openclaw gateway call config.get` | **只读 fallback**（文件不可读时才触发）；Agent Core 无等价配置权威来源；不新增 Config Service（详见 §5） |
 | stock-agent 是否 forum-scheduler 目标 | **NO**（不在 domains.yaml `forum:broker` 声明集合，见 §6） |
-| 执行身份 | 两个 launchd daemon 均以 `authsvc`(UID 505) + `HOME=/Users/yanfenma` 运行（launchctl print 实证） |
+| 执行身份 | 两个 launchd daemon 均以 `authsvc`(UID 505) + `HOME=/Users/operator` 运行（launchctl print 实证） |
 | cron 写面落点（迁移后） | `~/.agent-core/scheduler/jobs.json`（AGENTCORE_SCHEDULER_STORE 可覆盖） |
 
 ## 1. 三个 callers 的定位与调用点清单
@@ -128,12 +128,12 @@ cron job，由 OpenClaw gateway 继续执行，与本任务验证互不干扰。
 
 实证（launchctl print system/…）：
 `com.openclaw.forum-scheduler` / `com.openclaw.workflow-dispatcher` 均
-`username = authsvc`、`HOME => /Users/yanfenma`、PATH 含 `/usr/local/bin`。
+`username = authsvc`、`HOME => /Users/operator`、PATH 含 `/usr/local/bin`。
 
 | 面 | 迁移后要求 | 现状 | 处置 |
 |---|---|---|---|
 | `agentcore-cron` 可执行 | daemon 需在 PATH 解析 | `/usr/local/bin/agentcore-cron` → 符号链接到 repo `scripts/agentcore-cron.mjs`（755，世界可读；node 在 /usr/local/bin） | ✅ 已安装 |
-| agentcore store 目录 | authsvc 需读写 | `~/.agent-core` 原为 700/yanfenma，`~/.agent-core/scheduler` 不存在 | ✅ 已建 `~/.agent-core/scheduler`（700），`~/.agent-core` 加 authsvc `list,search,readattr,readextattr` ACL；scheduler 目录加 authsvc 全量 + `file_inherit,directory_inherit` ACL（镜像 `~/.openclaw/cron` 既有授权模式） |
+| agentcore store 目录 | authsvc 需读写 | `~/.agent-core` 原为 700/operator，`~/.agent-core/scheduler` 不存在 | ✅ 已建 `~/.agent-core/scheduler`（700），`~/.agent-core` 加 authsvc `list,search,readattr,readextattr` ACL；scheduler 目录加 authsvc 全量 + `file_inherit,directory_inherit` ACL（镜像 `~/.openclaw/cron` 既有授权模式） |
 | 脚本可读 | authsvc 读脚本 | 两个 .py 644 世界可读；forum-scheduler.sh 700 + 文件级 ACL（authsvc read/write/append…） | ✅ 编辑后已恢复文件级 ACL（编辑的原子替换会新建 inode 丢失 ACL，已用 `chmod +a` 原样恢复） |
 | dispatcher scripts 目录 | authsvc search/list | dir 700 + `group:oc-canary allow list,search`；authsvc ∈ oc-canary 组 | ✅ 无需变更 |
 

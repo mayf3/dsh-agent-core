@@ -24,7 +24,7 @@ import unittest
 
 from receipt import _observe
 
-SOURCE = Path('/Users/yanfenma/workspace/artifacts/DEPLOYMENT_BACKLOG/deployment-reuse-installed-20260929-v1/installed-deployment_system.py')
+SOURCE = Path('/Users/operator/workspace/artifacts/DEPLOYMENT_BACKLOG/deployment-reuse-installed-20260929-v1/installed-deployment_system.py')
 PIN = '95dc02f87106ca9e131839e6d9843a65adcff6018bfbf47725e9241b4e80961d'
 sha = lambda b: hashlib.sha256(b).hexdigest()
 

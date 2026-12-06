@@ -192,7 +192,7 @@ preserved worktree — all seven recovered copies hashed byte-exact against the 
 rule
 
 ```text
-/Users/yanfenma  →  <LOCAL_HOME>
+/Users/operator  →  <LOCAL_HOME>
 ```
 
 (local-username worktree paths leaked into stack-trace file URLs in red-m1, red-m2 and

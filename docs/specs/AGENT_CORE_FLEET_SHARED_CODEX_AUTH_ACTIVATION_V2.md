@@ -27,7 +27,7 @@ external_authorities:
     revision: 75d98d5b10bb926d53108e49019668c1bde2a9eb
     relation: interoperates_with
 scope:
-  - exact deployment closure + one-time activation transaction plan for the yanfenma-domain unified production backend (Product API 127.0.0.1:8787, 88-agent registry)
+  - exact deployment closure + one-time activation transaction plan for the operator-domain unified production backend (Product API 127.0.0.1:8787, 88-agent registry)
   - credential-acquisition mode = ONE_CANONICAL_OWNER_REAUTH (CTR-SCA-009/014 normal path; bootstrap branch NOT selected)
   - bounded Luna enablement for this activation: agt_stock_agent + agt_ceo-agent (plus migration of any existing Luna-enabled agent in this domain)
   - Mobile tailnet access path is a SEPARATE lane (NETWORK_LANE); it is not part of this authority
@@ -42,7 +42,7 @@ owners:
 > authsvc / fleet-92 / CLOSURE_REFREEZE_V2）的 complete standalone whole-authority successor。
 > Owner ruling（2026-09-05，PROCEED_WITH_TWO_LAYER_AUTHORITY_RECONCILIATION）：机械证据证明
 > ACTIVATION_V1 的目标域 ≠ 真实统一生产 Backend（MOBILE_AND_DSH_BACKEND = SAME，
-> ONE_BACKEND = YES，统一 Backend = yanfenma 域 control plane，Product API 127.0.0.1:8787，
+> ONE_BACKEND = YES，统一 Backend = operator 域 control plane，Product API 127.0.0.1:8787，
 > 88-agent registry）。ACTIVATION_V1 不得直接用于该 Backend 的生产事务。
 > 本 Spec 把 activation 从错误的 authsvc/92 deployment 移动到真实统一 Backend。
 > 父授权 V2 的 production_apply_authority = none 由 successor V3 继承；本 Spec 同样
@@ -51,14 +51,14 @@ owners:
 
 ## 1. Goal
 
-在真实统一生产 Backend（yanfenma 域）上，把共享 Codex auth 激活为 canonical credential domain，
+在真实统一生产 Backend（operator 域）上，把共享 Codex auth 激活为 canonical credential domain，
 使本 Goal 的 Luna 业务对象（agt_stock_agent、agt_ceo-agent，以及本域既有 Luna-enabled agent 的
 迁移）通过 `openai-codex / gpt-5.6-luna` 获得真实模型回复——用 accepted V3 的
 ONE_CANONICAL_OWNER_REAUTH 模式建立 canonical store，随后完成 canary 验收。
 
 ```text
 ACTIVATION_END_STATE =
-  canonical store live at /Users/yanfenma/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
+  canonical store live at /Users/operator/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
   AGENTS_CANONICAL = all Luna-enabled agents in this domain resolve credentialFile = canonical path
   STOCK_ACTUAL_PROVIDER = openai-codex; STOCK_ACTUAL_MODEL = gpt-5.6-luna; STOCK_REAL_REPLY = PASS
   CEO_ACTUAL_PROVIDER  = openai-codex; CEO_ACTUAL_MODEL  = gpt-5.6-luna; CEO_REAL_REPLY  = PASS
@@ -113,21 +113,21 @@ EXTERNAL_AUTHORITIES = Yan-Zero/dsh-codex @ 75d98d5b10bb926d53108e49019668c1bde2
 ## 4. Current State (frozen 2026-09-05; re-verify fresh at activation gate)
 
 ```text
-BACKEND = yanfenma-domain unified control plane
+BACKEND = operator-domain unified control plane
   CONTROL_PLANE_IDENTITY_AT_FREEZE = pid 18234, uid 502, gid 20 (staff), started 2026-09-05T09:40:10+08,
-  argv = node /Users/yanfenma/workspace/project/production-dsh-agent-core/scripts/production-runtime.mjs --root /Users/yanfenma/.agent-core
-  (persistent identity = the yanfenma-domain control plane binding 127.0.0.1:8787 and owning
-  /Users/yanfenma/.agent-core; the pid is a scene coordinate)
-DEPLOYMENT_CHECKOUT = /Users/yanfenma/workspace/project/production-dsh-agent-core @ 549dace
+  argv = node /Users/operator/workspace/project/production-dsh-agent-core/scripts/production-runtime.mjs --root /Users/operator/.agent-core
+  (persistent identity = the operator-domain control plane binding 127.0.0.1:8787 and owning
+  /Users/operator/.agent-core; the pid is a scene coordinate)
+DEPLOYMENT_CHECKOUT = /Users/operator/workspace/project/production-dsh-agent-core @ 549dace
   (Merge PR #34 luna-rc8-sync; loader accepts overrides schema version 2 ONLY)
-DSH_HARNESS_ROOT_AT_FREEZE = /Users/yanfenma/workspace/github/deepseek-harness/.worktree/luna-production-rc8-20260822-090003
-REGISTRY = /Users/yanfenma/.agent-core/agents.json; FLEET_COUNT = 88 (fresh-verified 2026-09-05)
-HOMES = 88, drwx------ yanfenma:staff; production root 0700
-CONFIG = /Users/yanfenma/.agent-core/agent-model-overrides.json schema version 2;
+DSH_HARNESS_ROOT_AT_FREEZE = /Users/operator/workspace/github/deepseek-harness/.worktree/luna-production-rc8-20260822-090003
+REGISTRY = /Users/operator/.agent-core/agents.json; FLEET_COUNT = 88 (fresh-verified 2026-09-05)
+HOMES = 88, drwx------ operator:staff; production root 0700
+CONFIG = /Users/operator/.agent-core/agent-model-overrides.json schema version 2;
   exactly one openai-codex subscription route (agt_cto-agent -> gpt-5.6-luna, providerEnv proxy
   127.0.0.1:7890); global default route oc-go/deepseek-v4-flash (429-quota; NOT this Goal's target)
 PER_HOME_OAUTH_IN_DOMAIN = one logical legacy store for agt_cto-agent, two physical candidate
-  paths observed (the agent-home path /Users/yanfenma/.agent-core/homes/agt_cto-agent/.openai-codex-auth.json,
+  paths observed (the agent-home path /Users/operator/.agent-core/homes/agt_cto-agent/.openai-codex-auth.json,
   mtime 2026-08-20, and a second CTO store under the .dsh agents-homes root) — both are stale
   generations; NEITHER is a bootstrap candidate (LEGACY_CONVERGED_BOOTSTRAP_SELECTED = NO). The
   lsof sweep and the zero-per-home proof bind BOTH paths (the authoritative per-home path set for
@@ -180,10 +180,10 @@ The executable's domain-hardcoded constants MUST be parameterized to this domain
 implementation delta against the frozen main bytes:
 
 ```text
-SHARED_CONFIG_PATH = /Users/yanfenma/.agent-core/agent-model-overrides.json
-FENCE_PATH         = /Users/yanfenma/.agent-core/control/shared-codex-migration-fence.json
+SHARED_CONFIG_PATH = /Users/operator/.agent-core/agent-model-overrides.json
+FENCE_PATH         = /Users/operator/.agent-core/control/shared-codex-migration-fence.json
 CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE =
-  /Users/yanfenma/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
+  /Users/operator/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
 PERMISSION PROBES  = same-uid domain model per V3 CTR-SCA-010: uid502 create/replace/read PASS;
   third-uid denied probe via ordinary POSIX bits; the authsvc control-plane ACL probe is REPLACED
   by a canonical-owner (uid502) control-plane probe. No setuid, no ACL machinery, no new uid.
@@ -250,7 +250,7 @@ that exactly ONE reauth happens (CANONICAL_REAUTH_COUNT_MAX = 1):
    runner's `switchFleetConfig` throws unless config is already v3, so credential acquisition
    MUST come after this stage.
 2. quiesce + fence (CTR-ACT2-004); verify canonical domain ABSENT + permissions pre-provisioned
-   (directory created 0700 yanfenma:staff before Owner action);
+   (directory created 0700 operator:staff before Owner action);
 3. verify no per-home runtime writer (lsof sweep on all in-domain OAuth stores) and no canonical
    intent file exists;
 4. provenance inspection (runner `selectAuthoritativeCodexGeneration` over the domain's legacy
@@ -260,7 +260,7 @@ that exactly ONE reauth happens (CANONICAL_REAUTH_COUNT_MAX = 1):
 5. **OWNER GATE (the only one besides exact-head acceptance), executed INSIDE the runner's
    `ownerReauthCanonical` binding**: the Owner performs ONE interactive OpenAI Codex login that
    writes DIRECTLY into the canonical store
-   (`/Users/yanfenma/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json`).
+   (`/Users/operator/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json`).
    The exact entrypoint command is frozen in the transaction script and reviewed by the pre-apply
    audit; it MUST be a mechanism that targets the canonical filename itself (a wrapper around the
    stock `codex` CLI with a store-level redirect, or whatever login mechanism the dsh-codex 0.2.3
@@ -364,7 +364,7 @@ SPEC_ID = AGENT_CORE_FLEET_SHARED_CODEX_AUTH_ACTIVATION_V2
 STATUS = proposed
 SUPERSEDES_ON_ACCEPTANCE = AGENT_CORE_FLEET_SHARED_CODEX_AUTH_ACTIVATION_V1
 PARENT = AGENT_CORE_FLEET_SHARED_CODEX_AUTH_V3 (proposed)
-TARGET_DOMAIN = yanfenma unified backend (Product API 127.0.0.1:8787, root /Users/yanfenma/.agent-core, fleet 88)
+TARGET_DOMAIN = operator unified backend (Product API 127.0.0.1:8787, root /Users/operator/.agent-core, fleet 88)
 CREDENTIAL_ACQUISITION = ONE_CANONICAL_OWNER_REAUTH (exactly one Owner login into canonical store)
 LEGACY_CONVERGED_BOOTSTRAP_SELECTED = NO
 LUNA_BUSINESS_TARGETS = agt_stock_agent, agt_ceo-agent (+ CTO migration case)

@@ -42,7 +42,7 @@ limit. Test logic is unchanged; relative imports are mechanically relocated.
 ## Executed observations and limits
 
 Local evidence root:
-`/Users/yanfenma/workspace/artifacts/dsh-native-arm64-runtime-v1`.
+`/Users/operator/workspace/artifacts/dsh-native-arm64-runtime-v1`.
 Raw receipts stay outside Git; no receipt-of-receipt commits are required.
 
 - EVD-ARM-IMPL-001: official exact arm64 Node v25.6.1 tar SHA256

@@ -51,9 +51,9 @@ export function canonicalOpenAICodexCredentialFileFor(deploymentRoot) {
 /**
  * The EXECUTING security surface's canonical OpenAI Codex store, derived from
  * the default production root of the executing user (the same default the
- * production-runtime layout freezes: `<home>/.agent-core`). On the yanfenma
+ * production-runtime layout freezes: `<home>/.agent-core`). On the operator
  * user domain this is byte-identical to the CTR-ACT2-002 realigned constant
- * (`<yanfenma-home>/.agent-core/shared-credentials/openai-codex/
+ * (`<operator-home>/.agent-core/shared-credentials/openai-codex/
  * .openai-codex-auth.json`); every other deployment domain (the authsvc fleet
  * closure, amendment A2) resolves ITS OWN canonical under its own root. A
  * deploymentRoot-parameterized caller (production seam) passes the runtime's
@@ -78,7 +78,7 @@ export function deploymentRootOfAgentHome(agentHome) {
  * Cross-surface lineage guard: a credentialFile referenced by a provisioning patch must be
  * the canonical store of the SAME deployment root that owns the home being provisioned.
  * This is the enforcement point for "one OAuth lineage per security surface" — persisting
- * the yanfenma canonical into an authsvc-owned home (or vice versa) fails loud here.
+ * the operator canonical into an authsvc-owned home (or vice versa) fails loud here.
  */
 export function assertSameDomainCredentialFile(agentHome, credentialFile) {
   const expected = canonicalOpenAICodexCredentialFileFor(deploymentRootOfAgentHome(agentHome))

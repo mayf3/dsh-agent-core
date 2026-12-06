@@ -96,8 +96,8 @@ def confined_filesystem():
         root = str(Path(directory.name).resolve())
         repo = Path(__file__).resolve().parents[2]
         inputs = [repo, Path(sys.base_prefix), Path(sys.prefix),
-            Path('/Users/yanfenma/workspace/artifacts/DEPLOYMENT_BACKLOG/coherent-v5-ds-update-prep-20260926-v1/artdir/deployment_system.py'),
-            Path('/Users/yanfenma/workspace/artifacts/AGENT_CORE_DEPLOYMENT_SYSTEM_V1/ds-fixed-target-restart-successor-20260924-v5/ds-update-artifacts/deployment_system.py')]
+            Path('/Users/operator/workspace/artifacts/DEPLOYMENT_BACKLOG/coherent-v5-ds-update-prep-20260926-v1/artdir/deployment_system.py'),
+            Path('/Users/operator/workspace/artifacts/AGENT_CORE_DEPLOYMENT_SYSTEM_V1/ds-fixed-target-restart-successor-20260924-v5/ds-update-artifacts/deployment_system.py')]
         original_open, original_close = os.open, os.close
         guard = SandboxOpen(root, inputs, original_open)
         # ONLY this newly created disposable root is qualified before target imports.
