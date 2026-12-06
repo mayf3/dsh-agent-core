@@ -15,7 +15,7 @@ set -euo pipefail
 TS=$(date +%Y%m%d-%H%M%S)
 HOME_DIR="${HOME:-~/user}"
 FORUM_SCRIPT="$HOME_DIR/.openclaw/cron/scripts/forum-scheduler.sh"
-DISPATCHER_DIR="$HOME_DIR/.openclaw/groups/workspace-oc_648db8f3df0ef0249b761ebb0b7a56ab/skills/cron-domain-scheduler/scripts"
+DISPATCHER_DIR="${OPENCLAW_DISPATCH_WORKSPACE:?Set the designated dispatch workspace}/skills/cron-domain-scheduler/scripts"
 AGENTCORE_STORE="$HOME_DIR/.agent-core/scheduler/jobs.json"
 
 echo "=== [1/3] preserve migrated live copies (do not lose migration code) ==="
