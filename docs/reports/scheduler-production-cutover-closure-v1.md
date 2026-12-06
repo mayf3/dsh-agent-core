@@ -48,7 +48,7 @@ KERNEL_CHANGE                  = NONE
 | caller | 部署路径 | 迁移前 bak（12:12:48 保存） | 实测运行版本（恢复前） | 恢复后 |
 |---|---|---|---|---|
 | forum-scheduler.sh | `~/.openclaw/cron/scripts/forum-scheduler.sh` | `forum-scheduler.sh.bak-caller-migration-v1-20260815-121248` | **v6**（agentcore-cron add/list/rm；store=`~/.agent-core/scheduler/jobs.json`） | **v5**（openclaw cron add/list + jobs.json 直读清理） |
-| unified-dispatcher.py | `~/.openclaw/groups/workspace-oc_648db8f3df0ef0249b761ebb0b7a56ab/skills/cron-domain-scheduler/scripts/unified-dispatcher.py` | `unified-dispatcher.py.bak-caller-migration-v1-20260815-121248` | **migrated**（agentcore-cron add；dedup 读 agentcore store） | **pre-migration**（openclaw cron add --at） |
+| unified-dispatcher.py | `~/.openclaw/groups/workspace-oc_00000000000000000000000029a64610/skills/cron-domain-scheduler/scripts/unified-dispatcher.py` | `unified-dispatcher.py.bak-caller-migration-v1-20260815-121248` | **migrated**（agentcore-cron add；dedup 读 agentcore store） | **pre-migration**（openclaw cron add --at） |
 | check-dispatch-health.py | 同目录 `check-dispatch-health.py` | `check-dispatch-health.py.bak-caller-migration-v1-20260815-121248` | **migrated**（agentcore-cron add/rm） | **pre-migration**（openclaw cron add；jobs.json 死 job 清理） |
 
 证据：恢复前逐文件 grep 确认 `AGENTCORE_CRON` / `agentcore-cron add` 写面；备份文件
