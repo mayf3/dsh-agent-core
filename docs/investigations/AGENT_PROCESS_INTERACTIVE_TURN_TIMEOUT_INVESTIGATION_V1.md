@@ -1,7 +1,7 @@
 # AGENT_PROCESS_INTERACTIVE_TURN_TIMEOUT_INVESTIGATION_V1 — Evidence
 
 - 日期: 2026-08-19 · 性质: READ-ONLY INVESTIGATION（无代码 / 无 production timeout / 无 Scheduler / 无重启 / 无 merge）
-- 调查基线: production checkout `/Users/yanfenma/workspace/project/production-dsh-agent-core` @ `93f9acf`（= 运行中代码）；证据根 `/Users/yanfenma/.agent-core`。调查执行时（2026-08-19）main@`053780d` 相对 `93f9acf` 的增量 commit 均 docs-only（packages/ 零差异）；交付时 origin/main 已推进至 `fe2c639`（ChatGPT provider / per-Agent model-override，packages/ 有变更）——已复核：`turn()`/`deliver()` timeout 语义在新 main 逐字不变（`DSH_AGENT_TURN_TIMEOUT ?? '300000'` / `DSH_AGENT_DELIVER_TIMEOUT ?? '30000'`），§2/§3 结论不受影响；新 per-Agent seam 仅覆盖 provider/model，不覆盖 timeout
+- 调查基线: production checkout `/Users/operator/workspace/project/production-dsh-agent-core` @ `93f9acf`（= 运行中代码）；证据根 `/Users/operator/.agent-core`。调查执行时（2026-08-19）main@`053780d` 相对 `93f9acf` 的增量 commit 均 docs-only（packages/ 零差异）；交付时 origin/main 已推进至 `fe2c639`（ChatGPT provider / per-Agent model-override，packages/ 有变更）——已复核：`turn()`/`deliver()` timeout 语义在新 main 逐字不变（`DSH_AGENT_TURN_TIMEOUT ?? '300000'` / `DSH_AGENT_DELIVER_TIMEOUT ?? '30000'`），§2/§3 结论不受影响；新 per-Agent seam 仅覆盖 provider/model，不覆盖 timeout
 - 事故入口: Feishu 回复 `[agent-core] delivery failed: turn timeout for session main (agent agt_shopping-list-agent)`
 
 ---
@@ -14,7 +14,7 @@
 |---|---|---|
 | agentId | `agt_shopping-list-agent`（购物清单管家） | agents.json / err.log |
 | sessionId | `main`（DSH native session，workspace-bound） | err.log:262-263 |
-| Feishu conversation | group `oc_96ba3f8c3476edac2fb64ee89f842f4e` | err.log:261 |
+| Feishu conversation | group `oc_000000000000000000000000078d6589` | err.log:261 |
 | production runtime PID | 34875，启动 2026-08-18 18:19:47 | `ps` |
 | AgentProcess PID | **25059**（`dsh --profile agent-core-production`，deepseek-harness CLI），启动 2026-08-19 09:59:33，**至今存活（调查时已运行 >12h）** | `ps -p 25059` |
 | provider / model | `oc-go`（`https://opencode.ai/zen/go/v1`，openai-completions）/ `deepseek-v4-flash`，maxTokens 8192 | 运行进程 env `DSH_AGENT_PROVIDER`/`DSH_AGENT_MODEL` + session `request/header` + home settings.yaml |
