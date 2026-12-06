@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 HERE = Path(__file__).parent
-BASE = Path('/Users/yanfenma/workspace/artifacts/DEPLOYMENT_BACKLOG')
+BASE = Path('/Users/operator/workspace/artifacts/DEPLOYMENT_BACKLOG')
 PRIOR = BASE/'p0-travel-terminal-readback-20260928-v14'
 OUT = BASE/'HR-CTO-OWNER-SENDER-FIXED-READBACK-20260928-v1'
 DS_SHA = 'daeb44fc0c23a7a2949519a5d6abcc9459e38936e10bc704d85b25794f7a74d6'

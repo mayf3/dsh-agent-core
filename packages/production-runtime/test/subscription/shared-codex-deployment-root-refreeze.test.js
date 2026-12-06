@@ -16,11 +16,11 @@
  *     root's own store; a foreign surface's lineage (or any other path) fails
  *     closed on every seam;
  *   - all three seams agree on the domain owner for a given root;
- *   - the yanfenma user-domain values stay byte-identical to the CTR-ACT2-002
+ *   - the operator user-domain values stay byte-identical to the CTR-ACT2-002
  *     realignment (same config validates, same fence path);
  *   - mechanically mirroring the installer's cross-surface gate
  *     (trusted-cp-deploy-install.sh section-8 scan): none of the three seam
- *     SOURCE files carries a /Users/yanfenma literal, so the packed authsvc
+ *     SOURCE files carries a /Users/operator literal, so the packed authsvc
  *     app closure is self-consistent.
  */
 import assert from 'node:assert/strict'
@@ -45,9 +45,9 @@ import {
 } from '../../src/shared-codex-migration-executable.js'
 
 const USER_ROOT = join(homedir(), '.agent-core')
-const YANFENMA_ROOT = '/Users/yanfenma/.agent-core'
+const OPERATOR_ROOT = '/Users/operator/.agent-core'
 const AUTHSVC_ROOT = '/Users/authsvc/.agent-core'
-const YANFENMA_CANONICAL = canonicalOpenAICodexCredentialFileFor(YANFENMA_ROOT)
+const OPERATOR_CANONICAL = canonicalOpenAICodexCredentialFileFor(OPERATOR_ROOT)
 const AUTHSVC_CANONICAL = canonicalOpenAICodexCredentialFileFor(AUTHSVC_ROOT)
 const FOREIGN_PATH = '/tmp/some-other-surface/.openai-codex-auth.json'
 const OK = ['node', '-e', 'process.exit(0)']
@@ -132,7 +132,7 @@ function migrationRig({ canonical, sharedConfig, thirdPartyPath = false } = {}) 
   return { root, config, events, cleanup, sharedPath }
 }
 
-test('gate mirror: no /Users/yanfenma literal in any of the three seam source files', () => {
+test('gate mirror: no /Users/operator literal in any of the three seam source files', () => {
   // Mechanically mirrors the trusted-cp-deploy-install.sh cross-surface scan
   // over the PACKED app tree (src only — tests are never packed). The frozen
   // 2097e4f pack failed exactly this scan on these three files.
@@ -144,7 +144,7 @@ test('gate mirror: no /Users/yanfenma literal in any of the three seam source fi
   for (const [seam, relative] of seamFiles) {
     const file = fileURLToPath(new URL(relative, import.meta.url))
     const source = readFileSync(file, 'utf8')
-    assert.equal(source.includes('/Users/yanfenma'), false, `${seam} must not hardcode the user-domain path literal`)
+    assert.equal(source.includes('/Users/operator'), false, `${seam} must not hardcode the user-domain path literal`)
   }
 })
 
@@ -152,10 +152,10 @@ test('seam A: the canonical constant is the EXECUTING surface canonical and agre
   assert.equal(PROVISIONING_CANONICAL, CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE)
   assert.equal(CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE, canonicalOpenAICodexCredentialFileFor(USER_ROOT))
   // The frozen user-domain value is preserved when this suite runs on the
-  // yanfenma surface (CTR-ACT2-002 byte-freeze), and the authsvc root derives
+  // operator surface (CTR-ACT2-002 byte-freeze), and the authsvc root derives
   // ITS OWN canonical — never the user-domain path.
-  if (USER_ROOT === YANFENMA_ROOT) {
-    assert.equal(CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE, '/Users/yanfenma/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json')
+  if (USER_ROOT === OPERATOR_ROOT) {
+    assert.equal(CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE, '/Users/operator/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json')
   }
   assert.equal(canonicalOpenAICodexCredentialFileFor(AUTHSVC_ROOT), '/Users/authsvc/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json')
   assert.notEqual(canonicalOpenAICodexCredentialFileFor(AUTHSVC_ROOT), CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE)
@@ -178,7 +178,7 @@ test('seam B: loader refuses a foreign surface lineage under a pinned deployment
   const file = join(dir, 'agent-model-overrides.json')
   // The user-domain canonical referenced from the authsvc surface — the exact
   // contamination shape the B7 gate exists to prevent (§5).
-  writeCatalog(file, YANFENMA_CANONICAL)
+  writeCatalog(file, OPERATOR_CANONICAL)
   assert.throws(
     () => loadAgentModelOverrides(file, ['agt_cto-agent'], { deploymentRoot: AUTHSVC_ROOT }),
     (e) => codeOf(e) === 'AGENT_MODEL_OVERRIDE_INVALID',
@@ -195,13 +195,13 @@ test('seam B: explicit user-domain deploymentRoot preserves the frozen loader co
   const dir = mkdtempSync(join(tmpdir(), 'acr-refreeze-userdomain-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const file = join(dir, 'agent-model-overrides.json')
-  writeCatalog(file, YANFENMA_CANONICAL)
-  const loaded = loadAgentModelOverrides(file, ['agt_cto-agent'], { deploymentRoot: YANFENMA_ROOT })
-  assert.equal(loaded.resolve('agt_cto-agent', { provider: 'oc-go', model: 'deepseek-v4-flash' }).credentialFile, YANFENMA_CANONICAL)
+  writeCatalog(file, OPERATOR_CANONICAL)
+  const loaded = loadAgentModelOverrides(file, ['agt_cto-agent'], { deploymentRoot: OPERATOR_ROOT })
+  assert.equal(loaded.resolve('agt_cto-agent', { provider: 'oc-go', model: 'deepseek-v4-flash' }).credentialFile, OPERATOR_CANONICAL)
   // And the authsvc canonical stays foreign on the user domain.
   writeCatalog(file, AUTHSVC_CANONICAL)
   assert.throws(
-    () => loadAgentModelOverrides(file, ['agt_cto-agent'], { deploymentRoot: YANFENMA_ROOT }),
+    () => loadAgentModelOverrides(file, ['agt_cto-agent'], { deploymentRoot: OPERATOR_ROOT }),
     (e) => codeOf(e) === 'AGENT_MODEL_OVERRIDE_INVALID',
   )
 })
@@ -234,7 +234,7 @@ test('seam C: the migration executable runs the authsvc domain end to end — ow
     // The fleet config was stamped with the authsvc canonical — never the
     // user-domain path.
     assert.equal(readFileSync(t.sharedPath, 'utf8').includes(AUTHSVC_CANONICAL), true)
-    assert.equal(readFileSync(t.sharedPath, 'utf8').includes('/Users/yanfenma'), false)
+    assert.equal(readFileSync(t.sharedPath, 'utf8').includes('/Users/operator'), false)
     assert.equal(readFileSync(t.events, 'utf8'), 'STOCK\nCEO\nCTO\n')
   } finally { t.cleanup() }
 })
@@ -250,7 +250,7 @@ test('seam C: a config mixing two surfaces fails closed (SHARED_CODEX_PATH_INVAL
   } finally { t.cleanup() }
   const mixed = migrationRig({
     canonical: AUTHSVC_CANONICAL,
-    sharedConfig: '/Users/yanfenma/.agent-core/agent-model-overrides.json',
+    sharedConfig: '/Users/operator/.agent-core/agent-model-overrides.json',
   })
   try {
     assert.throws(() => executeFleetSharedCodexMigration(mixed.config), (e) => codeOf(e) === 'SHARED_CODEX_PATH_INVALID')
@@ -266,21 +266,21 @@ test('seam C: a non-canonical-shaped credential path fails closed', () => {
 
 test('seam C: the user-domain transaction keeps the frozen CTR-ACT2-002 behavior byte-identically', () => {
   const t = migrationRig({
-    canonical: YANFENMA_CANONICAL,
-    sharedConfig: '/Users/yanfenma/.agent-core/agent-model-overrides.json',
+    canonical: OPERATOR_CANONICAL,
+    sharedConfig: '/Users/operator/.agent-core/agent-model-overrides.json',
   })
   try {
     const report = executeFleetSharedCodexMigration(t.config)
     assert.equal(report.canonicalReauthCount, 0)
     // Exactly the historical fence location under the transaction root.
-    const fence = JSON.parse(readFileSync(under(t.root, '/Users/yanfenma/.agent-core/control/shared-codex-migration-fence.json'), 'utf8'))
+    const fence = JSON.parse(readFileSync(under(t.root, '/Users/operator/.agent-core/control/shared-codex-migration-fence.json'), 'utf8'))
     assert.deepEqual(fence, { version: 1, lunaDispatchQuiesced: true, refreshWritersQuiesced: true })
-    assert.equal(readFileSync(t.sharedPath, 'utf8').includes(YANFENMA_CANONICAL), true)
+    assert.equal(readFileSync(t.sharedPath, 'utf8').includes(OPERATOR_CANONICAL), true)
   } finally { t.cleanup() }
 })
 
 test('all three seams agree on the domain owner for a given deployment root', (t) => {
-  for (const root of [YANFENMA_ROOT, AUTHSVC_ROOT]) {
+  for (const root of [OPERATOR_ROOT, AUTHSVC_ROOT]) {
     const own = canonicalOpenAICodexCredentialFileFor(root)
     // seam A produces it, seam B accepts it (and only it) under the root,
     // seam C accepts it as the transaction's canonical (shape check is the

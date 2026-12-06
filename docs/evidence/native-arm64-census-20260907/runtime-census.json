@@ -49,13 +49,13 @@
   "business_launch": {
     "Label": "ai.agent-core.runtime",
     "ProgramArguments": [
-      "/Users/yanfenma/.agent-core/control/agent-core-runtime-glm53-wrapper.zsh"
+      "/Users/operator/.agent-core/control/agent-core-runtime-glm53-wrapper.zsh"
     ],
-    "WorkingDirectory": "/Users/yanfenma/workspace/project/production-dsh-agent-core",
+    "WorkingDirectory": "/Users/operator/workspace/project/production-dsh-agent-core",
     "UserName": null,
     "KeepAlive": true,
     "selected_env": {
-      "DSH_HARNESS_ROOT": "/Users/yanfenma/workspace/github/deepseek-harness/.worktree/luna-production-rc8-20260822-090003",
+      "DSH_HARNESS_ROOT": "/Users/operator/workspace/github/deepseek-harness/.worktree/luna-production-rc8-20260822-090003",
       "DSH_AGENTS_HOME": null,
       "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
       "DSH_AGENT_CHILD_UID": null,
@@ -88,7 +88,7 @@
     "file_sha256": "9019f07178c13b0caa0d0dacfdc952665ddc20b2ab42b9076e28dd089004566b"
   },
   "app_source": {
-    "path": "/Users/yanfenma/workspace/project/production-dsh-agent-core",
+    "path": "/Users/operator/workspace/project/production-dsh-agent-core",
     "head": "549dacea95f918416dc06a534a21d8e16be5ce83",
     "wip_paths": [
       " M packages/agent-provisioning/src/index.js",
@@ -108,7 +108,7 @@
     "dirty_count": 13
   },
   "harness_source": {
-    "path": "/Users/yanfenma/workspace/github/deepseek-harness/.worktree/luna-production-rc8-20260822-090003",
+    "path": "/Users/operator/workspace/github/deepseek-harness/.worktree/luna-production-rc8-20260822-090003",
     "head": "514ab7b0029141b88c807704764d0d3e1eea1da4",
     "wip_paths": [],
     "dirty_count": 0

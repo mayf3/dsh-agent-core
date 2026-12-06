@@ -337,7 +337,7 @@ backlink 或对其他 main authority 的 lifecycle 改写借 PR #70 带入 main�
   ABSENT → 本 Agent 当前有效路由 = 全局 env route，无任何 override、无链。
   Basis: `OBS-003`。
 - `STATE-003` — 本 Spec 的 route[0]（zai/glm-5.3）是**目标政策**，不是当前
-  现值；zai/glm-5.3 曾在旧 root（yanfenma）生产会话真实执行（2026-08-20
+  现值；zai/glm-5.3 曾在旧 root（operator）生产会话真实执行（2026-08-20
   21:58 → 2026-08-21 07:13，14 request/header），authsvc runtime 下未执行、
   catalog tuple 未核实。Basis: PR #60 retained historical evidence（非 authority）与 `OBS-012`。
 - `STATE-004` — Luna 路由未就绪：新 Home 无 OAuth Credential、dsh-codex
@@ -371,7 +371,7 @@ backlink 或对其他 main authority 的 lifecycle 改写借 PR #70 带入 main�
   `/Users/authsvc/.agent-core/homes/agt_cto-agent/`：无
   `.openai-codex-auth.json`；`profiles/node_modules` 无 dsh-codex entry。
 - `OBS-005` — 旧 credential 仍在（只读，2026-08-25）。
-  `/Users/yanfenma/.agent-core/homes/agt_cto-agent/.openai-codex-auth.json`
+  `/Users/operator/.agent-core/homes/agt_cto-agent/.openai-codex-auth.json`
   存在，mode 0600，2092 bytes，mtime 2026-08-20。内容未读取。
 - `OBS-006` — 单 route 配置 + 代码常量锁定。
   `packages/production-runtime/src/model-overrides.js:206`

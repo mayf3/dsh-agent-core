@@ -17,7 +17,7 @@ accepted_reviewed_head: ac10e9ae2e0cefe6b7acfabf4fe1d90bfa0a3b39
 accepted_reviewed_spec_sha256: 01319d7f0ede5f20ad992857b7986c14728b9333ac4ca712b4f9dc6f2a70d688
 independent_review_sha256: 7ae15f6c7d598d6aec0de14fdc732b1ace51a2628a8d83d5c367399f94a63d2a
 delegated_acceptance_sha256: afd5d4a81525dda96b8b1eef94a6897db426788f2f7b2b275bbb22218a15015c
-delegated_acceptance_record: /Users/yanfenma/workspace/artifacts/DEPLOYMENT_BACKLOG/HR-ADMIN-AER-C02-DELEGATED-ACCEPTANCE-20260928-v1/ACCEPTANCE.json
+delegated_acceptance_record: /Users/operator/workspace/artifacts/DEPLOYMENT_BACKLOG/HR-ADMIN-AER-C02-DELEGATED-ACCEPTANCE-20260928-v1/ACCEPTANCE.json
 ---
 
 # Fixed s256 admin emergency recovery — proposal

@@ -8,7 +8,7 @@ DONE_WHEN = NORMAL_AGENT_AUTHORING_USABILITY_PRODUCTION_PASS
 
 Owner mayf3 dispatched the Goal in Codex task 01a07623-dea0-75a0-a693-af99c43166f4
 on 2026-09-06 by `/goal 从附件里找合适的目标去执行`.
-Attachment source: /Users/yanfenma/.codex/attachments/ed752131-f690-42ca-9b1f-441b1ba44458/pasted-text-1.txt
+Attachment source: /Users/operator/.codex/attachments/ed752131-f690-42ca-9b1f-441b1ba44458/pasted-text-1.txt
 Attachment SHA256: ade195d4b1928e49898540a9ea6bb5dc29a3e3f5d9b28bfa7298901eb000bb0b
 The attachment authorizes bounded investigation, docs, independent review/repair,
 implementation under accepted contracts, merge, controlled deployment, normal Agent
@@ -24,8 +24,8 @@ BASE_HEAD dsh = a95410e6c771c11f786a2f9a024b18931fecfdb4
 BASE_HEAD svc = e297ff1f3913133058d97bb30bcf8f63b3e137f9
 GitHub main freshly fetched 2026-09-06; shared checkouts not edited.
 Isolated branch in both repositories: codex/workflow-authoring-usability-v1.
-Dsh worktree: /Users/yanfenma/workspace/worktrees/dsh-authoring-usability-v1
-Svc worktree: /Users/yanfenma/workspace/worktrees/svc-authoring-usability-v1
+Dsh worktree: /Users/operator/workspace/worktrees/dsh-authoring-usability-v1
+Svc worktree: /Users/operator/workspace/worktrees/svc-authoring-usability-v1
 
 Lane A = NEW_SEMANTIC_AUTHORITY_REQUIRED (service public diagnostics NEW;
 Broker's frozen opaque-error contract requires V3 SUPERSEDE).

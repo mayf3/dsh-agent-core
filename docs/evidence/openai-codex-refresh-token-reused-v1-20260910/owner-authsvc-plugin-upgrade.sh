@@ -36,12 +36,12 @@
 #   sudo bash owner-authsvc-plugin-upgrade.sh --rollback   # reconcile latest preimage
 #   bash owner-authsvc-plugin-upgrade.sh --selftest        # offline
 
-AMENDMENT_ACCEPTED_MARKER=/Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/openai-codex-refresh-token-reused-v1-20260910/AMENDMENT_ACCEPTED.marker
-EVIDENCE_DIR=/Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/openai-codex-refresh-token-reused-v1-20260910
-FROZEN_TGZ=/Users/yanfenma/.agent-core/staging/chatgpt-subscription-provider-v1-authsvc/dsh-codex-0.2.3-75d98d5b.tgz
-FROZEN_TGZ_SHA_FILE=/Users/yanfenma/.agent-core/staging/chatgpt-subscription-provider-v1-authsvc/dsh-codex-0.2.3-75d98d5b.tgz.sha256
-FROZEN_SCOPES_TGZ=/Users/yanfenma/.agent-core/staging/chatgpt-subscription-provider-v1-authsvc/codex-deps-scopes-rc8.tgz
-FROZEN_SCOPES_TGZ_SHA_FILE=/Users/yanfenma/.agent-core/staging/chatgpt-subscription-provider-v1-authsvc/codex-deps-scopes-rc8.tgz.sha256
+AMENDMENT_ACCEPTED_MARKER=/Users/operator/workspace/project/dsh-agent-core/docs/evidence/openai-codex-refresh-token-reused-v1-20260910/AMENDMENT_ACCEPTED.marker
+EVIDENCE_DIR=/Users/operator/workspace/project/dsh-agent-core/docs/evidence/openai-codex-refresh-token-reused-v1-20260910
+FROZEN_TGZ=/Users/operator/.agent-core/staging/chatgpt-subscription-provider-v1-authsvc/dsh-codex-0.2.3-75d98d5b.tgz
+FROZEN_TGZ_SHA_FILE=/Users/operator/.agent-core/staging/chatgpt-subscription-provider-v1-authsvc/dsh-codex-0.2.3-75d98d5b.tgz.sha256
+FROZEN_SCOPES_TGZ=/Users/operator/.agent-core/staging/chatgpt-subscription-provider-v1-authsvc/codex-deps-scopes-rc8.tgz
+FROZEN_SCOPES_TGZ_SHA_FILE=/Users/operator/.agent-core/staging/chatgpt-subscription-provider-v1-authsvc/codex-deps-scopes-rc8.tgz.sha256
 TX_SCHEMA_VERSION=1
 EXPECTED_FLEET=92   # production fleet cardinality; overridden ONLY in selftest/probe via TXPROBE
 set -u
@@ -1082,7 +1082,7 @@ do_apply() {
   check_prior_upgrade_state || { release_tx_lock; exit 1; }
   local n; n=$(jq -r '.overrides | length' "$CONFIG")
   echo "fleet_config_overrides=$n (v$(jq -r .version "$CONFIG"))"
-  case "$CANONICAL" in /Users/yanfenma/*) echo "STOP target under /Users/yanfenma"; exit 1;; esac
+  case "$CANONICAL" in /Users/operator/*) echo "STOP target under /Users/operator"; exit 1;; esac
   [ -f "$CANONICAL" ] || { echo "ABORT canonical missing"; exit 1; }
   echo "TARGET_CREDENTIAL_FILE=$CANONICAL OWNER=$(stat -f '%Su:%Sg' "$CANONICAL") MODE=$(stat -f '%Sp' "$CANONICAL")"
   echo "FRESH_RECONCILIATION preimage = temporary-bridge state (92 fresh copies of lineage 1d4278a8be53; Aug-31 generation superseded)"
@@ -1173,7 +1173,7 @@ do_apply() {
 
   echo "## 10. exactly ONE credential-layer model request (failure AUTO-ROLLBACKS)"
   canary_out=$(AS_USER "${PROXY_ENV[@]}" DRIVER_CREDENTIAL_FILE="$CANONICAL" DRIVER_PROFILES_NODE_MODULES="$GEN_DIR/dsh-codex/node_modules" "$NODE" \
-    /Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/openai-codex-refresh-token-reused-v1-20260910/codex-credential-driver.mjs canary 2>&1)
+    /Users/operator/workspace/project/dsh-agent-core/docs/evidence/openai-codex-refresh-token-reused-v1-20260910/codex-credential-driver.mjs canary 2>&1)
   canary_rc=$?
   printf '%s\n' "$canary_out" | grep -v 'refresh_sha12'
   [ $canary_rc -eq 0 ] || gate_fail_exit MODEL_CANARY_FAIL

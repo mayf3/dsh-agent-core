@@ -209,7 +209,7 @@ OBSERVATION_PARENT_BLOB   = dfb1742349036270b1476c4a6bc2f6fbf650b9f8
 OBSERVATION_PARENT_SHA256 = 980ae7519b4f11cad6b2f6a442aa66eb81dec0f9074c03653b2f9cc9f4049e8c
 DEPLOYMENT_GRANDPARENT    = AGENT_CORE_WORKFLOW_TRANSITION_PINNED_HOTFIX_DEPLOYMENT_V1
 GOVERNING_FRAMEWORK       = AGENT_DEVELOPMENT_GOVERNANCE_ADOPTION_V0
-SCHEME_AUDIT_REPORT       = /Users/yanfenma/workspace/deployment-artifacts/
+SCHEME_AUDIT_REPORT       = /Users/operator/workspace/deployment-artifacts/
                             workflow-transition-goal-state/reports/SCHEME_AUDIT_R1.md
 SCHEME_AUDIT_SHA256       = 4ff6defe810f302a93f8d529f5206b54141ced549119e12ceb368b6b86eebd74
 R12_STOP_RECORD_SHA256    = ab5e87230ff8696ab00387dac9b2d4e4bd78af929bc96e4b7d610c1e7751953d
@@ -311,7 +311,7 @@ purpose of the observation authority.
 - Result: complete observed set `[]`; target SHA-256 unchanged
   (`d162670d64227613bf5c8004fc8491a296f62835722f3bdcde7ddc4131890f8e`);
   no candidate instantiated, no privileged execution
-- Provenance: `/Users/yanfenma/workspace/deployment-artifacts/
+- Provenance: `/Users/operator/workspace/deployment-artifacts/
   workflow-transition-goal-state/GOAL_STATE.json` and
   `workflow-root-xattr-observation-xobs-r12-…-build-evidence/
   SCHEME_AUDIT_REQUIRED.md`
