@@ -7,7 +7,7 @@ Goal: RESTORE_BUILD_IN_PUBLIC_END_TO_END（North Star）。Source 阶段已闭�
 ## §0 Owner 决策（已指定 2026-09-15）
 
 ```text
-CANONICAL_SCHEDULER_OPS_TARGET = { "channel": "feishu", "to": "oc_f2a6606689691fd7f0a7c7078a0bf2e9" }
+CANONICAL_SCHEDULER_OPS_TARGET = { "channel": "feishu", "to": "oc_000000000000000000000000f5ed3350" }
 ```
 
 Owner 明示指定（非机械兜底）。该群即现行 W1 `SCHEDULER_WATCHDOG_ALERT_TO` 投递群，bot 投递链路已被生产证明。
