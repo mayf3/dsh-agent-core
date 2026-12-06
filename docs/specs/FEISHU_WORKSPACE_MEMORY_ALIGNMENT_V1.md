@@ -210,8 +210,8 @@ OLD_MIXED_MEMORY = ARCHIVE_ONLY
 CONVERSATION_WORKSPACE_ESTABLISHMENT =
   对现有 Feishu conversation，只需要建立新的明确 Workspace：
     workspaceId = conversationId              （FEISHU_WORKSPACE_ID，裸 oc_<chatId>）
-    例：oc_92332c45c1cac2ef89857abfee8ed762
-        -> <workspaceRoot>/oc_92332c45c1cac2ef89857abfee8ed762
+    例：oc_000000000000000000000000cd429467
+        -> <workspaceRoot>/oc_000000000000000000000000cd429467
   → ensureWorkspace(conversationId) 幂等创建；**允许新建空 Workspace**
     （seed AGENTS.md 即可；不为保留 agt_stock_agent/MEMORY.md 引入复杂迁移）。
 
@@ -236,8 +236,8 @@ EXISTING_BINDING_CUTOVER =
   显式改为：
     workspace = <conversationId>
   例：
-    feishu:oc_92332c45c1cac2ef89857abfee8ed762 -> workspace 'oc_92332c45c1cac2ef89857abfee8ed762'
-    feishu:oc_9dd74b9ed02ce216951260a381eb502d -> workspace 'oc_9dd74b9ed02ce216951260a381eb502d'
+    feishu:oc_000000000000000000000000cd429467 -> workspace 'oc_000000000000000000000000cd429467'
+    feishu:oc_000000000000000000000000535899f4 -> workspace 'oc_000000000000000000000000535899f4'
 
   LEGACY_GENERIC_FALLBACK = KEEP
     （workspace=null → resolveWorkspace(agentId) 对 generic legacy binding 继续保留）
@@ -409,15 +409,15 @@ KERNEL_CHANGE = NONE
 Feishu binding（`~/.agent-core/bindings/bindings.json`，source-verified）：
 
 ```text
-feishu:oc_92332c45c1cac2ef89857abfee8ed762   # 群「大侠 - 小虾米」（legacy）
+feishu:oc_000000000000000000000000cd429467   # 群「大侠 - 小虾米」（legacy）
   activeAgentId = agt_stock_agent
   activeSessionId = main
   workspace = null                            # legacy fallback → resolveWorkspace(agt_stock_agent)
 
-feishu:oc_9dd74b9ed02ce216951260a381eb502d   # 新私聊（conversation-specific workspace）
+feishu:oc_000000000000000000000000535899f4   # 新私聊（conversation-specific workspace）
   activeAgentId = agt_stock_agent
-  activeSessionId = main-oc_9dd74b9ed02ce216951260a381eb502d
-  workspace = "feishu-oc_9dd74b9ed02ce216951260a381eb502d"   # 现行 feishu- 字面量
+  activeSessionId = main-oc_000000000000000000000000535899f4
+  workspace = "feishu-oc_000000000000000000000000535899f4"   # 现行 feishu- 字面量
 ```
 
 对应 native session（`~/.agent-core/homes/agt_stock_agent/sessions/`，persisted JSONL header）：
@@ -493,15 +493,15 @@ FEISHU_WORKSPACE_ID_LITERAL_NOT_FROZEN = CONFIRMED（accepted Spec 明示）
 BARE_CONVERSATION_ID_PASSES_WORKSPACE_ID_VALIDATION = CONFIRMED（执行验证）
   - validateWorkspaceId/sanitizeAgentId（workspace-bootstrap/src/paths.js:60,135-149）只允许
     [A-Za-z0-9_-]（禁 / \ . NUL、禁 absolute、禁 overlong、禁首尾空格）
-  - node 实测：'oc_92332c45c1cac2ef89857abfee8ed762' / 'oc_9dd74b9ed02ce216951260a381eb502d'
-    / 'oc_0480991b97f1e27c96514ac66b4f122c' → resolveWorkspace → <root>/<id> 全部 OK
+  - node 实测：'oc_000000000000000000000000cd429467' / 'oc_000000000000000000000000535899f4'
+    / 'oc_00000000000000000000000064416edc' → resolveWorkspace → <root>/<id> 全部 OK
   - 注意：thread/sender scope conversationId 含 ':'（oc_A:topic:omt_B），必须复用现有
     normalize（replace [^A-Za-z0-9_-] → '-'）才满足“单安全 path component”语义
   - 现有测试 workspace-id.test.js:33-40 以 'feishu-oc_92332…' 为例值；bare oc_* 同过同规则
 
 OPENCLAW_REFERENCE_MODEL = workspace-oc_<chatId>，conversation 决定 workspace
   - 实测 ~/.openclaw/groups/ 下 90 个 workspace-oc_*（含生产股票群
-    workspace-oc_0480991b97f1e27c96514ac66b4f122c，完整内容：AGENTS.md/MEMORY.md/SOUL.md/
+    workspace-oc_00000000000000000000000064416edc，完整内容：AGENTS.md/MEMORY.md/SOUL.md/
     TODO.md/TRACKING.md/…，非空、非 symlink）
   - docs/investigations/test-agent-feishu-product-semantics-v1.md（PASS）：
     OPENCLAW_REFERENCE_BEHAVIOR = workspace stored per peer(group) —— workspace-oc_<chatId>，
@@ -643,8 +643,8 @@ FEISHU_WORKSPACE_ID = conversationId
 
 一个 Feishu conversation = 一个固定 Workspace（保持 OpenClaw 心智模型）：
 
-  oc_92332c45c1cac2ef89857abfee8ed762
-    → <workspaceRoot>/oc_92332c45c1cac2ef89857abfee8ed762
+  oc_000000000000000000000000cd429467
+    → <workspaceRoot>/oc_000000000000000000000000cd429467
 
 scope 规则：
   - p2p / group scope：conversationId === chatId（oc_*）→ workspaceId = chatId（bare）
@@ -686,8 +686,8 @@ EXISTING_WORKSPACE_DATA_MIGRATION = DEFINED / NOT_EXECUTED（本轮只冻结；�
 
 现状（runtime-verified）：
   - OpenClaw：~/.openclaw/groups/workspace-oc_<chatId>（90 个）。
-    生产股票群 oc_0480991b97f1e27c96514ac66b4f122c 存在完整工作目录：
-    ~/.openclaw/groups/workspace-oc_0480991b97f1e27c96514ac66b4f122c/
+    生产股票群 oc_00000000000000000000000064416edc 存在完整工作目录：
+    ~/.openclaw/groups/workspace-oc_00000000000000000000000064416edc/
     （AGENTS.md / MEMORY.md / SOUL.md / TODO.md / TRACKING.md / memory/ / …，非 symlink）
   - Agent Core（现行）：~/.agent-core/workspaces/agt_stock_agent = 群「大侠 - 小虾米」
     legacy fallback 的 cwd，含完整股票 agent 内容（OpenClaw cutover 的 Agent Core 侧载体）；
@@ -731,16 +731,16 @@ EXISTING_WORKSPACE_DATA_MIGRATION = DEFINED / NOT_EXECUTED（本轮只冻结；�
     - 不继承 / OpenClaw 无对应目录 -> 新建空 Workspace（同样合法）。
     - 实例（现行白名单）：
         feishu:oc_92332c45… : OpenClaw 无 workspace-oc_92332c45…（0 命中）
-            -> 新建空 Workspace：oc_92332c45c1cac2ef89857abfee8ed762
+            -> 新建空 Workspace：oc_000000000000000000000000cd429467
         feishu:oc_9dd74b9ed… : OpenClaw 无对应目录 -> 新建空 Workspace：
-            oc_9dd74b9ed02ce216951260a381eb502d
+            oc_000000000000000000000000535899f4
         （未来生产股票群 oc_0480991b… : OpenClaw 有 workspace-oc_0480991b…
             -> 可选继承，OPTIONAL_ONE_TIME_COPY；或新建空）
 
   MIGRATION_SESSION_POLICY = SESSION_WRITE_CONTRACT-compatible（native session 处理，不变）
     - 迁移后 binding.{workspace, activeSessionId} 必须为兼容对：
         legacy 群  ：workspace = oc_92332c45…；activeSessionId =
-                      main-oc_92332c45c1cac2ef89857abfee8ed762（conversationMainSessionId，
+                      main-oc_000000000000000000000000cd429467（conversationMainSessionId，
                       新 native session，首次 turn 时在 new workspace 内 R1 创建）
                       旧 'main' session（persisted cwd=agt_stock_agent）不可在 new workspace
                       内 resume（R3：cwd immutable）→ 保留在原始路径作为历史 archive，
@@ -793,8 +793,8 @@ LEGACY_GENERIC_FALLBACK = KEEP
 
 FEISHU_LEGACY_BINDING_MIGRATION = ONE_TIME_EXPLICIT（只迁移明确选中的 Feishu production bindings）
   - 迁移对象 = 显式白名单（binding key 列表），本轮冻结如下（生产实证行）：
-      1) feishu:oc_92332c45c1cac2ef89857abfee8ed762   （legacy，workspace null → agt_stock_agent）
-      2) feishu:oc_9dd74b9ed02ce216951260a381eb502d   （现行 workspace = feishu-oc_9dd74…，
+      1) feishu:oc_000000000000000000000000cd429467   （legacy，workspace null → agt_stock_agent）
+      2) feishu:oc_000000000000000000000000535899f4   （现行 workspace = feishu-oc_9dd74…，
          字面量对齐为 bare conversationId）
   - 未来被“选中的 Feishu production bindings”（如生产股票群 oc_0480991b… 的正式 cutover）
     必须显式进入同一迁移清单后才可执行；默认 generic 行为永远不迁移。
@@ -806,10 +806,10 @@ FEISHU_LEGACY_BINDING_MIGRATION = ONE_TIME_EXPLICIT（只迁移明确选中的 F
     verification(V1-V5) / BINDING_AUTHORITY_SWITCH_GATE（V1–V5 全过才改 bindings.json）/
     rollback —— 全部按 §ExistingOpenClawWorkspaceDataPolicy（PRODUCT RULING V2 为唯一权威）。
   - 迁移结果（冻结目标行形态，与 product policy 一致）：
-      1) feishu:oc_92332c45… → workspace 'oc_92332c45c1cac2ef89857abfee8ed762'
-                             + activeSessionId 'main-oc_92332c45c1cac2ef89857abfee8ed762'
-      2) feishu:oc_9dd74b9ed… → workspace 'oc_9dd74b9ed02ce216951260a381eb502d'
-                             + activeSessionId 'main-oc_9dd74b9ed02ce216951260a381eb502d'
+      1) feishu:oc_92332c45… → workspace 'oc_000000000000000000000000cd429467'
+                             + activeSessionId 'main-oc_000000000000000000000000cd429467'
+      2) feishu:oc_9dd74b9ed… → workspace 'oc_000000000000000000000000535899f4'
+                             + activeSessionId 'main-oc_000000000000000000000000535899f4'
                           （若选择 artifact 迁移则沿用；否则在 new workspace 重建）
   - 本 Spec 不执行上述任何迁移（SPEC ONLY）。
 ```
