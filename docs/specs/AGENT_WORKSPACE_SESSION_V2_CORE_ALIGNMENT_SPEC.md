@@ -437,7 +437,7 @@ SESSION_SEAM_REDESIGN     = NO
 ### 7.1 真实 group（保持，不迁移）
 
 ```text
-feishu:oc_92332c45c1cac2ef89857abfee8ed762   （「大侠 - 小虾米」真实群）
+feishu:oc_000000000000000000000000cd429467   （「大侠 - 小虾米」真实群）
   → agt_stock_agent
   → main
   → workspace = null
@@ -515,7 +515,7 @@ MIXED_MEMORY_ROLLBACK =
 当前 p2p（transitional compatibility state）：
 
 ```text
-feishu:oc_9dd74b9ed02ce216951260a381eb502d
+feishu:oc_000000000000000000000000535899f4
   → agt_stock_agent
   → explicit feishu-oc_... Workspace
 ```
