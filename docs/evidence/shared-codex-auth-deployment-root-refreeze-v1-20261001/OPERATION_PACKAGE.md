@@ -52,7 +52,7 @@ PROD_AUTH                   = PREPARED（WAITING_PROD_AUTH：STAGE 0→2 全部 
 NEW source worktree .worktrees/b7-refreeze-source-20261001
                     = HEAD d8ddf54605da7b1b9a1f951949e3f6062a6a2004，status clean，
                       tree 18fcc6b83874cd23857a3626ef6ef9aa7920b88d ✓
-plugin tgz  staging /Users/yanfenma/.agent-core/staging/chatgpt-subscription-provider-v1-authsvc/
+plugin tgz  staging /Users/operator/.agent-core/staging/chatgpt-subscription-provider-v1-authsvc/
             dsh-codex-0.2.3-75d98d5b.tgz
                     = d4f0d0ec794a84d9e3daa346a3a51c5d61a5ebf5504ac0397707d298216dfea2 == marker ✓
 scopes tgz  同目录 codex-deps-scopes-rc8.tgz
@@ -72,7 +72,7 @@ marker      docs/evidence/openai-codex-refresh-token-reused-v1-20260910/AMENDMEN
 ```text
 seam A  packages/agent-provisioning/src/shared-codex.js
         CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE = 执行面自身的 canonical
-        （canonicalOpenAICodexCredentialFileFor(<home>/.agent-core)——yanfenma 面取值与
+        （canonicalOpenAICodexCredentialFileFor(<home>/.agent-core)——operator 面取值与
         CTR-ACT2-002 冻结值 byte-identical；authsvc 面在 authsvc 进程下解析为自身 canonical；
         生产消费点全部显式 pin，homedir 非 load-bearing——评审 C9）
 seam B  packages/production-runtime/src/model-overrides.js
@@ -95,7 +95,7 @@ seam C  packages/production-runtime/src/shared-codex-migration-executable.js
 
 ```text
 打包闭包（scripts 白名单 11 项 + packages package.json/src/public-root-entries
-[trusted-app-package-copy.mjs] + bundle-*/profile-* 元数据）内 /Users/yanfenma 字面量 = 0
+[trusted-app-package-copy.mjs] + bundle-*/profile-* 元数据）内 /Users/operator 字面量 = 0
 （新增 gate-mirror 测试机械锁定三 seam 源文件；installer §0b 对全打包集复扫）。
 已知预期例外（评审 GAP-2，非缺陷）：两枚 scan-excluded 工具自身
 （trusted-cp-deploy-install.sh / trusted-cp-hardening-v1-verify.mjs——非 control-plane
@@ -209,7 +209,7 @@ carrier 侧：r12 回滚合同原样（armed ERR/INT/TERM/HUP/EXIT 自动回滚�
 ```text
 canonical 0600/0700、非 symlink、nlink=1、tombstone absent；store poisoned/unavailable ⇒
 admission fail-closed；carrier 任何硬门失败 ⇒ 自动回滚；zero-per-home-open 为硬门；
-one lineage one owner、禁复制 lineage、禁 token surgery、yanfenma credential 永不给
+one lineage one owner、禁复制 lineage、禁 token surgery、operator credential 永不给
 authsvc 消费（§5）——NEW pin 的三 seam 把最后一条从「纪律」升级为「结构拒绝」。
 ```
 
@@ -229,7 +229,7 @@ ACTIVATION_MODE 二选一（Owner 裁定）：RATIFY 当前 lineage（12616dbff1
 ```text
 评审 C7（fresh-context，node v25.6.1 + DSH_HARNESS_ROOT）：provisioning 29/29、
 model-overrides 25/25、model-overrides-runtime 5/5、default-model-route 5/5、
-shared-codex-migration 11/11、yanfenma-realignment 9/9、bootstrap 8/8、compose 12/12、
+shared-codex-migration 11/11、operator-realignment 9/9、bootstrap 8/8、compose 12/12、
 NEW refreeze 三件套 11/11 + 2/2 + 4/4、router trio 37/37 —— 全绿。
 luna-credential-chain 3 败 = pristine main 同款 documented pre-existing（child-spawn 环境，
 PR #312 记录在案）＝ baseline 平价。
@@ -250,7 +250,7 @@ R4 本包冻结件生命周期：staging tgz 与 carrier 为 immutable 冻结字
    NEW pin 为唯一 deploy 输入；上游再需更新 ⇒ 新 amendment/新冻结，禁止原地换件。
 G-1（评审 NON_BLOCKING）canonicalDefaultGlobalRoute 的内建默认 subscription block 仍携带
    执行面（homedir 派生）canonical 而非 layout.root 派生——pre-existing 分歧类（改动前对
-   任意 --root 恒指 yanfenma），生产拓扑不可达（launchd 以面属主运行；A2 pin authsvc 根 =
+   任意 --root 恒指 operator），生产拓扑不可达（launchd 以面属主运行；A2 pin authsvc 根 =
    其 homedir 默认）；未来加固项，不入本包。
 G-2（评审 NON_BLOCKING）两枚 scan-excluded 工具自身仍含字面量（§2.1 已登记）。
 G-3（评审 NON_BLOCKING）os.homedir() 尊重 $HOME：未 pin 的带外调用方在伪造 HOME 下会解析

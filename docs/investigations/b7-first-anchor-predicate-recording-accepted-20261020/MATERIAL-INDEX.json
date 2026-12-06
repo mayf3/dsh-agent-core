@@ -7,16 +7,16 @@
   "requested_reasoning": "ultra",
   "observed_model": "UNKNOWN",
   "unit": {
-    "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/PROPOSED-FIXED-FIRST-ANCHOR-BLOB-SHAPE-PREDICATE-RECORDING-CONTRACT.v1.1.md",
+    "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/PROPOSED-FIXED-FIRST-ANCHOR-BLOB-SHAPE-PREDICATE-RECORDING-CONTRACT.v1.1.md",
     "bytes": 15193,
     "sha256": "20a1c8ef74415e4dc6dd7d4611f7859443189ff7ed9b0e7b7cdb33dd1ca6ddbe"
   },
   "closure": {
-    "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/SOURCE-CLOSURE.v1.1.json",
+    "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/SOURCE-CLOSURE.v1.1.json",
     "bytes": 7827,
     "sha256": "6a875effdaed86b5a16fce5f2d8a5b6f75cbdd32801913eb0302dcb4b3110fa0"
   },
-  "decision_output": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/ORIGINAL-FIXED-FIRST-ANCHOR-BLOB-SHAPE-PREDICATE-RECORDING-TECHNICAL-DECISION.v1.json",
+  "decision_output": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/ORIGINAL-FIXED-FIRST-ANCHOR-BLOB-SHAPE-PREDICATE-RECORDING-TECHNICAL-DECISION.v1.json",
   "scope": "Docs-only newfinite source/resultunit, no code/test/runtime/acquisition",
   "dispatch": {
     "state": "NOT_SENT",
@@ -63,12 +63,12 @@
     "reason": "Allknownownnewdocs andoldsource/rawfail/partial/pubcarrier/evidence protected; no known redundantitem/scan."
   },
   "same_review_delta": {
-    "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/V1-TO-V1.1-PROVENANCE.diff",
+    "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/V1-TO-V1.1-PROVENANCE.diff",
     "bytes": 3243,
     "sha256": "4b9a7fb79e9d10634883ee0b88599b6cb0ff91222f79143ab7685d4fde461142"
   },
   "historical_index": {
-    "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/MATERIAL-INDEX.v1.json",
+    "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-selected-e1c-app-source-export-contract/fixed-first-anchor-blob-shape-predicate-recording-contract/MATERIAL-INDEX.v1.json",
     "bytes": 2719,
     "sha256": "79ed421aa0a5961ca6ba919d19720760e450237c09cee7981f549e2852f53248"
   }

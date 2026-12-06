@@ -92,7 +92,7 @@
 ### 持久化证据
 
 ```
-~/.dsh/agents/agent-demo/sessions/--Users-yanfenma-.dsh-workspaces-agent-demo--/main/session.jsonl
+~/.dsh/agents/agent-demo/sessions/--Users-operator-.dsh-workspaces-agent-demo--/main/session.jsonl
   （150 事件，三轮完整对话）
 ~/.dsh/agents/agent-demo/   ← 该 Agent 专属 DSH_HOME（profiles/sessions/settings.yaml/.credentials.yaml）
 ~/.dsh/workspaces/agent-demo/  ← 该 Agent 专属 workspace

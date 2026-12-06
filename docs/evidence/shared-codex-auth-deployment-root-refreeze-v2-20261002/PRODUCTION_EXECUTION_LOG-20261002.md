@@ -21,7 +21,7 @@ detached at the packet source pin.
 - Old writers stopped: agent-control#183 (v1 deploy, sess_7b627a1e) and #187 (v1 rollback,
   sess_7b627a1e) both show no live writer — process census 2026-10-02T01:5x+0800 found zero
   zcode-cli processes with dsh-agent-core cwd other than pid 46565 (this session); remaining
-  zcode-cli pids 1993 (/Users/yanfenma/ZCodeProject) and 61419 (agent-six-pack-runtime) are
+  zcode-cli pids 1993 (/Users/operator/ZCodeProject) and 61419 (agent-six-pack-runtime) are
   unrelated lanes. Single-writer admission truth = #414 ACTIVE_EXECUTION bound to #191.
 
 ## FROZEN PACKET VERIFICATION (gates before any mutation)
@@ -75,7 +75,7 @@ detached at the packet source pin.
 - 0e custody census receipt (fixed script 7556029d…): CANONICAL_VALID=YES (fresh=true
   tombstone=false); CANONICAL_LINEAGE_REFRESH_SHA12=12616dbff17f;
   AUTHORITATIVE_REFRESH_LINEAGE_COUNT=1; 92 same-lineage copies, 0 foreign;
-  NO_DUPLICATE_CREDENTIAL_PATH=PASS; YANFENMA_LINEAGE_SEPARATE=YES; cross-surface scan hits are
+  NO_DUPLICATE_CREDENTIAL_PATH=PASS; OPERATOR_LINEAGE_SEPARATE=YES; cross-surface scan hits are
   session-transcript paths only (not 505-executed config/code). PRE_ACTIVATION_DONE.
 - Environmental prerequisites: pnpm content store 1.9G/44477 files (repaired 2026-10-01, intact);
   MAIN_REPO node_modules carries @larksuiteoapi + croner (installer §3 dep copy source);
@@ -92,7 +92,7 @@ lineage/expiry on the RATIFY branch; artifacts digest-bound). Proceeding to STAG
 - Executor HEAD/tree gate: PASS (8fc374ca / f60cc9e8, clean worktree).
 - Installer (913e4ee0…, env EXPECTED_SOURCE_SHA/TREE/GENERATION_LABEL_SHA=8fc374ca/f60cc9e8):
   - §0 provenance: HEAD/tree/clean=8fc374ca/f60cc9e8/yes — PASS.
-  - §0b PRE-MUTATION contamination gate: PASS ("no /Users/yanfenma references in the pack source").
+  - §0b PRE-MUTATION contamination gate: PASS ("no /Users/operator references in the pack source").
   - §1 auto-preimage: `agent-core.bak-20261002-021203` created (backup mv).
   - §1a runtime node anchor: /usr/local/Cellar/node/25.6.1_1/bin/node (v25.6.1, arch **x64**).
   - §1b node-runtime REUSED from the auto-preimage (same version v25.6.1, same arch x64) —
@@ -350,7 +350,7 @@ status clean; pin→tip delta = exactly the 9 evidence-dir files, zero src).
   dry-run diff `rsync -ani --delete` live vs preimage = 0 lines (exact).
 - 0e custody census (7556029d…): CANONICAL_VALID=YES fresh=true tombstone=false;
   CANONICAL_LINEAGE_REFRESH_SHA12=12616dbff17f; AUTHORITATIVE_LINEAGE_COUNT=1; 92 same-lineage
-  copies 0 foreign; NO_DUPLICATE_CREDENTIAL_PATH=PASS; YANFENMA_LINEAGE_SEPARATE=YES;
+  copies 0 foreign; NO_DUPLICATE_CREDENTIAL_PATH=PASS; OPERATOR_LINEAGE_SEPARATE=YES;
   cross-surface hits = session transcripts only. Environment: pnpm store 1.9G intact; disk 50Gi;
   MAIN_REPO node_modules @larksuiteoapi+croner present.
 
@@ -474,7 +474,7 @@ tip), agent-control#196 claim `b7-v23-packet-repair-20261002`, this directory (v
   overrides==92 / roster bijection / canonical boundary / tombstone absent" and A3 binds carrier
   r12 (9f835448) whose G3 hard-gate mechanically requires config v2.
 - AGENT_CORE_FLEET_SHARED_CODEX_AUTH_ACTIVATION_V2 (CTR-ACT2, accepted 2026-09-05) governs the
-  yanfenma domain ONLY (explicitly MUST NOT touch /Users/authsvc/**) — but it is the accepted
+  operator domain ONLY (explicitly MUST NOT touch /Users/authsvc/**) — but it is the accepted
   PATTERN authority for this exact transition: one-time "v2→v3 config migration + canonical
   credentialFile injection" in a single quiesce window.
 - The version:3 runtime requirement is main-line f222b59f (2026-08-31, "feat: provision fleet

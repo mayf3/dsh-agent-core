@@ -2,28 +2,28 @@
   "kind": "E42_Q2_FIXED_CALLER_CONTRACT_SOURCE_CLOSURE_V2",
   "status": "PROPOSED_NOT_ACCEPTED_NO_IMPLEMENTATION",
   "contract": {
-    "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/PROPOSED-E42-FIXED-G-BUDGET-CALLER-CONTRACT.v2.md",
+    "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/PROPOSED-E42-FIXED-G-BUDGET-CALLER-CONTRACT.v2.md",
     "bytes": 14462,
     "sha256": "70abd83505b0af98fb6346753d0014834c346e93d20b7bcdfb5d757d2d8e521d"
   },
   "canonical_refs": [
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/E42-Q2-FINITE-PLANNING-CIRCULARITY-ORIGINAL-TECHNICAL-DISPOSITION-20261019.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/E42-Q2-FINITE-PLANNING-CIRCULARITY-ORIGINAL-TECHNICAL-DISPOSITION-20261019.json",
       "bytes": 8961,
       "sha256": "007458fb6bd4ffb9bc51d96966f2d464f96575a61797febc8c2a88582b66e0bb"
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/PROPOSED-E42-Q2-FIXED-G-BUDGET-CONTINUATION.v1.md",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/PROPOSED-E42-Q2-FIXED-G-BUDGET-CONTINUATION.v1.md",
       "bytes": 7529,
       "sha256": "6adee2abf4caef7ffc75334212620d95054d620e4f79d9445badc65626258176"
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/E42-Q2-FINITE-PLAN-STOP-BOUNDARY-SOL-20261019.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/E42-Q2-FINITE-PLAN-STOP-BOUNDARY-SOL-20261019.json",
       "bytes": 16580,
       "sha256": "42de119aa8ae7e4bc1838d3091434cd7f765f57e30d7c862a2bfa924f617f0cf"
     },
     {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/E42-OFFLINE-TYPED-CALLPLAN-P0-COUNTS-SOL-20261019.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/E42-OFFLINE-TYPED-CALLPLAN-P0-COUNTS-SOL-20261019.json",
       "bytes": 11842,
       "sha256": "50c0e073e1e68aba29ce5ed566f3f2855f5dea473b5b623ca1a150c6b7693697"
     }

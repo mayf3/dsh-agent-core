@@ -33,7 +33,7 @@ NEXT_ACTION = OWNER_DECISION on two separately identified exact authorities
 
 | Item | Verified coordinate/result |
 | --- | --- |
-| Isolated worktree | `/Users/yanfenma/.codex/worktrees/hr-replay-provenance-successor/dsh-agent-core`; `HEAD=94eb53c48856d850a77a0d64ada6566f9fcd13d4`; `origin/main=bed1936f990f7a2831cf55ac35716b861570f40e`; `git status --porcelain` empty. |
+| Isolated worktree | `/Users/operator/.codex/worktrees/hr-replay-provenance-successor/dsh-agent-core`; `HEAD=94eb53c48856d850a77a0d64ada6566f9fcd13d4`; `origin/main=bed1936f990f7a2831cf55ac35716b861570f40e`; `git status --porcelain` empty. |
 | Source effect | Candidate diff has only `docs/specs/HR_RESTART_LOST_FENCE_TRUSTED_RECOVERY_SPEC_V2.md` and `docs/specs/README.md`; `git diff --check` passed. No source, tests, profile or production state changed. |
 | Accepted predecessor | Historical reviewed r4 file at `5726f43f9c028a8967720ccaff49a054ee1423e6` hashes to `fb5a5f825900b4c77ff681283cb51b5f914f449adda6789949f39dffeb60ad78`; current accepted lifecycle file hashes to `4d24ac5086969f38db368c94ebef777c1d391bda519419936e41073f554d86f0`. |
 | Successor | V2 full file SHA-256 `62a105cc1cc34160253b938d55637898cb1ff93d75096331d450b2fa042ee259`; normative bytes after frontmatter SHA-256 `183ec2c7c301aefdd6d897d5577e9995dde75f06a9b0eef686b3fbf2a9841629`; Specs index SHA-256 `b00951ff35f254a26bb25bb3dd756cbf05b66e8517ecfe2e21131235d44d8ee4`. |

@@ -48,7 +48,7 @@ The V1 verifier uses `--base..--head` both for candidate change checks and regis
 ### OBS-CSV-002 — Fixed-baseline verifier repair exposes later-baseline file rows
 
 - Source revision: preserved fixed-baseline candidate targeting `4fe3d0bb7d759fbd2ea15e46211ece4aed97f6ed`
-- Source: `/Users/yanfenma/workspace/artifacts/workflow-unattended-mechanisms-20261027/ART/structure-guard-fixed-baseline-20261029/guard-maintenance-review.md`
+- Source: `/Users/operator/workspace/artifacts/workflow-unattended-mechanisms-20261027/ART/structure-guard-fixed-baseline-20261029/guard-maintenance-review.md`
 - Result: exact gate exits 2 for later-baseline file entries; review records the file counts and absence of accepted authority to reinterpret their free-text reasons.
 - Limitation: review is evidence of the candidate and registry conflict, not an acceptance of exceptions.
 
@@ -62,7 +62,7 @@ The V1 verifier uses `--base..--head` both for candidate change checks and regis
 ### OBS-CSV-005 — Existing caps must not be rewritten to current measurements
 
 - Source revision: preserved candidate `4fe3d0bb7d759fbd2ea15e46211ece4aed97f6ed`
-- Source: `/Users/yanfenma/workspace/artifacts/workflow-unattended-mechanisms-20261027/ART/structure-v2-design-20261029/analysis.md`
+- Source: `/Users/operator/workspace/artifacts/workflow-unattended-mechanisms-20261027/ART/structure-v2-design-20261029/analysis.md`
 - Result: six current registry file measurements exceed their recorded caps, including three files that qualify at d506 and three later-baseline rows. The V1 verifier compares touched-file growth against the supplied base rather than enforcing all recorded caps as a current-tree ceiling.
 - Limitation: this is a verifier/prose interpretation gap; it does not authorize increasing any cap.
 

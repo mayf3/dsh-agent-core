@@ -13,64 +13,64 @@
     "attribution": "Personally read the fixed new unit/index and saved primary B intent/issue/process/raw/readback/terminal records, plus only relevant accepted Spec/decision fields. No input or partial read, source/code/test rerun, fresh native observation or count grant by this reader."
   },
   "unit": {
-    "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/PROPOSED-EXACT-P-CAP-AND-THIRD-PACKAGING-BOUNDARY.v1.1.md",
+    "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/PROPOSED-EXACT-P-CAP-AND-THIRD-PACKAGING-BOUNDARY.v1.1.md",
     "bytes": 9832,
     "sha256": "23a4621b7de85c06e0603adf30993bc046a226fffb5b1ed7cb73e9a474eecf22"
   },
   "index": {
-    "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/INDEX.v1.1.json",
+    "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/INDEX.v1.1.json",
     "bytes": 8090,
     "sha256": "7f2ec5c86e8900f08ade8581aea118905b87305bb8dc6681c5fd4511e89ac135"
   },
   "reused_A_source_review": {
-    "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/independent-sol-readback/CONTINUATION-A-AFFECTED-SOURCE-RECEIPT.v1.json",
+    "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/independent-sol-readback/CONTINUATION-A-AFFECTED-SOURCE-RECEIPT.v1.json",
     "bytes": 18874,
     "sha256": "1bd50ca8d0abacc71590c4acc00e18fac7105b4df44a5a95790796bd6d41882f"
   },
   "scope": "Only new numerical amendment N, explicit third-invocation effect/mandate boundary E and quantity/retained-evidence/APP boundary R. A source PASS/883f and old runtime/inverse/tests remain unchanged; no new implementation or production decision.",
   "primary_evidence": {
     "terminal": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/BUILD-TERMINAL-INDEX.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/BUILD-TERMINAL-INDEX.v1.json",
       "bytes": 6415,
       "sha256": "46007dff9d3319c8d2447522514fc079ac98386801ac121d20475574fe0a4fcc"
     },
     "same_process_readback": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/RESULT-READBACK.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/RESULT-READBACK.json",
       "bytes": 2341,
       "sha256": "22afc7c91f5a47f399c2ced1bb76922f035cd2db9c5ef9e047cbac288198de9a"
     },
     "process": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/PROCESS.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/PROCESS.json",
       "bytes": 1291,
       "sha256": "f9655c18fd6668c6b238960600faaf26ffbaa6c17f2fe8be2f79fa2e66a4eda0"
     },
     "stdout": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/stdout.raw",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/stdout.raw",
       "bytes": 713,
       "sha256": "57d582baa27b71a21494f09bd5067bfead2cd228ad5722f15c8e86474effca76"
     },
     "stderr": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/stderr.raw",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/stderr.raw",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     "intent": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/INTENT.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/INTENT.json",
       "bytes": 10228,
       "sha256": "7a9f53bfeab1354709f2c7c30b2c9195f1cc49569ed36627bfcaeb3c0c95c06f"
     },
     "issued": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/ISSUED.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/ISSUED.json",
       "bytes": 457,
       "sha256": "7ab1d3e7cd3e58d9a33e5f3afa649dba0fd3e1073361be18fe4b3af08ffc90d5"
     },
     "existing_accepted_repository_spec": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/ac810-original-goal-continuation/docs-review-worktrees/e42-fixed-offline-continuation-accepted-20261020/docs/specs/AGENT_CORE_B7_FIXED_OFFLINE_CARRIER_CONTINUATION_V1.md",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/ac810-original-goal-continuation/docs-review-worktrees/e42-fixed-offline-continuation-accepted-20261020/docs/specs/AGENT_CORE_B7_FIXED_OFFLINE_CARRIER_CONTINUATION_V1.md",
       "bytes": 14790,
       "sha256": "3af49b3bcd981a8cd096c25b40062cdeac6c8692ff537a64ad1bc5a8dc7d71d5"
     },
     "existing_qualified_decision": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-offline-build-continuation/ORIGINAL-FIXED-869B-OFFLINE-CARRIER-CONTINUATION-TECHNICAL-DECISION.v2.1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-offline-build-continuation/ORIGINAL-FIXED-869B-OFFLINE-CARRIER-CONTINUATION-TECHNICAL-DECISION.v2.1.json",
       "bytes": 27978,
       "sha256": "dc465111190fab7fe88cf5c987950d40830c660836423bca67a2a929acd7d53c"
     }

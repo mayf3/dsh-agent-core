@@ -12,39 +12,39 @@
   },
   "final_inputs": {
     "index": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-offline-build-continuation/INDEX.v2.1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-offline-build-continuation/INDEX.v2.1.json",
       "bytes": 2187,
       "sha256": "924f394544dddd17c8bccd3352a57e987ed71f372cb88e4b103cb9761a0b1959"
     },
     "unit": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-offline-build-continuation/PROPOSED-FIXED-869B-OFFLINE-CARRIER-CONTINUATION.v2.1.md",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-offline-build-continuation/PROPOSED-FIXED-869B-OFFLINE-CARRIER-CONTINUATION.v2.1.md",
       "bytes": 10752,
       "sha256": "b75b0a0067c07b2dbb8dd08c46374bf4b0d3635ce4523d98034902c37f890f8e"
     },
     "closure": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-offline-build-continuation/SOURCE-CLOSURE.v2.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-offline-build-continuation/SOURCE-CLOSURE.v2.json",
       "bytes": 4675,
       "sha256": "6992fe0af1176ebd1b7b676c38ee152e04289557d08346252084531f22f3c379"
     },
     "APP_handoff": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-offline-build-continuation/APP-DIRECT-CLOSURE-HANDOFF.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-offline-build-continuation/APP-DIRECT-CLOSURE-HANDOFF.v1.json",
       "bytes": 3901,
       "sha256": "c9f9d56298cf040e82b36be4eda303c235ea713cf2378e0ba034933986b6e2c9"
     },
     "parent_delta": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-offline-build-continuation/PARENT-BINDING-ONLY.v1-to-v2.1.diff",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-offline-build-continuation/PARENT-BINDING-ONLY.v1-to-v2.1.diff",
       "bytes": 4075,
       "sha256": "4f438bad3e188d9cc76fd1e8bc9c8c7ac948b1df75b6a233a1ddb6ed09629731"
     }
   },
   "parent": {
     "source": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/implementation-v2/packet/b7-wired-inputs/dsh-agent-core/scripts/lib/deployment-reuse/b7-fixed-plugin-materializer.mjs",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/implementation-v2/packet/b7-wired-inputs/dsh-agent-core/scripts/lib/deployment-reuse/b7-fixed-plugin-materializer.mjs",
       "bytes": 28557,
       "sha256": "00bb8302eba5783378fe3c4cd1e0b7f61def9f5f24d213c6edaa93cb9fc6b056"
     },
     "source_receipt": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/independent-sol-readback/FRESH-CARRIER-AFFECTED-SOURCE-RECEIPT.v2.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/independent-sol-readback/FRESH-CARRIER-AFFECTED-SOURCE-RECEIPT.v2.json",
       "bytes": 14395,
       "sha256": "b541d431a0d0c0514b3e4f5028d7db6cc230e70bbe63a317597c21ed1cce65eb"
     },

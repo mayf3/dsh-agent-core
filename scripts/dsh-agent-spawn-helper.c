@@ -11,7 +11,7 @@
  *   dsh-agent-spawn-helper <uid> <gid> <program> [args...]
  *
  * Guarantees:
- *   - ONLY the frozen child identity uid 502 / gid 20 (yanfenma primary
+ *   - ONLY the frozen child identity uid 502 / gid 20 (operator primary
  *     group) is accepted; any other uid/gid is refused.
  *   - supplemental groups are CLEARED before setgid/setuid.
  *   - the target program is exec'd DIRECTLY (execv of the given argv) —
