@@ -316,7 +316,7 @@ lifecycle mutation）；其 §4/§5 的 2026-08-27 同日生产观测被本 Spec
   luna fallback hop）在 `provisionExactProfilePlugin` 的 identity 核验处
   fail-loud（`dsh_commit_mismatch` 族，按父 CTR-011 不属于 fallback 触发类）。
   Basis: `OBS-ACT-003`、`OBS-ACT-004`。
-- `STATE-ACT-004` — production Home 现状：目录 0755（yanfenma/502）；
+- `STATE-ACT-004` — production Home 现状：目录 0755（operator/502）；
   settings.yaml（500B, 0600）无 zai 块，`agent-default-model =
   opencode-go/deepseek-v4-flash`；`.credentials.yaml`（172B, 0600，内容未
   读取）；profiles/node_modules 无 dsh-codex；无 `.openai-codex-auth.json`。
@@ -371,8 +371,8 @@ lifecycle mutation）；其 §4/§5 的 2026-08-27 同日生产观测被本 Spec
   `package.json` version = 0.1.0-rc.8；owner authsvc。
 - `OBS-ACT-005` — `ls /Users/authsvc/.agent-core/agent-model-overrides.json`
   = ENOENT。
-- `OBS-ACT-006` — `stat`：`<HOME>` = drwxr-xr-x（0755）yanfenma(502)；
-  settings.yaml 与 .credentials.yaml 均 `-rw-------`（0600）yanfenma（500B /
+- `OBS-ACT-006` — `stat`：`<HOME>` = drwxr-xr-x（0755）operator(502)；
+  settings.yaml 与 .credentials.yaml 均 `-rw-------`（0600）operator（500B /
   172B；**内容未读取**）；`profiles/node_modules` 无 dsh-codex entry；
   `.openai-codex-auth.json` ENOENT。
 - `OBS-ACT-007` — `plutil -p /Library/LaunchDaemons/ai.agent-core.runtime.plist`：
@@ -499,7 +499,7 @@ lifecycle mutation）；其 §4/§5 的 2026-08-27 同日生产观测被本 Spec
   一份时间戳 `.bak`（settings.yaml 非 secret，允许；`.credentials.yaml`
   **禁止**任何明文备份）；编辑后 0600 / uid 502。
 - `DEC-ACT-008` — **probe 隔离**（承接 PR #78 DEC-C-004）：Phase B 两 canary
-  = 受控一次性 DSH 进程，yanfenma(502)（child uid）运行、`DSH_HOME=<HOME>`、
+  = 受控一次性 DSH 进程，operator(502)（child uid）运行、`DSH_HOME=<HOME>`、
   显式指定被测 route（zai/glm-5.3；openai-codex/gpt-5.6-luna）、scratch 工作
   目录；零 Router ingress / Feishu 消息 / Scheduler 任务；选择无在途 CTO
   生产 turn 的窗口；pass 判据 = provider initialize 成功 + 恰好一个 no-tool
@@ -631,7 +631,7 @@ DEC-IMPL-007 原样）
 - `CTR-ACT-B04`（dsh-codex 安装 + peers + bundles）— DEC-ACT-009 全文。
 - `CTR-ACT-B05`（全新 OAuth）— 仅由 Owner 亲自交互式登录生成
   `<HOME>/.openai-codex-auth.json`；禁止复制/链接/读取旧 OpenClaw OAuth
-  物料、旧 root `/Users/yanfenma/.agent-core/homes/agt_cto-agent/
+  物料、旧 root `/Users/operator/.agent-core/homes/agt_cto-agent/
   .openai-codex-auth.json`、`~/.codex/auth.json`（后者全程 hash/mtime 不变
   并作为 ACC 核验）；禁止 `OPENAI_API_KEY` / API credits 路径（父 CTR-014
   原文延续）。

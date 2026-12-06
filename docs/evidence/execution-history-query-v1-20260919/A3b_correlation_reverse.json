@@ -497,7 +497,7 @@
         "nativeRefs": {
           "agentId": "agt_agent-dev-engineer",
           "sessionId": "main",
-          "file": "/Users/authsvc/.agent-core/homes/agt_agent-dev-engineer/sessions/--Users-yanfenma-.openclaw-groups-workspace-oc_cbf2d9e1823c72f033b1a6096922c501--/main/session.jsonl"
+          "file": "/Users/authsvc/.agent-core/homes/agt_agent-dev-engineer/sessions/--Users-operator-.openclaw-groups-workspace-oc_000000000000000000000000d33d29ec--/main/session.jsonl"
         },
         "atUtc": null,
         "provenanceClass": "PRIMARY_PERSISTED"
@@ -508,7 +508,7 @@
         "nativeRefs": {
           "agentId": "agt_arch-reviewer",
           "sessionId": "main",
-          "file": "/Users/authsvc/.agent-core/homes/agt_arch-reviewer/sessions/--Users-yanfenma-.openclaw-groups-workspace-oc_2869be92de1eac6deeb49d8253f717f0--/main/session.jsonl"
+          "file": "/Users/authsvc/.agent-core/homes/agt_arch-reviewer/sessions/--Users-operator-.openclaw-groups-workspace-oc_00000000000000000000000079c09ade--/main/session.jsonl"
         },
         "atUtc": null,
         "provenanceClass": "PRIMARY_PERSISTED"
@@ -519,7 +519,7 @@
         "nativeRefs": {
           "agentId": "agt_biz-product-designer",
           "sessionId": "main",
-          "file": "/Users/authsvc/.agent-core/homes/agt_biz-product-designer/sessions/--Users-yanfenma-.openclaw-groups-workspace-oc_5764d047f02c334bfeba90f650fa6c49--/main/session.jsonl"
+          "file": "/Users/authsvc/.agent-core/homes/agt_biz-product-designer/sessions/--Users-operator-.openclaw-groups-workspace-oc_0000000000000000000000008a59a905--/main/session.jsonl"
         },
         "atUtc": null,
         "provenanceClass": "PRIMARY_PERSISTED"
@@ -530,7 +530,7 @@
         "nativeRefs": {
           "agentId": "agt_book-deconstructor-agent",
           "sessionId": "main",
-          "file": "/Users/authsvc/.agent-core/homes/agt_book-deconstructor-agent/sessions/--Users-yanfenma-.openclaw-groups-workspace-oc_134de8778027c200ef96ea2af5c20f94--/main/session.jsonl"
+          "file": "/Users/authsvc/.agent-core/homes/agt_book-deconstructor-agent/sessions/--Users-operator-.openclaw-groups-workspace-oc_000000000000000000000000ef405475--/main/session.jsonl"
         },
         "atUtc": null,
         "provenanceClass": "PRIMARY_PERSISTED"
@@ -541,7 +541,7 @@
         "nativeRefs": {
           "agentId": "agt_delivery-review-agent",
           "sessionId": "main",
-          "file": "/Users/authsvc/.agent-core/homes/agt_delivery-review-agent/sessions/--Users-yanfenma-.openclaw-groups-workspace-oc_9d66ca856ef4e36ec2238755a9c076a8--/main/session.jsonl"
+          "file": "/Users/authsvc/.agent-core/homes/agt_delivery-review-agent/sessions/--Users-operator-.openclaw-groups-workspace-oc_0000000000000000000000009457caa6--/main/session.jsonl"
         },
         "atUtc": null,
         "provenanceClass": "PRIMARY_PERSISTED"
@@ -552,7 +552,7 @@
         "nativeRefs": {
           "agentId": "agt_discipline-coach-agent",
           "sessionId": "main",
-          "file": "/Users/authsvc/.agent-core/homes/agt_discipline-coach-agent/sessions/--Users-yanfenma-.openclaw-groups-workspace-oc_5e4feca3288041d516e340ebd1842e6a--/main/session.jsonl"
+          "file": "/Users/authsvc/.agent-core/homes/agt_discipline-coach-agent/sessions/--Users-operator-.openclaw-groups-workspace-oc_0000000000000000000000008ce7b9b2--/main/session.jsonl"
         },
         "atUtc": null,
         "provenanceClass": "PRIMARY_PERSISTED"
@@ -563,7 +563,7 @@
         "nativeRefs": {
           "agentId": "agt_explorer",
           "sessionId": "main",
-          "file": "/Users/authsvc/.agent-core/homes/agt_explorer/sessions/--Users-yanfenma-.openclaw-groups-workspace-oc_83f2a2fe33240417c0dfb49d5181e18b--/main/session.jsonl"
+          "file": "/Users/authsvc/.agent-core/homes/agt_explorer/sessions/--Users-operator-.openclaw-groups-workspace-oc_0000000000000000000000003644b652--/main/session.jsonl"
         },
         "atUtc": null,
         "provenanceClass": "PRIMARY_PERSISTED"
@@ -574,7 +574,7 @@
         "nativeRefs": {
           "agentId": "agt_finance-agent",
           "sessionId": "main",
-          "file": "/Users/authsvc/.agent-core/homes/agt_finance-agent/sessions/--Users-yanfenma-.openclaw-groups-workspace-oc_5cefafad5b2be03819fd2561db0b132f--/main/session.jsonl"
+          "file": "/Users/authsvc/.agent-core/homes/agt_finance-agent/sessions/--Users-operator-.openclaw-groups-workspace-oc_0000000000000000000000003b08aaf6--/main/session.jsonl"
         },
         "atUtc": null,
         "provenanceClass": "PRIMARY_PERSISTED"

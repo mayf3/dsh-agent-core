@@ -22,7 +22,7 @@ ASSURANCE_LEVEL = DURABLE
 MUTATION_AUTHORIZATION = VALID (Owner same Goal continuation)
 ISOLATED_WRITE_SURFACE = YES
 BRANCH = codex/model3-broker-implementation-01a07001
-WORKTREE = /Users/yanfenma/workspace/project/dsh-model3-broker-implementation-01a07001
+WORKTREE = /Users/operator/workspace/project/dsh-model3-broker-implementation-01a07001
 SPEC_GAP_DEPENDENCY = NONE
 IMPLEMENTATION_ALLOWED = YES
 OPERATION_ALLOWED = NO
@@ -55,7 +55,7 @@ Scheduler or Session Messaging change. Deployment is separately controlled.
   packages/broker/node_modules link to installed dsh package. No dependency source
   or lockfile changed. Initial missing dependency was not counted as a test pass.
 
-Evidence file: `/Users/yanfenma/workspace/deployment-artifacts/visit-activation-dispatch-v1/recovery-01a07001/authorized-r2/broker-implementation/model3-broker-local-e2e-01a07001.json`
+Evidence file: `/Users/operator/workspace/deployment-artifacts/visit-activation-dispatch-v1/recovery-01a07001/authorized-r2/broker-implementation/model3-broker-local-e2e-01a07001.json`
 SHA256: `feec3bd6e66afb2f1b580ba03a282f629ab8b7ae6cecf27016f9937ad952a811`.
 Focused log in the same artifact directory: model3-broker-focused-01a07001.txt.
 Reproducer in this candidate: packages/broker/test-support/model3-real-service.mjs;

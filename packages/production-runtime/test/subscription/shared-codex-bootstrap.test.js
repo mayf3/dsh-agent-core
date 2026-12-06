@@ -17,7 +17,7 @@ import {
 } from '../../src/shared-codex-migration-executable.js'
 import { CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE } from '../../src/model-overrides.js'
 
-const SHARED = '/Users/yanfenma/.agent-core/agent-model-overrides.json'
+const SHARED = '/Users/operator/.agent-core/agent-model-overrides.json'
 const FLEET = 92
 const OK = ['node', '-e', 'process.exit(0)']
 

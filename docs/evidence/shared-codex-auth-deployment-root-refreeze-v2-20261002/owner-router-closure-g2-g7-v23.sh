@@ -11,12 +11,12 @@
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 
-REPO=/Users/yanfenma/workspace/project/dsh-agent-core
+REPO=/Users/operator/workspace/project/dsh-agent-core
 DEPLOY_SRC=$REPO/.worktrees/b7-v23-packet-repair-20261002
 # G2 纪律：必须执行 2097e4f 检出内的（reviewed、带 P1-P6 provenance 门的）安装器——
 # 主 worktree（goal 分支旧 base）上的同名文件是无 provenance 的旧版，禁止使用。
 DEPLOYER=$DEPLOY_SRC/scripts/trusted-cp-deploy-install.sh
-HARNESS_SRC=/Users/yanfenma/workspace/github/deepseek-harness
+HARNESS_SRC=/Users/operator/workspace/github/deepseek-harness
 EVIDENCE=$REPO/docs/evidence/shared-codex-auth-deployment-root-refreeze-v2-20261002
 TRUSTED_APP=/usr/local/libexec/agent-core/app
 DURABLE_MODULE=$TRUSTED_APP/packages/agent-router/src/reconciliation/durable-file.js
@@ -196,7 +196,7 @@ try:
     if str(lock.parent.resolve()) != str(lock.parent): stop('B7_LOCK_PARENT_REFUSED')
     if action == 'apply':
         if not probe:
-            marker = json.loads(Path('/Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/openai-codex-refresh-token-reused-v1-20260910/AMENDMENT_ACCEPTED.marker').read_bytes())
+            marker = json.loads(Path('/Users/operator/workspace/project/dsh-agent-core/docs/evidence/openai-codex-refresh-token-reused-v1-20260910/AMENDMENT_ACCEPTED.marker').read_bytes())
             a = marker.get('activation', {})
             cohort_sha = a.get('cohortSha256', '')
             if not re.fullmatch(r'[a-f0-9]{64}', cohort_sha): stop('B7_COHORT_BINDING_REQUIRED')

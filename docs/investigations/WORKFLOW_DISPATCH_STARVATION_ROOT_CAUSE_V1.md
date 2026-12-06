@@ -33,7 +33,7 @@ owners:
 ## 1. 一手证据（生产执行轨迹，2026-09-11 直读）
 
 载体：`/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/
---Users-yanfenma-.openclaw-groups-workspace-oc_a5e904…--/cron-run-occ~*/session.jsonl`
+--Users-operator-.openclaw-groups-workspace-oc_a5e904…--/cron-run-occ~*/session.jsonl`
 （145 轮，最新活动 09-11 22:26）。
 
 ### E1 真实派发 seam 与解析工具已在线上
