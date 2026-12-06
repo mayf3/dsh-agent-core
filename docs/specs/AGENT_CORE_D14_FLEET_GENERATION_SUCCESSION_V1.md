@@ -232,7 +232,7 @@ Old globally qualified stable IDs keep their original accepted meaning in histor
 
 | Authority / exact scope | Disposition |
 |---|---|
-| `AGENT_CORE_FLEET_SHARED_CODEX_AUTH_ACTIVATION_V2`, external pin75d98d5b, §3 and CTR-ACT2-002/005 exact artifact receipt | **RETAIN** its original yanfenma/88-member bounded activation packet. D14 authsvc does not execute/rebind this path or substitute gen-032 for its artifact. Any such reuse needs a complete successor first; not a silent fifth amendment |
+| `AGENT_CORE_FLEET_SHARED_CODEX_AUTH_ACTIVATION_V2`, external pin75d98d5b, §3 and CTR-ACT2-002/005 exact artifact receipt | **RETAIN** its original operator/88-member bounded activation packet. D14 authsvc does not execute/rebind this path or substitute gen-032 for its artifact. Any such reuse needs a complete successor first; not a silent fifth amendment |
 | Activation V1's authsvc reserved operation scope, retained explicitly by Activation V2 §3 | **RETAIN** that historical bounded scope, not blanket current deployment authority. D14 does not inherit its apply permission or mutate its packet |
 | `AGENT_CORE_B7_FIXED_FRESH_SIX_TARGET_OFFLINE_CARRIER_V1` C-FRESH-1/2 and catalog0.2.3/archive869b8e…; `AGENT_CORE_B7_FIXED_OFFLINE_CARRIER_CONTINUATION_V1` | **RETAIN** distinct fixed six-target offline candidate, original writer/inputs and operation restrictions. D14 does not rebuild/admit that candidate, replace its pin or claim its acceptance |
 | Reconciliation V2's accepted B7 E31/E32/E33 elaborations | **RETAIN** their original bounded candidate/transaction conditions; no D14 execution, old packet or unresolved permission is converted into D14 eligibility |

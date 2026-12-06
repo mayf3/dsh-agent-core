@@ -19,7 +19,7 @@ check revalidates binding, body bytes/digest and resource limits. Native then
 snapshots, validates and renders the accepted value again, preserving contexts.
 
 Executed observations are retained under
-`/Users/yanfenma/workspace/artifacts/workflow-unattended-mechanisms-20261027/a11-native-complete-delivery-implementation/`.
+`/Users/operator/workspace/artifacts/workflow-unattended-mechanisms-20261027/a11-native-complete-delivery-implementation/`.
 
 - Real native source/build: `9d8678057be9bdbcc37b640ad8cb18279dc5f971`; Node v25.6.1.
 - Corrected baseline RED: 1 passed / 4 failed, actual exit 1. Both load orders

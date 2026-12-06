@@ -318,7 +318,7 @@
 [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
 [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
 [router] binding created: channelConversation feishu:oc_92332c45c1cac2... -> agent agt_stock_agent + session main + workspace (agent default)
-[router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_92332c45c1cac2ef89857abfee8ed762 sender=ou_sen text="hello")
+[router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_000000000000000000000000cd429467 sender=ou_sen text="hello")
 [router] route-chain {"kind":"route_attempt","tsWallMs":1792608631051,"routeChainId":"single-route","agentId":"agt_stock_agent","attemptIndex":0,"route":"global","primaryRoute":"global","failureClass":"NONE","admissionProven":"admitted","attemptOutcome":"success"}
 [router] route-chain {"kind":"route_chain_final","tsWallMs":1792608631051,"routeChainId":"single-route","agentId":"agt_stock_agent","primaryRoute":"global","finalRoute":"global","finalOutcome":"SUCCESS","totalRouteAttempts":1,"fallbackActivated":false,"fallbackRoute":null}
 [router] agent agt_stock_agent (pid 9301) produced a 8B reply
@@ -327,7 +327,7 @@
 [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
 [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
 [router] binding created: channelConversation feishu:oc_92332c45c1cac2... -> agent agt_stock_agent + session main + workspace (agent default)
-[router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_92332c45c1cac2ef89857abfee8ed762 sender=ou_sen text="hello")
+[router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_000000000000000000000000cd429467 sender=ou_sen text="hello")
 [router] route-chain {"kind":"route_attempt","tsWallMs":1792608631196,"routeChainId":"single-route","agentId":"agt_stock_agent","attemptIndex":0,"route":"global","primaryRoute":"global","failureClass":"NONE","admissionProven":"admitted","attemptOutcome":"success"}
 [router] route-chain {"kind":"route_chain_final","tsWallMs":1792608631197,"routeChainId":"single-route","agentId":"agt_stock_agent","primaryRoute":"global","finalRoute":"global","finalOutcome":"SUCCESS","totalRouteAttempts":1,"fallbackActivated":false,"fallbackRoute":null}
 [router] agent agt_stock_agent (pid 9302) produced a 8B reply
@@ -336,11 +336,11 @@
 [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
 [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
 [router] binding created: channelConversation feishu:oc_92332c45c1cac2... -> agent agt_stock_agent + session main + workspace (agent default)
-[router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_92332c45c1cac2ef89857abfee8ed762 sender=ou_sen text="first")
+[router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_000000000000000000000000cd429467 sender=ou_sen text="first")
 [router] route-chain {"kind":"route_attempt","tsWallMs":1792608631340,"routeChainId":"single-route","agentId":"agt_stock_agent","attemptIndex":0,"route":"global","primaryRoute":"global","failureClass":"NONE","admissionProven":"admitted","attemptOutcome":"success"}
 [router] route-chain {"kind":"route_chain_final","tsWallMs":1792608631340,"routeChainId":"single-route","agentId":"agt_stock_agent","primaryRoute":"global","finalRoute":"global","finalOutcome":"SUCCESS","totalRouteAttempts":1,"fallbackActivated":false,"fallbackRoute":null}
 [router] agent agt_stock_agent (pid 9303) produced a 8B reply
-[router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_92332c45c1cac2ef89857abfee8ed762 sender=ou_sen text="second")
+[router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_000000000000000000000000cd429467 sender=ou_sen text="second")
 [router] route-chain {"kind":"route_attempt","tsWallMs":1792608631340,"routeChainId":"single-route","agentId":"agt_stock_agent","attemptIndex":0,"route":"global","primaryRoute":"global","failureClass":"NONE","admissionProven":"admitted","attemptOutcome":"success"}
 [router] route-chain {"kind":"route_chain_final","tsWallMs":1792608631340,"routeChainId":"single-route","agentId":"agt_stock_agent","primaryRoute":"global","finalRoute":"global","finalOutcome":"SUCCESS","totalRouteAttempts":1,"fallbackActivated":false,"fallbackRoute":null}
 [router] agent agt_stock_agent (pid 9303) produced a 9B reply
@@ -358,12 +358,12 @@
 [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
 [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
 [router] binding created: channelConversation feishu:oc_92332c45c1cac2... -> agent agt_stock_agent + session main + workspace (agent default)
-[router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_92332c45c1cac2ef89857abfee8ed762 sender=ou_sen text="main turn")
+[router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_000000000000000000000000cd429467 sender=ou_sen text="main turn")
 [router] route-chain {"kind":"route_attempt","tsWallMs":1792608631684,"routeChainId":"single-route","agentId":"agt_stock_agent","attemptIndex":0,"route":"global","primaryRoute":"global","failureClass":"NONE","admissionProven":"admitted","attemptOutcome":"success"}
 [router] route-chain {"kind":"route_chain_final","tsWallMs":1792608631684,"routeChainId":"single-route","agentId":"agt_stock_agent","primaryRoute":"global","finalRoute":"global","finalOutcome":"SUCCESS","totalRouteAttempts":1,"fallbackActivated":false,"fallbackRoute":null}
 [router] agent agt_stock_agent (pid 9305) produced a 12B reply
 [router] switch: feishu:oc_92332c45c1cac2... -> agent agt_stock_agent + session cron-run-1 + workspace (agent default)
-[router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session cron-run-1 (channel=group chat=oc_92332c45c1cac2ef89857abfee8ed762 sender=ou_sen text="cron turn")
+[router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session cron-run-1 (channel=group chat=oc_000000000000000000000000cd429467 sender=ou_sen text="cron turn")
 [router] route-chain {"kind":"route_attempt","tsWallMs":1792608631705,"routeChainId":"single-route","agentId":"agt_stock_agent","attemptIndex":0,"route":"global","primaryRoute":"global","failureClass":"NONE","admissionProven":"admitted","attemptOutcome":"success"}
 [router] route-chain {"kind":"route_chain_final","tsWallMs":1792608631705,"routeChainId":"single-route","agentId":"agt_stock_agent","primaryRoute":"global","finalRoute":"global","finalOutcome":"SUCCESS","totalRouteAttempts":1,"fallbackActivated":false,"fallbackRoute":null}
 [router] agent agt_stock_agent (pid 9305) produced a 12B reply
@@ -1402,7 +1402,7 @@ test at packages/agent-router/test/broker-rpc.test.js:321:1
   
   'scheduler mutation outcome STILL_UNKNOWN after canonical read-back: {"state":"STILL_UNKNOWN","operation":"create","reason":"read-back transport failed"}'
   
-      at TestContext.<anonymous> (file:///Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/broker-rpc.test.js:329:10)
+      at TestContext.<anonymous> (file:///Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/broker-rpc.test.js:329:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
     generatedMessage: true,
@@ -1419,7 +1419,7 @@ test at packages/agent-router/test/broker-rpc.test.js:333:1
   
   'scheduler mutation outcome STILL_UNKNOWN after canonical read-back: {"state":"STILL_UNKNOWN","operation":"create","reason":"read-back response unusable"}'
   
-      at TestContext.<anonymous> (file:///Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/broker-rpc.test.js:339:10)
+      at TestContext.<anonymous> (file:///Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/broker-rpc.test.js:339:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
     generatedMessage: true,
@@ -1432,10 +1432,10 @@ test at packages/agent-router/test/broker-rpc.test.js:333:1
 
 test at packages/agent-router/test/luna-credential-chain.test.js:157:1
 ✖ E: valid canonical credential — child initializes on the openai-codex route (3.04925ms)
-  Error: dsh CLI not found at /Users/yanfenma/workspace/.zcode-worktrees/github/deepseek-harness/apps/cli/lib/bin.js; set DSH_HARNESS_ROOT to the deepseek-harness checkout
-      at cliBin (file:///Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-provisioning/src/index.js:76:11)
-      at gates (file:///Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/luna-credential-chain.test.js:42:46)
-      at TestContext.<anonymous> (file:///Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/luna-credential-chain.test.js:158:8)
+  Error: dsh CLI not found at /Users/operator/workspace/.zcode-worktrees/github/deepseek-harness/apps/cli/lib/bin.js; set DSH_HARNESS_ROOT to the deepseek-harness checkout
+      at cliBin (file:///Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-provisioning/src/index.js:76:11)
+      at gates (file:///Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/luna-credential-chain.test.js:42:46)
+      at TestContext.<anonymous> (file:///Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/luna-credential-chain.test.js:158:8)
       at Test.runInAsyncScope (node:async_hooks:226:14)
       at Test.run (node:internal/test_runner/test:1397:25)
       at Test.start (node:internal/test_runner/test:1257:17)
@@ -1443,10 +1443,10 @@ test at packages/agent-router/test/luna-credential-chain.test.js:157:1
 
 test at packages/agent-router/test/luna-credential-chain.test.js:169:1
 ✖ F: missing credential fails loud on the real chain — never a silent fallback (0.142625ms)
-  Error: dsh CLI not found at /Users/yanfenma/workspace/.zcode-worktrees/github/deepseek-harness/apps/cli/lib/bin.js; set DSH_HARNESS_ROOT to the deepseek-harness checkout
-      at cliBin (file:///Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-provisioning/src/index.js:76:11)
-      at gates (file:///Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/luna-credential-chain.test.js:42:46)
-      at TestContext.<anonymous> (file:///Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/luna-credential-chain.test.js:170:8)
+  Error: dsh CLI not found at /Users/operator/workspace/.zcode-worktrees/github/deepseek-harness/apps/cli/lib/bin.js; set DSH_HARNESS_ROOT to the deepseek-harness checkout
+      at cliBin (file:///Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-provisioning/src/index.js:76:11)
+      at gates (file:///Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/luna-credential-chain.test.js:42:46)
+      at TestContext.<anonymous> (file:///Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/luna-credential-chain.test.js:170:8)
       at Test.runInAsyncScope (node:async_hooks:226:14)
       at Test.run (node:internal/test_runner/test:1397:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
@@ -1456,10 +1456,10 @@ test at packages/agent-router/test/luna-credential-chain.test.js:169:1
 
 test at packages/agent-router/test/luna-credential-chain.test.js:186:1
 ✖ G: unsafe credential (group/world readable) fails loud on the real chain (0.100875ms)
-  Error: dsh CLI not found at /Users/yanfenma/workspace/.zcode-worktrees/github/deepseek-harness/apps/cli/lib/bin.js; set DSH_HARNESS_ROOT to the deepseek-harness checkout
-      at cliBin (file:///Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-provisioning/src/index.js:76:11)
-      at gates (file:///Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/luna-credential-chain.test.js:42:46)
-      at TestContext.<anonymous> (file:///Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/luna-credential-chain.test.js:187:8)
+  Error: dsh CLI not found at /Users/operator/workspace/.zcode-worktrees/github/deepseek-harness/apps/cli/lib/bin.js; set DSH_HARNESS_ROOT to the deepseek-harness checkout
+      at cliBin (file:///Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-provisioning/src/index.js:76:11)
+      at gates (file:///Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/luna-credential-chain.test.js:42:46)
+      at TestContext.<anonymous> (file:///Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/luna-credential-chain.test.js:187:8)
       at Test.runInAsyncScope (node:async_hooks:226:14)
       at Test.run (node:internal/test_runner/test:1397:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:969:18)

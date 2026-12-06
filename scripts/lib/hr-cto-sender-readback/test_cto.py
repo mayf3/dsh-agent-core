@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 import synthetic_store as ss
 
-BASE = Path('/Users/yanfenma/workspace/artifacts/DEPLOYMENT_BACKLOG')
+BASE = Path('/Users/operator/workspace/artifacts/DEPLOYMENT_BACKLOG')
 PRIOR = BASE/'p0-travel-terminal-readback-20260928-v14/artdir/deployment_system.py'
 OUT = BASE/'HR-CTO-OWNER-SENDER-FIXED-READBACK-20260928-v1'
 ACTION = 'HR_CTO_OWNER_SENDER_HASH_READBACK_V1'

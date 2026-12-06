@@ -30,12 +30,12 @@
     "implementation_spec_ready": true,
     "accepted_implementation_scope": true,
     "accepted_contract": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/PROPOSED-E42-FIXED-G-BUDGET-CALLER-CONTRACT.v2.md",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/PROPOSED-E42-FIXED-G-BUDGET-CALLER-CONTRACT.v2.md",
       "bytes": 14462,
       "sha256": "70abd83505b0af98fb6346753d0014834c346e93d20b7bcdfb5d757d2d8e521d"
     },
     "accepted_source_closure": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/SOURCE-CLOSURE-INDEX.v2.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/SOURCE-CLOSURE-INDEX.v2.json",
       "bytes": 4193,
       "sha256": "34e15a6dd66548486011ed66644e2ffeb05975dc7fa7cba98d0b1d1ad920e6d6"
     },
@@ -54,33 +54,33 @@
   "EVIDENCE": {
     "read_full_and_size_sha_verified": [
       {
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/PROPOSED-E42-FIXED-G-BUDGET-CALLER-CONTRACT.v2.md",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/PROPOSED-E42-FIXED-G-BUDGET-CALLER-CONTRACT.v2.md",
         "bytes": 14462,
         "sha256": "70abd83505b0af98fb6346753d0014834c346e93d20b7bcdfb5d757d2d8e521d"
       },
       {
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/SOURCE-CLOSURE-INDEX.v2.json",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/SOURCE-CLOSURE-INDEX.v2.json",
         "bytes": 4193,
         "sha256": "34e15a6dd66548486011ed66644e2ffeb05975dc7fa7cba98d0b1d1ad920e6d6"
       },
       {
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/INDEX.v2.json",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/INDEX.v2.json",
         "bytes": 963,
         "sha256": "18160b794392130678d5b354cf135110e83188e0fe43f9471324a04df60d214d"
       },
       {
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/independent-sol-readback/E42-Q2-FIXED-G-CALLER-CONTRACT-MATERIAL-RECEIPT.v2.json",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/independent-sol-readback/E42-Q2-FIXED-G-CALLER-CONTRACT-MATERIAL-RECEIPT.v2.json",
         "bytes": 7518,
         "sha256": "2ff73a695747a7e14dc9d4fc0b34fb948a13bf93a7a0257441ed62930080c1ed"
       },
       {
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/READY-MATERIAL-INDEX.v2.json",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/READY-MATERIAL-INDEX.v2.json",
         "bytes": 1351,
         "sha256": "19f5e73d68f96a809670c5511b930630f57d7120ac224508448cf5c851a8a018"
       }
     ],
     "review_reused": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/independent-sol-readback/E42-Q2-FIXED-G-CALLER-CONTRACT-MATERIAL-RECEIPT.v2.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/independent-sol-readback/E42-Q2-FIXED-G-CALLER-CONTRACT-MATERIAL-RECEIPT.v2.json",
       "bytes": 7518,
       "sha256": "2ff73a695747a7e14dc9d4fc0b34fb948a13bf93a7a0257441ed62930080c1ed",
       "verdict": "PASS_CONTRACT_MATERIAL_ONLY",
@@ -88,18 +88,18 @@
       "role": "Original same-chain nonauthor review. Reused as material evidence; this decision, not the PASS or transport ACK, supplies acceptance."
     },
     "ready_index": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/READY-MATERIAL-INDEX.v2.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q2-fixed-g-budget-contract/READY-MATERIAL-INDEX.v2.json",
       "bytes": 1351,
       "sha256": "19f5e73d68f96a809670c5511b930630f57d7120ac224508448cf5c851a8a018"
     },
     "prior_direction": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/E42-Q2-FINITE-PLANNING-CIRCULARITY-ORIGINAL-TECHNICAL-DISPOSITION-20261019.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/E42-Q2-FINITE-PLANNING-CIRCULARITY-ORIGINAL-TECHNICAL-DISPOSITION-20261019.json",
       "bytes": 8961,
       "sha256": "007458fb6bd4ffb9bc51d96966f2d464f96575a61797febc8c2a88582b66e0bb",
       "status": "Preserved; its proposed-only implementation gap is now closed by acceptance of this new exact v2 unit, not by rewriting the earlier record."
     },
     "original_source_facts": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/E42-Q2-FINITE-PLAN-STOP-BOUNDARY-SOL-20261019.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/E42-Q2-FINITE-PLAN-STOP-BOUNDARY-SOL-20261019.json",
       "bytes": 16580,
       "sha256": "42de119aa8ae7e4bc1838d3091434cd7f765f57e30d7c862a2bfa924f617f0cf",
       "attribution": "Original /root/capacity_a_sol source observations reused; no source reread or execution this turn."
@@ -117,7 +117,7 @@
       "meaning": "Existing fixed saved candidate selector, not production registration or a new operation."
     },
     "semantic_parent": {
-      "path": "/Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-810/evidence/b7-first-batch-v5-build/v3-pair-maintenance-workblock/v50-release/delegated_owner_session.py",
+      "path": "/Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-810/evidence/b7-first-batch-v5-build/v3-pair-maintenance-workblock/v50-release/delegated_owner_session.py",
       "bytes": 37950,
       "sha256": "39e47fd661332afb38457cccfb435659b619090fefcea0b147e2670a6f5856a4",
       "limited_changes": "Fixed-e42 plan loader; context-return comparison inside prepare_answers155–173 before177; specific GCapExceeded catch around599 before600–612; cap outcome/retention and no-second-input finally handling only."

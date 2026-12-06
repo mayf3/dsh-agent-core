@@ -9,7 +9,7 @@
   },
   "references": {
     "sourceClosure": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/SOURCE-CLOSURE.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/SOURCE-CLOSURE.v1.json",
       "bytes": 9231,
       "sha256": "ad2e75218d00a73b62e90283d06dcdc045ca4c47f344286b45a5843953c9901e"
     }
@@ -330,7 +330,7 @@
   "producerEntryAndPhase": {
     "producerRole": "Original1437 sole source/provisioning evidence assembler",
     "mode": "RETAINED_ORIGINAL_LINEAGE_ONLY",
-    "inputClosure": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/SOURCE-CLOSURE.v1.json",
+    "inputClosure": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/SOURCE-CLOSURE.v1.json",
     "output": "PRE-NPM-INPUT-LINEAGE-BASIS.v1.json",
     "originalAuthorityRefs": [
       "resolution:one_minimal_material_delta.permissible_preparation_now",

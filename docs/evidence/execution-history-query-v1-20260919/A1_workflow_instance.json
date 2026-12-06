@@ -109,7 +109,7 @@
         "nativeRefs": {
           "agentId": "agt_arch-reviewer",
           "sessionId": "main",
-          "file": "/Users/authsvc/.agent-core/homes/agt_arch-reviewer/sessions/--Users-yanfenma-.openclaw-groups-workspace-oc_2869be92de1eac6deeb49d8253f717f0--/main/session.jsonl"
+          "file": "/Users/authsvc/.agent-core/homes/agt_arch-reviewer/sessions/--Users-operator-.openclaw-groups-workspace-oc_00000000000000000000000079c09ade--/main/session.jsonl"
         },
         "atUtc": null,
         "provenanceClass": "PRIMARY_PERSISTED"
@@ -120,7 +120,7 @@
         "nativeRefs": {
           "agentId": "agt_hr-agent",
           "sessionId": "cron-run-occ~003Af6e50c7cd11c39c7",
-          "file": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-yanfenma-.openclaw-groups-workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74--/cron-run-occ~003Af6e50c7cd11c39c7/session.jsonl"
+          "file": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-operator-.openclaw-groups-workspace-oc_0000000000000000000000005fa7c4a2--/cron-run-occ~003Af6e50c7cd11c39c7/session.jsonl"
         },
         "atUtc": null,
         "provenanceClass": "PRIMARY_PERSISTED"

@@ -25,7 +25,7 @@ NEXT_REAL_ACTION = independent exact-head semantic review, then one Owner accept
 
 Census receipts and routing are in `docs/investigations/dsh-native-arm64-runtime-census-v1.md` and `docs/evidence/native-arm64-census-20260907/`. The initial phase produced fresh business PID/child Rosetta proof, actual native inventories, dirty app paths, clean Harness identity, launch/env selection and HTTP health. It does not prove the complete runtime dependency graph or rollback.
 
-Current meaningful discoveries: business runtime is the yanfenma root, not merely `/usr/local/libexec/agent-core`; system authsvc and scheduler side rig coexist. Official same-version Node ARM distribution inspection is safe local feasibility work. Main governance is V1; deployed app contains older governance, which is not a reason to rewrite the live checkout.
+Current meaningful discoveries: business runtime is the operator root, not merely `/usr/local/libexec/agent-core`; system authsvc and scheduler side rig coexist. Official same-version Node ARM distribution inspection is safe local feasibility work. Main governance is V1; deployed app contains older governance, which is not a reason to rewrite the live checkout.
 
 Freeze proposal and independently review the route, contracts, inherited invariants and actual evidence. Author cannot accept its own proposal. Obtain exact-head Owner acceptance and lifecycle-only independent final-head check, then merge. This gate is for genuinely new permanent architecture/failure obligations, not permission to continue routine work.
 

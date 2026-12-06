@@ -36,7 +36,7 @@ TEMP_PATH_SWAP_REJECTED: swapped temp pathname is rejected before rename
 parent swap before temp open writes zero secret bytes and preserves replacement sentinels
 private lock serializes concurrent target-only updates
 harness resolution is worktree-aware and cliBin fails loud without a checkout
-FLEET_SHARED_CODEX_AUTH A2/A4: canonical store resolves per deployment root; the yanfenma-domain constant stays frozen
+FLEET_SHARED_CODEX_AUTH A2/A4: canonical store resolves per deployment root; the operator-domain constant stays frozen
 FLEET_SHARED_CODEX_AUTH A4: cross-surface credential references are refused — one OAuth lineage per security surface
 seam: a gateway THROW resolves as mutation_outcome_unknown with zero automatic retry (true transport loss semantics kept)
 seam: a structured gateway failure passes through declared codes verbatim at the correct depth
@@ -132,7 +132,7 @@ bootstrap fails closed when bootstrapStore is outside the receipt equality set
 bootstrap rejects an unknown candidateClass
 non-bootstrap regression: ownerReauthCanonical binding is still REQUIRED and reauth still fires on non-reuse selection
 real executable bindings complete isolated production-like migrate and safe rollback
-canonical credential constant is the yanfenma path in both carrying modules
+canonical credential constant is the operator path in both carrying modules
 provisioning boundary accepts the realigned default and stamps the patch block with it
 normal reauth path accepts a 1-candidate (non-92) inventory: cardinality gate is bootstrap-only
 canaries execute in the realigned STOCK → CEO → CTO order

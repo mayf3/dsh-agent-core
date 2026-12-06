@@ -2,7 +2,7 @@
   "review": "R2_INTERIM_UNCOMMITTED_INDEPENDENT_REVIEW",
   "reviewed_at_utc": "2026-10-31T07:52:48.633981+00:00",
   "base_head": "0386b34a3d1054c71cbe51a2310fdff4d55c992b",
-  "worktree": "/Users/yanfenma/workspace/worktrees/ac-task-1257-fence-lifecycle",
+  "worktree": "/Users/operator/workspace/worktrees/ac-task-1257-fence-lifecycle",
   "result": "PASS_WITHIN_CANDIDATE_ONLY_SCOPE",
   "is_final_head_review": false,
   "blockers": [

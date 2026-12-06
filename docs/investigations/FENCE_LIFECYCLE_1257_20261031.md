@@ -167,7 +167,7 @@ Current investigation has not accessed production turn-recovery bytes.
 
 Source Head: `38b705a6b2cdd62969bef18b31e69ab974bbc261`. Integration Base and
 fresh impact recheck: `0386b34a3d1054c71cbe51a2310fdff4d55c992b`. Worktree:
-`/Users/yanfenma/workspace/worktrees/ac-task-1257-fence-lifecycle`. The original
+`/Users/operator/workspace/worktrees/ac-task-1257-fence-lifecycle`. The original
 dirty checkout was preserved. No governing Spec, Decision, governance lock or
 Scheduler occurrence/retry implementation changed.
 

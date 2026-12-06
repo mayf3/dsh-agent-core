@@ -16,7 +16,7 @@ const PIN = Object.freeze({
   artifactSha256: CHATGPT_SUBSCRIPTION_V1.artifactSha256,
 })
 // B7 deploymentRoot parameterization (FLEET_SHARED_CODEX_AUTH amendment A2;
-// CTR-ACT2-002 values preserved on the yanfenma domain): the transaction's
+// CTR-ACT2-002 values preserved on the operator domain): the transaction's
 // domain identity is carried STRUCTURALLY by the config's own canonical
 // store path (<deploymentRoot>/shared-credentials/openai-codex/
 // .openai-codex-auth.json). The fleet-config and fence expectations derive

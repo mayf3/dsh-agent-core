@@ -23,13 +23,13 @@
     "effective_exception": "This E expressly supersedes cap2/no-third only to permit exactly one additional same-literal unprivileged offline read/build/publication, i.e. real lineage call3, after this amendment is recorded in the normal accepted Spec/base and all stated consumption prerequisites are satisfied. All earlier calls and old grant records remain historical and consumed.",
     "fixed_input": {
       "bytes": 22231229,
-      "path": "/Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-810/evidence/b7-first-batch-v5-build/v3-pair-maintenance-workblock/v50-release/b7-install-r41/b7-wired-inputs/artifacts/dsh-codex-0.2.3-release.tgz",
+      "path": "/Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-810/evidence/b7-first-batch-v5-build/v3-pair-maintenance-workblock/v50-release/b7-install-r41/b7-wired-inputs/artifacts/dsh-codex-0.2.3-release.tgz",
       "sha256": "869b8e64095a796a0fe6cfbe7bc09e5cf49dfa35defba7b69d621cfec0d0290f"
     },
-    "fixed_new_private_journal": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-cap-publication-v1",
+    "fixed_new_private_journal": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-cap-publication-v1",
     "fixed_output": [
-      "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/packet/b7-wired-inputs/fixed-plugin-payload",
-      "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/packet/b7-wired-inputs/fixed-plugin-catalog.json"
+      "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/packet/b7-wired-inputs/fixed-plugin-payload",
+      "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/packet/b7-wired-inputs/fixed-plugin-catalog.json"
     ],
     "mandate_jurisdiction": "AFFIRMED_WITHIN_ORIGINAL_DELEGATED_TECHNICAL_SCOPE_FOR_THIS_EXACT_NONPRODUCTION_EXCEPTION",
     "new_max_total": 3,
@@ -50,7 +50,7 @@
         "lines": "3-8,13,18-22,61,71",
         "ref": {
           "bytes": 14790,
-          "path": "/Users/yanfenma/Documents/Codex/2026-10-18/ac810-original-goal-continuation/docs-review-worktrees/e42-fixed-offline-continuation-accepted-20261020/docs/specs/AGENT_CORE_B7_FIXED_OFFLINE_CARRIER_CONTINUATION_V1.md",
+          "path": "/Users/operator/Documents/Codex/2026-10-18/ac810-original-goal-continuation/docs-review-worktrees/e42-fixed-offline-continuation-accepted-20261020/docs/specs/AGENT_CORE_B7_FIXED_OFFLINE_CARRIER_CONTINUATION_V1.md",
           "sha256": "3af49b3bcd981a8cd096c25b40062cdeac6c8692ff537a64ad1bc5a8dc7d71d5"
         }
       },
@@ -66,7 +66,7 @@
         ],
         "ref": {
           "bytes": 27978,
-          "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-offline-build-continuation/ORIGINAL-FIXED-869B-OFFLINE-CARRIER-CONTINUATION-TECHNICAL-DECISION.v2.1.json",
+          "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-offline-build-continuation/ORIGINAL-FIXED-869B-OFFLINE-CARRIER-CONTINUATION-TECHNICAL-DECISION.v2.1.json",
           "sha256": "dc465111190fab7fe88cf5c987950d40830c660836423bca67a2a929acd7d53c"
         }
       },
@@ -112,7 +112,7 @@
     "source_inverse": "Reverting only these two comparison values must restore exact35114B/883fa2a815a84438276113ad8e31bec2ce627b9dc43ff8fd5b4fccbe5766622b parent. Necessary sourceModuleSha/catalog/pin/copied-layout joins bind changed bytes; no other semantic edit is accepted.",
     "source_parent": {
       "bytes": 35114,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/packet/b7-wired-inputs/dsh-agent-core/scripts/lib/deployment-reuse/b7-fixed-plugin-materializer.mjs",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/packet/b7-wired-inputs/dsh-agent-core/scripts/lib/deployment-reuse/b7-fixed-plugin-materializer.mjs",
       "sha256": "883fa2a815a84438276113ad8e31bec2ce627b9dc43ff8fd5b4fccbe5766622b"
     },
     "status": "ACCEPT",
@@ -124,7 +124,7 @@
       "effect": "Stops only dependent integration/coherent tuple/P0; not N/E acceptance or independent two-comparison/offline publication work. No lookup, source substitution or zero Lshared.",
       "handoff": {
         "bytes": 3901,
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-offline-build-continuation/APP-DIRECT-CLOSURE-HANDOFF.v1.json",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-offline-build-continuation/APP-DIRECT-CLOSURE-HANDOFF.v1.json",
         "sha256": "c9f9d56298cf040e82b36be4eda303c235ea713cf2378e0ba034933986b6e2c9"
       },
       "missing": [
@@ -158,23 +158,23 @@
     "same_process_evidence": {
       "PROCESS.json": {
         "bytes": 1291,
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/PROCESS.json",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/PROCESS.json",
         "sha256": "f9655c18fd6668c6b238960600faaf26ffbaa6c17f2fe8be2f79fa2e66a4eda0"
       },
       "RESULT-READBACK.json": {
         "bytes": 2341,
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/RESULT-READBACK.json",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/RESULT-READBACK.json",
         "sha256": "22afc7c91f5a47f399c2ced1bb76922f035cd2db9c5ef9e047cbac288198de9a"
       },
       "stdout.raw": {
         "bytes": 713,
-        "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/stdout.raw",
+        "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/stdout.raw",
         "sha256": "57d582baa27b71a21494f09bd5067bfead2cd228ad5722f15c8e86474effca76"
       }
     },
     "saved_B_terminal": {
       "bytes": 6415,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/BUILD-TERMINAL-INDEX.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/BUILD-TERMINAL-INDEX.v1.json",
       "sha256": "46007dff9d3319c8d2447522514fc079ac98386801ac121d20475574fe0a4fcc"
     },
     "status": "ACKNOWLEDGE",
@@ -249,10 +249,10 @@
   "at_utc": "2026-10-19T18:55:16.964820+00:00",
   "callback": {
     "ack_is": "Coordination delivery only, not source/effect consumption/build/numeric/business PASS",
-    "input": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/ORIGINAL-EXACT-P-CAP-AND-THIRD-PACKAGING-TERMINAL-CALLBACK.v1.json",
+    "input": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/ORIGINAL-EXACT-P-CAP-AND-THIRD-PACKAGING-TERMINAL-CALLBACK.v1.json",
     "max_invocations": 1,
     "on_UNKNOWN": "Preserve once attempt; no resend, never old1486",
-    "receipt": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/ORIGINAL-EXACT-P-CAP-AND-THIRD-PACKAGING-TERMINAL-CALLBACK.v1.RECEIPT.json",
+    "receipt": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/ORIGINAL-EXACT-P-CAP-AND-THIRD-PACKAGING-TERMINAL-CALLBACK.v1.RECEIPT.json",
     "state_at_freeze": "NOT_YET_CALLED",
     "target": "01a14c3f-4210-76f2-86ce-f7bcf7da1d38"
   },
@@ -329,13 +329,13 @@
   },
   "exact_unit": {
     "bytes": 9832,
-    "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/PROPOSED-EXACT-P-CAP-AND-THIRD-PACKAGING-BOUNDARY.v1.1.md",
+    "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/PROPOSED-EXACT-P-CAP-AND-THIRD-PACKAGING-BOUNDARY.v1.1.md",
     "sha256": "23a4621b7de85c06e0603adf30993bc046a226fffb5b1ed7cb73e9a474eecf22"
   },
   "governing_spec": {
     "artifact": {
       "bytes": 14790,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/ac810-original-goal-continuation/docs-review-worktrees/e42-fixed-offline-continuation-accepted-20261020/docs/specs/AGENT_CORE_B7_FIXED_OFFLINE_CARRIER_CONTINUATION_V1.md",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/ac810-original-goal-continuation/docs-review-worktrees/e42-fixed-offline-continuation-accepted-20261020/docs/specs/AGENT_CORE_B7_FIXED_OFFLINE_CARRIER_CONTINUATION_V1.md",
       "sha256": "3af49b3bcd981a8cd096c25b40062cdeac6c8692ff537a64ad1bc5a8dc7d71d5"
     },
     "clauses_amended": [
@@ -354,32 +354,32 @@
   "new_material_pins": {
     "READY": {
       "bytes": 3562,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/MATERIAL-READY.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/MATERIAL-READY.v1.json",
       "sha256": "788f483ea44865b9dfc07cb04bded7aa3b1bd8169b6d488bf1c60c8ed67c2bbd"
     },
     "cleanup": {
       "bytes": 706,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/OWN-CLEANUP.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/OWN-CLEANUP.v1.json",
       "sha256": "aab1c523046c10d51be791022751fd4c10346ed71a860e14be1e26116a10b84f"
     },
     "exactUnit": {
       "bytes": 9832,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/PROPOSED-EXACT-P-CAP-AND-THIRD-PACKAGING-BOUNDARY.v1.1.md",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/PROPOSED-EXACT-P-CAP-AND-THIRD-PACKAGING-BOUNDARY.v1.1.md",
       "sha256": "23a4621b7de85c06e0603adf30993bc046a226fffb5b1ed7cb73e9a474eecf22"
     },
     "originalNonauthorMaterialReceipt": {
       "bytes": 11695,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/independent-sol-readback/EXACT-P-CAP-AND-THIRD-PACKAGING-MATERIAL-RECEIPT.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/independent-sol-readback/EXACT-P-CAP-AND-THIRD-PACKAGING-MATERIAL-RECEIPT.v1.json",
       "sha256": "311d7a035b862971edfcb0e535f83e793feada7cd34d72210ce60076757095ec"
     },
     "realBTerminal": {
       "bytes": 6415,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/BUILD-TERMINAL-INDEX.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/BUILD-TERMINAL-INDEX.v1.json",
       "sha256": "46007dff9d3319c8d2447522514fc079ac98386801ac121d20475574fe0a4fcc"
     },
     "sourceAndEvidenceClosure": {
       "bytes": 8090,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/INDEX.v1.1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/fixed-complete-p-cap-and-third-packaging-boundary/INDEX.v1.1.json",
       "sha256": "7f2ec5c86e8900f08ade8581aea118905b87305bb8dc6681c5fd4511e89ac135"
     }
   },
@@ -406,17 +406,17 @@
   "saved_new_B_primary_pins": {
     "PROCESS.json": {
       "bytes": 1291,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/PROCESS.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/PROCESS.json",
       "sha256": "f9655c18fd6668c6b238960600faaf26ffbaa6c17f2fe8be2f79fa2e66a4eda0"
     },
     "RESULT-READBACK.json": {
       "bytes": 2341,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/RESULT-READBACK.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/RESULT-READBACK.json",
       "sha256": "22afc7c91f5a47f399c2ced1bb76922f035cd2db9c5ef9e047cbac288198de9a"
     },
     "stdout.raw": {
       "bytes": 713,
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/stdout.raw",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-fixed-fresh-six-target-offline-carrier/offline-continuation-v1/actual-fixed-artifact-continuation/stdout.raw",
       "sha256": "57d582baa27b71a21494f09bd5067bfead2cd228ad5722f15c8e86474effca76"
     }
   },

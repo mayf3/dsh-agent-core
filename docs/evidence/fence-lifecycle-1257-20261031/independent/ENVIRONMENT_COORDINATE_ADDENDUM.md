@@ -8,7 +8,7 @@ The provisioning resolver derives its default harness checkout from the reposito
 |---|---|---|
 | Base `/private/tmp/dsh-1257-baseline` | `/private/github/deepseek-harness` | missing; existing tests automatically skip real boot |
 | Candidate test clone `/private/tmp/dsh-1257-candidate` | `/private/github/deepseek-harness` | identical missing result |
-| Candidate authoring tree `/Users/yanfenma/workspace/worktrees/ac-task-1257-fence-lifecycle` | `/Users/yanfenma/workspace/github/deepseek-harness` | local CLI exists; existing tests attempt real boot |
+| Candidate authoring tree `/Users/operator/workspace/worktrees/ac-task-1257-fence-lifecycle` | `/Users/operator/workspace/github/deepseek-harness` | local CLI exists; existing tests attempt real boot |
 
 The resolver SHA-256 is identical across all three trees. Base and candidate test clone use the same external dependency versions and the same declared dsh-tools passthrough test stub. Their @agent-core links all resolve to their own tree, with no Base-source imports in candidate. Exact observations are retained in `harness-path-topology.json`.
 

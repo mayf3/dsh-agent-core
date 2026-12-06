@@ -15,8 +15,8 @@ accepted_date: 2026-09-28
 accepted_reviewed_head: 45c3b80836b2e5b9acd6126a517da6390aa04899
 accepted_reviewed_spec_sha256: 6a03f077bc4d4b332a476600689ff7ad8f4cebe58f80bf41aafb9e6507aa671d
 independent_review_sha256: 53150a110890a5a61b91aa8ecabd01394057b69997a262f3918c53a0a428d17f
-independent_review_record: /Users/yanfenma/workspace/artifacts/DEPLOYMENT_BACKLOG/HR-CTO-OWNER-SENDER-SPEC-INDEPENDENT-REVIEW-20260928-v1/REVIEW.md
-delegated_acceptance_record: /Users/yanfenma/workspace/artifacts/DEPLOYMENT_BACKLOG/HR-CTO-OWNER-SENDER-SPEC-DELEGATED-LIFECYCLE-ACCEPTANCE-20260928-v1/ACCEPTANCE.json
+independent_review_record: /Users/operator/workspace/artifacts/DEPLOYMENT_BACKLOG/HR-CTO-OWNER-SENDER-SPEC-INDEPENDENT-REVIEW-20260928-v1/REVIEW.md
+delegated_acceptance_record: /Users/operator/workspace/artifacts/DEPLOYMENT_BACKLOG/HR-CTO-OWNER-SENDER-SPEC-DELEGATED-LIFECYCLE-ACCEPTANCE-20260928-v1/ACCEPTANCE.json
 delegated_acceptance_sha256: 445fb49a53a770674891c7f8d2e51b7458263bbfb0fb92c4c867e26ac6a21557
 amends:
   - COHERENT_DURABLE_INGRESS_RECEIPT_ATTRIBUTION_V1
@@ -29,8 +29,8 @@ governed_by:
   - HR_FIXED_CAUSAL_QUALIFICATION_EVENT_SEAM_V1
   - PRODUCTION_DEPLOYMENT_CONTROL_PLANE_V1
 external_authorities:
-  - /Users/yanfenma/workspace/artifacts/DEPLOYMENT_BACKLOG/HR-CTO-OWNER-SENDER-EXACT-READ-DECISION-20260928-v1/DECISION.md
-  - /Users/yanfenma/workspace/artifacts/DEPLOYMENT_BACKLOG/HR-CTO-OWNER-SENDER-READBACK-OWNER-ACCEPTANCE-20260928-v1/ACCEPTANCE.json
+  - /Users/operator/workspace/artifacts/DEPLOYMENT_BACKLOG/HR-CTO-OWNER-SENDER-EXACT-READ-DECISION-20260928-v1/DECISION.md
+  - /Users/operator/workspace/artifacts/DEPLOYMENT_BACKLOG/HR-CTO-OWNER-SENDER-READBACK-OWNER-ACCEPTANCE-20260928-v1/ACCEPTANCE.json
 supersedes: []
 superseded_by: null
 scope:

@@ -8,7 +8,7 @@ Status: **M2_COMPLETE_SOURCE_ONLY_ON_SYNTHETIC_COPIES**. Date: 2026-10-31 (Asia/
 - Execution mandate: Owner's current #1248 M2 task, fixed new branch, ledger on owned copies, lossless explicit-entry edits, no production/session/credential access; independent review; open PR and post delivery comment, no merge.
 - Authority action `REUSE`; plan `EXEC_PLAN`; assurance `DURABLE`; implementation authorized, production operation not authorized. No new/amended Spec or product contract.
 - Integration base and fresh remote main readback: `383c14dbe7e39f2c23f80c0c9edd9adb3adab46e` (2026-10-31). Local `main` is not used as authority coordinates.
-- Branch: `ac-task/1248-m2-protocol-migration`; worktree: `/Users/yanfenma/workspace/project/dsh-agent-core/.worktree/ac-task-1248-m2-protocol-migration`.
+- Branch: `ac-task/1248-m2-protocol-migration`; worktree: `/Users/operator/workspace/project/dsh-agent-core/.worktree/ac-task-1248-m2-protocol-migration`.
 - Independently reviewed semantic HEAD: `0c59a9f9bea7b39a8e8ee58f973b23e717cda06a`. Subsequent delivery commits add only this report, executed evidence and synthetic copy fixtures.
 - Supporting [execution plan](../../superpowers/plans/2026-10-31-1248-m2-protocol-migration.md); all implementation and test effects are source-only/owned synthetic.
 

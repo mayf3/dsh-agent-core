@@ -1260,7 +1260,7 @@ completion in a fresh trial. Neither the size observation nor this design proves
 that input volume caused the abort or that a weaker model is generally reliable.
 
 **EVD-ASM2-STATUS-001:** observation-to-claim support is the public-only analysis
-`/Users/yanfenma/workspace/artifacts/workflow-unattended-mechanisms-20261027/a8-hr-turn7-public-metadata-analysis.json`,
+`/Users/operator/workspace/artifacts/workflow-unattended-mechanisms-20261027/a8-hr-turn7-public-metadata-analysis.json`,
 SHA-256 `169e66c682dc27f68d998770c8e12b0f567c5216e0a5bf4c5fd61720f70c7bb5`,
 sampled 2026-10-27T10:22:05.250735Z. It binds the original Session hash, public
 event coordinates, Broker call/result lines and the independent terminal audit.

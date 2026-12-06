@@ -230,7 +230,7 @@ test at tests/oauth/revise-blocker-repro.test.ts:1:1805
   + 'normalized'
   - 'kept'
   
-      at TestContext.<anonymous> (/Users/yanfenma/workspace/project/auth-service/tests/oauth/revise-blocker-repro.test.ts:113:10)
+      at TestContext.<anonymous> (/Users/operator/workspace/project/auth-service/tests/oauth/revise-blocker-repro.test.ts:113:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
     generatedMessage: false,
@@ -247,7 +247,7 @@ test at tests/oauth/revise-blocker-repro.test.ts:1:2616
   
   true !== false
   
-      at TestContext.<anonymous> (/Users/yanfenma/workspace/project/auth-service/tests/oauth/revise-blocker-repro.test.ts:151:10)
+      at TestContext.<anonymous> (/Users/operator/workspace/project/auth-service/tests/oauth/revise-blocker-repro.test.ts:151:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
     generatedMessage: false,
@@ -264,7 +264,7 @@ test at tests/oauth/revise-blocker-repro.test.ts:1:3425
   
   1 !== 0
   
-      at TestContext.<anonymous> (/Users/yanfenma/workspace/project/auth-service/tests/oauth/revise-blocker-repro.test.ts:173:10)
+      at TestContext.<anonymous> (/Users/operator/workspace/project/auth-service/tests/oauth/revise-blocker-repro.test.ts:173:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
     generatedMessage: false,

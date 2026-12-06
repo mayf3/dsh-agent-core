@@ -46,7 +46,7 @@
 
 ## Task 1: Svc binding, proof, and durable review
 
-**Workspace:** `/Users/yanfenma/workspace/worktrees/codex-assistance-resume-svc-contract-20261028`, branch `codex/governance-child-return-svc-impl`, base `eb4b4a67bfc51159efb609d5b700ded2b063f49f`.
+**Workspace:** `/Users/operator/workspace/worktrees/codex-assistance-resume-svc-contract-20261028`, branch `codex/governance-child-return-svc-impl`, base `eb4b4a67bfc51159efb609d5b700ded2b063f49f`.
 
 **Files:** Existing domain/application/http Assistance modules; PostgreSQL `workflow_instance_repository/assistance_transaction`, current-task-input, transition transaction, outbox and `forum_sync`; existing provisioning Owner replacement transaction. Add focused governance-child modules and one next additive migration following the repository's migration ordering and structure guardrails. Extend existing Assistance/outbox/provisioning integration tests and add a focused governance-child integration test module.
 
@@ -62,7 +62,7 @@
 
 ## Task 2: Core typed bind and review delivery
 
-**Workspace:** `/Users/yanfenma/.codex/worktrees/native-tool-policy-spec/dsh-agent-core`, branch `codex/governance-child-return-core-impl`, base `77963ad0a9862ca4df42fedb8840110de95e80ca`.
+**Workspace:** `/Users/operator/.codex/worktrees/native-tool-policy-spec/dsh-agent-core`, branch `codex/governance-child-return-core-impl`, base `77963ad0a9862ca4df42fedb8840110de95e80ca`.
 
 **Files:** `packages/broker/src/capabilities/workflow-assistance.js`; `packages/product-api/src/workflow-execution-routes.js`; `packages/production-runtime/src/workflow-execution-runtime.js`; their existing workflow-Assistance capability, API and Owner-wake tests. Add a small dedicated review-DTO/helper module only if required by existing structure guardrails.
 
@@ -79,7 +79,7 @@
 
 **Owner:** root coordinates; a separate reviewer checks each implementation. The existing runner operator remains the sole writer for test infrastructure.
 
-**Files:** A fresh isolated harness copy after A51 completion; existing governance Definition DTO `/Users/yanfenma/workspace/artifacts/workflow-governance-reuse-readonly-20261028-v2.json`; task-owned run manifests/reports under `/Users/yanfenma/workspace/artifacts/workflow-unattended-mechanisms-20261027/`.
+**Files:** A fresh isolated harness copy after A51 completion; existing governance Definition DTO `/Users/operator/workspace/artifacts/workflow-governance-reuse-readonly-20261028-v2.json`; task-owned run manifests/reports under `/Users/operator/workspace/artifacts/workflow-unattended-mechanisms-20261027/`.
 
 **Interfaces:** Consume the exact reviewed Core/Svc candidate pair and the existing `hr-rd-definition-repair-v2` graph as a documented derived isolated fixture. Test the accepted existing-child binding segment; child creation/selection must not be mislabeled automatic.
 

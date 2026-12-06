@@ -5,7 +5,7 @@
 - worktree: `production-rnd-parallel-preparation-goal-state/worktrees/session-spec-revision-v1`
 - branch: `prep/session-spec-revision-v1` @ BASE `840d2f4ad91f8252eb1f163330c041216a0dd9c4` (github/main tip)
 - inputs (read-only):
-  - r2 draft `/Users/yanfenma/workspace/project/dsh-agent-core/docs/specs/AGENT_CORE_AGENT_SESSION_MESSAGING_V1.md`
+  - r2 draft `/Users/operator/workspace/project/dsh-agent-core/docs/specs/AGENT_CORE_AGENT_SESSION_MESSAGING_V1.md`
   - R1 investigation `reports/2026-09-02-R1/AGENT_SESSION_MESSAGING_PREP_INVESTIGATION_V1.md` + `session-messaging-code-excerpts.md` (branch `prep/session-messaging-investigation-v1` @ 04e0c81)
   - accepted D-008 `docs/decisions/AGENT_WORKSPACE_SESSION_MODEL_V3.md` (this worktree, BASE b2e3eb1 content)
 - TASK_STATUS: COMPLETE (docs-only)
