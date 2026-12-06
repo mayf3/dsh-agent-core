@@ -3042,12 +3042,12 @@ exec
 .agents/schemas/distribution-manifest.schema.json
 A	docs/specs/AGENT_CORE_ADMISSION_RUNTIME_RELIABILITY_V1.md
 f767e8d6608cdb0917aad2d471ba0454d0966a0f
-7f4cf5b5 mayf3 <daretobeyourself.m.y.f@gmail.com> docs: propose admission runtime reliability Spec for #554
+7f4cf5b5 mayf3 <operator@example.invalid> docs: propose admission runtime reliability Spec for #554
 f767e8d6 mayf3 <mayf3@users.noreply.github.com> Merge pull request #608 from mayf3/ac-527-no-next-run-probe
-1a4f1f6c mayf3 <daretobeyourself.m.y.f@gmail.com> docs: bind #527 validation and independent review receipts
-22ec9d93 mayf3 <daretobeyourself.m.y.f@gmail.com> fix(scheduler): preserve UNKNOWN and native catch-up in #527 probe
+1a4f1f6c mayf3 <operator@example.invalid> docs: bind #527 validation and independent review receipts
+22ec9d93 mayf3 <operator@example.invalid> fix(scheduler): preserve UNKNOWN and native catch-up in #527 probe
 334e5036 mayf3 <mayf3@users.noreply.github.com> Merge pull request #606 from mayf3/dsh-523-impl
-fa7fea60 mayf3 <daretobeyourself.m.y.f@gmail.com> docs: amend D-008 switch source scope for #523
+fa7fea60 mayf3 <operator@example.invalid> docs: amend D-008 switch source scope for #523
 
 exec
 /bin/zsh -lc "sed -n '1,210p' .agents/tools/validate_spec_transition.py; cat .agents/schemas/spec-frontmatter.schema.json; git diff --name-only f767e8d6608cdb0917aad2d471ba0454d0966a0f..origin/main; git diff --check origin/main...HEAD" in /tmp/review-609/repo

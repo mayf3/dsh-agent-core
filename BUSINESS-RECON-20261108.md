@@ -59,7 +59,7 @@ E3 ready 实测：L14997 **13:56:43.508 PID396**；L15004 **15:03:02.498 PID2308
 
 结论：**工具调用及 turn 终结已观察，业务转移是否成功仍 UNKNOWN**。按 CTR-003/005，`assistance_open` 是服务端可返回的拒绝码；即使工具外层标为 `COMPLETED`，也须核响应及原始事件，不能提升为合法状态变化。本轮没有证据认定该实例失败、成功或已到后继。
 
-合法补证者：native session 的合法属主/获授权生产日志读取者导出该 call/result 脱敏坐标；随后由拥有现有 `workflow.read` 的 HR 原 Principal或Svc合法管理员，按精确实例读取 detail及完整事件史。候选原始路径为 `/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74--/main/session.jsonl`（owner user）；该路径只是缺口定位，不是本报告业务主证。
+合法补证者：native session 的合法属主/获授权生产日志读取者导出该 call/result 脱敏坐标；随后由拥有现有 `workflow.read` 的 HR 原 Principal或Svc合法管理员，按精确实例读取 detail及完整事件史。候选原始路径为 `/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-user-.openclaw-groups-workspace-oc_0000000000000000000000005fa7c4a2--/main/session.jsonl`（owner user）；该路径只是缺口定位，不是本报告业务主证。
 
 ## ② 20:26 `adc-backend-dev-v1` 四笔新 `COMPLETED`
 
