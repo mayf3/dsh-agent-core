@@ -128,12 +128,12 @@ function v2FeishuIngress(conversationId, text = 'hello', channel = 'group') {
 
 test('V2 normal: first contact binds workspace=null + session main, turns in the Agent primary workspace', async (t) => {
   const { router, spawned, workspacesRoot, bootstrap } = await freshRig(t)
-  const result = await router.route(v2FeishuIngress('oc_92332c45c1cac2ef89857abfee8ed762'))
+  const result = await router.route(v2FeishuIngress('oc_000000000000000000000000cd429467'))
 
   assert.equal(result.error, undefined)
   assert.equal(result.sessionId, 'main', 'canonical main (native sessionId)')
 
-  const binding = router.getBinding('feishu:oc_92332c45c1cac2ef89857abfee8ed762')
+  const binding = router.getBinding('feishu:oc_000000000000000000000000cd429467')
   assert.equal(binding.activeAgentId, AGENT.id)
   assert.equal(binding.workspace, null, 'no conversation workspace override (Binding.workspace = null)')
   assert.equal(binding.activeSessionId, 'main')
@@ -146,19 +146,19 @@ test('V2 normal: first contact binds workspace=null + session main, turns in the
 
 test('V2 normal: the conversation-derived workspace is NEVER chosen', async (t) => {
   const { router, spawned, workspacesRoot } = await freshRig(t)
-  await router.route(v2FeishuIngress('oc_92332c45c1cac2ef89857abfee8ed762'))
+  await router.route(v2FeishuIngress('oc_000000000000000000000000cd429467'))
   const cwd = spawned[0].turns[0].cwd
-  assert.notEqual(cwd, join(workspacesRoot, 'feishu-oc_92332c45c1cac2ef89857abfee8ed762'),
+  assert.notEqual(cwd, join(workspacesRoot, 'feishu-oc_000000000000000000000000cd429467'),
     'the old conversation workspace id must not be the cwd')
   assert.equal(cwd, join(workspacesRoot, AGENT.id))
 })
 
 test('V2 normal: second message RESUMES the same main (create/resume regression)', async (t) => {
   const { router, spawned } = await freshRig(t)
-  const cc = 'feishu:oc_92332c45c1cac2ef89857abfee8ed762'
+  const cc = 'feishu:oc_000000000000000000000000cd429467'
 
-  const r1 = await router.route(v2FeishuIngress('oc_92332c45c1cac2ef89857abfee8ed762', 'first'))
-  const r2 = await router.route(v2FeishuIngress('oc_92332c45c1cac2ef89857abfee8ed762', 'second'))
+  const r1 = await router.route(v2FeishuIngress('oc_000000000000000000000000cd429467', 'first'))
+  const r2 = await router.route(v2FeishuIngress('oc_000000000000000000000000cd429467', 'second'))
 
   assert.equal(r1.error, undefined)
   assert.equal(r2.error, undefined)
@@ -183,13 +183,13 @@ test('V2 normal: p2p ingress has the same shape (no p2p special case)', async (t
 
 test('V2 normal: fresh non-main sessions in the SAME conversation share the primary cwd', async (t) => {
   const { router, spawned, workspacesRoot } = await freshRig(t)
-  const cc = 'feishu:oc_92332c45c1cac2ef89857abfee8ed762'
-  await router.route(v2FeishuIngress('oc_92332c45c1cac2ef89857abfee8ed762', 'main turn'))
+  const cc = 'feishu:oc_000000000000000000000000cd429467'
+  await router.route(v2FeishuIngress('oc_000000000000000000000000cd429467', 'main turn'))
   // A non-main session of the same agent (e.g. via switchAgent's explicit
   // targetSessionId — same Agent, same workspace): the Router resolves the
   // SAME primary cwd for it (V2: all sessions share the Agent workspace).
   await router.switchAgent(cc, AGENT.id, { targetSessionId: 'cron-run-1' })
-  await router.route(v2FeishuIngress('oc_92332c45c1cac2ef89857abfee8ed762', 'cron turn'))
+  await router.route(v2FeishuIngress('oc_000000000000000000000000cd429467', 'cron turn'))
 
   const turns = spawned[0].turns
   assert.deepEqual(turns.map(x => x.sessionId), ['main', 'cron-run-1'])
