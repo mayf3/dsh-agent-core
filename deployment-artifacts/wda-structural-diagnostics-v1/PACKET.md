@@ -70,7 +70,7 @@ sudo launchctl kickstart -k system/ai.agent-core.runtime
 > publish_version，然后用 workflow_execute.create_instance 建实例，
 > contextPayload 用：
 > {"title":"从语言模型到世界模型：GPT 如何开始改造物理世界",
->  "sourceMaterialPath":"/Users/yanfenma/gpt6-podcast-material.md",
+>  "sourceMaterialPath":"/Users/operator/gpt6-podcast-material.md",
 >  "coreThesis":"GPT 正从理解语言走向理解空间、操作软件、制造实体并影响物理世界。",
 >  "targetDurationMinutes":20,
 >  "outline":["视觉与语音：AI 获得人类式感知接口","Blender：从生成图像走向三维空间理解","3D 打印：数字模型变成现实结构件","电路与机器人：从结构件到可行动实体","仿真与现实验证：数字世界和物理世界互相校正","区分 GPT-6 已展示能力与未来推演"],

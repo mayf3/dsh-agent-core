@@ -89,7 +89,7 @@
         "nativeRefs": {
           "agentId": "agt_stock_agent",
           "sessionId": "cron-run-occ~003A664c36350acd1fb9",
-          "file": "/Users/authsvc/.agent-core/homes/agt_stock_agent/sessions/--Users-yanfenma-.openclaw-groups-workspace-oc_0480991b97f1e27c96514ac66b4f122c--/cron-run-occ~003A664c36350acd1fb9/session.jsonl"
+          "file": "/Users/authsvc/.agent-core/homes/agt_stock_agent/sessions/--Users-operator-.openclaw-groups-workspace-oc_00000000000000000000000064416edc--/cron-run-occ~003A664c36350acd1fb9/session.jsonl"
         },
         "atUtc": null,
         "provenanceClass": "PRIMARY_PERSISTED"

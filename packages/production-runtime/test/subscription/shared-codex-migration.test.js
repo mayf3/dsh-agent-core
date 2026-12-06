@@ -146,7 +146,7 @@ test('real executable bindings complete isolated production-like migrate and saf
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const rooted = (absolute) => join(root, absolute.slice(1))
   const provenancePath = '/control/provenance.json'
-  const sharedConfigPath = '/Users/yanfenma/.agent-core/agent-model-overrides.json'
+  const sharedConfigPath = '/Users/operator/.agent-core/agent-model-overrides.json'
   const artifactReceiptPath = '/control/artifact-receipt.json'
   const events = rooted('/control/events.jsonl')
   mkdirSync(rooted('/control'), { recursive: true })
@@ -203,7 +203,7 @@ test('real executable bindings complete isolated production-like migrate and saf
   assert.equal(readFileSync(events, 'utf8').split('\n').filter((line) => line === 'owner-reauth').length, 1)
   assert.equal(readFileSync(events, 'utf8').includes('canary-STOCK\ncanary-CEO\ncanary-CTO\nfleet-health'), true)
   assert.equal(readFileSync(rooted(sharedConfigPath), 'utf8').includes(CANONICAL_OPENAI_CODEX_CREDENTIAL_FILE), true)
-  assert.deepEqual(JSON.parse(readFileSync(rooted('/Users/yanfenma/.agent-core/control/shared-codex-migration-fence.json'), 'utf8')), {
+  assert.deepEqual(JSON.parse(readFileSync(rooted('/Users/operator/.agent-core/control/shared-codex-migration-fence.json'), 'utf8')), {
     version: 1, lunaDispatchQuiesced: true, refreshWritersQuiesced: true,
   })
   assert.equal((statSync(report.canonicalCredential).mode & 0o077), 0)

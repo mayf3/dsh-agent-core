@@ -96,12 +96,12 @@ import { classifyOnboardingState, runCanonicalOnboarding } from './canonical-onb
 // this pinned loopback origin; this CLI additionally enforces the C1
 // mechanical gate (loopback-only LISTEN) before any onboarding mutation.
 const AUTH_ORIGIN = 'http://127.0.0.1:4001'
-const PROVISIONER_SECRET_FILE = '/Users/yanfenma/.openclaw/credentials/broker-provisioning-v2-secret'
+const PROVISIONER_SECRET_FILE = '/Users/operator/.openclaw/credentials/broker-provisioning-v2-secret'
 const BASELINE_EXECUTOR = '/usr/local/libexec/lw-pilot-executor'
 const BASELINE_REF = 'OWNER-LIFE-WORKBENCH-BASELINE-20260908-01' // standing entitlement ref (pre-existing, not per-agent)
 const DEFAULT_AUTHORITY = '/usr/local/libexec/agent-core/config/agents.json'
 const DEFAULT_STORE = '/usr/local/libexec/agent-core/credential-store/agent-credentials.json'
-const DEFAULT_PREIMAGE_DIR = '/Users/yanfenma/workspace/deployment-artifacts/canonical-onboarding-v1/preimages'
+const DEFAULT_PREIMAGE_DIR = '/Users/operator/workspace/deployment-artifacts/canonical-onboarding-v1/preimages'
 
 function argValue(args, flag) {
   const i = args.indexOf(flag)

@@ -11,7 +11,7 @@ This stage writes only proposed authority, investigation and sanitized observati
 
 Parent/base: `d602b592fad345fb1c9adebe2bc6611a6f5cfdc2`.
 Isolated branch: `codex/production-deployment-control-plane-v1` at
-`/Users/yanfenma/workspace/worktrees/production-deployment-control-plane-v1`.
+`/Users/operator/workspace/worktrees/production-deployment-control-plane-v1`.
 Shared dirty checkout, other candidates, production locks and running services are preserved.
 
 ## DEVELOPMENT_PREFLIGHT

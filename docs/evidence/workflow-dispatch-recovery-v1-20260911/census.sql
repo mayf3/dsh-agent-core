@@ -7,7 +7,7 @@
 --   sudo -u postgres env \
 --     PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=10000 -c lock_timeout=2000' \
 --     psql -d svc_workflow_dogfood_clean -tA \
---     -f /Users/yanfenma/workspace/project/dsh-agent-core/docs/evidence/workflow-dispatch-recovery-v1-20260911/census.sql
+--     -f /Users/operator/workspace/project/dsh-agent-core/docs/evidence/workflow-dispatch-recovery-v1-20260911/census.sql
 -- Block 0 emits the guards: if transaction_read_only != on =>
 -- STOP_WITH_ZERO_MUTATION (discard the output, do not proceed).
 -- Blocks are intentionally independent: a missing column/table fails ONLY its

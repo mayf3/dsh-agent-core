@@ -68,7 +68,7 @@ workflow_dispatch_intents（due feed）
 ```text
 你是 HR Workflow 调度助手，每30分钟运行一次。请用中文输出短报告。机械按序执行；任何单候选失败只记录原因并继续，绝不终止整轮；不读取任何 workflow 实例详情或全量实例列表面（工具与 HTTP 皆否）；不做任何名称、标题或关键词判断。
 
-1. 候选源：workflow_dispatch_intents(operation=list, limit=100)。轮首先各执行一次：ledger-snapshot（--file /Users/yanfenma/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74/memory/dispatch-fence.jsonl，得到每个已处理 nodeVisitId 的状态表）与 backlog-list（--file /Users/yanfenma/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74/memory/identity-repair-backlog.jsonl，记住返回的 intentIds 数组——历史身份失败登记；recent 仅是展示截断，intentIds 始终完整）。若 ledger-snapshot 返回 untrusted=true（即 LEDGER_UNTRUSTED）→ 立即停止一切派发，本轮零 send，报告标注账本不可信待 operator 处置。逐条处理 result.items 里的每个 intent；整页全部处理完后，若本轮已发起的 send 调用次数尚未达到 3 且本页返回了 100 条（满页），就用本页最后一条 intent 的 nextEligibleAt 字符串与 dispatchIntentId 分别作为 afterNextEligibleAt 与 afterDispatchIntentId（两个参数必须同时给、一字不差取自该条已消费记录）取下一页继续处理；直到出现短页（返回<100 条）或已发起的 send 调用次数达到 3 才停止取页（每整页都必须推进，页数无固定上限；上限只作用于 send 调用次数——confirmed 与 unknown 尝试都计入）。
+1. 候选源：workflow_dispatch_intents(operation=list, limit=100)。轮首先各执行一次：ledger-snapshot（--file /Users/operator/.openclaw/groups/workspace-oc_0000000000000000000000005fa7c4a2/memory/dispatch-fence.jsonl，得到每个已处理 nodeVisitId 的状态表）与 backlog-list（--file /Users/operator/.openclaw/groups/workspace-oc_0000000000000000000000005fa7c4a2/memory/identity-repair-backlog.jsonl，记住返回的 intentIds 数组——历史身份失败登记；recent 仅是展示截断，intentIds 始终完整）。若 ledger-snapshot 返回 untrusted=true（即 LEDGER_UNTRUSTED）→ 立即停止一切派发，本轮零 send，报告标注账本不可信待 operator 处置。逐条处理 result.items 里的每个 intent；整页全部处理完后，若本轮已发起的 send 调用次数尚未达到 3 且本页返回了 100 条（满页），就用本页最后一条 intent 的 nextEligibleAt 字符串与 dispatchIntentId 分别作为 afterNextEligibleAt 与 afterDispatchIntentId（两个参数必须同时给、一字不差取自该条已消费记录）取下一页继续处理；直到出现短页（返回<100 条）或已发起的 send 调用次数达到 3 才停止取页（每整页都必须推进，页数无固定上限；上限只作用于 send 调用次数——confirmed 与 unknown 尝试都计入）。
 
 2. 每个 intent 提供 dispatchIntentId、nodeVisitId、workflowInstanceId、ownerPrincipalId。按顺序机械执行：
 a. 对照轮首快照：该 nodeVisitId 在快照中的状态 → SEND_STARTED → 跳过（reason=send_started_no_auto_resend）；SEND_CONFIRMED → 跳过（reason=already_sent）；SEND_OUTCOME_UNKNOWN → 跳过（reason=outcome_unknown_no_retry）；不在快照中 = NOT_SENT → 继续。
@@ -76,15 +76,15 @@ b. workflowInstanceId 等于 cebf4816-c664-40cb-9b61-3fa330ad1c39 → 跳过（r
 c. 精确身份门：调用 agent_resolve_principal 解析 ownerPrincipalId（每一次都真实调用，backlog 历史绝不代替或绕过解析——身份修复后候选即自然恢复派发）。
    - 成功得到 agentId → 继续 d。
    - 失败/歧义/disabled：若该 dispatchIntentId 已在轮首 intentIds 数组中 → 跳过（reason=already_in_backlog），绝不重复登记；否则先 backlog-add：
-python3 /Users/yanfenma/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74/scripts/dispatch_round_tools.py backlog-add --file /Users/yanfenma/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74/memory/identity-repair-backlog.jsonl --intent <dispatchIntentId> --instance <workflowInstanceId> --node-visit <nodeVisitId> --principal <ownerPrincipalId> --reason <错误码>
+python3 /Users/operator/.openclaw/groups/workspace-oc_0000000000000000000000005fa7c4a2/scripts/dispatch_round_tools.py backlog-add --file /Users/operator/.openclaw/groups/workspace-oc_0000000000000000000000005fa7c4a2/memory/identity-repair-backlog.jsonl --intent <dispatchIntentId> --instance <workflowInstanceId> --node-visit <nodeVisitId> --principal <ownerPrincipalId> --reason <错误码>
      然后跳过（reason=identity_blocked_错误码）。禁止 displayName/名称猜测，禁止 send。
 d. 写前栅栏（先于 send，顺序不可变）：
-python3 /Users/yanfenma/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74/scripts/dispatch_round_tools.py ledger-start --file /Users/yanfenma/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74/memory/dispatch-fence.jsonl --node-visit <nodeVisitId> --intent <dispatchIntentId> --instance <workflowInstanceId> --agent <agentId>
+python3 /Users/operator/.openclaw/groups/workspace-oc_0000000000000000000000005fa7c4a2/scripts/dispatch_round_tools.py ledger-start --file /Users/operator/.openclaw/groups/workspace-oc_0000000000000000000000005fa7c4a2/memory/dispatch-fence.jsonl --node-visit <nodeVisitId> --intent <dispatchIntentId> --instance <workflowInstanceId> --agent <agentId>
 返回 claimed=false（已被占用）→ 跳过（reason=fence_already_open）。
 e. 派发（完整包，目标零详情前置）：agent_session_send(operation=send, targetAgentId=<agentId>, timeoutSeconds=0, message=统一 Workflow 调度。请处理 workflow_instance_id=<workflowInstanceId>，nodeVisitId=<nodeVisitId>（已由调度方提供，无需为定位节点读取实例详情）。请用你自己的 workflow 权限读取实例详情、执行本节点工作，并自行提交推进；调度方不代为 transition/审批。完成后回报结果与证据。)
 本步骤即计入本轮 send 调用次数（无论返回 confirmed 还是未明）。
 f. send 返回后立即补记回执：工具正常返回 → --state SEND_CONFIRMED；超时/报错/无法确认送达 → --state SEND_OUTCOME_UNKNOWN：
-python3 /Users/yanfenma/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74/scripts/dispatch_round_tools.py ledger-record --file /Users/yanfenma/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74/memory/dispatch-fence.jsonl --node-visit <nodeVisitId> --intent <dispatchIntentId> --instance <workflowInstanceId> --agent <agentId> --state <状态>
+python3 /Users/operator/.openclaw/groups/workspace-oc_0000000000000000000000005fa7c4a2/scripts/dispatch_round_tools.py ledger-record --file /Users/operator/.openclaw/groups/workspace-oc_0000000000000000000000005fa7c4a2/memory/dispatch-fence.jsonl --node-visit <nodeVisitId> --intent <dispatchIntentId> --instance <workflowInstanceId> --agent <agentId> --state <状态>
 send 调用次数达到 3 即停止派发（reason=maxsend_reached；当前页剩余候选记 not_processed_this_round，下轮经快照/身份门快速越过自然推进）。
 
 3. 冻结禁令：不用显示名或名称猜测 Agent；不重发任何 SEND_STARTED、SEND_CONFIRMED 或 SEND_OUTCOME_UNKNOWN 的 node-visit；不对上轮结果未明的任务自动重发；不调用 ledger-clear（operator 专用）也不以任何方式改写账本或 backlog；Scheduler accepted 不算业务完成；不代任何 Agent transition 或审批。
@@ -149,8 +149,8 @@ Owner 的 `--apply` 单条 sudo 动作（PRODUCTION_MUTATION_CONCURRENCY=ONE 排
   tools、ledger、backlog、preimage、receipt 一律 mktemp（O_EXCL、不可预测名）由 root
   新建、在私有名上完成 chown/chmod，再 `mv -f` rename 落位——rename 原子**替换**目标位
   上的任何旧内容（含预植 symlink），全程不 follow；root 对预存在文件仅做只读
-  stat/shasum。已存在的 regular yanfenma/root 属主账本文件是 live append-only 面，保持
-  不动（本 packet 永不重写其内容）；预存在目录永不 chown（必须已是 yanfenma 属主）。
+  stat/shasum。已存在的 regular operator/root 属主账本文件是 live append-only 面，保持
+  不动（本 packet 永不重写其内容）；预存在目录永不 chown（必须已是 operator 属主）。
 - **receipt 叶子防 symlink（codex P1 修复）**：preimage 与 apply-receipt 一律
   `mktemp`（O_EXCL、不可预测名）创建后 `mv -f` rename 落位——rename 原子**替换**
   预植叶子 symlink，绝不 follow 打开。

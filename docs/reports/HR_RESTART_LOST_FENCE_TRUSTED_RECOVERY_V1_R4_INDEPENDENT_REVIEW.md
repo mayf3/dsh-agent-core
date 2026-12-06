@@ -21,7 +21,7 @@ PRODUCTION_RECOVERY_READY = NO
 NEXT_ACTION = PRESENT_EXACT_R4_FOR_OWNER_DECISION
 ```
 
-Executed UTC `2026-09-25T09:18:17.180278+00:00` against clean worktree `/Users/yanfenma/.codex/worktrees/hr-restart-fence-b1-b3/dsh-agent-core`. This is the same independent reviewer that raised B4 and B4-R1; I did not author the candidate or amend it. The task was restricted to the r3→r4 closure and consequential exact binding. Only two documents differ; no product-source or production reads, source writes, implementation, diagnosis, deployment, privileged operation, or Owner acceptance occurred.
+Executed UTC `2026-09-25T09:18:17.180278+00:00` against clean worktree `/Users/operator/.codex/worktrees/hr-restart-fence-b1-b3/dsh-agent-core`. This is the same independent reviewer that raised B4 and B4-R1; I did not author the candidate or amend it. The task was restricted to the r3→r4 closure and consequential exact binding. Only two documents differ; no product-source or production reads, source writes, implementation, diagnosis, deployment, privileged operation, or Owner acceptance occurred.
 
 ## Closure determination
 

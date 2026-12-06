@@ -36,7 +36,7 @@
 #   REPO_SRC    REQUIRED, explicit-only (TRUSTED_CP_PACK_INPUT_PROVENANCE_V1):
 #               defaulting it to the installer location silently repacked the
 #               OLD live app under a new generation label (2026-09-18 incident)
-#   HARNESS_SRC default: /Users/yanfenma/workspace/github/deepseek-harness
+#   HARNESS_SRC default: /Users/operator/workspace/github/deepseek-harness
 #
 # Verifies at the end: every symlink in the trusted tree resolves INSIDE the
 # trusted root (or /usr/local/libexec), and a uid-502 spot check cannot write
@@ -566,7 +566,7 @@ SOURCE_GIT_STAMP="$SCRIPT_DIR/lib/trusted-source-git-stamp.sh"
 # default (dirname of this script) made an invocation from the INSTALLED live
 # app repack the live app's own stale bytes under a fresh generation label.
 REPO_SRC="${1:-}"
-HARNESS_SRC="${2:-/Users/yanfenma/workspace/github/deepseek-harness}"
+HARNESS_SRC="${2:-/Users/operator/workspace/github/deepseek-harness}"
 # The main repo holds the dev node_modules (third-party deps); a worktree
 # does not check node_modules out. Its provenance is recorded in the pack
 # receipt; it is never used as the app source.
@@ -646,16 +646,16 @@ for d in "$REPO_SRC"/bundle-* "$REPO_SRC"/profile-*; do
   [ -f "$d/package.json" ] && cp "$d/package.json" "$PRESCAN_STAGING/app/$name/"
   [ -f "$d/cordis.patch.yml" ] && cp "$d/cordis.patch.yml" "$PRESCAN_STAGING/app/$name/"
 done
-PRESCAN_HITS="$(cd "$PRESCAN_STAGING" && grep -rl '/Users/yanfenma' app/scripts app/packages app/bundle-* app/profile-* \
+PRESCAN_HITS="$(cd "$PRESCAN_STAGING" && grep -rl '/Users/operator' app/scripts app/packages app/bundle-* app/profile-* \
   --include='*.js' --include='*.mjs' 2>/dev/null \
   | grep -vE 'trusted-cp-(deploy-install|hardening-v1-verify)' || true)"
 rm -rf "$PRESCAN_STAGING"
 if [ -n "$PRESCAN_HITS" ]; then
-  echo "ERROR: 505-executed code references /Users/yanfenma (pre-mutation gate — NOTHING was mutated):" >&2
+  echo "ERROR: 505-executed code references /Users/operator (pre-mutation gate — NOTHING was mutated):" >&2
   echo "$PRESCAN_HITS" >&2
   exit 2
 fi
-echo "  ok: no /Users/yanfenma references in the pack source (pre-mutation gate, staging packed + scanned)"
+echo "  ok: no /Users/operator references in the pack source (pre-mutation gate, staging packed + scanned)"
 
 # ---- 0c. disk-budget + full-tree retention admission gate (W0, Product #430)
 # Hard admission gate BEFORE the FIRST production mutation (the section-1
@@ -852,7 +852,7 @@ fi
 # The production Control Plane must NEVER execute /usr/local/bin/node
 # (Homebrew, uid-502-writable). Materialize the ACTUAL Node runtime into the
 # trusted closure: real files only (cp -RL), no symlink/hardlink back to
-# /usr/local/bin, the Cellar, or /Users/yanfenma.
+# /usr/local/bin, the Cellar, or /Users/operator.
 echo "== copying Node runtime -> node-runtime/"
 if [ "$REUSE_NODE" != "1" ]; then
 mkdir -p node-runtime
@@ -1076,8 +1076,8 @@ if [ ! -d /Users/authsvc/.dsh ]; then
   chown "${AUTHSVC_UID}:${AUTHSVC_GID}" /Users/authsvc/.dsh
 fi
 for f in settings.yaml .credentials.yaml; do
-  if [ -f "/Users/yanfenma/.dsh/$f" ] && [ ! -f "/Users/authsvc/.dsh/$f" ]; then
-    cp "/Users/yanfenma/.dsh/$f" "/Users/authsvc/.dsh/$f"
+  if [ -f "/Users/operator/.dsh/$f" ] && [ ! -f "/Users/authsvc/.dsh/$f" ]; then
+    cp "/Users/operator/.dsh/$f" "/Users/authsvc/.dsh/$f"
     chown "${AUTHSVC_UID}:${AUTHSVC_GID}" "/Users/authsvc/.dsh/$f"
     chmod 600 "/Users/authsvc/.dsh/$f"
   fi
@@ -1271,9 +1271,9 @@ done < <(find "$TRUSTED_ROOT" -type l)
 if [ -n "$BAD" ]; then echo "ERROR: symlink escapes trusted root" >&2; exit 2; fi
 echo "  ok: no symlink escapes"
 
-# no /Users/yanfenma references in 505-executed code (drivers are not
+# no /Users/operator references in 505-executed code (drivers are not
 # executed by the control plane; allowlisted below)
-HITS="$(grep -rl '/Users/yanfenma' app/scripts app/packages app/bundle-* app/profile-* \
+HITS="$(grep -rl '/Users/operator' app/scripts app/packages app/bundle-* app/profile-* \
   --include='*.js' --include='*.mjs' 2>/dev/null \
   | grep -vE 'trusted-cp-(deploy-install|hardening-v1-verify)' || true)"
 if [ -n "$HITS" ]; then
@@ -1283,7 +1283,7 @@ if [ -n "$HITS" ]; then
   # written by this run. Never claim "NOTHING was deployed" — report the
   # mutation truth and the exact restore (the documented backup-then-rebuild
   # abort shape; the operator/owning transaction executes it).
-  echo "ERROR: 505-executed code references /Users/yanfenma:" >&2
+  echo "ERROR: 505-executed code references /Users/operator:" >&2
   echo "$HITS" >&2
   echo "MUTATION TRUTH: late gate — the trusted app tree at $TRUSTED_ROOT WAS already written by this run." >&2
   if [ -n "${BAK:-}" ]; then
@@ -1298,7 +1298,7 @@ if [ -n "$HITS" ]; then
   fi
   exit 2
 fi
-echo "  ok: no /Users/yanfenma references in trusted code"
+echo "  ok: no /Users/operator references in trusted code"
 note_stage symlink_and_domain_audits
 
 # ---- 9. uid-502 spot check ---------------------------------------------------
@@ -1312,7 +1312,7 @@ fi
 if run502 sh -c "echo pwned > '$TRUSTED_ROOT/config/agents.json'" 2>/dev/null; then
   echo "  FAIL: 502 wrote trusted config"; spot_fail=1
 fi
-if run502 sh -c "ln -s /Users/yanfenma '$TRUSTED_ROOT/app/packages/agent-router'" 2>/dev/null; then
+if run502 sh -c "ln -s /Users/operator '$TRUSTED_ROOT/app/packages/agent-router'" 2>/dev/null; then
   echo "  FAIL: 502 replaced trusted path with symlink"; spot_fail=1
 fi
 [ "$spot_fail" = "0" ] && echo "  ok: all spot checks DENIED"

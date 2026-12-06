@@ -590,8 +590,8 @@ test('T17 ceilings: artifact byte ceiling and over-ceiling record are 413 before
 
 test('T18 locator encoding golden vectors (pinned DSH projectKey/encodeSegment)', () => {
   assert.equal(encodeSegment('main'), 'main')
-  assert.equal(projectKey('/Users/yanfenma/.dsh/workspaces/agent-demo'), '--Users-yanfenma-.dsh-workspaces-agent-demo--')
-  assert.equal(projectKey('/Users/yanfenma/.dsh/workspaces/agt_282d42b764dd4d428c02f2007551ba25'), '--Users-yanfenma-.dsh-workspaces-agt_282d42b764dd4d428c02f2007551ba25--')
+  assert.equal(projectKey('/Users/operator/.dsh/workspaces/agent-demo'), '--Users-operator-.dsh-workspaces-agent-demo--')
+  assert.equal(projectKey('/Users/operator/.dsh/workspaces/agt_282d42b764dd4d428c02f2007551ba25'), '--Users-operator-.dsh-workspaces-agt_282d42b764dd4d428c02f2007551ba25--')
   assert.equal(projectKey('/'), '--root--') // separators collapse+strip → root slug
   assert.equal(projectKey('relative/cwd'), '--relative-cwd--')
   assert.equal(canonicalJson({ b: 1, a: 'x' }), '{"a":"x","b":1}')

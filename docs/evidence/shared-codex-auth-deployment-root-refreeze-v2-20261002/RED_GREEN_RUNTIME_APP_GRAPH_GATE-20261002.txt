@@ -3,7 +3,7 @@
 # gate lib:           6603818cdfda528d3a607e7e0216495dcfd648e3c23b81ec5c4d4477e5b4e98b
 # node: /usr/local/libexec/agent-core/node-runtime/bin/node (v25.6.1, x64) — the installed closure's own runtime (read-only reuse)
 # harness closure: /usr/local/libexec/agent-core/harness (stamp: {"commit":"514ab7b0029141b88c807704764d0d3e1eea1da4","dirtyCount":0})
-# MAIN_REPO: /Users/yanfenma/workspace/project/dsh-agent-core (node_modules top-level entries: 47)
+# MAIN_REPO: /Users/operator/workspace/project/dsh-agent-core (node_modules top-level entries: 47)
 # proxy-agent-negotiate in MAIN_REPO/node_modules: 0 (top-level), 0 (under @larksuite) — the pack inputs never carry it
 # vendored bytes (v2.2 FIX A source):
 #   3568fa0be646ebf28f9ead14e0c8fe3c7c6fb2bc846fc248f4161f02d7dbf423  ./dist/index.d.ts

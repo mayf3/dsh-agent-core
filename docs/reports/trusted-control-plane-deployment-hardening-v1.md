@@ -54,7 +54,7 @@ root 驱动（sudo）
 | spawn helper | /usr/local/libexec/dsh-agent-spawn-helper | root:wheel 4755 |
 
 关键结论：
-- 任何受保护入口都不会跳回 /Users/yanfenma（install 审计 + 运行时 lsof 断言：505 进程
+- 任何受保护入口都不会跳回 /Users/operator（install 审计 + 运行时 lsof 断言：505 进程
   打开 0 个 dev-repo 文件）；
 - harness 闭包中无指向 502 属主 store 的硬链接（package-import-method=copy）；
 - child 侧（502 降权后）继续执行 502-writable 代码（child profile/farm 在 502 区，
@@ -68,7 +68,7 @@ root 驱动（sudo）
   3. app 闭包拷贝（无 tests/node_modules）；@deepseek-ai bridge（trusted 内）；
   4. 控制面 home（profile + farm）；种子 /Users/authsvc/.dsh（模型设置源，0600）；
   5. config 0700 authsvc；6) 属主/模式；7) helper 校验 root:wheel 4755；
-  8. symlink 审计（不允许逃出 trusted root）；9) 代码中无 /Users/yanfenma 引用审计；
+  8. symlink 审计（不允许逃出 trusted root）；9) 代码中无 /Users/operator 引用审计；
   10) uid-502 现场抽查（写/替换/symlink 全部 DENIED）。
 - 无新 Deployment Platform；开发 repo / harness 保持 502-writable 可继续开发。
 

@@ -114,7 +114,7 @@
         "nativeRefs": {
           "agentId": "agt_hr-agent",
           "sessionId": "cron-run-occ~003A001022a7134495ba",
-          "file": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-yanfenma-.openclaw-groups-workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74--/cron-run-occ~003A001022a7134495ba/session.jsonl"
+          "file": "/Users/authsvc/.agent-core/homes/agt_hr-agent/sessions/--Users-operator-.openclaw-groups-workspace-oc_0000000000000000000000005fa7c4a2--/cron-run-occ~003A001022a7134495ba/session.jsonl"
         },
         "atUtc": null,
         "provenanceClass": "PRIMARY_PERSISTED"

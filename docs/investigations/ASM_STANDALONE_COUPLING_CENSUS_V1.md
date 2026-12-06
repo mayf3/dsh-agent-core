@@ -158,7 +158,7 @@ KEEP LIVE（明确不动）：agent-provisioning/*、model-overrides.js、route-
 demo-server 说明：daemon boot BFS 不可达（r3 同结论），但它是 accepted 套件中 messageOrigin
 sidecar 的 in-repo 消费端（integration 套件经 FakeProc→createSessionSeam 验证 R4 消费合同），
 且 delta 100% ASM（7+43 行全 messageOrigin）→ 计入 face（与 r3 先例一致）。
-组合产物 sha256 前缀见 /Users/yanfenma/workspace/deployment-artifacts/asm-standalone-candidate-v1/face/
+组合产物 sha256 前缀见 /Users/operator/workspace/deployment-artifacts/asm-standalone-candidate-v1/face/
 （compose_face.py 可复现：NEW/WHOLESALE 从 main@7c7c03a 字节拷贝 + composed 规则）。
 ```
 
@@ -230,6 +230,6 @@ SOURCE 处置：`AGENT_SESSION_SEND_SOURCE = REUSED`（goal §25 允许；组合
   production-rnd-parallel-preparation goal——只读记录，未触碰。
 - pid 65083（/private/tmp/sched-rehearsal-65074，端口 18900）= 他人 rehearsal 沙盒——只读记录。
 - amend/asm-release-closure-boot-v3 / r3a-count 分支：已 MERGED into main（历史输入）。
-- 本 Goal worktree：/Users/yanfenma/workspace/project/dsh-agent-core-asm-standalone-v1
+- 本 Goal worktree：/Users/operator/workspace/project/dsh-agent-core-asm-standalone-v1
   （branch goal/asm-standalone-production-v1 @ 7c7c03a）。
 - 无任何活跃 Goal 正在修改本 face 文件。

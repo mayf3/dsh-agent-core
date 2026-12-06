@@ -111,7 +111,7 @@ BASELINE_AUDIT_COMMENT_ID     = 5478392503（PR #125；RECOMMENDED_RELEASE = PIN
 ```text
 OLD_ARTIFACT_1      = /tmp/dsh-agent-core-1aa8248-deploy/workflow-transition-1aa8248.tar
 OLD_ARTIFACT_1_SHA256  = db573426e6510777b095625456f4fc965551d028f19f3857250d289363860f98
-OLD_ARTIFACT_2      = /Users/yanfenma/workspace/deployment-artifacts/dsh-agent-core-workflow-transition-f4bc4311225c/workflow-transition-f4bc4311225c.tar
+OLD_ARTIFACT_2      = /Users/operator/workspace/deployment-artifacts/dsh-agent-core-workflow-transition-f4bc4311225c/workflow-transition-f4bc4311225c.tar
 OLD_ARTIFACT_2_SHA256  = 482e19c90d08aef415aa4b75316d281160785e1ebae09be40ddf78bcfccf9d5b
 OLD_ARTIFACT_STATUS = REJECTED / NOT_AUDITABLE / NOT_DEPLOYABLE
 ```

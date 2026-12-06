@@ -17,7 +17,7 @@ accepted_reviewed_head: 435fdd01b1024361415bd8aedb6be31b6e8cfb79
 accepted_reviewed_spec_sha256: 4db7eb8dec5a9be9bacba4d1d271dd6668eef6674982805ec9c760326d3110ff
 independent_review_sha256: 0a636410486870303615df4e77eb58e65c883907a7f3e5f58d384063fd0144c1
 delegated_acceptance_sha256: a1520e2f879172c905c347313368f35aeaf7bbbdc2cea160b1be157c0b012d21
-delegated_acceptance_record: /Users/yanfenma/workspace/artifacts/DEPLOYMENT_BACKLOG/HR-S256-ADMIN-EMERGENCY-DELEGATED-ACCEPTANCE-20260928-v1/ACCEPTANCE.json
+delegated_acceptance_record: /Users/operator/workspace/artifacts/DEPLOYMENT_BACKLOG/HR-S256-ADMIN-EMERGENCY-DELEGATED-ACCEPTANCE-20260928-v1/ACCEPTANCE.json
 ---
 
 # Fixed original-executor causal qualification — whole-authority successor proposal
