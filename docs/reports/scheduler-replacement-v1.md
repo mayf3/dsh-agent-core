@@ -130,10 +130,10 @@ deliver({ job, result, text })   // 仅 announce/silent 时调用；throw = not-
 ## 8. 135-JOB COMPATIBILITY RESULT
 
 `node scripts/scheduler-v1-verify.mjs` 与 `scripts/openclaw-job-import.mjs` 输出
-（redacted fixture 快照 + 实时文件双跑）：
+（当次私有输入的历史统计，公开 fixture 现使用独立合成数据）：
 
 ```
-redacted fixture (140 enabled): 137/140 structurally compatible / importable (97.9%)
+historical private snapshot (140 enabled): 137/140 structurally compatible / importable (97.9%)
 live ~/.openclaw/cron/jobs.json (132 enabled at latest scan): 129/132 structurally compatible / importable (97.7%)
 GAP ×3: PPT设计师每日学习 / 周内化 / 双周应用检查 — 无 agentId
 ```
@@ -222,7 +222,7 @@ TESTS = 59/59 PASS
 VERIFY = 22/22 gates PASS (含 LONG_INVOKE_OVERLAPPING_TICK / CLI_LIST_DOES_NOT_EXECUTE /
          CLI_RESIDENT_MULTIWRITER / PERSIST_FAILURE_ROLLBACK / IMPORT_EXISTING_STORE_GUARD /
          IMPORT_GUARD_TOCTOU)
-COMPATIBILITY = fixture 137/140 (97.9%) / live 129/132 (97.7%) structurally compatible / importable
+COMPATIBILITY = historical private snapshot 137/140 (97.9%) / live 129/132 (97.7%) structurally compatible / importable
 SCHEDULER_V2 = NO
 ROUTER_CHANGE = NONE
 FEISHU_CHANGE = NONE
