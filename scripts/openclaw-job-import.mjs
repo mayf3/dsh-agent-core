@@ -8,7 +8,7 @@
  *   node scripts/openclaw-job-import.mjs --force          # definitions-only
  *                                                         # replacement over an
  *                                                         # existing store
- *   node scripts/openclaw-job-import.mjs --fixture        # use the redacted
+ *   node scripts/openclaw-job-import.mjs --fixture        # use the synthetic
  *                                                         # fixture instead of
  *                                                         # ~/.openclaw/cron/jobs.json
  *   node scripts/openclaw-job-import.mjs --store <path>   # target store
@@ -59,7 +59,7 @@ let source
 let sourceLabel
 if (useFixture) {
   source = JSON.parse(readFileSync(fixturePath, 'utf8')).jobs
-  sourceLabel = `redacted fixture (${source.length} enabled jobs)`
+  sourceLabel = `synthetic fixture (${source.length} enabled jobs)`
 } else {
   const livePath = join(homedir(), '.openclaw', 'cron', 'jobs.json')
   if (!existsSync(livePath)) {
