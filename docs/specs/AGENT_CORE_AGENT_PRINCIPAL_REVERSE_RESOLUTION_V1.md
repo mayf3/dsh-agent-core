@@ -14,7 +14,7 @@ acceptance_authority_basis: >-
   862eab3 (reviewed head cf9b474, impl b1aa0ae ACCEPT/0 blockers); live Auth
   route deployment remains a separately authorized controlled operation with its
   packet at
-  /Users/yanfenma/workspace/deployment-artifacts/auth-service-idr-reverse-resolution-v1-deploy/.
+  /Users/operator/workspace/deployment-artifacts/auth-service-idr-reverse-resolution-v1-deploy/.
 spec_kind: implementation
 authority_level: governing_spec
 implementation_authority: contracts

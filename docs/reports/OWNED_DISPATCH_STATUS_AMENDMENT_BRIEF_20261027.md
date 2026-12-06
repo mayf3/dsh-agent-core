@@ -11,7 +11,7 @@ DATE = 2026-10-27
 REPOSITORY = mayf3/dsh-agent-core
 BASE = c1cbd7506ca58c0abace216e651e1cceb98e030d
 BRANCH = codex/owned-dispatch-status-spec-20261027
-WORKTREE = /Users/yanfenma/workspace/worktrees/codex-owned-dispatch-status-spec-20261027
+WORKTREE = /Users/operator/workspace/worktrees/codex-owned-dispatch-status-spec-20261027
 SPEC_GOVERNANCE_MODE = AUTHOR
 AUTHORITY_ACTION = AMEND
 PRIMARY_AUTHORITY = AGENT_CORE_AGENT_SESSION_MESSAGING_V2 accepted r4
@@ -72,7 +72,7 @@ the native exact terminal event and cannot depend on that incorrect label.
 ## Evidence and minimum design
 
 The following local public-only records are retained under
-`/Users/yanfenma/workspace/artifacts/workflow-unattended-mechanisms-20261027/`:
+`/Users/operator/workspace/artifacts/workflow-unattended-mechanisms-20261027/`:
 
 | Record | SHA-256 | Supported fact and limit |
 |---|---|---|

@@ -71,7 +71,7 @@ The external service contract is `SVC_WORKFLOW_CURRENT_TASK_INPUT_V1`, owned by 
 
 ## 7. Evidence relations
 
-`EVD-CIB-001`: OBS-CIB-001/002 SUPPORT CLM-CIB-001 at the pinned source and historical tester trace. Sufficient for the missing read surface, not proof of deployed remediation or future model behavior. Provenance directory: `/Users/yanfenma/workspace/artifacts/workflow-acceptance-binding-20261027/`.
+`EVD-CIB-001`: OBS-CIB-001/002 SUPPORT CLM-CIB-001 at the pinned source and historical tester trace. Sufficient for the missing read surface, not proof of deployed remediation or future model behavior. Provenance directory: `/Users/operator/workspace/artifacts/workflow-acceptance-binding-20261027/`.
 
 ## 8. Decisions
 
@@ -161,7 +161,7 @@ manual offset/assembly/hash loop for an exact original. This claim concerns
 retrieval integrity, not comprehension or business-verdict correctness.
 
 `EVD-CIB-002`: OBS-CIB-003/004 SUPPORT CLM-CIB-002. Originals are in
-`/Users/yanfenma/workspace/artifacts/workflow-unattended-mechanisms-20261027/`:
+`/Users/operator/workspace/artifacts/workflow-unattended-mechanisms-20261027/`:
 `a9-gap-minimum-repair-assessment.json` SHA-256
 `8411ab4811075326ad196a60e468671712b4d2145816689cceb9511159332d49`, and
 `e2e-runs/trial-20261027-a9/independent-business-audit.json` SHA-256

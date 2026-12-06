@@ -6,7 +6,7 @@ Goal: `DSH_NATIVE_ARM64_RUNTIME_MIGRATION_V1`. This is evidence, not implementat
 
 ## Mandate and isolation
 
-The Owner attachment in the originating task (2026-09-07) authorizes this Goal end-to-end, with docs-first new semantic authority and production serialized behind `WORKFLOW_ASSIGNEE_CANONICAL_IDENTITY_RECONCILIATION_V1`. Source: `/Users/yanfenma/.codex/attachments/59d23af1-d8fa-45ec-80c9-8a9bae6c1504/pasted-text-1.txt`.
+The Owner attachment in the originating task (2026-09-07) authorizes this Goal end-to-end, with docs-first new semantic authority and production serialized behind `WORKFLOW_ASSIGNEE_CANONICAL_IDENTITY_RECONCILIATION_V1`. Source: `/Users/operator/.codex/attachments/59d23af1-d8fa-45ec-80c9-8a9bae6c1504/pasted-text-1.txt`.
 All writes in this phase are local investigation/spec/plan/evidence in isolated `codex/native-arm64-runtime-v1`, based on the above main commit. Public Node distribution inspection uses a separate task artifact directory. No production writes, installs, restarts, requests to a model, external messages, credential reads, or new ingress.
 
 ## Observations
@@ -20,13 +20,13 @@ All writes in this phase are local investigation/spec/plan/evidence in isolated 
 | OBS-ARM-005 | git HEAD/status of business app and effective Harness; runtime-census.json | app HEAD `549dacea95f918416dc06a534a21d8e16be5ce83`, 13 dirty paths; Harness HEAD `514ab7b0029141b88c807704764d0d3e1eea1da4`, dirtyCount 0 |
 | OBS-ARM-006 | app/Harness/native Node byte inspection + `lipo -archs`; business-native-inventory.json | 34 native files: 30 x86_64-only, 2 arm64-only, 2 universal. Inventory presence, NOT a claim every file is runtime-required |
 | OBS-ARM-007 | authsvc launchd readback, PID 51361, child sample 80170; separate native-inventory.json | legacy trusted root still active; child X86-64 translated; trusted tree has 29 native files: 25 x86_64, 2 arm64, 2 universal |
-| OBS-ARM-008 | `ps` filtered runtime entries and launch plist | scheduler side rig PID 60339 uses trusted Node and `/Users/yanfenma/.agent-core-scheduler-v2`; not the business endpoint |
+| OBS-ARM-008 | `ps` filtered runtime entries and launch plist | scheduler side rig PID 60339 uses trusted Node and `/Users/operator/.agent-core-scheduler-v2`; not the business endpoint |
 | OBS-ARM-009 | proxy-free GET `http://127.0.0.1:8787/health` | HTTP 200; body 46 bytes, digest in runtime-census.json; healthz is 404. This does not prove Agent E2E |
 | OBS-ARM-010 | current main accepted authorities and lifecycle search | no active arm64 production startup/closure contract found; old ARM document is investigation-only; old route-chain V2 x64 observations/HOLD are superseded through shared Codex V1/V2/V3 |
 
-The app uses `/Users/yanfenma/workspace/project/production-dsh-agent-core`. The effective Harness is `/Users/yanfenma/workspace/github/deepseek-harness/.worktree/luna-production-rc8-20260822-090003` (`0.1.0-rc.8`, pnpm 11.7.0). Its lock digest is `9b39d08ea018790358e9fa639dceb0ada7f4edfc578dd3f8d4c7073450cd2add`. Installed store metadata names `/Users/yanfenma/Library/pnpm/store/v11`; this does not prove historical install-process architecture or a clean store.
+The app uses `/Users/operator/workspace/project/production-dsh-agent-core`. The effective Harness is `/Users/operator/workspace/github/deepseek-harness/.worktree/luna-production-rc8-20260822-090003` (`0.1.0-rc.8`, pnpm 11.7.0). Its lock digest is `9b39d08ea018790358e9fa639dceb0ada7f4edfc578dd3f8d4c7073450cd2add`. Installed store metadata names `/Users/operator/Library/pnpm/store/v11`; this does not prove historical install-process architecture or a clean store.
 
-Launch is `gui/502/ai.agent-core.runtime`, whose plist invokes `/Users/yanfenma/.agent-core/control/agent-core-runtime-glm53-wrapper.zsh`. The wrapper selects `/usr/local/bin/node`; the process environment selects the above Harness. No `DSH_AGENTS_HOME` was observed in this parent environment or selected plist values. Never treat that absence as authority to discard subsequently deployed state. The authsvc system-domain service has the same label but a different domain, root and identity.
+Launch is `gui/502/ai.agent-core.runtime`, whose plist invokes `/Users/operator/.agent-core/control/agent-core-runtime-glm53-wrapper.zsh`. The wrapper selects `/usr/local/bin/node`; the process environment selects the above Harness. No `DSH_AGENTS_HOME` was observed in this parent environment or selected plist values. Never treat that absence as authority to discard subsequently deployed state. The authsvc system-domain service has the same label but a different domain, root and identity.
 
 Another listener PID 63320 binds `*:8787` while PID 70038 binds `127.0.0.1:8787`; this is a census coordinate, not authority to alter that process. Cutover must bind the exact loopback business owner and reconcile other consumers; no port-number-only process kill is allowed.
 

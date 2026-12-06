@@ -283,7 +283,7 @@ rewrite may conceal uncertainty.
 ## 6. Corrected candidate SOURCE preparation and later registration
 
 The failed e31 payload and old Documents source root remain unchanged:
-`/Users/yanfenma/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-app-current-baseline-candidate/source`.
+`/Users/operator/Documents/Codex/2026-10-16/b7-v50-continuation-audit/codex-app-current-baseline-candidate/source`.
 No SOURCE validator code change is proposed: installer SHA
 `e342743320a525f68a7022df6cce368d0707b08dc4e6f04e3b2dfc689787044d`
 and adjacent source-owner Git helper SHA
@@ -291,7 +291,7 @@ and adjacent source-owner Git helper SHA
 retain exact HEAD/tree/clean/source-label/source-owner/refusal semantics.
 
 The already prepared, distinct workspace candidate root is
-`/Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-810/evidence/b7-first-batch-v5-build/codex-app-source-c71fd2cc`.
+`/Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-810/evidence/b7-first-batch-v5-build/codex-app-source-c71fd2cc`.
 It derives from the existing pinned source bundle
 `b11ef3c9895f84803c8ab9196a0ba846f4a6005d90992e526acdf54803a286cc`,
 HEAD `c71fd2ccaa7fbf310101048622a1d22fe7141adc`, tree

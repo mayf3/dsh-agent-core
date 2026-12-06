@@ -75,7 +75,7 @@ KERNEL_CHANGE = NONE
 
 ## 1. Test Agent identification / real production runtime
 
-The real chain was already PASS on the basic path (`FEISHU_TEST_BOT_REAL_SLICE_V1`, 2026-08-15; group `oc_92332c45c1cac2ef89857abfee8ed762`「大侠 - 小虾米」).
+The real chain was already PASS on the basic path (`FEISHU_TEST_BOT_REAL_SLICE_V1`, 2026-08-15; group `oc_000000000000000000000000cd429467`「大侠 - 小虾米」).
 
 The live Production Runtime is running today under the deployment:
 
@@ -278,8 +278,8 @@ Recovered from the migration archive (`~/.hermes/migration/openclaw/20260415T090
 
 - **bindings.json**: `[ { agentId, match: {channel:'feishu', peer:{kind:'group', id:'oc_...'}} }, … ]` — route **each Feishu group** to a named agent.
 - **agents-list.json**: each agent carries an explicit **`workspace`** field:
-  - `stock-agent` → `/Users/yanfenma/.openclaw/groups/workspace-oc_0480991b97f1e27c96514ac66b4f122c`
-  - `research-agent` → `.../workspace-oc_099bde440b2e9a09fcacbca420568439`
+  - `stock-agent` → `/Users/operator/.openclaw/groups/workspace-oc_00000000000000000000000064416edc`
+  - `research-agent` → `.../workspace-oc_000000000000000000000000a8f1e986`
   - … one `workspace-oc_<chatId>` per (agent × group).
 - The on-disk dirs confirm it: 90 × `~/.openclaw/groups/workspace-oc_*`, each a fully-stuffed cwd (AGENTS.md, MEMORY.md, SOUL.md, USER.md, …).
 - Identity reuse across chats is visible: e.g. `lobster-agent` (group `oc_832c…`) vs `lobster-guide-agent` (group `oc_d05a…`); `feishu-expert-agent` (group `oc_9855…`) vs `feishu-expert-2-agent` (group `oc_c6f7…`) — same role string, **two distinct working directories**.
@@ -312,9 +312,9 @@ PRIVATE (p2p)
   DSH native session = 'main' (same native session id as group, same process)
   replyTarget = feishu.reply(replyTargetFor(ingress).replyTo(messageId))
 
-GROUP (大侠 - 小虾米, oc_92332c45c1cac2ef89857abfee8ed762)
-  ingress: channel='group', chatType='group', conversationId=oc_92332c45c1cac2ef89857abfee8ed762
-  bindingKey = feishu:oc_92332c45c1cac2ef89857abfee8ed762
+GROUP (大侠 - 小虾米, oc_000000000000000000000000cd429467)
+  ingress: channel='group', chatType='group', conversationId=oc_000000000000000000000000cd429467
+  bindingKey = feishu:oc_000000000000000000000000cd429467
   agentId    = Test Agent agt_*
   sessionId  = 'main'
   workspace  = ~/.agent-core/workspaces/<agentId>  (agent-scoped — SAME as private)
@@ -325,7 +325,7 @@ GROUP (大侠 - 小虾米, oc_92332c45c1cac2ef89857abfee8ed762)
 Cross-checks:
 
 - `ingressBindingNamespace` returns `'feishu'` for both p2p and group (subtype `p2p/group/thread` is a message-subtype, never a Binding namespace — merge audit FIX 1, frozen semantics). So **private and group map to DIFFERENT binding keys** (`feishu:<p2pChatId>` vs `feishu:oc_9233…`) but both resolve to the **same (agent, session=main)** and hence the **same workspace**.
-- The readiness report confirms the group key form is `feishu:oc_92332c45c1cac2ef89857abfee8ed762` (not the older `group:` prefix of FEISHU_TEST_BOT_REAL_SLICE_V1).
+- The readiness report confirms the group key form is `feishu:oc_000000000000000000000000cd429467` (not the older `group:` prefix of FEISHU_TEST_BOT_REAL_SLICE_V1).
 
 ```
 SAME_AGENT   = YES

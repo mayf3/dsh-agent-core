@@ -12,27 +12,27 @@
   },
   "fixed_inputs": {
     "index": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/INDEX.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/INDEX.v1.json",
       "bytes": 6242,
       "sha256": "977d2c5912c356679102521010f68bbf7bf36e4366fd6627d23e0a1dcc727d84"
     },
     "unit": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/PROPOSED-E42-PRE-NPM-INPUT-LINEAGE-AND-EXTRA-MEMBERSHIP-BASIS.v1.md",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/PROPOSED-E42-PRE-NPM-INPUT-LINEAGE-AND-EXTRA-MEMBERSHIP-BASIS.v1.md",
       "bytes": 20977,
       "sha256": "3f3c45095c9c1b14100ea8ef62b5d4478c1f56355edbaf3e1d389f0262282968"
     },
     "closure": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/SOURCE-CLOSURE.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/SOURCE-CLOSURE.v1.json",
       "bytes": 9231,
       "sha256": "ad2e75218d00a73b62e90283d06dcdc045ca4c47f344286b45a5843953c9901e"
     },
     "proposed_basis": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/PROPOSED-BASIS-VALUE.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/PROPOSED-BASIS-VALUE.v1.json",
       "bytes": 12107,
       "sha256": "20e080e605273349d9a434e19768dedc6a90fc400a07cc54bdf4a026e46b9829"
     },
     "original_resolution": {
-      "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/ORIGINAL-E42-SAVED-C-Q3-PRECISE-MATERIAL-TECHNICAL-RESOLUTION.v1.json",
+      "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/ORIGINAL-E42-SAVED-C-Q3-PRECISE-MATERIAL-TECHNICAL-RESOLUTION.v1.json",
       "bytes": 28091,
       "sha256": "5b148da42a8e5a1f6850e2a5cfe240728d9b8343602d7629950e5c662b309633"
     }
@@ -62,12 +62,12 @@
       "claim": "R30/R33 selected saved members bothe1c3,21325B",
       "evidence": [
         {
-          "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/primary-excerpts/app-agent-provisioning-index.js",
+          "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/primary-excerpts/app-agent-provisioning-index.js",
           "bytes": 21325,
           "sha256": "e1c3dc586f0cede58a9c1f8fce4d2ff025c49600816af9e7d2f75beb5284df01"
         },
         {
-          "path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/primary-excerpts/r30-app-agent-provisioning-index.js",
+          "path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/primary-excerpts/r30-app-agent-provisioning-index.js",
           "bytes": 21325,
           "sha256": "e1c3dc586f0cede58a9c1f8fce4d2ff025c49600816af9e7d2f75beb5284df01"
         }

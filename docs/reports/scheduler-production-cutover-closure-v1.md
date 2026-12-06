@@ -48,7 +48,7 @@ KERNEL_CHANGE                  = NONE
 | caller | 部署路径 | 迁移前 bak（12:12:48 保存） | 实测运行版本（恢复前） | 恢复后 |
 |---|---|---|---|---|
 | forum-scheduler.sh | `~/.openclaw/cron/scripts/forum-scheduler.sh` | `forum-scheduler.sh.bak-caller-migration-v1-20260815-121248` | **v6**（agentcore-cron add/list/rm；store=`~/.agent-core/scheduler/jobs.json`） | **v5**（openclaw cron add/list + jobs.json 直读清理） |
-| unified-dispatcher.py | `~/.openclaw/groups/workspace-oc_648db8f3df0ef0249b761ebb0b7a56ab/skills/cron-domain-scheduler/scripts/unified-dispatcher.py` | `unified-dispatcher.py.bak-caller-migration-v1-20260815-121248` | **migrated**（agentcore-cron add；dedup 读 agentcore store） | **pre-migration**（openclaw cron add --at） |
+| unified-dispatcher.py | `~/.openclaw/groups/workspace-oc_00000000000000000000000029a64610/skills/cron-domain-scheduler/scripts/unified-dispatcher.py` | `unified-dispatcher.py.bak-caller-migration-v1-20260815-121248` | **migrated**（agentcore-cron add；dedup 读 agentcore store） | **pre-migration**（openclaw cron add --at） |
 | check-dispatch-health.py | 同目录 `check-dispatch-health.py` | `check-dispatch-health.py.bak-caller-migration-v1-20260815-121248` | **migrated**（agentcore-cron add/rm） | **pre-migration**（openclaw cron add；jobs.json 死 job 清理） |
 
 证据：恢复前逐文件 grep 确认 `AGENTCORE_CRON` / `agentcore-cron add` 写面；备份文件
@@ -154,7 +154,7 @@ cp -p unified-dispatcher.py.bak-caller-migration-v1-20260815-121248 unified-disp
 cp -p check-dispatch-health.py.bak-caller-migration-v1-20260815-121248 check-dispatch-health.py
 # 3) 恢复 forum-scheduler.sh 的 ACL（launchd 以 UID505 authsvc 执行；bak 无 ACL）：
 chmod -E forum-scheduler.sh <<EOF
-user:yanfenma allow read,execute,readattr,readextattr
+user:operator allow read,execute,readattr,readextattr
 user:authsvc allow read,write,append,readattr,writeattr,readextattr,writeextattr
 EOF
 ```
@@ -172,7 +172,7 @@ EOF
 - 三个文件恢复为 pre-migration 版本（版本头 + `openclaw cron add` 写面 grep 确认；
   sha256 与备份逐字节一致）。
 - 12:52:55 手动执行 `workflow-dispatcher-launchd.sh`（恢复版）：
-  - Step 1 unified-dispatcher.py（旧版）正常执行（token 读取受限属 yanfenma 身份
+  - Step 1 unified-dispatcher.py（旧版）正常执行（token 读取受限属 operator 身份
     限制，daemon 以 authsvc 运行时有凭据；见 12:13 日志对照）；
   - Step 2 check-dispatch-health.py --fix（旧版）**成功读写 `~/.openclaw/cron/jobs.json`**
     （`🧹 Cleaned 3 dead workflow-dispatch job(s) from jobs.json`，jobs.json mtime 12:52）；

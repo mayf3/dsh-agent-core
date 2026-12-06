@@ -208,10 +208,10 @@ PARTIAL_SUPERSESSION = NONE
 
 Design inputs:
 
-- `/Users/yanfenma/workspace/artifacts/workflow-unattended-mechanisms-20261027/ART/a75-owner-wake-mechanism-diagnosis-20261029/preferred-owner-obligation-workflows-v1-design.md`, SHA-256 `db3c63991d816e11e31d94d24e312a60c9204d0cec0e160cd6dbbef0db4dd717`.
-- `/Users/yanfenma/workspace/artifacts/workflow-unattended-mechanisms-20261027/ART/a75-owner-wake-mechanism-diagnosis-20261029/owner-obligation-v1-broker-mapping-addendum.md`, SHA-256 `34cf1f937d50c6f5bb45b4fba3d008e320b283507778552194617663104f955f`.
-- `/Users/yanfenma/workspace/artifacts/workflow-unattended-mechanisms-20261027/ART/a75-owner-wake-mechanism-diagnosis-20261029/owner-obligation-v1-producer-discovery-addendum.md`, SHA-256 `874e36341a4ef0e390aafebae090f482a986def3faea665ca0d99cf108c55823`.
-- `/Users/yanfenma/workspace/artifacts/workflow-unattended-mechanisms-20261027/ART/a75-owner-wake-mechanism-diagnosis-20261029/owner-obligation-v1-storage-and-stage-corrections.md`, SHA-256 `8eab0f233793e1704c3612e1659f0c69c0e4323b45b0f1d395c8f9fec8a8ab06`.
+- `/Users/operator/workspace/artifacts/workflow-unattended-mechanisms-20261027/ART/a75-owner-wake-mechanism-diagnosis-20261029/preferred-owner-obligation-workflows-v1-design.md`, SHA-256 `db3c63991d816e11e31d94d24e312a60c9204d0cec0e160cd6dbbef0db4dd717`.
+- `/Users/operator/workspace/artifacts/workflow-unattended-mechanisms-20261027/ART/a75-owner-wake-mechanism-diagnosis-20261029/owner-obligation-v1-broker-mapping-addendum.md`, SHA-256 `34cf1f937d50c6f5bb45b4fba3d008e320b283507778552194617663104f955f`.
+- `/Users/operator/workspace/artifacts/workflow-unattended-mechanisms-20261027/ART/a75-owner-wake-mechanism-diagnosis-20261029/owner-obligation-v1-producer-discovery-addendum.md`, SHA-256 `874e36341a4ef0e390aafebae090f482a986def3faea665ca0d99cf108c55823`.
+- `/Users/operator/workspace/artifacts/workflow-unattended-mechanisms-20261027/ART/a75-owner-wake-mechanism-diagnosis-20261029/owner-obligation-v1-storage-and-stage-corrections.md`, SHA-256 `8eab0f233793e1704c3612e1659f0c69c0e4323b45b0f1d395c8f9fec8a8ab06`.
 
 ```text
 IMPLEMENTATION_ALLOWED = YES_WITHIN_ACCEPTED_CONTRACTS_AFTER_PAIRED_SET_IS_IN_IMPLEMENTATION_BASE

@@ -55,7 +55,7 @@ test at packages/agent-router/test/process-lifecycle/stale-registration-recovery
   
   true !== false
   
-      at TestContext.<anonymous> (file:///Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/process-lifecycle/stale-registration-recovery.test.js:194:10)
+      at TestContext.<anonymous> (file:///Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/process-lifecycle/stale-registration-recovery.test.js:194:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
     generatedMessage: false,
@@ -72,7 +72,7 @@ test at packages/agent-router/test/process-lifecycle/stale-registration-recovery
   
   true !== false
   
-      at TestContext.<anonymous> (file:///Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/process-lifecycle/stale-registration-recovery.test.js:215:10)
+      at TestContext.<anonymous> (file:///Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/process-lifecycle/stale-registration-recovery.test.js:215:10)
       at Test.runInAsyncScope (node:async_hooks:226:14)
       at Test.run (node:internal/test_runner/test:1397:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
@@ -95,8 +95,8 @@ test at packages/agent-router/test/process-lifecycle/stale-registration-recovery
   + undefined
   - 'AGENT_PROCESS_REAPING'
   
-      at assertRejectsReaping (file:///Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/process-lifecycle/stale-registration-recovery.test.js:168:10)
-      at async TestContext.<anonymous> (file:///Users/yanfenma/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/process-lifecycle/stale-registration-recovery.test.js:259:3)
+      at assertRejectsReaping (file:///Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/process-lifecycle/stale-registration-recovery.test.js:168:10)
+      at async TestContext.<anonymous> (file:///Users/operator/workspace/.zcode-worktrees/workspace+project+dsh-agent-core/ac-547-review-fix/packages/agent-router/test/process-lifecycle/stale-registration-recovery.test.js:259:3)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
     generatedMessage: false,

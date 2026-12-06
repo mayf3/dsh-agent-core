@@ -3,7 +3,7 @@
   "status": "MATERIAL_REQUEST_ONLY_NOT_NEW_READ_OR_IMPLEMENTATION_GRANT",
   "source_parent": {
     "member": "app/packages/agent-provisioning/src/index.js",
-    "saved_path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/primary-excerpts/app-agent-provisioning-index.js",
+    "saved_path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/primary-excerpts/app-agent-provisioning-index.js",
     "bytes": 21325,
     "sha256": "e1c3dc586f0cede58a9c1f8fce4d2ff025c49600816af9e7d2f75beb5284df01",
     "source_spans": "26-45 and291-308",
@@ -13,7 +13,7 @@
     "member": "app/packages/agent-provisioning/src/repo-core-bridge.js",
     "bytes": 4770,
     "sha256": "b85c7f574cec3e2564ba092426c4501ac09caf057b9c975669a1072ed3228f4b",
-    "saved_path": "/Users/yanfenma/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/primary-excerpts/app-repo-core-bridge.js",
+    "saved_path": "/Users/operator/Documents/Codex/2026-10-18/three-session-followup-0743/e42-q3-fixed-npm-materialization-basis/fixed-pre-npm-input-lineage-and-extra-membership-basis/primary-excerpts/app-repo-core-bridge.js",
     "spans": "5,28-64,66-79",
     "finite_effect": "ensureRepoCoreBridge may mkdir/link each selected APP packages and bundle-* member if writable; otherwise validates/refuses. Exact selected inventory and branch applicability not established; Lshared not0."
   },

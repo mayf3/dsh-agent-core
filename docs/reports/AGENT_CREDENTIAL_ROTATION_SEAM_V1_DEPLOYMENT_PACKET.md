@@ -201,8 +201,8 @@ gated real-DB smoke；metadata-only：无 secret bytes——hash 仅进程内 sc
 
 ```bash
 sudo -u authsvc env DATABASE_URL="$(grep -E '^DATABASE_URL=' \
-  /Users/yanfenma/workspace/project/auth-service/.env 2>/dev/null | head -1 | cut -d= -f2-)" \
-  /usr/local/bin/node /Users/yanfenma/workspace/project/dsh-agent-core/scripts/agent-credential-metadata-census.mjs \
+  /Users/operator/workspace/project/auth-service/.env 2>/dev/null | head -1 | cut -d= -f2-)" \
+  /usr/local/bin/node /Users/operator/workspace/project/dsh-agent-core/scripts/agent-credential-metadata-census.mjs \
   --store /usr/local/libexec/agent-core/config/agent-credentials.json --out /tmp/cred-census.json
 ```
 

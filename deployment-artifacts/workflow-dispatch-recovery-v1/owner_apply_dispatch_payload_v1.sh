@@ -43,7 +43,7 @@ CLI="/usr/local/bin/agentcore-cron"
 EXPECTED_CLI_SHA256="98a2a0318157aac5677ab9a025081a5f14901dc23ffe81f0d23467bf8c00298e"
 STORE="/Users/authsvc/.agent-core/scheduler/jobs.json"
 JOB_ID="b115cb96-8a4f-49be-9baa-519223022b59"
-WS="/Users/yanfenma/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74"
+WS="${OPENCLAW_DISPATCH_WORKSPACE:?Set the absolute path to the designated dispatch workspace}"
 TOOLS_SRC="$(cd "$(dirname "$0")" && pwd)/dispatch_round_tools.py"
 TOOLS_DST="$WS/scripts/dispatch_round_tools.py"
 LEDGER="$WS/memory/dispatch-fence.jsonl"
@@ -54,7 +54,7 @@ JQ=/usr/bin/jq; SHASUM=/usr/bin/shasum; STAT=/usr/bin/stat
 read -r -d '' NEW_PAYLOAD <<'PAYLOAD_EOF' || true
 你是 HR Workflow 调度助手，每30分钟运行一次。请用中文输出短报告。机械按序执行；任何单候选失败只记录原因并继续，绝不终止整轮；不读取任何 workflow 实例详情或全量实例列表面（工具与 HTTP 皆否）；不做任何名称、标题或关键词判断。
 
-1. 候选源：workflow_dispatch_intents(operation=list, limit=100)。轮首先各执行一次：ledger-snapshot（--file /Users/yanfenma/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74/memory/dispatch-fence.jsonl，得到每个已处理 nodeVisitId 的状态表）与 backlog-list（--file /Users/yanfenma/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74/memory/identity-repair-backlog.jsonl，记住返回的 intentIds 数组——历史身份失败登记；recent 仅是展示截断，intentIds 始终完整）。若 ledger-snapshot 返回 untrusted=true（即 LEDGER_UNTRUSTED）→ 立即停止一切派发，本轮零 send，报告标注账本不可信待 operator 处置。逐条处理 result.items 里的每个 intent；整页全部处理完后，若本轮已发起的 send 调用次数尚未达到 3 且本页返回了 100 条（满页），就用本页最后一条 intent 的 nextEligibleAt 字符串与 dispatchIntentId 分别作为 afterNextEligibleAt 与 afterDispatchIntentId（两个参数必须同时给、一字不差取自该条已消费记录）取下一页继续处理；直到出现短页（返回<100 条）或已发起的 send 调用次数达到 3 才停止取页（每整页都必须推进，页数无固定上限；上限只作用于 send 调用次数——confirmed 与 unknown 尝试都计入）。
+1. 候选源：workflow_dispatch_intents(operation=list, limit=100)。轮首先各执行一次：ledger-snapshot（--file __DISPATCH_WORKSPACE__/memory/dispatch-fence.jsonl，得到每个已处理 nodeVisitId 的状态表）与 backlog-list（--file __DISPATCH_WORKSPACE__/memory/identity-repair-backlog.jsonl，记住返回的 intentIds 数组——历史身份失败登记；recent 仅是展示截断，intentIds 始终完整）。若 ledger-snapshot 返回 untrusted=true（即 LEDGER_UNTRUSTED）→ 立即停止一切派发，本轮零 send，报告标注账本不可信待 operator 处置。逐条处理 result.items 里的每个 intent；整页全部处理完后，若本轮已发起的 send 调用次数尚未达到 3 且本页返回了 100 条（满页），就用本页最后一条 intent 的 nextEligibleAt 字符串与 dispatchIntentId 分别作为 afterNextEligibleAt 与 afterDispatchIntentId（两个参数必须同时给、一字不差取自该条已消费记录）取下一页继续处理；直到出现短页（返回<100 条）或已发起的 send 调用次数达到 3 才停止取页（每整页都必须推进，页数无固定上限；上限只作用于 send 调用次数——confirmed 与 unknown 尝试都计入）。
 
 2. 每个 intent 提供 dispatchIntentId、nodeVisitId、workflowInstanceId、ownerPrincipalId。按顺序机械执行：
 a. 对照轮首快照：该 nodeVisitId 在快照中的状态 → SEND_STARTED → 跳过（reason=send_started_no_auto_resend）；SEND_CONFIRMED → 跳过（reason=already_sent）；SEND_OUTCOME_UNKNOWN → 跳过（reason=outcome_unknown_no_retry）；不在快照中 = NOT_SENT → 继续。
@@ -62,21 +62,23 @@ b. workflowInstanceId 等于 cebf4816-c664-40cb-9b61-3fa330ad1c39 → 跳过（r
 c. 精确身份门：调用 agent_resolve_principal 解析 ownerPrincipalId（每一次都真实调用，backlog 历史绝不代替或绕过解析——身份修复后候选即自然恢复派发）。
    - 成功得到 agentId → 继续 d。
    - 失败/歧义/disabled：若该 dispatchIntentId 已在轮首 intentIds 数组中 → 跳过（reason=already_in_backlog），绝不重复登记；否则先 backlog-add：
-python3 /Users/yanfenma/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74/scripts/dispatch_round_tools.py backlog-add --file /Users/yanfenma/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74/memory/identity-repair-backlog.jsonl --intent <dispatchIntentId> --instance <workflowInstanceId> --node-visit <nodeVisitId> --principal <ownerPrincipalId> --reason <错误码>
+python3 __DISPATCH_WORKSPACE__/scripts/dispatch_round_tools.py backlog-add --file __DISPATCH_WORKSPACE__/memory/identity-repair-backlog.jsonl --intent <dispatchIntentId> --instance <workflowInstanceId> --node-visit <nodeVisitId> --principal <ownerPrincipalId> --reason <错误码>
      然后跳过（reason=identity_blocked_错误码）。禁止 displayName/名称猜测，禁止 send。
 d. 写前栅栏（先于 send，顺序不可变）：
-python3 /Users/yanfenma/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74/scripts/dispatch_round_tools.py ledger-start --file /Users/yanfenma/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74/memory/dispatch-fence.jsonl --node-visit <nodeVisitId> --intent <dispatchIntentId> --instance <workflowInstanceId> --agent <agentId>
+python3 __DISPATCH_WORKSPACE__/scripts/dispatch_round_tools.py ledger-start --file __DISPATCH_WORKSPACE__/memory/dispatch-fence.jsonl --node-visit <nodeVisitId> --intent <dispatchIntentId> --instance <workflowInstanceId> --agent <agentId>
 返回 claimed=false（已被占用）→ 跳过（reason=fence_already_open）。
 e. 派发（完整包，目标零详情前置）：agent_session_send(operation=send, targetAgentId=<agentId>, timeoutSeconds=0, message=统一 Workflow 调度。请处理 workflow_instance_id=<workflowInstanceId>，nodeVisitId=<nodeVisitId>（已由调度方提供，无需为定位节点读取实例详情）。请用你自己的 workflow 权限读取实例详情、执行本节点工作，并自行提交推进；调度方不代为 transition/审批。完成后回报结果与证据。)
 本步骤即计入本轮 send 调用次数（无论返回 confirmed 还是未明）。
 f. send 返回后立即补记回执：工具正常返回 → --state SEND_CONFIRMED；超时/报错/无法确认送达 → --state SEND_OUTCOME_UNKNOWN：
-python3 /Users/yanfenma/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74/scripts/dispatch_round_tools.py ledger-record --file /Users/yanfenma/.openclaw/groups/workspace-oc_a5e904510bbf4b983d6cd97b9f7bbb74/memory/dispatch-fence.jsonl --node-visit <nodeVisitId> --intent <dispatchIntentId> --instance <workflowInstanceId> --agent <agentId> --state <状态>
+python3 __DISPATCH_WORKSPACE__/scripts/dispatch_round_tools.py ledger-record --file __DISPATCH_WORKSPACE__/memory/dispatch-fence.jsonl --node-visit <nodeVisitId> --intent <dispatchIntentId> --instance <workflowInstanceId> --agent <agentId> --state <状态>
 send 调用次数达到 3 即停止派发（reason=maxsend_reached；当前页剩余候选记 not_processed_this_round，下轮经快照/身份门快速越过自然推进）。
 
 3. 冻结禁令：不用显示名或名称猜测 Agent；不重发任何 SEND_STARTED、SEND_CONFIRMED 或 SEND_OUTCOME_UNKNOWN 的 node-visit；不对上轮结果未明的任务自动重发；不调用 ledger-clear（operator 专用）也不以任何方式改写账本或 backlog；Scheduler accepted 不算业务完成；不代任何 Agent transition 或审批。
 
 4. 报告（中文短报告）：due 候选数与取页数；逐候选一行 disposition（sent / skip+reason / backlog）；send 调用次数（confirmed / unknown 分列）；账本新增条目数；backlog 新增条目数；停止原因（short_page / maxsend_reached / ledger_untrusted）；下一步条件。
 PAYLOAD_EOF
+[[ "$WS" = /* ]] || { echo "OPENCLAW_DISPATCH_WORKSPACE must be absolute" >&2; exit 1; }
+NEW_PAYLOAD="${NEW_PAYLOAD//__DISPATCH_WORKSPACE__/\"$WS\"}"
 
 NEW_DIGEST="$(printf '%s' "$NEW_PAYLOAD" | "$SHASUM" -a 256 | awk '{print $1}')"
 
@@ -146,7 +148,7 @@ fi
 verify_cli() {
   local real got
   real="$(readlink -f "$CLI" 2>/dev/null || printf '%s' "$CLI")"
-  printf '%s' "$real" | grep -q '^/Users/yanfenma/workspace/project/dsh-agent-core' \
+  printf '%s' "$real" | grep -q '^/Users/operator/workspace/project/dsh-agent-core' \
     && die "CLI resolves inside the user-writable source worktree: $real"
   [ "$("$STAT" -f %u "$real")" = 0 ] || die "CLI resolved target is not root-owned: $real"
   got="$("$SHASUM" -a 256 < "$real" | awk '{print $1}')"
@@ -248,10 +250,10 @@ PREIMAGE="$RECEIPT_DIR/$PREIMAGE_NAME"
 printf '[apply] preimage captured: %s (sha256=%s)\n' "$PREIMAGE" "$LIVE_DIGEST"
 
 # Deploy the dispatcher mechanics into the HR workspace (idempotent,
-# digest-checked; ownership MUST return to yanfenma — root-owned workspace
+# digest-checked; ownership MUST return to operator — root-owned workspace
 # files break the HR turn).
 #
-# Anchor + publish discipline (codex P1 rounds): $WS is yanfenma-writable by
+# Anchor + publish discipline (codex P1 rounds): $WS is operator-writable by
 # design, so $WS itself is opened once through O_NOFOLLOW|O_DIRECTORY and every
 # child creation/verification happens RELATIVE to that descriptor (dir_fd) —
 # a swapped intermediate component cannot be followed. Leaves are published as
@@ -272,7 +274,7 @@ PYWS
 # directory setup + ownership through no-follow descriptors relative to $WS
 python3 - "$WS" <<'PYDIR' || die "workspace directory setup failed"
 import errno, grp, os, pwd, stat, sys
-u = pwd.getpwnam("yanfenma").pw_uid
+u = pwd.getpwnam("operator").pw_uid
 g = grp.getgrnam("staff").gr_gid
 wsfd = os.open(sys.argv[1], os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
 for name in ("scripts", "memory"):
@@ -310,9 +312,9 @@ for name in ("scripts", "memory"):
     else:
         raise SystemExit("unable to secure directory (planted link kept reappearing): %s" % name)
 PYWS
-PUBLISH_SRC="$TOOLS_SRC" publish_under "$WS" "dispatch_round_tools.py" 0755 yanfenma:staff
+PUBLISH_SRC="$TOOLS_SRC" publish_under "$WS" "dispatch_round_tools.py" 0755 operator:staff
 
-# ledger/backlog: an existing REGULAR yanfenma/root-owned file is the live
+# ledger/backlog: an existing REGULAR operator/root-owned file is the live
 # append-only surface — kept untouched unless root-owned (prior-run residue:
 # repaired in place through its own no-follow descriptor so the HR turn can
 # append). Anything else is published fresh.
@@ -335,7 +337,7 @@ try:
             raise SystemExit("no-follow guard: not a root-owned regular file")
         if st.st_nlink != 1:
             raise SystemExit("hard-link guard: nlink=%d — refusing to chown a linked inode (a planted hard link to a root-owned file would transfer it to the dispatcher account)" % st.st_nlink)
-        u = pwd.getpwnam("yanfenma").pw_uid
+        u = pwd.getpwnam("operator").pw_uid
         g = grp.getgrnam("staff").gr_gid
         os.fchown(fd, u, g)
         os.fchmod(fd, 0o644)
@@ -348,14 +350,14 @@ PYREPAIR
     fi
     die "pre-existing file owned by a third party (not touching it): $WS/$leaf_name"
   fi
-  PUBLISH_DATA="" publish_under "$WS" "$leaf_name" 0644 yanfenma:staff
+  PUBLISH_DATA="" publish_under "$WS" "$leaf_name" 0644 operator:staff
 }
 install_leaf "dispatch-fence.jsonl"
 install_leaf "identity-repair-backlog.jsonl"
 
 [ "$("$SHASUM" -a 256 < "$TOOLS_DST" | awk '{print $1}')" = "$("$SHASUM" -a 256 < "$TOOLS_SRC" | awk '{print $1}')" ] \
   || die "tools deploy digest mismatch"
-printf '[apply] tools deployed + ledger/backlog ready (yanfenma-owned, fd-published)\n'
+printf '[apply] tools deployed + ledger/backlog ready (operator-owned, fd-published)\n'
 
 # CAS compare-before-write payload update via the PINNED production operator seam.
 # The CLI requires BOTH revision fields together (expectedRevisionFromFlags).

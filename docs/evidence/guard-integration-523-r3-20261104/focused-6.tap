@@ -3,7 +3,7 @@ TAP version 13
 # [router] delivery v0 fresh mapping table loaded: 0 mapping(s)
 # [router] feishu channel not present; router idle (entry-agnostic domain surface ready)
 # [router] binding created: channelConversation feishu:oc_92332c45c1cac2... -> agent agt_stock_agent + session main + workspace (agent default)
-# [router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_92332c45c1cac2ef89857abfee8ed762 sender=ou_sen text="hello")
+# [router] channelConversation feishu:oc_92332c45c1cac2... -> binding -> agent agt_stock_agent + session main (channel=group chat=oc_000000000000000000000000cd429467 sender=ou_sen text="hello")
 # [router] route-chain {"kind":"route_attempt","tsWallMs":1793769792584,"routeChainId":"single-route","agentId":"agt_stock_agent","attemptIndex":0,"route":"global","primaryRoute":"global","failureClass":"NONE","admissionProven":"admitted","attemptOutcome":"success"}
 # [router] route-chain {"kind":"route_chain_final","tsWallMs":1793769792584,"routeChainId":"single-route","agentId":"agt_stock_agent","primaryRoute":"global","finalRoute":"global","finalOutcome":"SUCCESS","totalRouteAttempts":1,"fallbackActivated":false,"fallbackRoute":null}
 # [router] agent agt_stock_agent (pid 9301) produced a 8B reply

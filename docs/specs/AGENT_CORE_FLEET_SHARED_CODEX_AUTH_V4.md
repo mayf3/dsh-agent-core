@@ -47,7 +47,7 @@ The exact plugin tuple, source trust and production gates are CTR-D14-001 throug
 [the coordination Spec](AGENT_CORE_D14_FLEET_GENERATION_SUCCESSION_V1.md#9-contracts), incorporated
 as requirements of this complete authority. Selection is 0.3.2/gen-032; full Harness identity and
 Core compatibility remain UNKNOWN until coordinate-bound proof. No inherited rc.8 pin is silently
-assigned to gen-032. The same-uid yanfenma Permission Model remains unchanged: canonical parent0700,
+assigned to gen-032. The same-uid operator Permission Model remains unchanged: canonical parent0700,
 files0600, uid502/staff20, no group/world access, no claimed control-plane/child separation.
 `LEGACY_CONVERGED_BOOTSTRAP_SELECTED=NO` for that domain. D14 authsvc custody stays in its own domain.
 
@@ -65,7 +65,7 @@ refresh，并对不可判定的 refresh 结果 fail closed。
 ```text
 FLEET_SHARED_CODEX_AUTH = YES
 CANONICAL_CREDENTIAL_PATH =
-  /Users/yanfenma/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
+  /Users/operator/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
 PROVIDER = openai-codex
 LUNA_MODEL = gpt-5.6-luna
 DSH_CODEX_COMPATIBILITY_LINE = 0.3.2 (D14 accepted generation; eligibility also requires CTR-D14-003/004)
@@ -110,7 +110,7 @@ This is a complete successor of SCA V3. All seventeen protocol responsibilities,
 acceptance definitions and bootstrap gates are restated below. The D14 generation selection,
 trust, compatibility, phase and rollback Contracts are stated in §0, and are part of this
 implementation authority by explicit reference to the same-transaction coordination Spec.
-Original same-uid canonical path/permissions remain specific to the yanfenma domain; the authsvc
+Original same-uid canonical path/permissions remain specific to the operator domain; the authsvc
 domain uses its own canonical path and custody under Reconciliation V3, never a cross-domain path.
 The original 88/91/92-member activation and bootstrap coordinates are historical bounded operations,
 not D14 membership. No credential-acquisition mode is newly selected for D14.
@@ -155,7 +155,7 @@ and D-009 retain Session ownership and UNKNOWN/no-replay semantics; this success
   (`/Users/authsvc/.agent-core/shared-credentials`); carried forward verbatim as V2 historical
   evidence — the predecessor V3's domain observation was fresh at its original freeze and lives in the predecessor V3 §0.1/§0.3 (historical) and in
   AGENT_CORE_FLEET_SHARED_CODEX_AUTH_ACTIVATION_V2 §4 (CANONICAL_DOMAIN = ABSENT for
-  `/Users/yanfenma/.agent-core/shared-credentials`, observed 2026-09-05)
+  `/Users/operator/.agent-core/shared-credentials`, observed 2026-09-05)
 - As of observation: 2026-08-31T06:57:00+08:00
 - Environment: production filesystem (authsvc domain), metadata-only check
 - Projection: `/Users/authsvc/.agent-core/shared-credentials` and descendants are absent.
@@ -258,7 +258,7 @@ and D-009 retain Session ownership and UNKNOWN/no-replay semantics; this success
 ### OBS-SCA4-008 — Canonical path is absent before this Spec (prior authsvc domain; historical evidence)
 
 - Subject: `/Users/authsvc/.agent-core/shared-credentials/openai-codex` (authsvc domain; the V2
-  original observation, retained verbatim. This V3's own yanfenma-domain freshness evidence lives
+  original observation, retained verbatim. This V3's own operator-domain freshness evidence lives
   in predecessor V3 §0.1 and in AGENT_CORE_FLEET_SHARED_CODEX_AUTH_ACTIVATION_V2 §4: canonical absent,
   observed 2026-09-05.)
 - Commit/artifact: production filesystem metadata
@@ -445,8 +445,8 @@ and D-009 retain Session ownership and UNKNOWN/no-replay semantics; this success
 
 - Decision owner: repository Owner `mayf3`
 - Decision: realigned to the actual unified production backend's same-uid domain
-  (`CONTROL_PLANE_IDENTITY`/`CHILD_IDENTITY` both uid 502, this Spec §0): preserve yanfenma-owned roots/Homes
-  with private POSIX modes (`/Users/yanfenma/.agent-core` = 0700, Agent Homes = 0700); canonical
+  (`CONTROL_PLANE_IDENTITY`/`CHILD_IDENTITY` both uid 502, this Spec §0): preserve operator-owned roots/Homes
+  with private POSIX modes (`/Users/operator/.agent-core` = 0700, Agent Homes = 0700); canonical
   refresh access is held by uid 502 as the single domain principal — the canonical-filename writer
   lock and the atomic-replacement protocol are the concurrency authority, NOT filesystem ownership
   separation. No ACL grant list is needed because no second principal exists in this domain.
@@ -495,7 +495,7 @@ and D-009 retain Session ownership and UNKNOWN/no-replay semantics; this success
 Production shared mode MUST use exactly:
 
 ```text
-/Users/yanfenma/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
+/Users/operator/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
 ```
 
 Every Luna-enabled process MUST resolve `OpenAICodexCredentialStore.filename` to those exact bytes
@@ -598,7 +598,7 @@ The intent path is fixed:
 
 ```text
 REFRESH_INTENT_PATH =
-  /Users/yanfenma/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json.refresh-intent.json
+  /Users/operator/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json.refresh-intent.json
 ```
 
 Before remote dispatch and while holding the canonical lock, the process MUST durably create one exact
@@ -664,15 +664,15 @@ Realigned to the same-uid unified backend domain (§0). The authsvc split-identi
 replicated here:
 
 ```text
-production root  = yanfenma (uid 502, group staff): /Users/yanfenma/.agent-core 0700
-Agent Home       = yanfenma:staff 0700 (all 88; unchanged)
-canonical dir    = yanfenma:staff 0700
+production root  = operator (uid 502, group staff): /Users/operator/.agent-core 0700
+Agent Home       = operator:staff 0700 (all 88; unchanged)
+canonical dir    = operator:staff 0700
 sensitive files  = POSIX 0600; group/world bits 0
 Luna child       = uid 502 (same as control plane)
 Control plane    = uid 502 (same as child)
 ```
 
-The canonical `openai-codex` directory MUST be yanfenma-owned, mode `0700`. Because control plane
+The canonical `openai-codex` directory MUST be operator-owned, mode `0700`. Because control plane
 and Luna children share uid 502, ordinary POSIX bits already grant both principals exactly the
 capabilities required for lock creation, same-directory temp creation and atomic replacement —
 and deny every other uid. The security invariants V2 protected via split-identity ACLs are
@@ -790,7 +790,7 @@ Outside the named P0 bootstrap transaction, the only allowed recovery from that 
 OpenAI Codex login/reauth written directly to:
 
 ```text
-/Users/yanfenma/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
+/Users/operator/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
 ```
 
 It MUST NOT first write an Agent Home and copy from there. For the named P0 bootstrap transaction,
@@ -892,7 +892,7 @@ Permission Model A and perform exactly one canonical commit:
 ```text
 SOURCE = any deterministic registry member already proved inside the 91/91 equality set
 OPERATION = COPY EXACT BYTES ONCE
-DESTINATION = /Users/yanfenma/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
+DESTINATION = /Users/operator/.agent-core/shared-credentials/openai-codex/.openai-codex-auth.json
 CANONICAL_DIRECTORY_MODE = 0700
 CANONICAL_CREDENTIAL_MODE = 0600
 CANONICAL_COMMIT_COUNT = 1
