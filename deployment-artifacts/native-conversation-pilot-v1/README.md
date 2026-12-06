@@ -18,12 +18,12 @@ PRODUCTION_MUTATION         = NO    (this freeze performed zero production mutat
 
 | Surface | Reading |
 |---|---|
-| Production runtime | launchd `gui/502/ai.agent-core.runtime`, pid 1329 (user yanfenma), running since 2026-10-01 19:34:27 +0800 |
-| Program | `/Users/yanfenma/.agent-core/control/agent-core-runtime-glm53-wrapper.zsh` → `node scripts/production-runtime.mjs --root /Users/yanfenma/.agent-core` |
-| Installed tree | `/Users/yanfenma/workspace/project/production-dsh-agent-core` @ git `549dacea95f918416dc06a534a21d8e16be5ce83` **plus uncommitted local overlay** (branch main, dirty) |
+| Production runtime | launchd `gui/502/ai.agent-core.runtime`, pid 1329 (user operator), running since 2026-10-01 19:34:27 +0800 |
+| Program | `/Users/operator/.agent-core/control/agent-core-runtime-glm53-wrapper.zsh` → `node scripts/production-runtime.mjs --root /Users/operator/.agent-core` |
+| Installed tree | `/Users/operator/workspace/project/production-dsh-agent-core` @ git `549dacea95f918416dc06a534a21d8e16be5ce83` **plus uncommitted local overlay** (branch main, dirty) |
 | Overlay census | 67 code files (24 modified tracked + 43 untracked code files incl. `packages/agent-router/src/process/`, `route-chain.js`, product-api history/voice/admission modules) + 1 tracked deletion (`packages/broker/test/capabilities.test.js`); `node_modules` excluded. Per-file sha256 frozen in `BASELINE_OVERLAY.sha256` (sha256 of the manifest = `081c59195ed8ed4b320e1ce6ae8338e1c5f18e16336185c675f1fc73530ff1e9`) |
 | Runtime node | `/usr/local/libexec/agent-core/node-runtime/bin/node` = v25.6.1 (= `TARGET_PROXY_NODE_VERSION` in compose.js; the runtime guard rejects any other version) |
-| product-api | loopback **127.0.0.1:8787** LISTEN (pid 1329) — pilot endpoint base. Existing extra surfaces: history listener `100.103.205.36:8789` (T48 overlay, untouched), notification ingress (own port, untouched) |
+| product-api | loopback **127.0.0.1:8787** LISTEN (pid 1329) — pilot endpoint base. Existing extra surfaces: history listener `100.64.0.42:8789` (T48 overlay, untouched), notification ingress (own port, untouched) |
 | Conversation state | ABSENT from the installed tree (pre-#512 base). The pilot slice is NOT loaded anywhere: `/v1/conversation/*` does not exist in pid 1329; no `native-conversation` state dirs under `~/.agent-core/control/` |
 
 The system-level `ai.agent-core.runtime` (pid 43098, user authsvc, `/usr/local/libexec/agent-core/app`, stamp `d602b592`) is a separate runtime with its own root (`/Users/authsvc/.agent-core`); it does not serve 8787 and is out of scope for this packet.
@@ -60,7 +60,7 @@ No other file differs from BASE_MAIN. Scheduler, production stores, old requests
 | Port | Surface | Status at freeze |
 |---|---|---|
 | 127.0.0.1:8787 | DSH product-api (pilot `/v1/conversation/{resolve,send,result}` base) | LISTEN (pid 1329); conversation routes absent until apply |
-| 100.103.205.36:8789 | product-api history listener (T48 overlay) | existing, untouched by this packet |
+| 100.64.0.42:8789 | product-api history listener (T48 overlay) | existing, untouched by this packet |
 | 127.0.0.1:8950 | dot-read-mcp MCP HTTP (launchd `com.mayf3.dot-read-mcp.v1`, pid 41660) | existing; native adapter present, disabled |
 | 127.0.0.1:4001 | auth-service (user authsvc, pid 325) | **HTTP only — see §7 prerequisite** |
 | 8933 | OpenAI tunnel-client health UI (owner terminal) | existing, untouched |
@@ -70,7 +70,7 @@ No other file differs from BASE_MAIN. Scheduler, production stores, old requests
 | Role | Value | State |
 |---|---|---|
 | Pilot target canonical agent | `agt_build-in-public-agent` | VERIFIED (`~/.agent-core/agents.json`, `disabled:false`; registry note "imported from OpenClaw agent build-in-public-agent") |
-| Existing surface Binding (unchanged, stays Feishu-owned) | `feishu:oc_95bd40ab17712fe0f3a7cf7eb6f4e24a` → activeAgentId `agt_build-in-public-agent`, activeSessionId `main` | VERIFIED (`~/.agent-core/bindings/bindings.json`, 109 bindings, all `feishu:`/`mobile:`; zero `mcp:` bindings) |
+| Existing surface Binding (unchanged, stays Feishu-owned) | `feishu:oc_000000000000000000000000f126ba2b` → activeAgentId `agt_build-in-public-agent`, activeSessionId `main` | VERIFIED (`~/.agent-core/bindings/bindings.json`, 109 bindings, all `feishu:`/`mobile:`; zero `mcp:` bindings) |
 | BIP agent principal | `d5b3aeb2-e754-49a9-9914-b963521c0985` | VERIFIED by execution-line session sess_8fd7bbdd (read-only psql @2026-10-15T16:3xZ: active; re-verify at provisioning) |
 | Legacy same-name principal | `bb9d8f48` (`build-in-public-agent`) | EXCLUDED — must not be referenced by any pilot config |
 | DSH product-surface principal (config `clients[0].principal_id`) | Owner to pin at provisioning | DRAFT placeholder |

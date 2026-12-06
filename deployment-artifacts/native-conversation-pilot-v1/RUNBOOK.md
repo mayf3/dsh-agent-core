@@ -55,7 +55,7 @@ The MCP adapter stays fail-closed until BOTH files exist and the subjects match 
 ## P2. Preimage capture (mandatory before tree swap)
 
 ```bash
-cd /Users/yanfenma/workspace/project/production-dsh-agent-core
+cd /Users/operator/workspace/project/production-dsh-agent-core
 git rev-parse HEAD            # expect 549dacea… (or re-frozen value)
 git status --porcelain | grep -v '^?? node_modules' > /tmp/pilot-preimage-status.txt
 # file-level sha256 of every dirty/untracked code file (the deployed overlay is NOT reproducible from HEAD alone)
@@ -73,15 +73,15 @@ The declared commit alone is NOT a rollback artifact for this runtime (historica
 1. Confirm no in-flight Router turns (original restart-quiescence surface): the runtime's own drain observation must show quiesced before cutover. If the drain surface reports non-quiesced, STOP — do not force.
 2. In the production tree: `git fetch origin && git checkout native-conversation-pilot-v1-deploy` pinned at CODE_CANDIDATE `bd8f74c4d8311e9093ec73ffa959b81ca2c25109` (detached or branch at exactly that SHA; record `git rev-parse HEAD^{tree}` = `7e021c7e5b3403e20fa0e587f614d7da3cd8ae1d`).
 3. `npm install --no-audit --no-fund` + worktree-local machine bridges (`@deepseek-ai/dsh-tools`, `@larksuite/channel` symlinks as in the candidate worktree).
-4. Add ONE line to `/Users/yanfenma/.agent-core/control/agent-core-runtime-glm53-wrapper.zsh` (next to the existing PRODUCT_API_* exports):
-   `export PRODUCT_API_CONVERSATION_AUTH_CONFIG_FILE="/Users/yanfenma/.agent-core/config/native-conversation.json"`
+4. Add ONE line to `/Users/operator/.agent-core/control/agent-core-runtime-glm53-wrapper.zsh` (next to the existing PRODUCT_API_* exports):
+   `export PRODUCT_API_CONVERSATION_AUTH_CONFIG_FILE="/Users/operator/.agent-core/config/native-conversation.json"`
 5. Restart: `launchctl kickstart -k gui/502/ai.agent-core.runtime` (single restart; keepalive re-spawns the wrapper).
 6. Readback (metadata only): wrapper log shows clean boot; `lsof -nP -iTCP:8787 -sTCP:LISTEN` (new pid); `curl -s -X POST http://127.0.0.1:8787/v1/conversation/resolve -H 'Authorization: Basic wrong' -d '{}'` → HTTP 401 `INVALID_CREDENTIAL` envelope with `contract_version=native-conversation-v1` (proves the mount is live and fail-closed); `POST /v1/conversation/send` with a valid-looking body but the MCP credential NOT yet pointed here → 401/403 family, zero Router calls.
 7. dot side (A6 gate, separate): connector re-discovery (tools/list), then ONE new stable request end-to-end. 原1135只读保留. No EP49/old-UNKNOWN resend.
 
 ## P4. Post-apply census
 
-- `/Users/yanfenma/.agent-core/control/native-conversation/requests.json` created only after the first admission (before that, absent = correct).
+- `/Users/operator/.agent-core/control/native-conversation/requests.json` created only after the first admission (before that, absent = correct).
 - Config file stays 0600 owner-only (facade re-validates per request; a chmod drift fails every call NOT_PROVISIONED — that is the designed failure, not an outage).
 - First result: `reply_status` must become `available` only with a readable body/ref from the retained source (never hash-only).
 

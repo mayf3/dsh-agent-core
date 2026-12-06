@@ -236,7 +236,7 @@ or production configuration change was executed in this task.
 
 Owner follow-up: "能部分部署吗，完整的部署我感觉要等特别久".
 Prepared a single-file release package at
-`/Users/yanfenma/workspace/artifacts/scheduler-failure-evidence-20261012-71132803`.
+`/Users/operator/workspace/artifacts/scheduler-failure-evidence-20261012-71132803`.
 The exact source remains `71132803e5bb58120aeeefe3086fd17ff1df25c0`; no new product
 source changes are included. The current installed target is byte-identical to
 the base and has UID 505 / GID 601 / mode 0644. The package contains candidate,

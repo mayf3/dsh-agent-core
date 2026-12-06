@@ -1,6 +1,6 @@
 {
   "base": "75d25914fe2a114847c7ba0e25b463c2dda29c3d",
-  "production_root": "/Users/yanfenma/workspace/project/production-dsh-agent-core",
+  "production_root": "/Users/operator/workspace/project/production-dsh-agent-core",
   "method": "Read-only code bytes; directory WIP expanded to leaf files; hashes are code only, no credential files. Does not adjudicate authority or delete WIP.",
   "files": [
     {

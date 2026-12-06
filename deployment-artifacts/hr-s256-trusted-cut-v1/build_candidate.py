@@ -10,7 +10,7 @@ from pathlib import Path
 from textwrap import indent
 
 
-BASE = Path("/Users/yanfenma/workspace/artifacts/AGENT_CORE_DEPLOYMENT_SYSTEM_V1"
+BASE = Path("/Users/operator/workspace/artifacts/AGENT_CORE_DEPLOYMENT_SYSTEM_V1"
             "/ds-fixed-target-restart-successor-20260924-v5"
             "/ds-update-artifacts/deployment_system.py")
 BASE_SHA256 = "b4b65201498c4ec959c391e59e86322931ab3638a475f6c0c0b2fdeddc8eb437"
@@ -51,7 +51,7 @@ def build_bytes():
 
 
 def build_current_bytes():
-    current = Path("/Users/yanfenma/workspace/artifacts/DEPLOYMENT_BACKLOG/coherent-v5-ds-update-prep-20260926-v1/artdir/deployment_system.py")
+    current = Path("/Users/operator/workspace/artifacts/DEPLOYMENT_BACKLOG/coherent-v5-ds-update-prep-20260926-v1/artdir/deployment_system.py")
     raw = current.read_bytes()
     if hashlib.sha256(raw).hexdigest() != "908941f28a851d4a323be1870b6e8e9a6c29da841b7706817f0d9189557987cb":
         raise ValueError("CURRENT_DS_BASE_SHA256_CHANGED")
