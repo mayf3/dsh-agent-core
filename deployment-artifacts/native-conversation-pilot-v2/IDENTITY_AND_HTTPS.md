@@ -57,7 +57,7 @@ It must remain Feishu-owned. The approved Router operation should create only de
 
 The Aliyun host has nginx 1.24.0 and certbot with an enabled/active certbot.timer. A live remote-forward listener exists on 127.0.0.1:18794; the existing Mac system unit `com.agentcore.auth-tunnel` forwards it to Mac 127.0.0.1:4001. However the dedicated auth SNI block is under `/etc/nginx/disabled-window-pause/auth-hosting.conf`, not the loaded nginx config, and names `/etc/nginx/ssl/auth.shadow-selfsigned.pem`. Loaded nginx has only the default 443 site using `/etc/nginx/ssl/server.crt`; no loaded auth SNI block. The existing Let's Encrypt certificate at `/etc/letsencrypt/live/mayf3.com/fullchain.pem` is valid 2026-08-21 through 2026-11-19 and has only SAN `mayf3.com`. It cannot authenticate `auth.mayf3.com`.
 
-Local Tailscale HTTPS already listens on tailnet IPv4/IPv6 443 and 8443. Its Serve configuration is `macbook-pro.tail84dd3d.ts.net:443` -> 127.0.0.1:3082 and `:8443` -> 127.0.0.1:4319. Neither is auth-service. Those services must not be repurposed for this pilot. The correct read-only CLI is `tailscale --socket=/var/run/tailscaled.sock serve status --json`.
+Local Tailscale HTTPS already listens on tailnet IPv4/IPv6 443 and 8443. Its Serve configuration is `<tailnet-hostname>:443` -> 127.0.0.1:3082 and `:8443` -> 127.0.0.1:4319. Neither is auth-service. Those services must not be repurposed for this pilot. The correct read-only CLI is `tailscale --socket=/var/run/tailscaled.sock serve status --json`.
 
 ## Recommended HTTPS origin and precise changes
 
