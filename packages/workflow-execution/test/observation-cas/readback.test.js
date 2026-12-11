@@ -39,6 +39,54 @@ function receipt(t, name, initial, actual) {
     actualResult: actual, rawReceipt: actual, productionWrites: 0 }))
 }
 
+for (const wait of [9, 10, 11]) {
+  test(`readback registration keeps a future deadline after ${wait}ms waiting for the ledger`, async t => {
+    const f = setup(t)
+    const attempt = await delivered(f.ledger)
+    await f.ledger.recordReconciled({ ...readbackIdentity(attempt), expectedPhase: attempt.phase,
+      verdict: 'NEEDS_REVIEW', judgment: 'settle_check_unavailable', reason: 'legacy HTTP503' })
+    const original = bytes(f.ledger.eventsFile)
+    const record = f.ledger.recordReadback.bind(f.ledger)
+    f.ledger.recordReadback = input => {
+      f.state.now += input.result === 'scheduled' ? wait : 21
+      return record(input)
+    }
+    f.state.response = { ok: false, code: 'http_503' }
+    await f.engine.pollOnce()
+    const due = f.ledger.get(VISIT).readback.nextCheckAtMs
+    assert.equal(due, T0 + wait + 10)
+    f.state.now = due
+    await f.engine.pollOnce()
+    const replay = new ExecutionLedger({ dir: f.dir, clock: () => f.state.now })
+    const [current] = await replay.listReadbackCandidatesFresh(1, f.state.now + 20)
+    assert.equal(current.readback.nextCheckAtMs, due + 21 + 20)
+    assert.equal(current.readback.status, 'pending')
+    assert.equal(current.judgment, 'settle_check_unavailable')
+    const events = bytes(f.ledger.eventsFile).slice(original.length).trim().split('\n').map(JSON.parse)
+    assert.deepEqual(events.map(e => [e.observedAtMs, e.atMs, e.nextCheckAtMs]), [
+      [T0, T0 + wait, due],
+      [due, due + 21, due + 21 + 20],
+    ])
+    assert.equal(f.state.sends, 0)
+    assert.ok(events.every(event => !Object.hasOwn(event, 'retryDelayMs')))
+  })
+}
+
+test('readback rejects ambiguous or invalid deadlines without appending', async t => {
+  const f = setup(t)
+  const attempt = await delivered(f.ledger)
+  const original = bytes(f.ledger.eventsFile)
+  for (const patch of [
+    { retryDelayMs: 10 },
+    { nextCheckAtMs: undefined, retryDelayMs: 0 },
+    { nextCheckAtMs: undefined, retryDelayMs: Number.MAX_SAFE_INTEGER },
+    { nextCheckAtMs: T0 },
+  ]) {
+    await assert.rejects(f.ledger.recordReadback(observation(attempt, T0, patch)), /invalid readback/)
+  }
+  assert.equal(bytes(f.ledger.eventsFile), original)
+})
+
 test('B1 legacy terminal unavailable is rebuilt once, honors due time, caps backoff and never disappears', async t => {
   const f = setup(t)
   const attempt = await delivered(f.ledger)
