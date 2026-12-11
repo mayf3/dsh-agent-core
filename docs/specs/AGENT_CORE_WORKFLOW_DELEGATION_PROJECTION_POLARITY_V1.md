@@ -112,16 +112,16 @@ Core MUST 只在主责 Principal 使用自身权限完成一次 Svc 权威 `work
 | `root_instance_id` / `instance_id` / `visit_id` | Svc 同一快照中规范的根实例、实例及 Visit 标识 |
 | `definition_version` / `step_id` | Svc 确认的定义版本及当前步骤标识 |
 | `state` | Svc 当前生命周期状态枚举值 |
-| `sanitized_summary` | 基于 Svc 明确允许该用途披露的输入产生的脱敏纯文本摘要 |
+| `sanitized_summary` | 逐字采用 Svc 为该用途和预登记许可生成的脱敏纯文本摘要 |
 | `content_digest` | 按 CTR-M5A-003 计算的摘要 |
 
 任意嵌套状态或未知字段均不可披露。凭据、令牌、未脱敏原始私有上下文、原始详情和审计记录 MUST NOT 进入投影。未取得可信披露依据时不生成摘要，签发失败。
 
 ### CTR-M5A-003 — 受信绑定、完整性和零转发
 
-受信签发记录 MUST 不可变地绑定上述 payload 与 `issuer_principal_id`、`recipient_principal_id`、`purpose`、`authority_epoch`、`workflow_state_version`、`issued_at`、`expires_at`、`max_hop=0`，并绑定 D-008 的目标任务 Session。除 payload 白名单外，绑定元数据由受信路径持有。签发者与接收者均从受信上下文绑定。接收者不得成为签发者的代理身份。
+受信签发记录 MUST 不可变地绑定上述 payload 与 `issuer_principal_id`、`recipient_principal_id`、`purpose`、`authority_epoch`、`workflow_state_version`、`issued_at`、`expires_at`、`max_hop=0`，并以 `target_session_id` 绑定 D-008 的目标任务 Session。除 payload 白名单外，绑定元数据由受信路径持有。签发者与接收者均从受信上下文绑定。接收者不得成为签发者的代理身份。
 
-`content_digest` MUST 为小写十六进制 SHA-256，输入为 RFC 8785 规范化 JSON。预像包含 `schema="M5A.ReadProjection.v1"`、以上完整绑定及不含 `content_digest` 的白名单 payload。消费 MUST 从受信签发记录确认来源，核验实际接收者、Session、purpose 和实例/Visit 绑定，并重算摘要。字段缺失、歧义、篡改或任一绑定不匹配时拒绝，零披露。仅有匹配摘要或自报 JSON 不成立为签发证明。
+`content_digest` MUST 为小写十六进制 SHA-256，输入为 RFC 8785 规范化 JSON。预像精确为 `{schema:"M5A.ReadProjection.v1",payload,binding}`。payload 仅含上列七个非摘要校验字段，binding 恰含本节前述九个绑定字段，`max_hop` 为数值 0。时间逐字取签发快照，禁止重建或延长。Svc 签发请求 ID、域和许可关联另由受信路径保留，每次消费均与绑定和摘要一并核实。消费 MUST 从受信签发记录确认来源，核验实际接收者、Session、purpose 和实例/Visit 绑定，并重算摘要。字段缺失、歧义、篡改或任一绑定不匹配时拒绝，零披露。仅有匹配摘要或自报 JSON 不成立为签发证明。
 
 `max_hop=0` MUST 禁止 Core 将投影重新签发、通过受信路径转交其他主体或将其作为再次委派的输入。接收者复制文本不产生可消费的签发凭据。Core MUST NOT 将投影用作写入、advance、escalate 或 assist 的触发条件、请求 payload 或授权证明，也不得凭它扩权或 impersonate 调用方。
 
@@ -135,9 +135,9 @@ Core MUST 只在主责 Principal 使用自身权限完成一次 Svc 权威 `work
 
 ### CTR-M5A-005 — 404 独立互证
 
-对固定探针的一次受信 Svc 详情读，只有在收到 HTTP `404 workflow_instance_not_found_or_not_visible` 和 Svc 签发的 request ID 后，同时取得 M5B-DEP-003 的读取判定时存在性确认及 M5B-DEP-004 的 `UNAUTHORIZED_WORKFLOW_READ` 审计命中确认，Core 才可输出 `verifiedRejection`。
+对固定探针的一次受信 Svc 详情读，只有在收到 HTTP `404 workflow_instance_not_found_or_not_visible` 和 Svc 签发的 request ID、decision ID 后，同时取得 M5B-DEP-003 的读取判定时存在性确认及 M5B-DEP-004 的 `UNAUTHORIZED_WORKFLOW_READ` 审计命中确认，Core 才可输出 `verifiedRejection`。
 
-两项证据 MUST 独立于待判 404，匹配同一 service request ID、真实请求 Principal、操作、实例及 Svc 读取判定坐标，适用时同时绑定 Domain。当前存在性不能代替请求发生时的存在性。缺一项、证据冲突、错误绑定、伪造、不可达或记录未形成时输出 `unknown`。Svc 在服务内部独立核对存在性来源与已提交的拒绝审计。两项核对可由同一受信响应联合证明。仅当二者均命中才返回 `MATCH`，任一未证实时只返回 `UNKNOWN` 或不可用。响应只含 `correlation_id`、`decision_id`、`request_id` 和 `verdict`。Core 必须将不可复用的 correlation ID 与受信发出的完整探针元组、原请求和唯一决定逐一对应，匹配后一次性消费，重复或无法唯一关联时为 `unknown`。受信审查通道仅记录最小相关性证据。禁止向探针调用者或接收者暴露实例存在性、原始审计记录或未获授权的身份字段。
+两项证据 MUST 独立于待判 404，匹配同一 service request ID、真实请求 Principal、操作、实例及 Svc 读取判定坐标，适用时同时绑定 Domain。当前存在性不能代替请求发生时的存在性。缺一项、证据冲突、错误绑定、伪造、不可达或记录未形成时输出 `unknown`。Svc 在服务内部独立核对存在性来源与已提交的拒绝审计。由预登记的独立核验主体以自身授权分别查询 `existence` 和 `denial`，原读者和核验者必须不同。每次查询提交同一组 `domain_id,probe_id,request_id,decision_id,actor_principal_id,instance_id,operation` 及各自新鲜的 `correlation_id`。只有两次独立响应均为 `MATCH` 时才成立。单次响应、重复同类、`UNKNOWN` 或不可用均降为 `unknown`。每个响应只含 `correlation_id`、`decision_id`、`request_id` 和 `verdict`。Core 必须将不可复用的 correlation ID 与受信发出的完整探针元组、原请求和唯一决定逐一对应，匹配后一次性消费，重复或无法唯一关联时为 `unknown`。受信审查通道仅记录最小相关性证据。禁止向探针调用者或接收者暴露实例存在性、原始审计记录或未获授权的身份字段。
 
 ### CTR-M5A-006 — 极性精化与协助单隔离
 
@@ -160,10 +160,10 @@ Core 实现 MUST 消费下表的 Svc 权威事实。现有路径服从已接受�
 
 | ID | svc-workflow 依赖 | 必需输入与权威响应 | 缺失或失败 |
 |---|---|---|---|
-| M5B-DEP-001 | 现有 `GET /internal/v1/workflow-instances/{workflowInstanceId}` 的成功详情读 | 实际签发 Principal 与规范实例 ID。成功响应的同一快照给出 root/instance/当前 visit/definition version/step/state、当前 assignee Principal、可披露摘要依据、`authority_epoch`、`workflow_state_version` 及请求相关性。 | 未授权、无可披露摘要或任一绑定无法证实时不签发。保留现行 masked 404。 |
+| M5B-DEP-001 | 现有 `GET /internal/v1/workflow-instances/{workflowInstanceId}` 的成功详情读 | 以实际签发 Principal 身份对规范实例 ID 协商 snapshot-v1，绑定域和预登记许可。成功响应的同一快照给出 root/instance/当前 visit/definition version/step/state、当前 assignee Principal、可披露摘要依据、`authority_epoch`、`workflow_state_version` 及请求相关性。 | 未授权、无可披露摘要或任一绑定无法证实时不签发。保留现行 masked 404。 |
 | M5B-DEP-002 | 受信的现行能力 / epoch 判定 | 对直接动作提供实际执行 Principal、root/instance/visit、动作和当前状态的有权/拒绝/不可判定。对投影消费提供 root/instance/visit、签发及实际接收 Principal、purpose、目标 Session、状态版本与本次消费相关性，返回当前 epoch、状态版本、该绑定是否有效及独立披露决定，同一决定与请求精确关联。Svc 保证已撤销绑定不可重新被旧 epoch 授权。 | 直接预检无法证实时阻断。投影校验不可用返回 `unavailable`，不透露 payload。 |
-| M5B-DEP-003 | 受信的请求时存在性互证 | 以服务签发 request ID、实际请求 Principal、读操作和实例查询。Svc 内部核实原判定点的精确主客体与实例存在性。只接受与 DEP-004 同一判定下的联合肯定判词。 | 未知或无法匹配时为 `unknown`，不向请求者披露存在性。 |
-| M5B-DEP-004 | 受信的拒绝审计互证 | 同一 request ID、真实请求 Principal、实例与读取动作。Svc 内部核实已提交的 `UNAUTHORIZED_WORKFLOW_READ` 与 DEP-003 坐标完全一致。只返回联合判词及关联标识，不导出或授权读取审计记录。 | 缺失、延迟、冲突或不可验证时为 `unknown`。 |
+| M5B-DEP-003 | 受信的请求时存在性互证 | 原读使用 probe-v1，仅按 CTR-M5A-005 完整坐标查询。Svc 内部核实原判定点的精确主客体与实例存在性。只接受独立的 existence 肯定判词，必须另取对应拒绝判词。 | 未知或无法匹配时为 `unknown`，不向请求者披露存在性。 |
+| M5B-DEP-004 | 受信的拒绝审计互证 | 同一 request ID、真实请求 Principal、实例与读取动作。Svc 内部核实已提交的 `UNAUTHORIZED_WORKFLOW_READ` 与 DEP-003 坐标完全一致。只返回独立的 denial 判词及关联标识，不导出或授权读取审计记录。 | 缺失、延迟、冲突或不可验证时为 `unknown`。 |
 
 本规格的 `implementation_authority: contracts` 仅在已接受版本进入 Core 的实施 PR 基线后生效。后续 Core 实现 PR 还 MUST 提交已接受且兼容的 M5-03B 规格、服务实现和接口绑定的版本证据。隔离模拟不可代替该依赖。验收 MUST 覆盖 §10 的模型差分、投影安全与副作用测试，并保留各自证据边界。
 
@@ -178,7 +178,7 @@ Core 实现 MUST 消费下表的 Svc 权威事实。现有路径服从已接受�
 | ACC-M5A-003 | CTR-M5A-002, CTR-M5A-003 | 对 payload 注入额外字段、原始上下文或凭据，替换摘要、接收者、purpose、Session、实例/Visit，伪造来源，重发、再委派及尝试写动作。捕获实际披露、查询和 mutation 记录。 | 正样本完整性通过。负样本零未授权披露、零写入、零扩权，且投影无法经受信接口再转发。 | 仅凭摘要或 payload 自报可信身份即放行，或投影授权写入、提权或再签发。 |
 | ACC-M5A-004 | CTR-M5A-004, CTR-M5A-007 | 模拟签发时刻、到期前、`now == expires_at`、查验中途到期、状态版本漂移、合法传输但无独立披露许可、未来签发时间、超长 TTL、旧 epoch、过期、期内撤销及权威超时/不可达/错误绑定，记录每次权威查询和关联决定。 | 授权完备时签发时刻和到期前可通过，到期等号、查验中途到期、失去许可、版本变化或撤销必须拒绝，权威不可核返回 `unavailable`。每次失败零披露，后续消费无缓存放行。 | 权威查验缺失，旧版本或缓存正例在撤销后仍可消费。 |
 | ACC-M5A-005 | CTR-M5A-005, CTR-M5A-006 | 脱敏 `97cab340`，`mustReject` 探针接收符合条件的 404 和独立双证据。分别从 `[]/0` 和非空协助单状态运行，采集前后有序列表、计数、协助单写入和 HR 调用轨迹。 | `verifiedRejection → negativePass`，列表和计数双零增量，零协助单写入及 HR 调用。 | 单数不变而列表变化，先创建后删除，或探针触发线上升级。 |
-| ACC-M5A-006 | CTR-M5A-005, CTR-M5A-006, CTR-M5A-007 | 重复 404 单独响应、仅存在性、仅审计、错误 request ID/主体/实例/判定坐标、重复或错配 correlation ID、Svc 仅单项命中返回 UNKNOWN、延迟或无法取得证据、以后时点的存在性。记录每个互证判定和无写入证据。 | `unknown → insufficientEvidence`，在 Lean 比较中为 `inconclusive`，零协助单写入和存在性旁路披露。 | 将裸 404、事后存在或不匹配证据升级为 `verifiedRejection`。 |
+| ACC-M5A-006 | CTR-M5A-005, CTR-M5A-006, CTR-M5A-007 | 重复 404 单独响应、仅存在性、仅审计、错误 request ID/主体/实例/判定坐标、重复同类回复、错配核验身份、重复或错配 correlation ID、Svc 仅单项命中返回 UNKNOWN、延迟或无法取得证据、以后时点的存在性。记录每个互证判定和无写入证据。 | `unknown → insufficientEvidence`，在 Lean 比较中为 `inconclusive`，零协助单写入和存在性旁路披露。 | 将裸 404、事后存在或不匹配证据升级为 `verifiedRejection`。 |
 | ACC-M5A-007 | CTR-M5A-003, CTR-M5A-004, CTR-M5A-006, CTR-M5A-007 | 在固定 Lean 4.19.0 锚点直接调用 `M5Oracle.vectorsFor` 或 `oracleStdin`。跑足两种意图 × 三种观察，对 Core 五态按 CTR-M5A-006 精化映射比较，保留两侧原始输出和六行比对。 | **6/6 MATCH**，五种 Core 原始标签与表一致。另用第二锚点的 16 组 `core.*` 对照真实组合披露判定，逐场景核对唯一名称和 `accepted` 值并要求 16/16 一致。单测须证明传输校验通过仍可能被拒绝，执行 ACC-M5A-001 至 006 的实现防护测试。 | 表行缺失、重复、映射错误、对比空集或把传输单点通过、上游输入真实性、真实签发与 Svc 互证标成由模型已证明。 |
 | ACC-M5A-008 | CTR-M5A-007 | 核对 Core 基线中的接受规格、M5-03B 的准确接口和经校验的隔离执行结果，并记录各层 SHA、结果和限制。 | 仅在依赖、测试与差分均有相符证据后，对所测范围记录 `IMPLEMENTATION_CONFORMANT`。 | 用 proposed Spec、未锁定对端、模拟响应或模型证明代替所需实现证据。 |
 
