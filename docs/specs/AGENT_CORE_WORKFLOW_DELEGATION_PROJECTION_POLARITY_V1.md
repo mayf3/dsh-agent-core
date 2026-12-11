@@ -1,6 +1,10 @@
 ---
 spec_id: AGENT_CORE_WORKFLOW_DELEGATION_PROJECTION_POLARITY_V1
-status: proposed
+status: accepted
+accepted_by: Root
+accepted_date: "2026-12-12"
+reviewed_semantic_head: ca84dec36f31d67191f9c79411279dd7712f3a08
+acceptance_record: https://github.com/mayf3/dsh-agent-core/pull/722
 spec_kind: implementation
 authority_level: governing_spec
 implementation_authority: contracts
@@ -29,6 +33,8 @@ owners:
 
 # AGENT_CORE_WORKFLOW_DELEGATION_PROJECTION_POLARITY_V1
 
+> 2026-12-12，用户明确授权的本轮 M5 非生产规格维护者 Root 接受本规格。独立语义审查通过的提交为 `ca84dec36f31d67191f9c79411279dd7712f3a08`，本规格 SHA-256 为 `12039597e9b2cf5eab8d5031eac4248dcc8dea7541a2fa69ba8f514bbbed9a67`。同步主干至 `820b1f097adf1642dbd1a5907a3fd3de93924e57` 后三份文档字节不变。最终接受提交与独立终审见 [PR #722](https://github.com/mayf3/dsh-agent-core/pull/722)。本轮仅接受第 8 节裁决及相应契约。进入 main 后，实施仍须符合 CTR-M5A-007。生产授权为无。
+
 ## 1. Goal
 
 让委派子 Agent 在隔离任务内读取主责 Principal 合法签发的最小 Workflow 投影。保持子 Agent 的直读、写入和协助单创建各自受原有授权约束，并使预期拒绝能够凭独立证据通过验收。
@@ -45,6 +51,8 @@ owners:
 - 数学锚点为 `mayf3/primitives@8e608dc618980a7208844643541e0ba426c17b4c` 的 [M5Delegation.lean](https://github.com/mayf3/primitives/blob/8e608dc618980a7208844643541e0ba426c17b4c/domains/agent-workflow/lean/AgentWorkflow/M5Delegation.lean) 及 [M5Oracle.lean](https://github.com/mayf3/primitives/blob/8e608dc618980a7208844643541e0ba426c17b4c/domains/agent-workflow/lean/AgentWorkflow/M5Oracle.lean)。它们提供模型语义和可执行比较结果。Core 的实现授权须以本规格获接受并进入实施基线为准。
 - 披露的组合判定另锚定 `mayf3/primitives@5a389dc9aa233e8014522565d68321c200d87240` 的 [M5Boundary.discloseAt](https://github.com/mayf3/primitives/blob/5a389dc9aa233e8014522565d68321c200d87240/domains/agent-workflow/lean/AgentWorkflow/M5Boundary.lean) 与 [M5CoreCases.vectors](https://github.com/mayf3/primitives/blob/5a389dc9aa233e8014522565d68321c200d87240/domains/agent-workflow/lean/AgentWorkflow/M5CoreCases.lean)。本规格采用该组合的半开期限和独立披露决定，保留原极性坐标。
 - `M5B-DEP-001` 至 `M5B-DEP-004` 是 Core 实现依赖的 **M5-03B 待交付接口契约**。§9 列出的名称是语义接口，只有详情读使用已存在的路径。其余 wire 路径、认证 grant 和接受版本由 svc-workflow 自己的 M5-03B 规格确定。实现前须记录接受规格及实现 SHA，验证与本表逐项兼容。当前无 M5-03B 接受或交付声明。
+
+以下为起草时的路由记录，当前生命周期见文首及第 13 节。
 
 ```text
 SPEC_GOVERNANCE_MODE = AUTHOR
@@ -87,7 +95,7 @@ NEXT_ACTION = REVIEW
 
 ## 8. Decisions
 
-| Decision | Owner | Candidate decision | Reason |
+| Decision | Owner | Accepted decision | Reason |
 |---|---|---|---|
 | DEC-M5A-001 | mayf3 | 仅授权受信路径交付最小投影，签发者与消费者分别绑定其实际身份。 | 使接收者能够协作，同时维持 D-008 主体与 grants 边界。 |
 | DEC-M5A-002 | mayf3 | 使用服务权威 epoch、状态版本和最长 60 秒的半开有效期，每次消费都以新的权威校验为准。 | TTL 限制暴露窗口，现行 epoch 支持期内撤销。 |
@@ -201,11 +209,11 @@ Core 实现 MUST 消费下表的 Svc 权威事实。现有路径服从已接受�
 本规格锁定 60 秒期限上限、半开时间区间与摘要规范化规则。M5-03B 的实际 wire 与接受版本须在其所有方规格中确定，兼容性须在 Core 实现前按 CTR-M5A-007 核验。
 
 ```text
-STATUS = proposed
+STATUS = accepted
 OPEN_OWNER_DECISIONS = NONE
 NORMATIVE_TBD = NONE
 PARTIAL_SUPERSESSION = NONE
 IMPLEMENTATION_ALLOWED = NO
 PRODUCTION_APPLY_AUTHORITY = NONE
-NEXT_ACTION = REVIEW
+NEXT_ACTION = RE_PREFLIGHT
 ```

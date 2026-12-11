@@ -54,7 +54,7 @@
   本次 acceptance 不接受或实现 proposed `AGENT_CORE_AGENT_SESSION_MESSAGING_V1 r2`，不修改
   child Spec、代码、Grant、Scheduler、Workflow、部署或 production state；后续 `会话 执行`
   仍需形成独立 implementation-authorizing Spec。
-- 相关提案：[M5-A 委派只读投影与极性判定](../specs/AGENT_CORE_WORKFLOW_DELEGATION_PROJECTION_POLARITY_V1.md)（proposed，受 D-008 约束）。
+- 相关规格：[M5-A 委派只读投影与极性判定](../specs/AGENT_CORE_WORKFLOW_DELEGATION_PROJECTION_POLARITY_V1.md)（accepted，受 D-008 约束，合入后仍需核验 M5-03B）。
 
 ## D-007: Scheduler Occurrence / Outcome / Session / Migration Decision（V2，historical）
 

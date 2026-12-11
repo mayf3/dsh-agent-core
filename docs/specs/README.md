@@ -384,7 +384,7 @@ Forum deployment, and Grant apply each remain separately authorized actions.
 
 | Spec | Current lifecycle | Implementation authority | Authority role |
 |---|---|---|---|
-| [AGENT_CORE_WORKFLOW_DELEGATION_PROJECTION_POLARITY_V1](AGENT_CORE_WORKFLOW_DELEGATION_PROJECTION_POLARITY_V1.md) | proposed | contracts after acceptance in Core implementation base and compatible M5-03B interface evidence; production apply none | D-008 下的委派动作准入、受限只读投影、Svc epoch 和 404 互证、M5-A 极性与零协助单副作用验收 |
+| [AGENT_CORE_WORKFLOW_DELEGATION_PROJECTION_POLARITY_V1](AGENT_CORE_WORKFLOW_DELEGATION_PROJECTION_POLARITY_V1.md) | accepted 2026-12-12 by Root under delegated M5 authority, reviewed `ca84dec3`, effective after #722 merges | contracts after inclusion in Core implementation base and compatible M5-03B interface evidence; production apply none | D-008 下的委派动作准入、受限只读投影、Svc epoch 和 404 互证、M5-A 极性与零协助单副作用验收 |
 
 ## Workflow Execution Control V1
 
