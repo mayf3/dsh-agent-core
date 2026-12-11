@@ -26,7 +26,7 @@ export function createReadbackOperations({ ledger, readInstanceDetail, resolvePr
   async function schedule(attempt, category, reason) {
     if (attempt.readback?.status === 'pending') return { committed: false, cause: 'already_scheduled' }
     return ledger.recordReadback({ ...readbackIdentity(attempt), category, result: 'scheduled', reason,
-      failures: 0, observedAtMs: clock(), nextCheckAtMs: clock() + delayMs })
+      failures: 0, observedAtMs: clock(), retryDelayMs: delayMs })
   }
 
   async function check(attempt) {
@@ -68,9 +68,9 @@ export function createReadbackOperations({ ledger, readInstanceDetail, resolvePr
     } catch { reason = 'read_dependency_unavailable' }
     const failures = result === 'unavailable' ? Math.min((attempt.readback?.failures ?? 0) + 1, 53) : 0
     const observedAtMs = observationBaseline?.observedAtMs ?? clock()
-    const nextCheckAtMs = clock() + Math.min(maxDelayMs, delayMs * 2 ** Math.min(failures, 30))
+    const retryDelayMs = Math.min(maxDelayMs, delayMs * 2 ** Math.min(failures, 30))
     return ledger.recordReadback({ ...readbackIdentity(attempt), category, result, reason,
-      failures, observedAtMs, nextCheckAtMs,
+      failures, observedAtMs, retryDelayMs,
       ...(observationBaseline === undefined ? {} : { observationBaseline }) })
   }
 
