@@ -44,8 +44,8 @@ async function probe({ ownerPrincipalId, resolvePrincipalToAgent, readCredential
 }
 
 /**
- * Metadata-only readiness gate; called under the ExecutionLedger OwnerLock,
- * after existing attempt and re-entry fences and before the first append.
+ * Advisory metadata-only check before the ledger admission. The admission
+ * callback resolves the current Principal again under the OwnerLock.
  * These files carry technical timing only. The original intent and outcome
  * still live in Svc and the ledger. No credentials, actors, or effects are
  * minted by a wait. If metadata is present, Router/auth independently gate

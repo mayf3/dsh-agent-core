@@ -28,7 +28,12 @@ function fixture(t) {
   const ledger = new ExecutionLedger({ dir, clock: () => now })
   const dependencies = {
     clock: () => now,
-    fetchDuePage: async () => ({ ok: true, items: [] }),
+    // The pre-plan validator must confirm this exact dispatch before we
+    // can exercise the independent stale-successor quiescence guard.
+    fetchDuePage: async () => {
+      const timestamp = new Date(now).toISOString()
+      return { ok: true, items: [{ ...intent, nextEligibleAt: timestamp, createdAt: timestamp, updatedAt: timestamp }] }
+    },
     resolvePrincipalToAgent: async () => ({ ok: true, agentId: 'agt_target-agent' }),
     deliverRun: async (request) => {
       delivered.push(request)
@@ -173,8 +178,9 @@ for (const judgment of ['run_outcome_unknown', 'settle_check_unavailable', 'deli
     assert.equal(f.ledger.get(VISIT).judgment, judgment)
     assert.equal(f.delivered.length, 1)
     if (judgment === 'settle_check_unavailable') {
-      assert.ok(f.bytes().startsWith(before), 'original UNKNOWN bytes remain')
-      const appended = f.bytes().slice(before.length).trim().split('\n').map(JSON.parse)
+      const after = f.bytes()
+      assert.deepEqual(after.subarray(0, before.length), before, 'original UNKNOWN bytes remain')
+      const appended = after.subarray(before.length).toString('utf8').trim().split('\n').map(JSON.parse)
       assert.ok(appended.length > 0)
       assert.ok(appended.every(event => event.kind === 'readback_checked' && event.result === 'scheduled'))
       assert.equal(f.ledger.get(VISIT).readback.status, 'pending')
