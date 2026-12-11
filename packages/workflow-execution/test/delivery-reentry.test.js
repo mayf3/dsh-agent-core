@@ -283,7 +283,7 @@ test('WPB-B1 guard: resolution_blocked historical reclassification is untouched'
   } finally { fixture.cleanup() }
 })
 
-// ── WPBC-L3A T1：截点前拒单 trusted_not_executed 分级 + 有界回卷重派 ─────
+// ── WPBC-L3A T1：截点前拒单 trusted_not_executed 分级与终态守卫 ─────
 
 test('L3A T1 classification: pre-exec rejection allowlist is closed and precise', () => {
   const attempt = (reason) => ({ state: 'NEEDS_REVIEW', phase: 'delivery_failed', delivered: undefined, reason, createdAtMs: 1 })
@@ -307,53 +307,35 @@ test('L3A T1 classification: pre-exec rejection allowlist is closed and precise'
 test('L3A T1 decision: trusted pre-exec attempt parks without B-2 responsibility pollution', () => {
   const attempt = { state: 'NEEDS_REVIEW', phase: 'delivery_failed', delivered: undefined, reason: 'delivery_rejected:AGENT_PROCESS_TURN_FENCED', createdAtMs: 1 }
   const decision = decideDeliveryReentry(attempt)
-  assert.equal(decision.action, 'trusted_not_executed_rewind_exhausted')
+  assert.equal(decision.action, 'trusted_not_executed_terminal')
   assert.equal(decision.evidence, 'trusted_not_executed')
   assert.equal(decision.detail.registerResponsibility, false, '不得污染 B-2 责任表')
   assert.equal(decision.detail.zeroNewPrompt, true, '停车后零新 prompt')
-  assert.equal(decision.detail.boundedRewindExhausted, true)
+  assert.equal(decision.detail.boundedRewindExhausted, undefined)
 })
 
-test('L3A T1 engine: TURN_FENCED is rewound in place then admitted (single attempt, ≤1 exec)', async () => {
-  let deliverCalls = 0
-  const fixture = makeFixture({
-    deliver: () => {
-      deliverCalls += 1
-      return deliverCalls < 3 ? { ok: false, code: 'AGENT_PROCESS_TURN_FENCED' } : { ok: true, sessionId: 'main', messageId: 'msg-1' }
-    },
-  })
-  try {
-    const outcome = await fixture.engine.pollOnce()
-    assert.equal(outcome.admissions.length, 1)
-    assert.equal(outcome.admissions[0].action, 'admitted', JSON.stringify(outcome.admissions[0]))
-    assert.equal(deliverCalls, 3, '两次有界回卷 + 一次成功投递')
+for (const code of ['AGENT_PROCESS_TURN_FENCED', 'AGENT_PROCESS_RECOVERY_STARTUP_BLOCKED', 'credential_unavailable']) {
+  test(`a Router rejection stays terminal even if a second delivery would succeed: ${code}`, async (t) => {
+    const fixture = makeFixture({
+      deliver: () => fixture.calls.delivers.length === 1
+        ? { ok: false, code }
+        : { ok: true, sessionId: 'main', messageId: 'unexpected' },
+    })
+    t.after(fixture.cleanup)
+    const [first] = (await fixture.engine.pollOnce()).admissions
+    assert.equal(first.action, 'needs_review')
+    fixture.advanceClock(120_000)
+    await fixture.engine.pollOnce()
     const attempts = fixture.ledger.snapshot()
-    assert.equal(attempts.length, 1, '同一 attempt 原地回卷（execCount ≤ 1，不新开 attempt）')
-    assert.equal(attempts[0].state, 'ACTIVE')
-    assert.equal(attempts[0].phase, 'run_delivered')
-    assert.equal(attempts[0].reason, undefined, '成功投递后不得留下 delivery_failed 痕迹')
-    assert.equal(attempts[0].delivered.agentId, 'agt_target-agent')
-  } finally { fixture.cleanup() }
-})
-
-test('L3A T1 engine: bounded rewind exhausts (2 extra tries) and parks as trusted without responsibility', async () => {
-  const fixture = makeFixture({
-    deliver: () => ({ ok: false, code: 'AGENT_PROCESS_TURN_FENCED' }),
+    assert.equal(attempts.length, 1)
+    assert.equal(attempts[0].state, 'NEEDS_REVIEW')
+    assert.equal(attempts[0].phase, 'delivery_failed')
+    assert.equal(attempts[0].reason, `delivery_rejected:${code}`)
+    assert.equal(attempts[0].delivered, undefined)
+    assert.equal(fixture.calls.delivers.length, 1)
+    assert.equal(decideDeliveryReentry(attempts[0]).detail.registerResponsibility, false)
   })
-  try {
-    const outcome = await fixture.engine.pollOnce()
-    assert.equal(outcome.admissions.length, 1)
-    assert.equal(outcome.admissions[0].action, 'needs_review')
-    assert.equal(fixture.calls.delivers.length, 3, '至多 1 次初始 + 2 次有界回卷（防死循环）')
-    const [attempt] = fixture.ledger.snapshot()
-    assert.equal(attempt.state, 'NEEDS_REVIEW')
-    assert.equal(attempt.phase, 'delivery_failed')
-    assert.equal(attempt.reason, 'delivery_rejected:AGENT_PROCESS_TURN_FENCED')
-    const decision = decideDeliveryReentry({ ...attempt, createdAtMs: attempt.createdAtMs ?? 0 })
-    assert.equal(decision.action, 'trusted_not_executed_rewind_exhausted')
-    assert.equal(decision.detail.registerResponsibility, false)
-  } finally { fixture.cleanup() }
-})
+}
 
 test('L3A T1 engine: post-cutover failures are never rewound or redispatched', async () => {
   const fixture = makeFixture() // 默认 deliver = PROMPT_WRITE_FAILED（写后失联形态）

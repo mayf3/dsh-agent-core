@@ -7,12 +7,7 @@
  *     责任登记 + eligibility 回卷（经原 dispatch_intent_id 与原 operation_key）；
  *   - effect_evidence 分级：delivery_failed 未经「未执行」证明 → effect_unknown
  *     → open_durable_reconciliation_no_redispatch（严禁换键重发）；
- *     WPBC-L3A T1 起：截点前拒单（TURN_FENCED / RECOVERY_STARTUP_BLOCKED /
- *     credential_unavailable）经白名单证明 → trusted_not_executed，引擎在
- *     admission 路径完成有界回卷重派（同一 attempt、同一 op-key、至多 N 次），
- *     额度耗尽后停车且不登记 B-2 责任行。
- * Lean 镜像（LowerBound/WpbResponsibility.lean）：I3/N1 镜像——除上述封闭白名单外，
- * 本模块对任何输入永不产出 redispatch（`redispatch_only_proven` 的 B-1 镜像守卫）。
+ *     截点前拒单的分类只影响登记需求，不授权任何新投递。
  *
  * 本模块零 I/O：输入纯 attempt 投影数组，输出纯决策；副作用（责任登记写回、
  * eligibility 回卷、审计）由 B-2 责任链消费方执行。
@@ -67,9 +62,8 @@ export function classifyDeliveryFailure(attempt) {
 
 /**
  * 纯决策：delivery_failed 重入候选的责任链动作。
- * 恒为 open_durable_reconciliation_no_redispatch（effect_unknown 分级——写调用
- * 已进入、回执不可证，绝不允许倒推为未执行而自动重发）；detail 携带 B-2 责任链
- * 消费所需的登记/回卷约束。形状不符（非 delivery_failed 重入候选）→ {action:'none'}。
+ * 写后结果未知时登记对账，已知截点前拒绝时保留终态。
+ * 形状不符（非 delivery_failed 重入候选）→ {action:'none'}。
  */
 export function decideDeliveryReentry(attempt) {
   if (attempt === null || typeof attempt !== 'object' || Array.isArray(attempt)) {
@@ -79,19 +73,16 @@ export function decideDeliveryReentry(attempt) {
     && attempt.delivered === undefined)) {
     return { action: 'none' }
   }
-  // WPBC-L3A T1：截点前拒单（trusted_not_executed）已在引擎 admission 路径
-  // 完成有界回卷重派；走到这里 = 回卷额度耗尽，不得污染 B-2 责任表
-  // （registerResponsibility:false），也不得再倒推重发。
+  // Classification never reopens a terminal attempt, including historical rows.
   if (classifyDeliveryFailure(attempt) === 'trusted_not_executed') {
     return {
-      action: 'trusted_not_executed_rewind_exhausted',
+      action: 'trusted_not_executed_terminal',
       evidence: 'trusted_not_executed',
       detail: {
         registerResponsibility: false,
         eligibilityRollbackVia: null,
         keyConstraint: 'original_op_key_only',
         zeroNewPrompt: true,
-        boundedRewindExhausted: true,
       },
     }
   }

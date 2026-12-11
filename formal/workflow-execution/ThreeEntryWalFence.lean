@@ -8,7 +8,7 @@
   Governing accepted contracts (unmodified):
     - AGENT_CORE_WORKFLOW_PRE_ADMISSION_RECOVERY_V2 (carries CTR-WAE-012 / CTR-WAE-013)
     - AGENT_CORE_WORKFLOW_EXECUTION_CONTROL_V5 (carries CTR-WEC1-008 owner-resume crash fence)
-    - WPBC-L3A T1 bounded pre-execution rewind (closed 3-code allowlist, MAX_DELIVERY_REWINDS = 2)
+    - AGENT_PROCESS_LIFECYCLE_HARDENING_V4 (a fenced turn requires a new explicit admission)
 
   Proved properties (zero sorry, standard axioms only):
     1. `fence_at_most_once`: at most one durable `delivery_started` fence per attempt.
@@ -17,12 +17,10 @@
     3. `append_failure_zero_router_calls`: a failed durable fence append yields zero Router calls.
     4. `no_second_entry_after_fence`: once `delivery_started` is durable, no entry (normal,
        owner-resume, or blocked-recovery) may start a fresh fence or second delivery.
-    5. `bounded_rewind_preserves_single_execution`: WPBC-L3A T1 bounded pre-exec rewind
-       (normalAdmit only, closed allowlist, <= 2 rewinds) preserves same key, single fence,
-       bounded RPC count <= 3, and effectiveExecutions <= 1.
-    6. `post_cutover_failure_never_rewinds`: any post-cutover failure or crash/lost ACK
-       terminates further dispatch (zero blind retries).
-    7. `missing_fence_breaks_wal_invariant`: negative control showing that omitting the fence
+    5. `at_most_one_router_call`: the call count itself is bounded by one.
+    6. `rejection_is_terminal`: every rejection transitions to NEEDS_REVIEW
+       with no enabled successor. Crashes and lost ACKs also forbid re-entry.
+    7. `missing_fence_violates_wal_invariant`: negative control showing that omitting the fence
        in ANY of the 3 entries makes an unsafe state (`routerCalls = 1 ∧ ¬fenceDurable`) reachable.
 -/
 
@@ -64,9 +62,6 @@ def classifyRejection : RejectionCode → FailureEvidence
   | .agentDisabled          => .effectUnknown
   | .engineError            => .effectUnknown
 
-/-- Maximum bounded pre-execution rewinds (`engine.js:133`). -/
-def maxDeliveryRewinds : Nat := 2
-
 /-- Attempt phase in `ExecutionLedger` (`ledger-events.js`). -/
 inductive Phase where
   | planned
@@ -98,8 +93,6 @@ structure State where
   fenceKey            : Option Nat
   lockHeldBy          : Option Entry
   awaitingRouter      : Bool
-  canRewind           : Bool
-  rewindCount         : Nat
   routerCalls         : Nat
   lastCallKey         : Option Nat
   effectiveExecutions : Nat
@@ -117,8 +110,6 @@ def initPlanned (key : Nat) (ownerResumePlan : Bool) : State :=
     fenceKey            := none
     lockHeldBy          := none
     awaitingRouter      := false
-    canRewind           := false
-    rewindCount         := 0
     routerCalls         := 0
     lastCallKey         := none
     effectiveExecutions := 0 }
@@ -133,8 +124,6 @@ inductive Action where
   | invokeRouterInitial -- first deliverRun(requestId = attemptKey) after fence
   | routerDelivered     -- deliverRun returns { ok: true } -> run_delivered
   | routerRejected      (code : RejectionCode) -- deliverRun returns { ok: false, code }
-  | rewindPreExec       -- WPBC-L3A T1 bounded rewind on trusted_not_executed (normalAdmit only)
-  | finalizeDeliveryFailed -- commit delivery_failed (NEEDS_REVIEW) after rejection/exhaustion
   | routerCrashOrThrow  -- deliverRun throws or process crashes (lost ACK; effect unknown!)
   | reconcileUnverified -- next reconcileOnce sees ACTIVE/delivery_started -> NEEDS_REVIEW/reconciled
   | releaseLockNoFence  -- pre-fence bailout (e.g., resume_proof_unavailable / E4-E5 refusal)
@@ -226,7 +215,6 @@ inductive Step : State → Action → State → Prop where
       (hPhase : s.phase = .deliveryStarted)
       (hFence : s.fenceDurable = true)
       (hCalled : s.routerCalls > 0)
-      (hNoRewind : s.canRewind = false)
       (hExec0 : s.effectiveExecutions = 0) :
       Step s .routerDelivered
         { s with
@@ -240,46 +228,17 @@ inductive Step : State → Action → State → Prop where
       (hPhase : s.phase = .deliveryStarted)
       (hFence : s.fenceDurable = true)
       (hCalled : s.routerCalls > 0)
-      (hNoRewind : s.canRewind = false)
       (hExec0 : s.effectiveExecutions = 0) :
-      -- If trustedNotExecuted, Router proved zero execution before cutover.
-      -- If effectUnknown, Router MAY have executed (conservatively count 1 execution).
+      -- A code may classify a possible effect but never enable a new invocation.
+      -- This transition includes the durable rejection record. A missing record
+      -- after an invocation is covered by routerCrashOrThrow instead.
       Step s (.routerRejected code)
-        { s with
-          canRewind :=
-            (e == .normalAdmit) &&
-            (classifyRejection code == .trustedNotExecuted) &&
-            (s.rewindCount < maxDeliveryRewinds)
-          effectiveExecutions :=
-            if classifyRejection code = .trustedNotExecuted then 0 else 1 }
-
-  | rewindPreExec (s : State)
-      (hLock : s.lockHeldBy = some .normalAdmit)
-      (hState : s.state = .active)
-      (hPhase : s.phase = .deliveryStarted)
-      (hFence : s.fenceDurable = true)
-      (hCan : s.canRewind = true)
-      (hBound : s.rewindCount < maxDeliveryRewinds)
-      (hExec0 : s.effectiveExecutions = 0) :
-      Step s .rewindPreExec
-        { s with
-          canRewind := false
-          rewindCount := s.rewindCount + 1
-          routerCalls := s.routerCalls + 1
-          lastCallKey := some s.attemptKey }
-
-  | finalizeDeliveryFailed (e : Entry) (s : State)
-      (hLock : s.lockHeldBy = some e)
-      (hState : s.state = .active)
-      (hPhase : s.phase = .deliveryStarted)
-      (hFence : s.fenceDurable = true)
-      (hCalled : s.routerCalls > 0)
-      (hNoRewind : s.canRewind = false) :
-      Step s .finalizeDeliveryFailed
         { s with
           state := .needsReview
           phase := .deliveryFailed
-          lockHeldBy := none }
+          lockHeldBy := none
+          effectiveExecutions :=
+            if classifyRejection code = .trustedNotExecuted then 0 else 1 }
 
   | routerCrashOrThrow (e : Entry) (s : State)
       (hLock : s.lockHeldBy = some e)
@@ -297,7 +256,6 @@ inductive Step : State → Action → State → Prop where
         { s with
           state := if e = .blockedRecovery then .active else .needsReview
           phase := if e = .blockedRecovery then .deliveryStarted else .deliveryFailed
-          canRewind := false
           effectiveExecutions := 1
           lockHeldBy := none }
 
@@ -323,14 +281,10 @@ structure SafeInv (key : Nat) (s : State) : Prop where
   fenceCountMatch   : s.fenceCount = if s.fenceDurable then 1 else 0
   fenceKeyMatch     : s.fenceDurable = true → s.fenceKey = some key
   noFenceNoCalls    : s.fenceDurable = false → s.routerCalls = 0
-  noFenceNoRewind   : s.fenceDurable = false → s.rewindCount = 0 ∧ s.canRewind = false
   noFenceNoExec     : s.fenceDurable = false → s.effectiveExecutions = 0
   noFenceNoAwait    : s.fenceDurable = false → s.awaitingRouter = false
   callsKeyMatch     : s.routerCalls > 0 → s.lastCallKey = some key
-  rewindBound       : s.rewindCount ≤ maxDeliveryRewinds
-  callsBound        : s.routerCalls ≤ 1 + s.rewindCount
-  rewindRequiresCall : s.canRewind = true → s.routerCalls > 0 ∧ s.effectiveExecutions = 0 ∧ s.rewindCount < maxDeliveryRewinds
-  rewindOnlyNormal  : s.canRewind = true → s.lockHeldBy = some .normalAdmit
+  callsBound        : s.routerCalls ≤ 1
   execBound         : s.effectiveExecutions ≤ 1
   execRequiresCall  : s.effectiveExecutions > 0 → s.routerCalls > 0
   awaitZeroCalls    : s.awaitingRouter = true → s.routerCalls = 0
@@ -348,14 +302,10 @@ theorem safeInv_init (key : Nat) (ownerResumePlan : Bool) :
       fenceCountMatch := rfl
       fenceKeyMatch := by intro h; cases h
       noFenceNoCalls := by intro _; rfl
-      noFenceNoRewind := by intro _; exact ⟨rfl, rfl⟩
       noFenceNoExec := by intro _; rfl
       noFenceNoAwait := by intro _; rfl
       callsKeyMatch := by intro h; simp [initPlanned] at h
-      rewindBound := by simp [initPlanned, maxDeliveryRewinds]
       callsBound := by simp [initPlanned]
-      rewindRequiresCall := by intro h; cases h
-      rewindOnlyNormal := by intro h; cases h
       execBound := by simp [initPlanned]
       execRequiresCall := by intro h; simp [initPlanned] at h
       awaitZeroCalls := by intro h; cases h
@@ -371,17 +321,10 @@ theorem safeInv_step {key : Nat} {s s' : State} {a : Action}
         fenceCountMatch := hInv.fenceCountMatch
         fenceKeyMatch := hInv.fenceKeyMatch
         noFenceNoCalls := hInv.noFenceNoCalls
-        noFenceNoRewind := hInv.noFenceNoRewind
         noFenceNoExec := hInv.noFenceNoExec
         noFenceNoAwait := hInv.noFenceNoAwait
         callsKeyMatch := hInv.callsKeyMatch
-        rewindBound := hInv.rewindBound
         callsBound := hInv.callsBound
-        rewindRequiresCall := hInv.rewindRequiresCall
-        rewindOnlyNormal := by
-          intro hCan
-          have hFalse := (hInv.noFenceNoRewind hElig.2.2.1).2
-          rw [hFalse] at hCan; cases hCan
         execBound := hInv.execBound
         execRequiresCall := hInv.execRequiresCall
         awaitZeroCalls := hInv.awaitZeroCalls
@@ -393,17 +336,10 @@ theorem safeInv_step {key : Nat} {s s' : State} {a : Action}
         fenceCountMatch := hInv.fenceCountMatch
         fenceKeyMatch := hInv.fenceKeyMatch
         noFenceNoCalls := hInv.noFenceNoCalls
-        noFenceNoRewind := hInv.noFenceNoRewind
         noFenceNoExec := hInv.noFenceNoExec
         noFenceNoAwait := hInv.noFenceNoAwait
         callsKeyMatch := hInv.callsKeyMatch
-        rewindBound := hInv.rewindBound
         callsBound := hInv.callsBound
-        rewindRequiresCall := hInv.rewindRequiresCall
-        rewindOnlyNormal := by
-          intro hCan
-          have hFalse := (hInv.noFenceNoRewind hNoFence).2
-          rw [hFalse] at hCan; cases hCan
         execBound := hInv.execBound
         execRequiresCall := hInv.execRequiresCall
         awaitZeroCalls := hInv.awaitZeroCalls
@@ -415,14 +351,10 @@ theorem safeInv_step {key : Nat} {s s' : State} {a : Action}
         fenceCountMatch := hInv.fenceCountMatch
         fenceKeyMatch := hInv.fenceKeyMatch
         noFenceNoCalls := hInv.noFenceNoCalls
-        noFenceNoRewind := hInv.noFenceNoRewind
         noFenceNoExec := hInv.noFenceNoExec
         noFenceNoAwait := hInv.noFenceNoAwait
         callsKeyMatch := hInv.callsKeyMatch
-        rewindBound := hInv.rewindBound
         callsBound := hInv.callsBound
-        rewindRequiresCall := hInv.rewindRequiresCall
-        rewindOnlyNormal := hInv.rewindOnlyNormal
         execBound := hInv.execBound
         execRequiresCall := hInv.execRequiresCall
         awaitZeroCalls := hInv.awaitZeroCalls
@@ -434,17 +366,10 @@ theorem safeInv_step {key : Nat} {s s' : State} {a : Action}
         fenceCountMatch := hInv.fenceCountMatch
         fenceKeyMatch := hInv.fenceKeyMatch
         noFenceNoCalls := hInv.noFenceNoCalls
-        noFenceNoRewind := hInv.noFenceNoRewind
         noFenceNoExec := hInv.noFenceNoExec
         noFenceNoAwait := hInv.noFenceNoAwait
         callsKeyMatch := hInv.callsKeyMatch
-        rewindBound := hInv.rewindBound
         callsBound := hInv.callsBound
-        rewindRequiresCall := hInv.rewindRequiresCall
-        rewindOnlyNormal := by
-          intro hCan
-          have hFalse := (hInv.noFenceNoRewind hNoFence).2
-          rw [hFalse] at hCan; cases hCan
         execBound := hInv.execBound
         execRequiresCall := hInv.execRequiresCall
         awaitZeroCalls := hInv.awaitZeroCalls
@@ -456,17 +381,10 @@ theorem safeInv_step {key : Nat} {s s' : State} {a : Action}
         fenceCountMatch := hInv.fenceCountMatch
         fenceKeyMatch := hInv.fenceKeyMatch
         noFenceNoCalls := hInv.noFenceNoCalls
-        noFenceNoRewind := hInv.noFenceNoRewind
         noFenceNoExec := hInv.noFenceNoExec
         noFenceNoAwait := hInv.noFenceNoAwait
         callsKeyMatch := hInv.callsKeyMatch
-        rewindBound := hInv.rewindBound
         callsBound := hInv.callsBound
-        rewindRequiresCall := hInv.rewindRequiresCall
-        rewindOnlyNormal := by
-          intro hCan
-          have hFalse := (hInv.noFenceNoRewind hNoFence).2
-          rw [hFalse] at hCan; cases hCan
         execBound := hInv.execBound
         execRequiresCall := hInv.execRequiresCall
         awaitZeroCalls := hInv.awaitZeroCalls
@@ -488,14 +406,10 @@ theorem safeInv_step {key : Nat} {s s' : State} {a : Action}
         fenceCountMatch := by simp [hFc0]
         fenceKeyMatch := by intro _; simp [hInv.keyFixed]
         noFenceNoCalls := by intro h; cases h
-        noFenceNoRewind := by intro h; cases h
         noFenceNoExec := by intro h; cases h
         noFenceNoAwait := by intro h; cases h
         callsKeyMatch := hInv.callsKeyMatch
-        rewindBound := hInv.rewindBound
         callsBound := hInv.callsBound
-        rewindRequiresCall := hInv.rewindRequiresCall
-        rewindOnlyNormal := hInv.rewindOnlyNormal
         execBound := hInv.execBound
         execRequiresCall := hInv.execRequiresCall
         awaitZeroCalls := by intro _; exact hCalls0
@@ -507,113 +421,45 @@ theorem safeInv_step {key : Nat} {s s' : State} {a : Action}
         fenceCountMatch := hInv.fenceCountMatch
         fenceKeyMatch := hInv.fenceKeyMatch
         noFenceNoCalls := by intro h; rw [hFence] at h; cases h
-        noFenceNoRewind := by intro h; rw [hFence] at h; cases h
         noFenceNoExec := by intro h; rw [hFence] at h; cases h
         noFenceNoAwait := by intro _; rfl
         callsKeyMatch := by intro _; simp [hInv.keyFixed]
-        rewindBound := hInv.rewindBound
         callsBound := by simp [hZero]
-        rewindRequiresCall := by
-          intro hCan
-          have := (hInv.rewindRequiresCall hCan).1
-          omega
-        rewindOnlyNormal := hInv.rewindOnlyNormal
         execBound := hInv.execBound
         execRequiresCall := by intro _; dsimp; omega
         awaitZeroCalls := by intro h; cases h
         preFencePhase := by intro h; rw [hFence] at h; cases h
         postFencePhase := hInv.postFencePhase }
-  | routerDelivered e s hLock hState hPhase hFence hCalled hNoRewind hExec0 =>
+  | routerDelivered e s hLock hState hPhase hFence hCalled hExec0 =>
     refine
       { keyFixed := hInv.keyFixed
         fenceCountMatch := hInv.fenceCountMatch
         fenceKeyMatch := hInv.fenceKeyMatch
         noFenceNoCalls := by intro h; rw [hFence] at h; cases h
-        noFenceNoRewind := by intro h; rw [hFence] at h; cases h
         noFenceNoExec := by intro h; rw [hFence] at h; cases h
         noFenceNoAwait := by intro h; rw [hFence] at h; cases h
         callsKeyMatch := hInv.callsKeyMatch
-        rewindBound := hInv.rewindBound
         callsBound := hInv.callsBound
-        rewindRequiresCall := by intro hCan; rw [hNoRewind] at hCan; cases hCan
-        rewindOnlyNormal := by intro hCan; rw [hNoRewind] at hCan; cases hCan
         execBound := by dsimp; omega
         execRequiresCall := by intro _; exact hCalled
         awaitZeroCalls := hInv.awaitZeroCalls
         preFencePhase := by intro h; rw [hFence] at h; cases h
         postFencePhase := by intro _; right; left; rfl }
-  | routerRejected e code s hLock hState hPhase hFence hCalled hNoRewind hExec0 =>
+  | routerRejected e code s hLock hState hPhase hFence hCalled hExec0 =>
     refine
       { keyFixed := hInv.keyFixed
         fenceCountMatch := hInv.fenceCountMatch
         fenceKeyMatch := hInv.fenceKeyMatch
         noFenceNoCalls := by intro h; rw [hFence] at h; cases h
-        noFenceNoRewind := by intro h; rw [hFence] at h; cases h
         noFenceNoExec := by intro h; rw [hFence] at h; cases h
         noFenceNoAwait := by intro h; rw [hFence] at h; cases h
         callsKeyMatch := hInv.callsKeyMatch
-        rewindBound := hInv.rewindBound
         callsBound := hInv.callsBound
-        rewindRequiresCall := by
-          intro hCan
-          simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hCan
-          rcases hCan with ⟨⟨_, hTrusted⟩, hLt⟩
-          refine ⟨hCalled, ?_, hLt⟩
-          simp [hTrusted]
-        rewindOnlyNormal := by
-          intro hCan
-          simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hCan
-          rcases hCan with ⟨⟨hNorm, _⟩, _⟩
-          subst hNorm
-          exact hLock
         execBound := by
           dsimp; split <;> omega
         execRequiresCall := by
           intro _
           exact hCalled
-        awaitZeroCalls := hInv.awaitZeroCalls
-        preFencePhase := by intro h; rw [hFence] at h; cases h
-        postFencePhase := hInv.postFencePhase }
-  | rewindPreExec s hLock hState hPhase hFence hCan hBound hExec0 =>
-    have hCalls := hInv.callsBound
-    refine
-      { keyFixed := hInv.keyFixed
-        fenceCountMatch := hInv.fenceCountMatch
-        fenceKeyMatch := hInv.fenceKeyMatch
-        noFenceNoCalls := by intro h; rw [hFence] at h; cases h
-        noFenceNoRewind := by intro h; rw [hFence] at h; cases h
-        noFenceNoExec := by intro h; rw [hFence] at h; cases h
-        noFenceNoAwait := by intro h; rw [hFence] at h; cases h
-        callsKeyMatch := by intro _; simp [hInv.keyFixed]
-        rewindBound := by dsimp; omega
-        callsBound := by dsimp; omega
-        rewindRequiresCall := by intro h; cases h
-        rewindOnlyNormal := by intro h; cases h
-        execBound := hInv.execBound
-        execRequiresCall := by intro _; dsimp; omega
-        awaitZeroCalls := by
-          intro hAwait
-          have hCallGt := (hInv.rewindRequiresCall hCan).1
-          have hCall0 := hInv.awaitZeroCalls hAwait
-          omega
-        preFencePhase := by intro h; rw [hFence] at h; cases h
-        postFencePhase := hInv.postFencePhase }
-  | finalizeDeliveryFailed e s hLock hState hPhase hFence hCalled hNoRewind =>
-    refine
-      { keyFixed := hInv.keyFixed
-        fenceCountMatch := hInv.fenceCountMatch
-        fenceKeyMatch := hInv.fenceKeyMatch
-        noFenceNoCalls := by intro h; rw [hFence] at h; cases h
-        noFenceNoRewind := by intro h; rw [hFence] at h; cases h
-        noFenceNoExec := by intro h; rw [hFence] at h; cases h
-        noFenceNoAwait := by intro h; rw [hFence] at h; cases h
-        callsKeyMatch := hInv.callsKeyMatch
-        rewindBound := hInv.rewindBound
-        callsBound := hInv.callsBound
-        rewindRequiresCall := hInv.rewindRequiresCall
-        rewindOnlyNormal := by intro hCan; rw [hNoRewind] at hCan; cases hCan
-        execBound := hInv.execBound
-        execRequiresCall := hInv.execRequiresCall
         awaitZeroCalls := hInv.awaitZeroCalls
         preFencePhase := by intro h; rw [hFence] at h; cases h
         postFencePhase := by intro _; right; right; left; rfl }
@@ -623,14 +469,10 @@ theorem safeInv_step {key : Nat} {s s' : State} {a : Action}
         fenceCountMatch := hInv.fenceCountMatch
         fenceKeyMatch := hInv.fenceKeyMatch
         noFenceNoCalls := by intro h; rw [hFence] at h; cases h
-        noFenceNoRewind := by intro h; rw [hFence] at h; cases h
         noFenceNoExec := by intro h; rw [hFence] at h; cases h
         noFenceNoAwait := by intro h; rw [hFence] at h; cases h
         callsKeyMatch := hInv.callsKeyMatch
-        rewindBound := hInv.rewindBound
         callsBound := hInv.callsBound
-        rewindRequiresCall := by intro h; cases h
-        rewindOnlyNormal := by intro h; cases h
         execBound := by dsimp; omega
         execRequiresCall := by intro _; exact hCalled
         awaitZeroCalls := hInv.awaitZeroCalls
@@ -646,14 +488,10 @@ theorem safeInv_step {key : Nat} {s s' : State} {a : Action}
         fenceCountMatch := hInv.fenceCountMatch
         fenceKeyMatch := hInv.fenceKeyMatch
         noFenceNoCalls := by intro h; rw [hFence] at h; cases h
-        noFenceNoRewind := by intro h; rw [hFence] at h; cases h
         noFenceNoExec := by intro h; rw [hFence] at h; cases h
         noFenceNoAwait := by intro h; rw [hFence] at h; cases h
         callsKeyMatch := hInv.callsKeyMatch
-        rewindBound := hInv.rewindBound
         callsBound := hInv.callsBound
-        rewindRequiresCall := hInv.rewindRequiresCall
-        rewindOnlyNormal := hInv.rewindOnlyNormal
         execBound := hInv.execBound
         execRequiresCall := hInv.execRequiresCall
         awaitZeroCalls := hInv.awaitZeroCalls
@@ -722,42 +560,37 @@ theorem no_second_entry_after_fence {s s' : State} (hFence : s.fenceDurable = tr
       rw [hFence] at hNoFence
       cases hNoFence
 
-/-- Theorem 5 (WPBC-L3A T1): Bounded pre-exec rewind preserves single execution (`<= 1`),
-    bounded RPC count (`<= 3`), same attempt key, and single `delivery_started` fence. -/
-theorem bounded_rewind_preserves_single_execution {key : Nat} {ownerResumePlan : Bool} {s : State}
+/-- The bound is on invocations, including calls that return pre-execution rejections. -/
+theorem at_most_one_router_call {key : Nat} {ownerResumePlan : Bool} {s : State}
     (h : Reachable key ownerResumePlan s) :
-    s.effectiveExecutions ≤ 1 ∧
-    s.rewindCount ≤ maxDeliveryRewinds ∧
-    s.routerCalls ≤ 1 + maxDeliveryRewinds := by
-  have hInv := safeInv_reachable h
-  have h1 := hInv.execBound
-  have h2 := hInv.rewindBound
-  have h3 := hInv.callsBound
-  exact ⟨h1, h2, by omega⟩
+    s.routerCalls ≤ 1 ∧ s.effectiveExecutions ≤ 1 :=
+  ⟨(safeInv_reachable h).callsBound, (safeInv_reachable h).execBound⟩
 
-/-- Theorem 6: Any post-cutover failure (`effectUnknown`) or crash/lost ACK prohibits
-    any subsequent pre-execution rewind (`canRewind = false`, no `rewindPreExec` step). -/
-theorem post_cutover_failure_never_rewinds {s s' s'' : State}
-    (code : RejectionCode) (hUnknown : classifyRejection code = .effectUnknown)
-    (hRej : Step s (.routerRejected code) s') :
-    s'.canRewind = false ∧ ¬ Step s' .rewindPreExec s'' := by
-  cases hRej with
-  | routerRejected e _ _ hLock hState hPhase hFence hCalled hNoRewind hExec0 =>
-    have hCanFalse : ((e == .normalAdmit) && (classifyRejection code == .trustedNotExecuted) &&
-        (s.rewindCount < maxDeliveryRewinds)) = false := by
-      simp [hUnknown]
-    refine ⟨hCanFalse, ?_⟩
-    intro hRew
-    cases hRew with
-    | rewindPreExec _ _ _ _ _ hCan _ _ =>
-      rw [hCanFalse] at hCan
-      cases hCan
+theorem rejection_is_terminal {code : RejectionCode} {s s' : State}
+    (h : Step s (.routerRejected code) s') :
+    s'.state = .needsReview ∧ s'.phase = .deliveryFailed ∧
+    ∀ a t, ¬ Step s' a t := by
+  cases h
+  refine ⟨rfl, rfl, ?_⟩
+  intro a t hNext
+  cases hNext <;> simp [entryEligible] at *
 
-theorem crash_after_fence_never_rewinds_or_reenters {s s' s'' : State}
+/-- Non-vacuity: every rejection, including TURN_FENCED, can follow a real invocation. -/
+theorem rejection_reachable (key : Nat) (code : RejectionCode) :
+    ∃ s t, Reachable key false s ∧ s.routerCalls = 1 ∧ Step s (.routerRejected code) t := by
+  let s := initPlanned key false
+  have locked := Reachable.step (Reachable.init (key := key) (ownerResumePlan := false))
+    (Step.acquireEntry .normalAdmit s ⟨rfl, rfl, rfl, rfl, rfl⟩)
+  have fenced := Reachable.step locked
+    (Step.appendFenceCommit .normalAdmit _ rfl rfl rfl (Or.inl rfl) (by intro h; cases h))
+  have called := Reachable.step fenced
+    (Step.invokeRouterInitial .normalAdmit _ rfl rfl rfl rfl rfl rfl)
+  exact ⟨_, _, called, rfl, Step.routerRejected .normalAdmit code _ rfl rfl rfl rfl (Nat.zero_lt_succ 0) rfl⟩
+
+theorem crash_after_fence_never_reenters {s s' s'' : State}
     (hCrash : Step s .routerCrashOrThrow s') :
-    s'.fenceDurable = true ∧
-    (∀ e, ¬ Step s' (.acquireEntry e) s'') ∧
-    ¬ Step s' .rewindPreExec s'' := by
+    s'.fenceDurable = true ∧ (∀ e, ¬ Step s' (.acquireEntry e) s'') ∧
+    ¬ Step s' .invokeRouterInitial s'' := by
   cases hCrash with
   | routerCrashOrThrow e _ hLock hState hPhase hFence hCalled hExec0 =>
     refine ⟨hFence, ?_, ?_⟩
@@ -766,24 +599,9 @@ theorem crash_after_fence_never_rewinds_or_reenters {s s' s'' : State}
       | acquireEntry _ _ hElig =>
         have := hElig.2.2.1
         rw [hFence] at this; cases this
-    · intro hRew
-      cases hRew with
-      | rewindPreExec _ _ _ _ _ hCan _ _ => cases hCan
-
-/-- Theorem 7 (Non-normal entries never rewind): `ownerResume` and `blockedRecovery`
-    never enable `canRewind`, even on a pre-exec rejection code. -/
-theorem non_normal_entry_never_rewinds {e : Entry} (hNotNorm : e ≠ .normalAdmit)
-    {code : RejectionCode} {s s' : State}
-    (hRej : Step s (.routerRejected code) s')
-    (hLock : s.lockHeldBy = some e) :
-    s'.canRewind = false := by
-  cases hRej with
-  | routerRejected e' _ _ hLock' _ _ _ _ _ _ =>
-    rw [hLock] at hLock'
-    injection hLock' with hEq
-    subst hEq
-    have hBeq : (e == .normalAdmit) = false := beq_false_of_ne hNotNorm
-    simp [hBeq]
+    · intro hCall
+      cases hCall with
+      | invokeRouterInitial _ _ held _ _ _ _ _ => cases held
 
 /-! ## Negative Control: Omitting the WAL Fence in ANY Entry Breaks Safety -/
 
@@ -860,10 +678,10 @@ theorem missing_fence_violates_wal_invariant (buggyEntry : Entry) (key : Nat) :
 #print axioms wal_precedes_every_router_call
 #print axioms append_failure_zero_router_calls
 #print axioms no_second_entry_after_fence
-#print axioms bounded_rewind_preserves_single_execution
-#print axioms post_cutover_failure_never_rewinds
-#print axioms crash_after_fence_never_rewinds_or_reenters
-#print axioms non_normal_entry_never_rewinds
+#print axioms at_most_one_router_call
+#print axioms rejection_is_terminal
+#print axioms rejection_reachable
+#print axioms crash_after_fence_never_reenters
 #print axioms missing_fence_violates_wal_invariant
 
 end WorkflowExecution.ThreeEntryWalFence
