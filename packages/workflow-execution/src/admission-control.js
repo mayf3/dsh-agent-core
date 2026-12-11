@@ -1,3 +1,4 @@
+import { normalizeDueIntent } from './judgment.js'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 
@@ -35,4 +36,108 @@ export class AdmissionPauseControl {
     return this.#persist({ paused: true, reason, updatedAtMs: this.now() })
   }
   resume() { return this.#persist({ paused: false, reason: null, updatedAtMs: this.now() }) }
+}
+
+/** Sweep a single due feed. Readiness controls scheduling only. */
+export async function runAdmissionSweep({
+  reconcileOnce, control, admissionBudget, isStopped, fetchDuePage,
+  pageLimit, prepareAdmission, resolvePrincipalToAgent, admitDueIntent, log,
+}) {
+  const reconciled = await reconcileOnce()
+  // WPB R2-A port：itops 暂停 = 仅阻断新 admission（reconcile/settle 照常）。
+  if (control.isPaused()) {
+    return { ok: true, paused: true, reconciled, admissions: [], skipped: [], pages: 0, admissionBudget: { paused: true } }
+  }
+  const admissions = []
+  const skipped = []
+  let pages = 0
+  const budget = admissionBudget.begin()
+  let boundReached = false
+  let boundSkipped = 0
+  let cursor
+  let drainedEarly = false
+  const seenTuples = new Set()
+  while (true) {
+    if (isStopped()) {
+      drainedEarly = true
+      break
+    }
+    const page = await fetchDuePage({
+      limit: pageLimit,
+      ...(cursor?.afterNextEligibleAt === undefined ? {} : { afterNextEligibleAt: cursor.afterNextEligibleAt }),
+      ...(cursor?.afterDispatchIntentId === undefined ? {} : { afterDispatchIntentId: cursor.afterDispatchIntentId }),
+    })
+    if (!page.ok) {
+      return { ok: false, phase: 'list_due_intents', code: page.code, reconciled, admissions, skipped, pages, drainedEarly }
+    }
+    pages += 1
+    const items = Array.isArray(page.items) ? page.items : []
+    const exhausted = items.length < pageLimit
+    const last = items[items.length - 1]
+    if (!exhausted && (last === null || typeof last !== 'object'
+      || typeof last.nextEligibleAt !== 'string' || last.nextEligibleAt === ''
+      || typeof last.dispatchIntentId !== 'string' || last.dispatchIntentId === '')) {
+      log.error?.('workflow-execution: due-feed cursor protocol violation (full page without a well-formed last record) — sweep stopped')
+      return { ok: false, phase: 'due_feed_cursor', code: 'cursor_protocol_violation', reconciled, admissions, skipped, pages }
+    }
+    // Validate the whole page before WEC: any earlier tuple makes this
+    // scan non-advancing. A later poll gets a new Set and starts at page one.
+    for (const raw of items) {
+      const tuple = JSON.stringify([raw?.nextEligibleAt, raw?.dispatchIntentId])
+      if (seenTuples.has(tuple)) {
+        log.error?.('workflow-execution: due-feed repeated tuple — sweep stopped before page admission')
+        return { ok: false, phase: 'due_feed_cursor', code: 'cursor_not_advancing', reconciled, admissions, skipped, pages }
+      }
+    }
+    for (const raw of items) seenTuples.add(JSON.stringify([raw?.nextEligibleAt, raw?.dispatchIntentId]))
+    for (const raw of items) {
+      const normalized = normalizeDueIntent(raw)
+      if (!normalized.ok) {
+        skipped.push({ reason: normalized.reason })
+        log.warn?.(`workflow-execution: skipped malformed due record (${normalized.reason})`)
+        continue
+      }
+      if (!budget.take(normalized.intent.nodeVisitId)) {
+        boundReached = true
+        boundSkipped += 1
+        continue
+      }
+      // Dependency readiness can defer minting. Its identity may be stale at admission.
+      if (control.isPaused()) {
+        admissions.push({ action: 'paused', nodeVisitId: normalized.intent.nodeVisitId })
+        continue
+      }
+      if (prepareAdmission !== undefined) {
+        let dependency
+        try { dependency = await prepareAdmission({ intent: normalized.intent, resolvePrincipalToAgent }) }
+        catch { dependency = { ready: false, reason: 'dependency_state_unavailable' } }
+        if (dependency?.ready !== true || control.isPaused()) {
+          admissions.push({
+            action: 'deferred_dependency',
+            nodeVisitId: normalized.intent.nodeVisitId,
+            reason: dependency?.ready === true ? 'admission_paused' : dependency?.reason ?? 'dependency_unknown',
+            ...(dependency?.nextCheckAt === undefined ? {} : { nextCheckAt: dependency.nextCheckAt }),
+          })
+          budget.recordResult('deferred_dependency')
+          continue
+        }
+      }
+      try {
+        const result = await admitDueIntent(normalized.intent, budget.recordCreated)
+        admissions.push(result)
+        budget.recordResult(result.action)
+      } catch (error) {
+        log.error?.(`workflow-execution: admission error: ${error?.message ?? error}`)
+        admissions.push({ action: 'engine_error', error: String(error?.message ?? error) })
+        budget.recordUnknown()
+      }
+    }
+    if (exhausted) break
+    cursor = { afterNextEligibleAt: last.nextEligibleAt, afterDispatchIntentId: last.dispatchIntentId }
+  }
+  if (!drainedEarly) budget.finish()
+  if (boundReached) {
+    log.warn?.(`workflow-execution: bounded admission probes (${JSON.stringify(budget.stats)}); ${boundSkipped} due intents deferred to a later probe rotation`)
+  }
+  return { ok: true, reconciled, admissions, skipped, pages, admissionBudget: { ...budget.stats } }
 }

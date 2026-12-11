@@ -9,10 +9,11 @@
 import { buildExecutionInstruction } from './instruction.js'
 import { createRecoveryOperation } from './recovery/operation.js'
 import { createReadbackOperations } from './recovery/readback.js'
-import { normalizeDueIntent, judgeSettleFromDetail, judgeAttempt, judgeStaleFromDetail } from './judgment.js'
+import { runAdmissionSweep } from './admission-control.js'
+import { judgeSettleFromDetail, judgeAttempt, judgeStaleFromDetail } from './judgment.js'
 import { createOwnerAssistanceResumeOperations } from './owner-assistance-resume-engine.js'
 import { createAttemptLimitEscalation, createTerminalAttemptOperations, staleCandidates, runEndedCandidates } from './terminal-attempt-operations.js'
-import { classifyDeliveryFailure, deliveryFailedReentryCandidates, decideDeliveryReentry } from './delivery-reentry.js'
+import { deliveryFailedReentryCandidates, decideDeliveryReentry } from './delivery-reentry.js'
 import { toResponsibilityRegistration } from './responsibility-kernel.js'
 import { reconcileDeliveryEvidence } from './projection.js'
 import { createAdmissionBudget } from './ledger-admission.js'
@@ -98,7 +99,7 @@ export function createWorkflowExecutionEngine({
    * precedes Router invocation and post-invocation failures remain terminal.
    * CTR-SRE-004: unproven quiescence defers before mint, preserving eligibility.
    */
-  async function admitDueIntent(rawIntent, recordAttemptResult = () => {}, preparedAgent) {
+  async function admitDueIntent(rawIntent, recordAttemptResult = () => {}) {
     const attemptResult = await ledger.beginAttemptIfAbsent({
       dispatchIntentId: rawIntent.dispatchIntentId,
       nodeVisitId: rawIntent.nodeVisitId,
@@ -106,9 +107,18 @@ export function createWorkflowExecutionEngine({
       ownerPrincipalId: rawIntent.ownerPrincipalId,
     }, async (attempt, { recordDeliveryStarted }) => {
       try {
-        // WPB R2-A port：依赖门已就绪时复用其解析结果（B3 preparedAgent 语义）。
-        const resolved = preparedAgent ?? await resolvePrincipalToAgent(rawIntent.ownerPrincipalId)
-        if (!resolved.ok) return { kind: 'resolution_blocked', code: resolved.code }
+        // WEC V5: only a fresh lookup under admission ownership can select the target.
+        let resolved
+        try {
+          resolved = await resolvePrincipalToAgent(attempt.ownerPrincipalId)
+        } catch {
+          return { kind: 'resolution_blocked', code: 'principal_resolution_unavailable' }
+        }
+        if (resolved?.ok !== true || typeof resolved.agentId !== 'string' || !resolved.agentId.trim()) {
+          const code = typeof resolved?.code === 'string' && resolved.code.trim()
+            ? resolved.code : 'principal_resolution_unavailable'
+          return { kind: 'resolution_blocked', code }
+        }
         const requestId = attempt.attemptId
         const message = buildInstruction({
           workflowInstanceId: attempt.workflowInstanceId,
@@ -126,28 +136,9 @@ export function createWorkflowExecutionEngine({
         // crash after the invocation can never look like "never invoked".
         // WPB R2-A port：可选红acted观察与围栏共享同一 fsync（B3 recovery-observation）。
         recordDeliveryStarted(prepareRecoveryObservation?.(attempt, request))
-        // WPBC-L3A T1：截点前拒单（trusted_not_executed 白名单）→ 有界回卷重派。
-        // 同一 attempt / 同一 requestId / 同一 op-key；delivery_started 只落一次；
-        // 至多 MAX_DELIVERY_REWINDS 次额外重试，防止死循环。写后失联（非白名单）
-        // 一律不重试，走既有 effect_unknown 责任链。
-        const MAX_DELIVERY_REWINDS = 2
-        const REWIND_BASE_DELAY_MS = 250
-        let delivery = await deliverRun(request)
-        if (!delivery.ok) {
-          let rewinds = 0
-          while (rewinds < MAX_DELIVERY_REWINDS
-            && classifyDeliveryFailure({ phase: 'delivery_failed', reason: `delivery_rejected:${delivery.code}` }) === 'trusted_not_executed') {
-            rewinds += 1
-            await new Promise(resolve => setTimeout(resolve, REWIND_BASE_DELAY_MS * rewinds))
-            delivery = await deliverRun(request)
-            if (delivery.ok) {
-              log.warn?.(`workflow-execution: trusted pre-exec rejection rewound and redispatched for ${attempt.nodeVisitId} (rewind ${rewinds}/${MAX_DELIVERY_REWINDS})`)
-            }
-          }
-          if (!delivery.ok && rewinds > 0) {
-            log.error?.(`workflow-execution: trusted pre-exec rewind exhausted for ${attempt.nodeVisitId} after ${rewinds} bounded retries (${delivery.code}) — parking without B-2 responsibility registration`)
-          }
-        }
+        // PPR V2: the first invocation enters the delivery domain for good.
+        // Even an explicit pre-execution rejection must terminate this attempt.
+        const delivery = await deliverRun(request)
         if (!delivery.ok) return { kind: 'delivery_failed', reason: `delivery_rejected:${delivery.code}` }
         // CTR-SRE-002: best-effort target-Agent dispatch baseline inside the admission lock.
         const workflowStateVersionAtDispatch = await readbacks.sampleDispatch(attempt, resolved.agentId)
@@ -361,8 +352,7 @@ export function createWorkflowExecutionEngine({
     // WPB-B1（阶段 1.2）：delivery_failed NEEDS_REVIEW 候选的合法发现面——
     // 四条既有恢复环（ACTIVE 探测 / stale / run-ended / reconcileDeliveries）
     // 的过滤器全部排除该形态（静默孤儿 = Lean N1）。本环零状态写入：纯决策核
-    // 恒判 effect_unknown → open_durable_reconciliation_no_redispatch，由 B-2
-    // 责任链消费（责任登记 + eligibility 经原 dispatch_intent_id/原 op-key 回卷）。
+    // 仅为 effect_unknown 登记对账责任；任何分类均不得重新投递。
     if (refreshCandidates) candidates = await ledger.snapshotFresh()
     for (const attempt of deliveryFailedReentryCandidates(candidates, retryDelayMs, clock())) {
       if (readbacks.owns(attempt)) continue
@@ -370,7 +360,7 @@ export function createWorkflowExecutionEngine({
       summary.deliveryFailedReentry.push({ nodeVisitId: attempt.nodeVisitId, ...decision })
       // WPB-B2 阶段 2B G2：发现面升级为跨进程登记（若装配了传输缝）。
       // 硬不变量保留：登记失败仅降级为日志（发现面永不丢失）、零新 prompt。
-      if (typeof registerResponsibility === 'function') {
+      if (decision.detail.registerResponsibility && typeof registerResponsibility === 'function') {
         try {
           const registration = toResponsibilityRegistration(attempt, decision)
           await registerResponsibility(registration)
@@ -380,7 +370,7 @@ export function createWorkflowExecutionEngine({
           log.warn?.(`workflow-execution: responsibility registration deferred for ${attempt.nodeVisitId}: ${error?.message ?? error}`)
         }
       }
-      log.warn?.(`workflow-execution: delivery_failed re-entry candidate surfaced for ${attempt.nodeVisitId} (${decision.action}; zero new prompt -- B-2 responsibility chain consumes)`)
+      log.warn?.(`workflow-execution: delivery_failed re-entry candidate surfaced for ${attempt.nodeVisitId} (${decision.action}; zero new prompt)`)
     }
     // Re-read terminal delivery_unverified too: late original receipts remain
     // discoverable on every existing startup/poll, with no terminal writes.
@@ -392,116 +382,13 @@ export function createWorkflowExecutionEngine({
 
   /** Reconcile, then sweep due intents; malformed entries fail loudly. stop() drains this work. */
   function pollOnce() {
-    const running = _pollOnceImpl()
+    const running = runAdmissionSweep({
+      reconcileOnce, control, admissionBudget, isStopped: () => stopped, fetchDuePage,
+      pageLimit: DUE_PAGE_LIMIT, prepareAdmission, resolvePrincipalToAgent, admitDueIntent, log,
+    })
     inflight = running
     return running.finally(() => { if (inflight === running) inflight = null })
   }
-  async function _pollOnceImpl() {
-    const reconciled = await reconcileOnce()
-    // WPB R2-A port：itops 暂停 = 仅阻断新 admission（reconcile/settle 照常）。
-    if (control.isPaused()) {
-      return { ok: true, paused: true, reconciled, admissions: [], skipped: [], pages: 0, admissionBudget: { paused: true } }
-    }
-    const admissions = []
-    const skipped = []
-    let pages = 0
-    const budget = admissionBudget.begin()
-    let boundReached = false
-    let boundSkipped = 0
-    let cursor
-    let drainedEarly = false
-    const seenTuples = new Set()
-    while (true) {
-      if (stopped) {
-        drainedEarly = true
-        break
-      }
-      const page = await fetchDuePage({
-        limit: DUE_PAGE_LIMIT,
-        ...(cursor?.afterNextEligibleAt === undefined ? {} : { afterNextEligibleAt: cursor.afterNextEligibleAt }),
-        ...(cursor?.afterDispatchIntentId === undefined ? {} : { afterDispatchIntentId: cursor.afterDispatchIntentId }),
-      })
-      if (!page.ok) {
-        return { ok: false, phase: 'list_due_intents', code: page.code, reconciled, admissions, skipped, pages, drainedEarly }
-      }
-      pages += 1
-      const items = Array.isArray(page.items) ? page.items : []
-      const exhausted = items.length < DUE_PAGE_LIMIT
-      const last = items[items.length - 1]
-      if (!exhausted && (last === null || typeof last !== 'object'
-        || typeof last.nextEligibleAt !== 'string' || last.nextEligibleAt === ''
-        || typeof last.dispatchIntentId !== 'string' || last.dispatchIntentId === '')) {
-        log.error?.('workflow-execution: due-feed cursor protocol violation (full page without a well-formed last record) — sweep stopped')
-        return { ok: false, phase: 'due_feed_cursor', code: 'cursor_protocol_violation', reconciled, admissions, skipped, pages }
-      }
-      // Validate the whole page before WEC: any earlier tuple makes this
-      // scan non-advancing. A later poll gets a new Set and starts at page one.
-      for (const raw of items) {
-        const tuple = JSON.stringify([raw?.nextEligibleAt, raw?.dispatchIntentId])
-        if (seenTuples.has(tuple)) {
-          log.error?.('workflow-execution: due-feed repeated tuple — sweep stopped before page admission')
-          return { ok: false, phase: 'due_feed_cursor', code: 'cursor_not_advancing', reconciled, admissions, skipped, pages }
-        }
-      }
-      for (const raw of items) seenTuples.add(JSON.stringify([raw?.nextEligibleAt, raw?.dispatchIntentId]))
-      for (const raw of items) {
-        const normalized = normalizeDueIntent(raw)
-        if (!normalized.ok) {
-          skipped.push({ reason: normalized.reason })
-          log.warn?.(`workflow-execution: skipped malformed due record (${normalized.reason})`)
-          continue
-        }
-        if (!budget.take(normalized.intent.nodeVisitId)) {
-          boundReached = true
-          boundSkipped += 1
-          continue
-        }
-        // WPB R2-A port：依赖就绪门（B3 prepareAdmission/dependency-backoff）——
-        // 未就绪即推迟，绝不 mint；门内已解析的 agent 身份复用入 admission。
-        if (control.isPaused()) {
-          admissions.push({ action: 'paused', nodeVisitId: normalized.intent.nodeVisitId })
-          continue
-        }
-        let prepared
-        if (prepareAdmission !== undefined) {
-          let dependency
-          try { dependency = await prepareAdmission({ intent: normalized.intent, resolvePrincipalToAgent }) }
-          catch { dependency = { ready: false, reason: 'dependency_state_unavailable' } }
-          if (dependency?.ready !== true || control.isPaused()) {
-            admissions.push({
-              action: 'deferred_dependency',
-              nodeVisitId: normalized.intent.nodeVisitId,
-              reason: dependency?.ready === true ? 'admission_paused' : dependency?.reason ?? 'dependency_unknown',
-              ...(dependency?.nextCheckAt === undefined ? {} : { nextCheckAt: dependency.nextCheckAt }),
-            })
-            budget.recordResult('deferred_dependency')
-            continue
-          }
-          if (typeof dependency.agentId === 'string' && dependency.agentId !== '') {
-            prepared = { ok: true, agentId: dependency.agentId }
-          }
-        }
-        try {
-          const result = await admitDueIntent(normalized.intent, budget.recordCreated, prepared)
-          admissions.push(result)
-          budget.recordResult(result.action)
-        } catch (error) {
-          log.error?.(`workflow-execution: admission error: ${error?.message ?? error}`)
-          admissions.push({ action: 'engine_error', error: String(error?.message ?? error) })
-          budget.recordUnknown()
-        }
-      }
-      if (exhausted) break
-      cursor = { afterNextEligibleAt: last.nextEligibleAt, afterDispatchIntentId: last.dispatchIntentId }
-    }
-    if (!drainedEarly) budget.finish()
-    if (boundReached) {
-      log.warn?.(`workflow-execution: bounded admission probes (${JSON.stringify(budget.stats)}); ${boundSkipped} due intents deferred to a later probe rotation`)
-    }
-    return { ok: true, reconciled, admissions, skipped, pages, admissionBudget: { ...budget.stats } }
-  }
-
-
   // ── interval runner (mirrors the scheduler's single-flight tick) ────────
   let timer
   let ticking = false

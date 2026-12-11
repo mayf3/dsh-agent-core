@@ -1,10 +1,10 @@
 // WPB R2-A port 反 no-op 回归（B3 admission-pause 语义移植验证）：
 // itops 暂停必须真实阻断新 admission（paused:true / 零新投递），resume 后恢复；
-// 依赖门未就绪必须推迟（deferred_dependency / 零 mint），就绪后放行并复用门内身份；
+// 依赖门未就绪必须推迟（deferred_dependency / 零 mint），就绪后仅使用锁内重新解析的身份；
 // recovery observation 必须随 delivery_started 围栏持久化。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { AdmissionPauseControl, ExecutionLedger, createWorkflowExecutionEngine } from '../src/index.js'
@@ -70,41 +70,71 @@ test('supported admission pause persists, drains in-flight delivery, and resumes
   assert.equal(delivered, 2)
 })
 
-test('dependency gate defers without mint and ready gate reuses the resolved agent', async (t) => {
+function gatedFixture(t, resolveAtAdmission) {
   const dir = mkdtempSync(join(tmpdir(), 'dependency-gate-'))
   t.after(() => rmSync(dir, { recursive: true }))
   const ledger = new ExecutionLedger({ dir })
   const it = intent(1)
-  let gateReady = false
-  const resolved = []
-  let delivered = 0
+  const checks = []
+  const delivered = []
+  let ready = false
   const engine = createWorkflowExecutionEngine({
     ledger,
     fetchDuePage: async () => ({ ok: true, items: [it] }),
-    prepareAdmission: async () => (gateReady ? { ready: true, agentId: 'agt_gated' } : { ready: false, reason: 'credential_absent', nextCheckAt: 1 }),
-    resolvePrincipalToAgent: async () => { resolved.push(1); return { ok: true, agentId: 'agt_direct' } },
-    deliverRun: async (request) => { delivered += 1; return { ok: true, sessionId: 'main', agentId: request.agentId, reconciliationHandle: `turn:${delivered}` } },
+    prepareAdmission: async () => ready
+      ? { ready: true, agentId: 'agt_precheck' }
+      : { ready: false, reason: 'credential_absent', nextCheckAt: 1 },
+    resolvePrincipalToAgent: async (principalId) => {
+      // The plan capture precedes the final lock-held admission.
+      if (ledger.get(it.nodeVisitId)?.phase !== 'planned') return { ok: true, agentId: 'agt_capture' }
+      checks.push({ principalId, locked: existsSync(join(dir, 'attempts.lock')) })
+      return resolveAtAdmission()
+    },
+    deliverRun: async (request) => {
+      delivered.push(request.agentId)
+      return { ok: true, sessionId: 'main', reconciliationHandle: 'turn:1' }
+    },
     getTurnReconciliation: () => ({ state: 'pending' }),
     resolveCallerCorrelation: () => ({ state: 'never_existed' }),
     readInstanceDetail: async () => ({ ok: true, body: detailBody(it) }),
   })
-  const deferredPass = await engine.pollOnce()
-  const deferred = deferredPass.admissions.find((a) => a.action === 'deferred_dependency')
-  assert.ok(deferred, 'deferred_dependency action expected')
+  return { engine, ledger, it, checks, delivered, enable: () => { ready = true } }
+}
+
+test('dependency gate defers without mint, then admission resolves the current mapping under lock', async (t) => {
+  const fx = gatedFixture(t, () => ({ ok: true, agentId: 'agt_current' }))
+  const [deferred] = (await fx.engine.pollOnce()).admissions
+  assert.equal(deferred.action, 'deferred_dependency')
   assert.equal(deferred.reason, 'credential_absent')
   assert.equal(deferred.nextCheckAt, 1)
-  assert.equal(delivered, 0)
-  assert.equal(ledger.get(it.nodeVisitId), undefined)
-  gateReady = true
-  const readyPass = await engine.pollOnce()
-  const admitted = readyPass.admissions.find((a) => a.action === 'admitted')
-  assert.ok(admitted, 'admitted action expected after gate ready')
-  assert.equal(admitted.agentId, 'agt_gated')
-  assert.equal(delivered, 1)
-  // owner-resume plan 的 capture 仍会做一次计划解析；admission 本体必须复用门内身份
-  //（由 admitted.agentId === 'agt_gated' 证明，未走 agt_direct）。
-  assert.ok(resolved.length <= 1, 'admission must reuse the gate-resolved agent')
+  assert.deepEqual(fx.delivered, [])
+  assert.equal(fx.ledger.get(fx.it.nodeVisitId), undefined)
+  fx.enable()
+  const [admitted] = (await fx.engine.pollOnce()).admissions
+  assert.equal(admitted.action, 'admitted')
+  assert.equal(admitted.agentId, 'agt_current')
+  assert.deepEqual(fx.checks, [{ principalId: fx.it.ownerPrincipalId, locked: true }])
+  assert.deepEqual(fx.delivered, ['agt_current'])
 })
+
+for (const [scenario, resolve, expected] of [
+  ['revoked', () => ({ ok: false, code: 'agent_mapping_missing' }), 'agent_mapping_missing'],
+  ['unavailable', () => { throw new Error('offline') }, 'principal_resolution_unavailable'],
+  ['missing identity', () => ({ ok: true, agentId: '  ' }), 'principal_resolution_unavailable'],
+]) {
+  test(`a ready gate cannot override an admission-time resolution failure: ${scenario}`, async (t) => {
+    const fx = gatedFixture(t, resolve)
+    fx.enable()
+    const [admission] = (await fx.engine.pollOnce()).admissions
+    assert.equal(admission.action, 'blocked')
+    assert.equal(admission.code, expected)
+    assert.deepEqual(fx.checks, [{ principalId: fx.it.ownerPrincipalId, locked: true }])
+    const attempt = fx.ledger.get(fx.it.nodeVisitId)
+    assert.equal(attempt.phase, 'resolution_blocked')
+    assert.equal(attempt.deliveryStartedAtMs, undefined)
+    assert.deepEqual(fx.delivered, [])
+  })
+}
 
 test('recovery observation rides the delivery_started fence and persists on the attempt', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'recovery-observation-'))

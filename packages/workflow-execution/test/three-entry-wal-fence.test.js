@@ -7,7 +7,7 @@
  *   3. Entry 3 (blockedRecovery): src/recovery/operation.js — recoverAttempt (manual & automatic)
  *
  * Mirror of formal/workflow-execution/ThreeEntryWalFence.lean (CTR-WAE-012/013,
- * CTR-WEC1-008, WPBC-L3A T1 bounded pre-exec rewind).
+ * CTR-WEC1-008, PPR V2 terminal post-invocation rejection).
  */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -219,44 +219,27 @@ test('Entry 1 (normalAdmit): post-fence deliverRun throw (lost ACK) never blind-
   }
 })
 
-test('Entry 1 (normalAdmit): WPBC-L3A bounded pre-exec rewind uses 1 fence, same key, <=2 rewinds; post-cutover never rewinds', async () => {
-  const seenReqIds = []
-  let attemptCount = 0
-  const fx = makeFixture({
-    deliverRun: async (req) => {
-      seenReqIds.push(req.requestId)
-      attemptCount += 1
-      if (attemptCount <= 2) return { ok: false, code: 'AGENT_PROCESS_TURN_FENCED' }
-      return { ok: true, sessionId: 'main', reconciliationHandle: 'turn:rewound', messageId: 'msg-ok' }
-    },
+for (const code of ['AGENT_PROCESS_TURN_FENCED', 'http_5xx']) {
+  test(`Entry 1 (normalAdmit): one WAL and one invocation across rejection, recovery and reconciliation: ${code}`, async (t) => {
+    const requests = []
+    const fx = makeFixture({
+      deliverRun: async (req) => {
+        requests.push(req.requestId)
+        return { ok: false, code }
+      },
+    })
+    t.after(fx.cleanup)
+    const result = await fx.engine.admitDueIntent(dueIntent())
+    assert.equal(result.action, 'needs_review')
+    assert.equal((await fx.engine.admitDueIntent(dueIntent())).action, 'already_attempted')
+    const recovery = await fx.engine.recoverAttempt({ nodeVisitId: VISIT, authorityRef: AUTHORITY })
+    assert.equal(recovery.outcome, 'NO_OP_TERMINAL')
+    await fx.engine.reconcileOnce()
+    assert.equal(fx.ledger.get(VISIT).phase, 'delivery_failed')
+    assert.deepEqual(requests, [attemptIdFor(VISIT, 1)])
+    assert.equal(fx.events().filter(e => e.kind === 'delivery_started').length, 1)
   })
-  try {
-    const res = await fx.engine.admitDueIntent(dueIntent())
-    assert.equal(res.action, 'admitted')
-    assert.equal(attemptCount, 3)
-    assert.deepEqual(seenReqIds, [attemptIdFor(VISIT, 1), attemptIdFor(VISIT, 1), attemptIdFor(VISIT, 1)])
-    assert.equal(fx.events().filter(e => e.kind === 'delivery_started').length, 1, 'bounded rewind must reuse the single delivery_started fence')
-  } finally {
-    fx.cleanup()
-  }
-
-  // Post-cutover rejection must perform ZERO rewinds.
-  let postCutoverCalls = 0
-  const fx2 = makeFixture({
-    deliverRun: async () => {
-      postCutoverCalls += 1
-      return { ok: false, code: 'http_5xx' }
-    },
-  })
-  try {
-    const res2 = await fx2.engine.admitDueIntent(dueIntent())
-    assert.equal(res2.action, 'needs_review')
-    assert.equal(postCutoverCalls, 1, 'post-cutover rejection must never rewind')
-    assert.equal(fx2.events().filter(e => e.kind === 'delivery_started').length, 1)
-  } finally {
-    fx2.cleanup()
-  }
-})
+}
 
 // ── Entry 2: owner-assistance-resume-engine.js (continuePlannedOwnerResume) ─
 
