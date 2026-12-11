@@ -84,7 +84,16 @@ export async function recordReadback(ledger, io, observation) {
       || (current.readback?.revision ?? 0) !== observation.expectedReadbackRevision) {
       return { committed: false, cause: 'attempt_changed', attempt: { ...current } }
     }
-    const event = { ...observation, kind: 'readback_checked', atMs: ledger.clock() }
+    // Waiting for ownership and replay can consume the whole retry interval.
+    // The WAL stores an absolute deadline, including for legacy readers.
+    const { retryDelayMs, ...fields } = observation
+    const event = { ...fields, kind: 'readback_checked', atMs: ledger.clock() }
+    if (retryDelayMs !== undefined) {
+      if (!Number.isSafeInteger(retryDelayMs) || retryDelayMs < 1 || fields.nextCheckAtMs !== undefined) {
+        throw new Error('workflow-execution: invalid readback retry interval')
+      }
+      event.nextCheckAtMs = event.atMs + retryDelayMs
+    }
     validateEvent(current, event)
     io.appendEvent(event)
     io.applyEvent(event)
