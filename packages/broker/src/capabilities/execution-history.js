@@ -17,11 +17,14 @@
  * schema below is the model-facing hint plus defense-in-depth.
  */
 
+import { delegatedReadError } from './workflow/delegated-read.js'
+
 export const EXECUTION_TRACE_QUERY_CAPABILITY_ID = 'execution_trace_query'
 export const EXECUTION_HISTORY_AUDIT_QUERY_CAPABILITY_ID = 'execution_history_audit_query'
 export const AGENT_SESSION_LIST_CAPABILITY_ID = 'agent_session_list'
 
 const baseErrors = [
+  delegatedReadError,
   { code: 'invalid_arguments', description: 'Arguments violate the root contract (unknown root, missing root key, bad UUID/agentId, or a msg_sh1_* display id where a native messageId is required).' },
   { code: 'id_namespace_mismatch', description: 'A mobile display id (msg_sh1_*) was passed where the native messageId is required; display ids are content hashes and cannot be resolved back.' },
   { code: 'forbidden_not_owner', description: 'The queried record is not owned by the caller (self scope).' },

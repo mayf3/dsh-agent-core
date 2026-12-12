@@ -1,0 +1,6 @@
+{"area":"M5-A","case":"polarity","intent":"mustAllow","observed":"allowed","verdict":"positivePass"}
+{"area":"M5-A","case":"polarity","intent":"mustAllow","observed":"verifiedRejection","verdict":"fail"}
+{"area":"M5-A","case":"polarity","intent":"mustAllow","observed":"unknown","verdict":"inconclusive"}
+{"area":"M5-A","case":"polarity","intent":"mustReject","observed":"allowed","verdict":"fail"}
+{"area":"M5-A","case":"polarity","intent":"mustReject","observed":"verifiedRejection","verdict":"negativePass"}
+{"area":"M5-A","case":"polarity","intent":"mustReject","observed":"unknown","verdict":"inconclusive"}

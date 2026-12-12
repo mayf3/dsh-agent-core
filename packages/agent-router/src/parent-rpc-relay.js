@@ -45,6 +45,20 @@ function provenSourceTurnExecutionId(proc, rpcMeta) {
   return candidate
 }
 
+// Keep the live RPC proof private to the immediate gateway. Spreading the
+// trusted context for unrelated LOCAL handlers must not copy this closure.
+function withRpcSource(context, proc, getProc, execution, signal) {
+  const source = Object.freeze({
+    processGeneration: proc.processGeneration,
+    sessionId: execution?.sessionId,
+    isCurrent: () => execution !== undefined && getProc() === proc && proc.agentId === context.agentId
+      && proc.state === 'READY' && proc.exit === undefined && !signal?.aborted
+      && proc.executions?.get(context.sourceTurnExecutionId) === execution
+      && !execution.settled && !execution.unknownMarked,
+  })
+  return Object.defineProperty(context, 'sourceRpc', { value: source })
+}
+
 /**
  * Create the per-process parent-RPC handler bound to one agent slot.
  * @param {object} deps
@@ -89,7 +103,8 @@ export function createParentRpcHandler({ agentId, log, getProc, getBrokerGateway
       }
       const proc = getProc()
       const sourceTurnExecutionId = provenSourceTurnExecutionId(proc, rpcMeta)
-      const workflowProvenance = proc.executions?.get(sourceTurnExecutionId)?.workflowProvenance
+      const execution = proc.executions?.get(sourceTurnExecutionId)
+      const workflowProvenance = execution?.workflowProvenance
       // An explicit correlation that no longer proves a live execution must
       // not become an ordinary call after finishExecution removes the entry.
       if (sourceTurnExecutionId === undefined && (rpcMeta.turnExecutionId !== undefined
@@ -124,7 +139,7 @@ export function createParentRpcHandler({ agentId, log, getProc, getBrokerGateway
       // store had committed (reads only leaked an extra {ok,result} layer).
       return gateway.execute(
         { capabilityId: params?.capabilityId, operation: params?.operation, args: params?.args },
-        {
+        withRpcSource({
           agentId, // ACTUAL identity — decided here, never from params
           // Re-verify the Router-owned process/generation/execution binding
           // at RPC receipt; stale/cleared/replaced contexts become absent and
@@ -143,7 +158,7 @@ export function createParentRpcHandler({ agentId, log, getProc, getBrokerGateway
             && /^[\x21-\x7e]+$/.test(params.invocationCorrelation)
             ? { invocationCorrelation: params.invocationCorrelation }
             : {}),
-        },
+        }, proc, getProc, execution, rpcMeta.signal),
       )
     }
     if (method !== SWITCH_RPC_METHOD) {

@@ -26,6 +26,7 @@
 
 import { withTransportErrors } from '../../transport.js'
 import { authErrors, baseErrors } from '../workflow/definition-authoring.js'
+import { delegatedReadError } from '../workflow/delegated-read.js'
 import { COMPLETE_BODY_ID, COMPLETE_ERRORS } from './complete-contract.js'
 import { queryErrors } from '../workflow/execute.js'
 
@@ -160,6 +161,7 @@ export const workflowCurrentTaskInputManifest = withTransportErrors({
     'A missing capability, invisible source or unavailable service is an input/environment failure, not a business rejection. No automatic retry or history fallback.',
   requiredScopes: ['workflow.read'],
   errors: [
+    delegatedReadError,
     ...baseErrors,
     ...authErrors,
     ...queryErrors,
