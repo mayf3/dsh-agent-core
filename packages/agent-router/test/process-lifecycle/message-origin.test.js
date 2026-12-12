@@ -172,18 +172,19 @@ test('R3: a deliver-originated source Run proves its turnExecutionId via the exe
   assert.equal(gatewayCalls[0].ctx.ingressContext, undefined, 'deliver sources have no activeIngressContext')
 })
 
-test('R3: a settled or unknown turnExecutionId proves nothing (absent leaf)', async () => {
+test('R3: explicit stale turns stop before the gateway, absent metadata proves no source', async () => {
   const { handler, gatewayCalls } = relayFixture({
     executions: new Map([['turn:done', { settled: true }]]),
   })
-  await handler(BROKER_RPC_METHOD, { capabilityId: 'x', operation: 'y', args: {} }, { turnExecutionId: 'turn:done' })
-  assert.equal(gatewayCalls[0].ctx.sourceTurnExecutionId, undefined, 'settled executions prove nothing')
-
-  await handler(BROKER_RPC_METHOD, { capabilityId: 'x', operation: 'y', args: {} }, { turnExecutionId: 'turn:forged' })
-  assert.equal(gatewayCalls[1].ctx.sourceTurnExecutionId, undefined, 'executions absent from this process prove nothing')
+  for (const turnExecutionId of ['turn:done', 'turn:forged']) {
+    const reply = await handler(BROKER_RPC_METHOD, { capabilityId: 'x', operation: 'y', args: {} }, { turnExecutionId })
+    assert.deepEqual(reply, { ok: false, error: { code: 'authoritative_reference_unavailable' } })
+    assert.equal(gatewayCalls.length, 0)
+  }
 
   await handler(BROKER_RPC_METHOD, { capabilityId: 'x', operation: 'y', args: {} }, {})
-  assert.equal(gatewayCalls[2].ctx.sourceTurnExecutionId, undefined, 'absent rpcMeta proves nothing')
+  assert.equal(gatewayCalls.length, 1)
+  assert.equal(gatewayCalls[0].ctx.sourceTurnExecutionId, undefined, 'absent rpcMeta proves nothing')
 })
 
 test('R3: the ordinary turn-mode path keeps its trusted ingressContext binding AND the source leaf', async () => {

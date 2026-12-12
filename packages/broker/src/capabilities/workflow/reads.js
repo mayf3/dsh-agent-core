@@ -47,6 +47,7 @@
  */
 import { withTransportErrors } from '../../transport.js'
 import { authErrors, baseErrors } from './definition-authoring.js'
+import { delegatedReadError } from './delegated-read.js'
 import { queryErrors } from './execute.js'
 
 const paginationErrors = [
@@ -102,6 +103,7 @@ export const workflowInstanceDetailManifest = withTransportErrors({
     'Returns {ok: true, result: <instance>} on success.',
   requiredScopes: ['workflow.read'],
   errors: [
+    delegatedReadError,
     ...baseErrors,
     ...authErrors,
     ...queryErrors,
@@ -131,6 +133,7 @@ export const workflowSubmissionHistoryManifest = withTransportErrors({
     'Returns {ok: true, result: <submissions page>} on success.',
   requiredScopes: ['workflow.read'],
   errors: [
+    delegatedReadError,
     ...baseErrors,
     ...authErrors,
     ...queryErrors,

@@ -10,6 +10,7 @@
 import { statSync } from 'node:fs'
 import { createT3OracleGuard } from '../../broker/src/capabilities/workflow/t3-oracle-guard.js'
 import { apply as applyBroker } from '../../broker/src/index.js'
+import { mountWorkflowDelegation } from './workflow/delegation-runtime.js'
 
 /**
  * Mount the trusted gateway broker and inject every composition-provided
@@ -49,7 +50,7 @@ function buildT3GuardFromEnv() {
   })
 }
 
-export function mountBrokerGateway({ ctx, credentialsFile, authServiceOrigin, auditDenial }) {
+export function mountBrokerGateway({ ctx, credentialsFile, authServiceOrigin, auditDenial, workflowDelegation }) {
   // WPBC-T7：Lean oracle 双端硬锁的客户端守卫（T7_ORACLE_BIN 注入；
   // 未配置时守卫不挂载 —— svc-workflow 的权威 T7 裁判仍然兜底）。
   const t3Guard = buildT3GuardFromEnv()
@@ -58,6 +59,7 @@ export function mountBrokerGateway({ ctx, credentialsFile, authServiceOrigin, au
     credentialsFile,
     authServiceOrigin,
     t3Guard,
+    workflowReadGuard: mountWorkflowDelegation(ctx, workflowDelegation),
     resolveWorkflowProvenance: (trustedContext) => ctx.get('workflowExecutionContextAccess')?.resolveWorkflowProvenance(trustedContext),
     ...(auditDenial === undefined ? {} : { auditDenial }),
     resolveLocalHandlers: () => ({

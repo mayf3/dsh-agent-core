@@ -319,25 +319,48 @@ test('seam: a committed scheduler create reaches the model as the exact 11-field
   assert.equal(calls.length, 1, 'one relay hop — zero automatic retry')
 })
 
-test('seam: a gateway THROW resolves as mutation_outcome_unknown with zero automatic retry (true transport loss semantics kept)', async () => {
+// SCHEDULER_CONTROL_PLANE_RELIABILITY_V1 §5.2: one read-back is required
+// after uncertainty. It must never become another mutation.
+const uncertainCreate = { name: 'daily', logical_key: 'daily-test', schedule_kind: 'every', every_ms: 60_000, message: 'work' }
+
+function assertReadbackOnly(out, calls, reason) {
+  assert.equal(out.errorCode, 'mutation_outcome_unknown')
+  assert.deepEqual(calls.map(c => c.operation), ['create', 'list'])
+  assert.equal(calls[0].args.logical_key, uncertainCreate.logical_key)
+  assert.deepEqual(calls[1], { capabilityId: 'scheduler', operation: 'list', args: { logical_key: uncertainCreate.logical_key } })
+  assert.deepEqual(JSON.parse(out.detail.slice(out.detail.indexOf('{'))), {
+    state: 'STILL_UNKNOWN', operation: 'create', logicalKey: uncertainCreate.logical_key, reason,
+  })
+}
+
+test('seam: a gateway THROW resolves as mutation_outcome_unknown with zero automatic retry', async () => {
   const calls = []
   const relay = schedulerSeamDefinition(async (call) => {
     calls.push(call)
     throw new Error('response channel lost after possible commit')
   })
-  const out = await relay.create({}, { name: 'daily', schedule_kind: 'every', every_ms: 60_000, message: 'work' })
-  assert.equal(out.errorCode, 'mutation_outcome_unknown')
-  assert.match(out.detail, /response was lost/)
-  assert.equal(calls.length, 1, 'no automatic retry of an outcome-unknown mutation')
+  assertReadbackOnly(await relay.create({}, uncertainCreate), calls, 'read-back transport failed')
 })
 
-test('seam: a structured gateway failure passes through declared codes verbatim at the correct depth', async () => {
-  const relay = schedulerSeamDefinition(async () => ({
-    ok: false, error: { code: 'mutation_outcome_unknown', detail: 'scheduler mutation outcome is unknown; inspect current state before any manual retry' },
-  }))
-  const out = await relay.create({}, { name: 'daily', schedule_kind: 'every', every_ms: 60_000, message: 'work' })
-  assert.equal(out.errorCode, 'mutation_outcome_unknown')
-  assert.match(out.detail, /outcome is unknown/)
+test('seam: a structured unknown also requires canonical read-back without a second mutation', async () => {
+  const calls = []
+  const relay = schedulerSeamDefinition(async call => {
+    calls.push(call)
+    return { ok: false, error: { code: 'mutation_outcome_unknown', detail: 'scheduler mutation outcome is unknown' } }
+  })
+  assertReadbackOnly(await relay.create({}, uncertainCreate), calls, 'read-back response unusable')
+})
+
+test('seam: deterministic failure passes through declared codes verbatim at the correct depth', async () => {
+  const calls = []
+  const relay = schedulerSeamDefinition(async call => {
+    calls.push(call)
+    return { ok: false, error: { code: 'logical_key_conflict', detail: 'different definition' } }
+  })
+  const out = await relay.create({}, uncertainCreate)
+  assert.equal(out.errorCode, 'logical_key_conflict')
+  assert.equal(out.detail, 'different definition')
+  assert.deepEqual(calls.map(c => c.operation), ['create'])
 })
 
 // Same seam, same fix, cross-goal consumer (ASM): agent_session_send results

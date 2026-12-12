@@ -39,6 +39,7 @@ import { loadCredentialFor } from './credential-store.js'
 import { validateSchedulerTrustedContext } from './scheduler-validation.js'
 import { prepareWorkflowDraft } from './capabilities/workflow/linear-authoring.js'
 import { routeOwnerObligation } from './capabilities/workflow/owner-obligation-guard.js'
+import { workflowReadAction } from './capabilities/workflow/delegated-read.js'
 
 /**
  * Create the in-process broker gateway.
@@ -85,6 +86,7 @@ export function createBrokerGateway({
   localHandlerResolver,
   auditDenial,
   resolveWorkflowProvenance,
+  workflowReadGuard,
   t3Guard,
   log = () => {},
 }) {
@@ -237,6 +239,28 @@ export function createBrokerGateway({
    */
   async function executeCore(call, context = {}) {
     const agentId = context?.agentId
+    // Parent RPC always carries sourceTurnExecutionId, including when no
+    // live Turn could be proved. System settle/recovery reads have no RPC.
+    if (workflowReadGuard !== undefined && context && Object.hasOwn(context, 'sourceTurnExecutionId')) {
+      const action = workflowReadAction(call)
+      if (action) {
+        // Bind the original target across asynchronous authorization. The
+        // native handler still checks the caller's own grants and arguments.
+        const unavailable = { ok: false, error: { code: 'authOrObsBoundary', detail: 'unavailable' } }
+        try {
+          call = structuredClone(call)
+          const blocker = await workflowReadGuard({ context, action, instanceId: call.args?.workflowInstanceId })
+          if (blocker !== null) return blocker?.ok === false ? blocker : unavailable
+        } catch {
+          return unavailable
+        }
+      }
+    }
+    if (call?.capabilityId === COMPLETE_BODY_ID) {
+      const manifest = byCapability.get(COMPLETE_BODY_ID)
+      if (!manifest) return completeFailure({ code: 'unsupported_operation' }, { errors: [{ code: 'unsupported_operation' }] })
+      return readCompleteBody({ call, manifest, context, transport: transportFor(agentId) })
+    }
     // ── reserved read-only discovery op (SCHEDULER_CONTROL_PLANE_RELIABILITY_V1
     //    §5.3.1): answers BEFORE any credential gate so a not-ready runtime can
     //    be discovered by children; requires only the trusted caller identity.
@@ -434,11 +458,6 @@ export function createBrokerGateway({
   }
 
   async function execute(call, context = {}) {
-    if (call?.capabilityId === COMPLETE_BODY_ID) {
-      const manifest = byCapability.get(COMPLETE_BODY_ID)
-      if (!manifest) return completeFailure({ code: 'unsupported_operation' }, { errors: [{ code: 'unsupported_operation' }] })
-      return readCompleteBody({ call, manifest, context, transport: transportFor(context?.agentId) })
-    }
     if (call?.capabilityId !== 'agent_session_dispatch_status') return executeCore(call, context)
     try {
       const result = await executeCore(call, context)

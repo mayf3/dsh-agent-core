@@ -341,7 +341,7 @@ export async function composeProductionRuntime(options = {}) {
   // denial append never changes the denial itself.
   const agentSessionRuntime = createAgentSessionRuntime({ layout, definition, workspaceBootstrap, router, log })
   const broker = mountBrokerGateway({
-    ctx,
+    ctx, workflowDelegation: opts.workflowDelegation,
     credentialsFile: opts.broker?.credentialsFile ?? process.env.AGENT_CORE_CREDENTIALS_FILE,
     authServiceOrigin: opts.broker?.authServiceOrigin ?? process.env.BROKER_AUTH_ORIGIN,
     auditDenial: agentSessionRuntime.auditDenial,
