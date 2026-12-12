@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash, randomUUID as id } from 'node:crypto'
 import { scenario, turnFor, at, encoded } from './m5-delegation/scenario.js'
+import { createTransportMorphism, validateTransportMorphism } from '../../../transport-morphism/src/index.js'
 
 function hidden(result) {
   assert.equal(result.ok, false)
@@ -63,6 +64,7 @@ test('no receipt from a payload, copy, wrong session, wrong task, changed user, 
   const { handle } = await f.issue()
   const { payload } = await f.consume(handle)
   const calls = f.calls.length
+  hidden(await f.access.issue({ turn: f.owner, targetTurn: f.targetTurn, handle }))
   for (const fake of [payload, { ...handle }, { payload }, null]) hidden(await f.consume(fake))
   for (const action of ['write', 'advance', 'escalate', 'assist', 'delegate']) {
     hidden(await f.access.consume({ turn: f.targetTurn, handle, action }))
@@ -143,4 +145,41 @@ test('half-open UTC window and local task are checked on both sides of the reque
   const ticket = await g.issue()
   g.env.responses = (_, r) => { g.env.assignment = null; return r }
   hidden(await g.consume(ticket.handle))
+})
+
+test('lost task registry before or during the check is unavailable, a known rebind is denied', async () => {
+  for (const lost of [undefined, {}, null]) {
+    for (const when of ['before', 'during']) {
+      const f = scenario()
+      const { handle } = await f.issue()
+      if (when === 'before') f.env.assignment = lost
+      else f.env.responses = (_, r) => { f.env.assignment = lost; return r }
+      const result = await f.consume(handle)
+      hidden(result)
+      assert.equal(result.error.detail, lost === null ? 'denied' : 'unavailable')
+      assert.equal(f.calls.length, when === 'before' ? 1 : 2)
+    }
+  }
+})
+
+test('same valid transport receipt cannot replace a current disclosure grant', async () => {
+  const f = scenario()
+  const { handle } = await f.issue()
+  const { payload } = await f.consume(handle)
+  const bytes = Buffer.from(JSON.stringify(payload))
+  const source = { workspaceId: 'source', rootId: payload.root_instance_id, version: payload.definition_version }
+  const consumer = { ...source, workspaceId: 'downstream' }
+  const morphism = createTransportMorphism({ source, bytes, expiresAt: f.snapshot.expires_at })
+  const transport = () => validateTransportMorphism({
+    morphism, bytes, consumer, legalDownstreamWorkspaces: [consumer.workspaceId], now: new Date(f.env.now),
+  })
+  const positive = transport()
+  assert.equal(positive.CoreSafetyValid, true)
+  assert.equal(positive.readback, 'MATCH')
+  f.env.grant = false
+  assert.deepEqual(transport(), positive)
+  const refused = await f.consume(handle)
+  hidden(refused)
+  assert.equal(refused.error.detail, 'denied')
+  assert.equal(f.calls[1].body.content_digest, f.calls[2].body.content_digest)
 })

@@ -55,7 +55,7 @@ export function createWorkflowDelegation({
   async function assigned(turn, task) {
     live(turn)
     const current = await resolveTask(turn)
-    if (!current || !sameTask(task, taskRecord(current)) || turn.sessionId !== task.target_session_id) {
+    if (current === null || !sameTask(task, taskRecord(current)) || turn.sessionId !== task.target_session_id) {
       return false
     }
     return await identity(turn) === task.recipient_principal_id

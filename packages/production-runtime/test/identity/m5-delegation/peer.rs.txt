@@ -160,10 +160,7 @@ async fn core_peer_exchange() {
     .bind(s.binding).bind(s.f.domain).execute(&s.pool).await.unwrap();
     assert_eq!(changed.rows_affected(), 1);
     input.write_all(b"revoked\n").await.unwrap();
-    drop(input);
     let revoked = core_peer_receipt(&mut receipts, "revoke").await;
-    assert!(child.wait().await.unwrap().success());
-    assert!(receipts.next_line().await.unwrap().is_none());
     let current: i64 = sqlx::query_scalar(
         "SELECT e.authority_epoch FROM workflow_m5_audits a
          JOIN workflow_m5_epochs e ON e.domain_id=a.domain_id AND e.authority_epoch=a.authority_epoch
@@ -180,6 +177,137 @@ async fn core_peer_exchange() {
     assert_eq!(total, 8);
     assert_eq!(business(&s).await, before);
     println!("Core peer: same handle denied at newer epoch, 8 audited operations, no event/command/case delta");
+
+    // ACC-M5A-002. Keep the original eight-operation proof intact, then test
+    // each role on a fresh registration independent of the revoked handle.
+    let registration = core_peer_role_fixture(&s).await;
+    let reverse = core_peer_id(&registration, "reverse");
+    input.write_all(&serde_json::to_vec(&registration).unwrap()).await.unwrap();
+    input.write_all(b"\n").await.unwrap();
+    for (phase, role, verdict, snapshot) in [
+        ("list", "GLOBAL_WORKFLOW_READER", "denied", "masked"),
+        ("auditor", "GLOBAL_WORKFLOW_AUDITOR", "allowed", "native"),
+    ] {
+        sqlx::query(
+            "INSERT INTO global_role_bindings(binding_id,principal_id,role_key,enabled)
+             VALUES ($1,$2,$3,TRUE)",
+        )
+        .bind(Uuid::new_v4()).bind(s.f.outsider).bind(role)
+        .execute(&s.pool).await.unwrap();
+        input.write_all(format!("{phase}\n").as_bytes()).await.unwrap();
+        let guard = core_peer_receipt(&mut receipts, phase).await;
+        let checked: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM workflow_m5_audits a
+             JOIN workflow_m5_epochs e USING(domain_id,authority_epoch)
+             WHERE a.domain_id=$1 AND a.instance_id=$2 AND a.actor_principal_id=$3
+               AND a.channel_id=$4 AND a.operation='workflow_instance_detail'
+               AND a.decision_id=$5 AND a.correlation_id=$6 AND a.verdict=$7",
+        )
+        .bind(s.f.domain).bind(s.instance).bind(s.f.outsider).bind(&channel)
+        .bind(core_peer_id(&guard, "decision")).bind(core_peer_id(&guard, "correlation"))
+        .bind(verdict).fetch_one(&s.pool).await.unwrap();
+        assert_eq!(checked, 1);
+
+        // Dispatch solely on the real Core guard result. The expectation is
+        // checked separately; no role name can manufacture a successful GET.
+        let mut native_gets = 0;
+        if guard["native"].as_bool().unwrap() {
+            native_gets += 1;
+            core_peer_native_get(&s).await;
+        }
+        assert_eq!(native_gets, if phase == "auditor" { 1 } else { 0 });
+        assert_eq!(business(&s).await, before);
+
+        // Separate, explicitly registered snapshot challenge. Neither the
+        // masked reader nor the full-detail auditor may receive a projection.
+        input.write_all(b"issue\n").await.unwrap();
+        let attempt = core_peer_receipt(&mut receipts, &format!("{phase}-issue")).await;
+        let controls: (i64, i64) = sqlx::query_as(
+            "SELECT count(*),count(i.decision_id)
+             FROM workflow_m5_audits a LEFT JOIN workflow_m5_issuances i USING(decision_id,request_id)
+             WHERE a.domain_id=$1 AND a.instance_id=$2 AND a.actor_principal_id=$3
+               AND a.channel_id=$4 AND a.operation='snapshot' AND a.binding_id=$5
+               AND a.request_id=$6 AND a.verdict=$7",
+        )
+        .bind(s.f.domain).bind(s.instance).bind(s.f.outsider).bind(&channel)
+        .bind(reverse).bind(core_peer_id(&attempt, "request")).bind(snapshot)
+        .fetch_one(&s.pool).await.unwrap();
+        assert_eq!(controls, (1, 0));
+        assert_eq!(business(&s).await, before);
+        println!("ACC-M5A-002 {role}: {verdict}, ordinary detail GETs={native_gets}, delegated snapshots=0, separate snapshot control=1 ({snapshot}), issued=0");
+    }
+    drop(input);
+    assert!(child.wait().await.unwrap().success());
+    assert!(receipts.next_line().await.unwrap().is_none());
+    let totals: (i64, i64) = sqlx::query_as(
+        "SELECT count(*),count(i.decision_id) FROM workflow_m5_audits a
+         LEFT JOIN workflow_m5_issuances i USING(decision_id,request_id) WHERE a.domain_id=$1",
+    )
+    .bind(s.f.domain).fetch_one(&s.pool).await.unwrap();
+    assert_eq!(totals, (12, 1));
+    assert_eq!(business(&s).await, before);
+}
+
+async fn core_peer_role_fixture(s: &FixtureState) -> Value {
+    assert_ne!(s.f.outsider, s.f.coordinator);
+    let outsider: bool = sqlx::query_scalar(
+        "SELECT i.created_by_principal_id <> $2
+            AND NOT EXISTS (SELECT FROM workflow_node_visits
+                WHERE workflow_instance_id=$1 AND assignee_principal_id=$2)
+            AND NOT EXISTS (SELECT FROM workflow_submissions
+                WHERE workflow_instance_id=$1 AND author_principal_id=$2)
+            AND NOT EXISTS (SELECT FROM domain_role_bindings
+                WHERE domain_id=i.domain_id AND principal_id=$2 AND enabled)
+            AND NOT EXISTS (SELECT FROM global_role_bindings WHERE principal_id=$2 AND enabled)
+         FROM workflow_instances i WHERE i.workflow_instance_id=$1",
+    )
+    .bind(s.instance).bind(s.f.outsider).fetch_one(&s.pool).await.unwrap();
+    assert!(outsider);
+    // Use real admission and an independently approved reverse relationship
+    // so the no-issuance test cannot pass merely because the grant is absent.
+    let binding = s.disclosure(SUMMARY, 300).await;
+    let reverse = Uuid::new_v4();
+    let other_policy = Uuid::new_v4();
+    let other_session = "test-other-task";
+    let snapshot = s.grant(s.f.outsider, "snapshot", s.instance, false).await;
+    let consume = s.grant(s.f.agent, "consume", s.instance, false).await;
+    let policy: Uuid = sqlx::query_scalar(
+        "WITH source AS (
+            SELECT * FROM workflow_m5_disclosures WHERE binding_id=$1 AND revoked_at IS NULL
+         ), registered AS (
+            INSERT INTO workflow_m5_disclosures
+                (binding_id,domain_id,root_instance_id,instance_id,visit_id,issuer_principal_id,
+                 recipient_principal_id,snapshot_grant_id,consume_grant_id,purpose,target_session_id,
+                 summary_policy_id,sanitized_summary,approved_by,approval_id,valid_from,expires_at)
+            SELECT $2,domain_id,root_instance_id,instance_id,visit_id,recipient_principal_id,
+                   issuer_principal_id,$3,$4,purpose,$5,$6,sanitized_summary,approved_by,$7,valid_from,expires_at
+            FROM source RETURNING binding_id
+         ) SELECT source.summary_policy_id FROM source CROSS JOIN registered",
+    )
+    .bind(binding).bind(reverse).bind(snapshot).bind(consume).bind(other_session)
+    .bind(other_policy).bind(Uuid::new_v4()).fetch_one(&s.pool).await.unwrap();
+    json!({"binding":binding,"policy":policy,"reverse":reverse,
+           "other_session":other_session,"other_policy":other_policy})
+}
+
+async fn core_peer_native_get(s: &FixtureState) {
+    use axum::{body::{to_bytes, Body}, http::Request};
+    use tower::ServiceExt;
+    let request = Request::builder()
+        .method("GET")
+        .uri(format!("/internal/v1/workflow-instances/{}", s.instance))
+        .header("authorization", format!("Bearer {}", s.recipient))
+        .body(Body::empty()).unwrap();
+    let response = s.http.native.clone().oneshot(request).await.unwrap();
+    assert_eq!(response.status(), 200);
+    assert!(!response.headers().keys().any(|key| key.as_str().starts_with("workflow-m5-")));
+    let bytes = to_bytes(response.into_body(), 2_097_152).await.unwrap();
+    let native: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(native["visibility"], "full");
+    assert_eq!(native["detail"]["instance"]["workflow_instance_id"], json!(s.instance));
+    assert_eq!(native["detail"]["current_node_visit_id"], json!(s.visit));
+    assert_eq!(native["detail"]["current_visit"]["assignee_principal_id"], json!(s.f.agent));
+    assert_ne!(s.f.outsider, s.f.agent);
 }
 
 async fn core_peer_receipt(

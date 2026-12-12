@@ -34,6 +34,7 @@ export function scenario() {
     authority_epoch: 3, workflow_state_version: 3, issued_at: at(2), expires_at: at(9),
     sanitized_summary: '脱敏审阅 "1630c051" 🔎', request_id: id(),
   }
+  const registered = Object.freeze({ ...plan })
   const detail = {
     instance: { domain_id: task.domain_id, workflow_instance_id: task.instance_id,
       definition_version_id: snapshot.definition_version, workflow_state_version: 3,
@@ -81,7 +82,11 @@ export function scenario() {
       case 'denial':
         response = { status: 200, headers: {}, body: {
           decision_id: body.decision_id, request_id: body.request_id,
-          correlation_id: body.correlation_id, verdict: 'MATCH',
+          correlation_id: body.correlation_id,
+          verdict: ['domain_id', 'probe_id', 'instance_id', 'actor_principal_id'].every(
+            field => body[field] === registered[field]) &&
+            body.operation === 'workflow_instance_detail' && principalId === registered.verifier_principal_id
+            ? 'MATCH' : 'UNKNOWN',
         } }
         break
       case 'assist':

@@ -53,6 +53,7 @@ async function exercise(lines) {
       calls.push({
         operation: kind === 'decisions' ? input.body.action : kind, agentId, status,
         result: body.verdict ?? body.error?.code ?? body.visibility,
+        hasSnapshot: Object.hasOwn(headers, 'workflow-m5-snapshot'),
         request: headers['workflow-m5-request-id'] ?? body.request_id,
         decision: headers['workflow-m5-decision-id'] ?? body.decision_id,
         correlation: body.correlation_id,
@@ -118,6 +119,58 @@ async function exercise(lines) {
   assert.deepEqual(observed(7), [['consume', target.agentId, 200, 'denied']])
   assert.notEqual(calls[7].correlation, calls[3].correlation)
   reply({ phase, decision: calls[7].decision, correlation: calls[7].correlation })
+
+  // ACC-M5A-002. Keep the same nonparticipant, service channel and JWT.
+  // Only the service's role data changes between the two prechecks.
+  const registration = parseUniqueJson(await next())
+  const assigned = turn('collaborator', task.target_session_id)
+  const other = turn('issuer', registration.other_session)
+  const active = { ...task, binding_id: registration.binding, summary_policy_id: registration.policy }
+  const reverse = {
+    ...task, binding_id: registration.reverse, summary_policy_id: registration.other_policy,
+    target_session_id: other.sessionId, issuer_principal_id: task.recipient_principal_id,
+    recipient_principal_id: task.issuer_principal_id,
+  }
+  const roles = createWorkflowDelegation({
+    channel: observe(false),
+    resolvePrincipal: async id => identities.get(id),
+    resolveTask: async t => t === assigned ? active : t === other ? reverse : null,
+  })
+  for (const role of ['list', 'auditor']) {
+    phase = role
+    assert.equal(await next(), role)
+    const start = calls.length
+    const guard = await roles.guard({
+      turn: assigned, action: 'workflow_instance_detail', instanceId: task.instance_id,
+    })
+    assert.deepEqual(guard, role === 'list' ? denied : null)
+    // Delegated turns cannot reissue, even if their principal separately
+    // holds an operation grant. No snapshot request in this path.
+    assert.deepEqual(await roles.issue({ turn: assigned, targetTurn: other }), denied)
+    assert.deepEqual(observed(start), [
+      ['workflow_instance_detail', assigned.agentId, 200, role === 'list' ? 'denied' : 'allowed'],
+    ])
+    const check = calls[start]
+    reply({ phase, native: guard === null, decision: check.decision, correlation: check.correlation })
+
+    // Independent issuance challenge from an unassigned control turn after
+    // the ordinary GET count was checked. A live M5 registration alone does
+    // not make the outsider this Visit's assignee.
+    phase = role + '-issue'
+    assert.equal(await next(), 'issue')
+    const attempt = await roles.issue({ turn: reader, targetTurn: other })
+    assert.equal(attempt.ok, false)
+    assert.ok(!Object.hasOwn(attempt, 'handle'))
+    assert.deepEqual(observed(start + 1), [
+      role === 'list'
+        ? ['snapshot', reader.agentId, 404, 'workflow_instance_not_found_or_not_visible']
+        : ['snapshot', reader.agentId, 200, 'full'],
+    ])
+    const response = calls[start + 1]
+    assert.equal(response.hasSnapshot, false)
+    reply({ phase, request: response.request })
+  }
+  assert.equal(calls.length, 12)
 }
 
 if (process.env.M5_DISPOSABLE_PEER !== '1' || process.stdin.isTTY) {

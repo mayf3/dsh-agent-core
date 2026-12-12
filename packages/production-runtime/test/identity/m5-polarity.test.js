@@ -75,6 +75,13 @@ test('no positive evidence from one leg, replayed replies or mismatched read coo
 })
 
 test('caller, verifier, observed read and service-issued IDs must be independently bound', async () => {
+  for (const field of ['domain_id', 'probe_id', 'instance_id']) {
+    const f = scenario()
+    f.plan[field] = id()
+    unknown(await f.probe())
+    assert.deepEqual(f.calls.map(c => c.kind), ['probe', 'existence', 'denial'])
+    assert.equal(f.effects.writes.length + f.effects.hr.length, 0)
+  }
   for (const field of ['verifier_principal_id', 'actor_principal_id']) {
     const f = scenario()
     f.plan[field] = id()
