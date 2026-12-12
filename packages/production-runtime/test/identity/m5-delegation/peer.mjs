@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { createInterface } from 'node:readline'
-import { createWorkflowChannel, parseUniqueJson } from '../../src/workflow/delegation/channel.js'
-import { createWorkflowDelegation } from '../../src/workflow/delegation/index.js'
+import { createWorkflowChannel, parseUniqueJson } from '../../../src/workflow/delegation/channel.js'
+import { createWorkflowDelegation } from '../../../src/workflow/delegation/index.js'
 
 const turn = (agentId, sessionId) => Object.freeze({
   agentId, sessionId, turnExecutionId: randomUUID(), processGeneration: 1, isCurrent: () => true,

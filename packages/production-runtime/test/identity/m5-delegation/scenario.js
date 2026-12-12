@@ -1,5 +1,5 @@
 import { randomUUID as id } from 'node:crypto'
-import { createWorkflowDelegation } from '../../src/workflow/delegation/index.js'
+import { createWorkflowDelegation } from '../../../src/workflow/delegation/index.js'
 
 export const at = t => new Date(t * 1000).toISOString().replace('Z', '000Z')
 export const turnFor = (agentId, sessionId = 'main', isCurrent = () => true) => Object.freeze({

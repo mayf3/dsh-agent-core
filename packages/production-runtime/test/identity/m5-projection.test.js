@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash, randomUUID as id } from 'node:crypto'
-import { scenario, turnFor, at, encoded } from './scenario.js'
+import { scenario, turnFor, at, encoded } from './m5-delegation/scenario.js'
 
 function hidden(result) {
   assert.equal(result.ok, false)

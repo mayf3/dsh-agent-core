@@ -2,10 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { scenario } from './scenario.js'
+import { scenario } from './m5-delegation/scenario.js'
 
 function rows(file, expected) {
-  const bytes = readFileSync(new URL(file, import.meta.url))
+  const bytes = readFileSync(new URL('./m5-delegation/' + file, import.meta.url))
   assert.equal(createHash('sha256').update(bytes).digest('hex'), expected)
   return bytes.toString().trimEnd().split('\n')
 }

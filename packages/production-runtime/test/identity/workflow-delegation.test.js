@@ -15,7 +15,7 @@ import { createRelayHandlers } from '../../../broker/src/relay.js'
 import { createPluginContext } from '../../src/context.js'
 import { mountBrokerGateway } from '../../src/broker-composition.js'
 import { mountIdentityCapabilityRuntime } from '../../src/identity/capability-runtime.js'
-import { scenario } from '../m5-delegation/scenario.js'
+import { scenario } from './m5-delegation/scenario.js'
 
 // Real AgentProcess and its reconciliation store, with synthetic stdio.
 // No credential store is configured: reaching the native grant check is

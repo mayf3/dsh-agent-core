@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID as id } from 'node:crypto'
-import { scenario } from './scenario.js'
+import { scenario } from './m5-delegation/scenario.js'
 
 test('97cab340 negativePass retains ordered cases, counts and zero write / HR calls', async () => {
   for (const list of [[], ['case-b', 'case-a']]) {
