@@ -1,0 +1,53 @@
+{
+  "schema_version": 2,
+  "task_id": "CORE-OWNER-FOLLOWUP-20261214-AUTHOR",
+  "mode": "PREFLIGHT",
+  "target_repository": "mayf3/dsh-agent-core",
+  "review_target_head": "NOT_APPLICABLE",
+  "base_head": "7a778a2ee8a24c5e09cba26d4b95b3a0e8076e87",
+  "current_base_head": "7a778a2ee8a24c5e09cba26d4b95b3a0e8076e87",
+  "base_impact": "NONE",
+  "goal": "Draft a restricted, paired, bounded follow-up path for already open Owner assistance, including original operation evidence.",
+  "current_gap": "One settled first wake has no durable open-case round. Broker lacks decision and custody. No trusted retest is bound to automatic closure.",
+  "done_when": "Versioned proposal, controlled plan, checked route and fixed documentation commit ready for independent review.",
+  "route_stage": "AUTHORITY_AUTHORING",
+  "authority_accepted_in_base": "NO",
+  "authority": {
+    "ownership_known": true, "proposed_target_named": false, "accepted_owner_exists": false,
+    "proposal_scope_changed": false, "proposal_ownership_changed": false, "proposal_decision_identity_changed": false,
+    "accepted_meaning_changed": false, "accepted_strict_addition": false, "declared_action": "NEW",
+    "implementation_authority": "not_applicable", "atomic_spec_implementation_permitted": false
+  },
+  "plan": {"complexity": "COMPLEX", "level": "EXEC_PLAN", "record": "PLAN.md"},
+  "assurance": {"failure_consequence": "HIGH_RISK", "level": "CONTROLLED", "controlled_runbook_present": true},
+  "execution_mandate": {
+    "status": "VALID", "attributable": true, "target_bound": true, "scope_bound": true,
+    "allowed_effects_bound": true, "forbidden_effects_bound": true, "done_when_bound": true,
+    "self_issued": false, "actor_bound": true, "environment_bound": true,
+    "exact_operation_bound": true, "abort_conditions_bound": true, "secret_handling_bound": true,
+    "receipt_bound": true, "attempt_bounds_bound": true, "record": "PLAN.md"
+  },
+  "write_surface": {"mutation_planned": true, "isolated": true},
+  "spec_gap_dependency": "LOAD_BEARING",
+  "spec_gap_detail": {
+    "affected_action": "Implementing a supplemental automated Owner decision after the first wake settles.",
+    "missing_decision": "Who may request and act on a bounded round, deduplicate, verify the blocker and stop in uncertainty.",
+    "authority_search": "Pinned Core WEC5, PPR2, GCR2, transition V3, Owner V2 and Svc decision handoff V1 cover adjacent responsibilities only. See PLAN.md.",
+    "counterexample": "A settled wake for Owner A is reused on the same open case after transfer to B. B has no matched delivery.",
+    "impact": "Unbounded unattended stall or unproven retry of an earlier effect.",
+    "minimal_closure": "New supplemental phase with owner-bound round, Broker contracts, trusted independent retest and paired Svc authority.",
+    "avoidance_analysis": "Keeping only the fixed first key misses B. Changing that key violates the first-wake contract. A prompt cannot enforce a write boundary."
+  },
+  "evidence": {"reviewability": "PASS", "failure_class": "NONE", "fabrication_observed": false, "load_bearing_required": true},
+  "findings": [],
+  "live_authority_gap": {"state": "NONE", "expansion_frozen": false, "auto_delete": false, "permanent_grandfather": false, "owner_disposition_present": false},
+  "owner_decision_required": false,
+  "emergency": {"state": "NONE", "action_kind": "NONE", "owner_authorized": false, "incident_reference_present": false, "durable_new_behavior": false, "normal_authority_reconciliation_required": false},
+  "review": {
+    "review_target_head": "NOT_APPLICABLE",
+    "base_head": "7a778a2ee8a24c5e09cba26d4b95b3a0e8076e87",
+    "current_base_head": "7a778a2ee8a24c5e09cba26d4b95b3a0e8076e87",
+    "target_head_changed": false, "relevant_base_impact": false, "full_rereview_required": false, "scope": "NONE"},
+  "readiness": {"implementation_allowed": "NO", "merge_ready": "NO", "operation_allowed": "NO"},
+  "stop": {"done_when_met": false, "expansion_triggered": false, "next_action": "RE_PREFLIGHT", "trigger": "After independent semantic review, explicit acceptance and merged paired authorities, rebind implementation to its actual base."}
+}
