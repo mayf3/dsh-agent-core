@@ -99,7 +99,7 @@ GET 只读最新分类。MUST 先核当前权限、原案、版本与修订。�
 
 ### CTR-OF-003 — 业务错误和进度
 
-MUST 在对应 capability 和 operation 声明并透传 `decision_routing_guard_failed`、`t3_escalation_locked`、`managed_routing_not_applicable`、`decision_routing_not_found`、`decision_revision_conflict`、`publication_conflict`、`custody_conflict`、`custody_actor_mismatch`、`custody_evidence_incomplete`、`workflow_state_version_conflict`、`assistance_status_conflict`、`unavailable` 和原转移的 `assistance_open`，保留原状态、可用请求标识及脱敏细节。未知码仍按旧契约封闭。工具消费者必须检查业务 `ok`、响应结构、目标和权威读回。外层 `isError=false`、HTTP 成功、回执文本或空对象均不构成成功。遇 `409 assistance_open` 时本跟进链停止普通执行唤醒，只处理原案，不改变旧转移调用的授权及错误语义。
+MUST 在对应 capability 和 operation 声明并透传 `decision_routing_guard_failed`、`t3_escalation_locked`、`managed_routing_not_applicable`、`decision_routing_not_found`、`decision_revision_conflict`、`publication_conflict`、`custody_conflict`、`custody_actor_mismatch`、`custody_evidence_incomplete`、`workflow_state_version_conflict`、`assistance_status_conflict`、`unavailable` 和原转移的 `assistance_open`；其中 PUT `/decision-routing` 还须透传 `assistance_case_not_found`（区别于旧接口的 `assistance_case_not_found_or_not_visible`）、`question_draft_required`、`question_draft_forbidden`、`invalid_question_draft`、`recipient_designation_inactive`、`invalid_decision_revision`、`invalid_source_metadata`、`missing_idempotency_key`、`publication_digest`、`storage_error`，PUT `/custody/{requestId}` 还须透传 `invalid_custody_state`、`invalid_custody_receipt`，保留原状态、可用请求标识及脱敏细节。既有 `workflow_assistance_*` manifest 的 `service_unavailable`、`assistance_already_open` 保持原名不变；`assistance_open` 仅指原转移端点错误码，`unavailable` 按对应下游返回透传。未知码仍按旧契约封闭。工具消费者必须检查业务 `ok`、响应结构、目标和权威读回。外层 `isError=false`、HTTP 成功、回执文本或空对象均不构成成功。遇 `409 assistance_open` 时本跟进链停止普通执行唤醒，只处理原案，不改变旧转移调用的授权及错误语义。
 
 ### CTR-OF-004 — 首唤与新的受限投递
 
@@ -123,7 +123,7 @@ Core 仅在安装私有目录持久保存有版本的受限投递记录。MUST �
 
 Svc 按原案创建时间加 15 分钟启动定期复查，间隔 15 分钟，换人可提前，换人不重置预算。第 3 轮或原案创建后 60 分钟达到上限。首次发现已经超期可直接发截止轮。最终轮由 Svc 在原案持久置 `GOV_REQUIRED` 并向有权 Owner 收件箱提供处置入口。Core 不另计时、续期或伪造责任。
 
-受理后及每次写前 MUST 通过本人的 `workflow_assistance_read.detail` 核对当前授权、案、实例、当前访问、`OWNER_PENDING`、`workflowStateVersion`、`requestCommandId`、`decisionCohort` 和 `ownerFollowup`。后者含 `ownerPrincipalId,round,reason,state,deadlineAt,nextCheckAt`，时间为 RFC3339，下一次可为空。相同 Owner、轮次、原因的 `PENDING` 或已受理转 `WAITING` 仅在截止前办理普通轮。`DEADLINE` 仅接受匹配的 `GOV_REQUIRED`。缺字段、旧版本、不一致或终态停止自动写，禁止扫 timeline 推断。不得将 M5 分类 cohort 与受管 Owner 工作流身份混淆。
+受理后及每次写前 MUST 通过本人的 `workflow_assistance_read.detail` 核对当前授权、案、实例、当前访问、`OWNER_PENDING`、`workflowStateVersion`、`requestCommandId`、`decisionCohort` 和 `ownerFollowup`。后者含 `ownerPrincipalId,round,reason,state,deadlineAt,nextCheckAt`，时间为 RFC3339，下一次可为空。读回 `detail.ownerFollowup.round` MUST 接受整数 `0..3`（原案待首查期为 `round=0`，仅作投影展示，不触发补充轮执行）；HTTP 投递请求体与受限执行轮次仍限定为 `1..3`。相同 Owner、轮次、原因的 `PENDING` 或已受理转 `WAITING` 仅在截止前办理普通轮。`DEADLINE` 仅接受匹配的 `GOV_REQUIRED`。缺字段、旧版本、不一致或终态停止自动写，禁止扫 timeline 推断。不得将 M5 分类 cohort 与受管 Owner 工作流身份混淆。
 
 受限宿主每轮最多六次结构化建议，每步限单个同案操作或停止。所有 I/O 必须有有限超时，单轮最长五分钟，超时终止后拒绝迟到建议。可用读为原案、其当前分类和本人收件箱的同案项。写仅限本规格分类、接单、普通 `resolve` 和既有 `escalate_to_human`，每轮每种写至多一次，原键对账另按 `CTR-OF-002`。写前重新核权并比对建议依据的版本和修订，变化即停止。拒绝自由调用、其他案、`workflow_execute`、转派、冒充治理审查及任意 payload 供权。已有 STOP、受管效果描述符、Owner 义务、治理绑定、PPR、GCR 或待核旧写要求专门路径时，保留原路径，禁止本通道降级代办。
 
