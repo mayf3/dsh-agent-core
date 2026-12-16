@@ -1,6 +1,6 @@
 ---
 spec_id: AGENT_CORE_WORKFLOW_OWNER_FOLLOWUP_V1
-status: proposed
+status: accepted
 spec_kind: implementation
 authority_level: governing_spec
 implementation_authority: contracts
@@ -163,4 +163,4 @@ Svc 按原案创建时间加 15 分钟启动定期复查，间隔 15 分钟，�
 
 ## 13. Open questions
 
-无待定规范条款、部分替代或未决权威冲突。宿主安装、来源注册、配对合入和隔离验收均需独立证据，此提案不证明其中任何一项已完成。
+无待定规范条款、部分替代或未决权威冲突。宿主安装、来源注册、配对合入和隔离验收均需独立证据，此提案不证明其中任何一项已完成。本规格已由仓库所有者 `mayf3` 于 2026-12-16 接受；宿主安装、来源注册、双端合入主干和 Stage 2 隔离验收仍须在实施阶段提供独立证据。
