@@ -20,6 +20,8 @@
  * honest: trusted outbound bindings, including static body projections, remain manifest data.
  */
 import { validateHttpBodyProjections, validateHttpReadProjection } from './transport/body-projection.js'
+import { validateIdempotencyKeyBinding } from './transport/binding.js'
+import { validatePropertiesSchema } from './transport/manifest-schema.js'
 
 /**
  * Validate a capability manifest object into its canonical form.
@@ -299,109 +301,6 @@ export function validateManifest(input) {
   return { ok: true, manifest }
 }
 
-/**
- * Validate one operation's `arguments` property-schema shape.
- * @param {unknown} value - candidate { properties, required } object.
- * @param {string} at - human path for error messages.
- * @returns {string | null} an error message, or null when valid.
- */
-function validatePropertiesSchema(value, at) {
-  if (value === undefined) return null
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    return `${at} must be { properties, required } or omitted`
-  }
-  if (value.additionalProperties !== undefined && value.additionalProperties !== false) {
-    return `${at}.additionalProperties may only be false when declared`
-  }
-  const props = value.properties
-  if (props !== undefined) {
-    if (props === null || typeof props !== 'object' || Array.isArray(props)) {
-      return `${at}.properties must be a plain object of property schemas`
-    }
-    for (const [name, p] of Object.entries(props)) {
-      if (p === null || typeof p !== 'object' || Array.isArray(p)) {
-        return `${at}.properties["${name}"] must be an object (a JSON-schema-ish leaf)`
-      }
-      if (p.type !== undefined && !['string', 'number', 'integer', 'boolean', 'array', 'object', 'null', 'json'].includes(p.type)) {
-        return `${at}.properties["${name}"].type "${p.type}" is not allowed`
-      }
-      // Broker-side bounds (fail-fast BEFORE any HTTP request): numeric leaves
-      // may declare minimum/maximum; a bounds violation reports the leaf's
-      // declared `validationError` code (which must exist in the capability's
-      // error table — checked below at manifest level).
-      for (const bound of ['minimum', 'maximum']) {
-        if (p[bound] !== undefined && typeof p[bound] !== 'number') {
-          return `${at}.properties["${name}"].${bound} must be a number`
-        }
-      }
-      if (p.validationError !== undefined) {
-        if (typeof p.validationError !== 'string' || !/^[a-z][a-zA-Z0-9_]*$/.test(p.validationError)) {
-          return `${at}.properties["${name}"].validationError "${p.validationError}" must be a lowercase identifier`
-        }
-        if ((p.minimum === undefined && p.maximum === undefined)) {
-          return `${at}.properties["${name}"].validationError requires minimum or maximum`
-        }
-      }
-      // `nonBlank: true` (AGENT_CORE_FORUM_MODERATION_CAPABILITIES_V2
-      // CTR-FMC-006): a string-leaf-only flag; the mapping layer rejects
-      // missing/empty/whitespace-only values locally with invalid_arguments
-      // before any token mint or business HTTP call.
-      if (p.nonBlank !== undefined) {
-        if (p.nonBlank !== true && p.nonBlank !== false) {
-          return `${at}.properties["${name}"].nonBlank must be a boolean`
-        }
-        if (p.type !== 'string') {
-          return `${at}.properties["${name}"].nonBlank is only allowed on string leaves`
-        }
-      }
-    }
-  }
-  const req = value.required
-  if (req !== undefined) {
-    if (!Array.isArray(req) || req.some((r) => typeof r !== 'string')) {
-      return `${at}.required must be an array of property names`
-    }
-  }
-
-  // R6 (ERROR_PRESERVATION AMENDMENT_1): manifest metadata only — never a
-  // model-visible argument property. Fail-closed: only the explicit `true`
-  // opt-in is accepted, so a typo can never silently toggle diagnostics.
-  if (value.structuralDiagnostics !== undefined && value.structuralDiagnostics !== true) {
-    return `${at}.structuralDiagnostics may only be true when declared`
-  }
-
-  // Root-level generic co-presence constraints. When any named property is
-  // supplied, all named properties must be supplied. The mapping layer applies
-  // these groups before a handler (and therefore before credential/token/HTTP
-  // work); this validator keeps the manifest metadata closed and canonical.
-  const groups = value.allOrNone
-  if (groups !== undefined) {
-    if (!Array.isArray(groups) || groups.length === 0) {
-      return `${at}.allOrNone must be a non-empty array of groups`
-    }
-    for (const [i, group] of groups.entries()) {
-      if (group === null || typeof group !== 'object' || Array.isArray(group)) {
-        return `${at}.allOrNone[${i}] must be an object`
-      }
-      if (!Array.isArray(group.properties) || group.properties.length < 2 || group.properties.some((name) => typeof name !== 'string' || name.length === 0)) {
-        return `${at}.allOrNone[${i}].properties must be an array of at least 2 property names`
-      }
-      const seen = new Set()
-      for (const name of group.properties) {
-        if (seen.has(name)) return `${at}.allOrNone[${i}].properties contains duplicate "${name}"`
-        seen.add(name)
-        if (props === undefined || !Object.hasOwn(props, name)) {
-          return `${at}.allOrNone[${i}] references undeclared property "${name}"`
-        }
-      }
-      if (typeof group.validationError !== 'string' || !/^[a-z][a-zA-Z0-9_]*$/.test(group.validationError)) {
-        return `${at}.allOrNone[${i}].validationError "${group.validationError}" must be a lowercase identifier`
-      }
-    }
-  }
-  return null
-}
-
 /** HTTP methods the generic transport is willing to execute. */
 const HTTP_METHODS = new Set(['GET', 'POST', 'PUT', 'DELETE', 'PATCH'])
 
@@ -483,9 +382,7 @@ function validateHttpBinding(http, at, properties) {
   }
 
   const projectionError = validateHttpBodyProjections(http, at, properties) ?? validateHttpReadProjection(http, at, properties); if (projectionError) return projectionError
-  if (http.idempotencyKey !== undefined && typeof http.idempotencyKey !== 'boolean') {
-    return `${at}.idempotencyKey must be a boolean`
-  }
+  const idempotencyKeyError = validateIdempotencyKeyBinding(http, at, properties); if (idempotencyKeyError) return idempotencyKeyError
   return null
 }
 
