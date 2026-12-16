@@ -592,6 +592,7 @@ test('gateway: development_execute without a grant fails CLOSED; with stub auth 
       { targetId: 'svc-workflow', allowedOrigin: 'http://127.0.0.1:1', audience: 'svc-workflow' },
       { targetId: 'svc-okr', allowedOrigin: 'http://127.0.0.1:1', audience: 'svc-okr' },
       { targetId: 'life-workbench', allowedOrigin: 'http://127.0.0.1:1', audience: 'life-workbench' },
+      { targetId: 'personal-agent', allowedOrigin: 'http://127.0.0.1:1', audience: 'personal-agent' },
     ],
   })
   // agent-b has NO credential entry yet → the grant check must fail CLOSED

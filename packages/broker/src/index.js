@@ -61,7 +61,7 @@ import {
   agentSessionMessagingManifests,
   agentPrincipalResolutionManifests, agentPrincipalReverseResolutionManifests, agentDirectoryManifests,
   workflowHumanPrincipalProjectionManifests, executionHistoryManifests, lifeWorkbenchManifests,
-  fixedOperationManifests, workflowProgressManifests,
+  externalWorkerManifests, fixedOperationManifests, workflowProgressManifests,
 } from './capabilities/manifests.js'
 
 /** Stable plugin name referenced by bundle patches / loaded as plugin identity. */
@@ -110,6 +110,7 @@ export const DEFAULT_MANIFESTS = [
   ...workflowHumanPrincipalProjectionManifests,
   ...executionHistoryManifests,
   ...lifeWorkbenchManifests,
+  ...externalWorkerManifests,
 ]
 
 /** Default auth-service token endpoint origin (deployment-local). */
