@@ -237,22 +237,12 @@ theorem non_managed_never_auto_escalates (inp : ActionInput) (h : inp.cohort ≠
 theorem forbidden_trigger_never_auto_escalates (inp : ActionInput)
     (h : inp.forbiddenTriggerOnly = true) :
     (evaluateAutoEscalate inp).ok = false := by
-  unfold evaluateAutoEscalate
-  cases inp.cohort with
-  | legacy => rfl
-  | unknown => rfl
+  cases hc : inp.cohort with
+  | legacy => simp [evaluateAutoEscalate, hc]
+  | unknown => simp [evaluateAutoEscalate, hc]
   | managed =>
-      split
-      · rfl
-      · split
-        · rfl
-        · split
-          · rfl
-          · split
-            · split <;> rfl
-            · split
-              · split <;> rfl
-              · simp [h]
+      simp [evaluateAutoEscalate, hc, h]
+      repeat (first | rfl | split)
 
 theorem auto_escalate_ok_requires_all_managed_personal_decision_gates (inp : ActionInput)
     (hok : (evaluateAutoEscalate inp).ok = true) :
@@ -302,66 +292,30 @@ theorem auto_escalate_ok_requires_all_managed_personal_decision_gates (inp : Act
 theorem replay_blocker_forbids_pre_resolve_all_cohorts (inp : ActionInput)
     (hblock : replayBlocked inp.replay = true) :
     (evaluatePreResolve inp).ok = false := by
-  unfold evaluatePreResolve
-  split
-  · rfl
-  · split
-    · rfl
-    · split
-      · rfl
-      · cases inp.cohort with
-        | managed =>
-            split
-            · rfl
-            · split
-              · rfl
-              · split
-                · rfl
-                · simp [hblock]
-        | legacy =>
-            split
-            · rfl
-            · simp [hblock]
-        | unknown =>
-            split
-            · rfl
-            · simp [hblock]
+  cases hc : inp.cohort with
+  | managed =>
+      simp [evaluatePreResolve, hc, hblock]
+      repeat (first | rfl | split)
+  | legacy =>
+      simp [evaluatePreResolve, hc, hblock]
+      repeat (first | rfl | split)
+  | unknown =>
+      simp [evaluatePreResolve, hc, hblock]
+      repeat (first | rfl | split)
 
 theorem unverified_retest_forbids_pre_resolve_all_cohorts (inp : ActionInput)
     (hretest : inp.retestVerified = false) :
     (evaluatePreResolve inp).ok = false := by
-  unfold evaluatePreResolve
-  split
-  · rfl
-  · split
-    · rfl
-    · split
-      · rfl
-      · cases inp.cohort with
-        | managed =>
-            split
-            · rfl
-            · split
-              · rfl
-              · split
-                · rfl
-                · split
-                  · rfl
-                  · split
-                    · rfl
-                    · simp [hretest]
-        | legacy =>
-            split
-            · rfl
-            · split
-              · rfl
-              · simp [hretest]
-        | unknown =>
-            split
-            · rfl
-            · split
-              · rfl
-              · simp [hretest]
+  cases hc : inp.cohort with
+  | managed =>
+      simp [evaluatePreResolve, hc, hretest]
+      repeat (first | rfl | split)
+  | legacy =>
+      simp [evaluatePreResolve, hc, hretest]
+      repeat (first | rfl | split)
+  | unknown =>
+      simp [evaluatePreResolve, hc, hretest]
+      repeat (first | rfl | split)
 
 theorem waiting_custody_forbids_managed_pre_resolve (inp : ActionInput)
     (hm : inp.cohort = .managed) (hw : inp.custody ≠ .accepted) :
@@ -436,62 +390,24 @@ theorem write_ack_alone_never_proves_human_stages :
 
 theorem auto_escalate_never_creates_generic_governance (inp : ActionInput) :
     (evaluateAutoEscalate inp).createsGenericGovernance = false := by
-  unfold evaluateAutoEscalate
-  cases inp.cohort with
-  | legacy => rfl
-  | unknown => rfl
+  cases hc : inp.cohort with
+  | legacy => simp [evaluateAutoEscalate, hc]
+  | unknown => simp [evaluateAutoEscalate, hc]
   | managed =>
-      split
-      · rfl
-      · split
-        · rfl
-        · split
-          · rfl
-          · split
-            · split <;> rfl
-            · split
-              · split <;> rfl
-              · split
-                · rfl
-                · split
-                  · rfl
-                  · split
-                    · rfl
-                    · split <;> rfl
+      simp [evaluateAutoEscalate, hc]
+      repeat (first | rfl | split)
 
 theorem pre_resolve_never_creates_generic_governance (inp : ActionInput) :
     (evaluatePreResolve inp).createsGenericGovernance = false := by
-  unfold evaluatePreResolve
-  split
-  · rfl
-  · split
-    · rfl
-    · split
-      · rfl
-      · cases inp.cohort with
-        | managed =>
-            split
-            · rfl
-            · split
-              · rfl
-              · split
-                · rfl
-                · split
-                  · rfl
-                  · split
-                    · rfl
-                    · split <;> rfl
-        | legacy =>
-            split
-            · rfl
-            · split
-              · rfl
-              · split <;> rfl
-        | unknown =>
-            split
-            · rfl
-            · split
-              · rfl
-              · split <;> rfl
+  cases hc : inp.cohort with
+  | managed =>
+      simp [evaluatePreResolve, hc]
+      repeat (first | rfl | split)
+  | legacy =>
+      simp [evaluatePreResolve, hc]
+      repeat (first | rfl | split)
+  | unknown =>
+      simp [evaluatePreResolve, hc]
+      repeat (first | rfl | split)
 
 end OwnerFollowupDisposition
