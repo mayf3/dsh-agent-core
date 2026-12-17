@@ -1301,6 +1301,7 @@ function retestContext(detail, basis, path) {
     decisionCohort: detail.decisionCohort,
     expectedWorkflowStateVersion: detail.workflowStateVersion,
     decisionRevision: Number.isInteger(detail.decisionRevision) ? detail.decisionRevision : null,
+    decisionRevisionAbsent: !Number.isInteger(detail.decisionRevision),
     basis,
   }
 }
