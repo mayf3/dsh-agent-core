@@ -23,6 +23,10 @@ import {
   validateOwnerFollowupDetail,
   validateOwnerFollowupPacket,
 } from './owner-assistance-followup-contract.js'
+import {
+  evaluateOwnerFollowupAction,
+  parseOwnerFollowupCohort,
+} from './owner-assistance-followup-disposition.js'
 
 export const MAX_ROUND_SUGGESTIONS = 6
 export const MAX_ROUND_DURATION_MS = 5 * 60_000
@@ -468,6 +472,8 @@ export async function runOwnerFollowupRound(options = {}) {
     roundTimeoutMs = MAX_ROUND_DURATION_MS,
     maxSuggestions = MAX_ROUND_SUGGESTIONS,
     requestIdFactory = randomUUID,
+    retestGate,
+    enforceDisposition = false,
   } = options
   if (!plainObject(store)
     || !['readRecord', 'findUnresolvedCaseIntents', 'recordWriteIntent', 'recordResult', 'recordReconciliation']
@@ -492,6 +498,8 @@ export async function runOwnerFollowupRound(options = {}) {
   let pendingWrite = null
   const writeTypesUsed = new Set()
   const events = []
+  let latestDetail = null
+  let latestRoutingRead = { fetched: false, value: undefined }
 
   function remainingMs() {
     return deadlineAtMs - clock()
@@ -597,6 +605,7 @@ export async function runOwnerFollowupRound(options = {}) {
       }
     }
     events.push({ phase, kind: 'read', operation: 'detail', outcome: 'verified' })
+    latestDetail = verified.detail
     return {
       ok: true,
       detail: verified.detail,
@@ -621,6 +630,12 @@ export async function runOwnerFollowupRound(options = {}) {
       return fail('operation_unavailable')
     }
     const call = await bounded(() => method({ assistanceCaseId: packet.assistanceCaseId }))
+    if (operation === 'decision_routing') {
+      latestRoutingRead = {
+        fetched: true,
+        value: call.ok ? call.value : { ok: false, code: call.code },
+      }
+    }
     if (!call.ok) {
       events.push({ step, kind: 'read', operation, outcome: 'failed', code: call.code })
       return fail(call.code)
@@ -657,6 +672,81 @@ export async function runOwnerFollowupRound(options = {}) {
     }
     events.push({ step, kind: 'read', operation, outcome: 'verified' })
     return { ok: true }
+  }
+
+  function dispositionEnforcedFor(detail) {
+    if (enforceDisposition === true) return true
+    if (!plainObject(detail)) return false
+    if (parseOwnerFollowupCohort(detail).ok) return true
+    return Object.hasOwn(detail, 'ownerFollowupGap')
+      && detail.ownerFollowupGap !== undefined && detail.ownerFollowupGap !== null
+  }
+
+  async function ensureRoutingReadForGate() {
+    if (!latestRoutingRead.fetched) {
+      const method = io.readDecisionRouting
+      if (typeof method !== 'function') {
+        latestRoutingRead = {
+          fetched: true,
+          value: { ok: false, code: 'decision_routing_unavailable' },
+        }
+      } else {
+        const call = await bounded(() => method({ assistanceCaseId: packet.assistanceCaseId }))
+        latestRoutingRead = {
+          fetched: true,
+          value: call.ok ? call.value : { ok: false, code: call.code },
+        }
+        events.push({
+          phase: 'pre_write', kind: 'read', operation: 'decision_routing',
+          outcome: call.ok ? 'verified' : 'failed',
+          ...(call.ok ? {} : { code: call.code }),
+        })
+      }
+    }
+    return latestRoutingRead.value
+  }
+
+  async function evaluateDispositionGateForWrite(sug, detail) {
+    if (sug.operation === 'reconcile') return { ok: true }
+    if (!dispositionEnforcedFor(detail)) return null
+    const parsedCohort = parseOwnerFollowupCohort(detail)
+    let routingRead
+    if (parsedCohort.ok && parsedCohort.cohort === 'MANAGED'
+      && ['custody', 'resolve', 'escalate_to_human'].includes(sug.operation)) {
+      routingRead = await ensureRoutingReadForGate()
+    }
+    const evaluated = await bounded(() => evaluateOwnerFollowupAction({
+      action: sug.operation,
+      detail,
+      routingRead,
+      payload: sug.payload,
+      escalation: plainObject(sug.payload) ? sug.payload.escalation : undefined,
+      retestGate,
+      nowMs: clock(),
+    }))
+    if (!evaluated.ok) return { ok: false, code: evaluated.code, extra: {} }
+    const outcome = evaluated.value
+    if (!plainObject(outcome)) return { ok: false, code: 'disposition_unverifiable', extra: {} }
+    if (outcome.ok !== true) {
+      const extra = {}
+      if (outcome.handoff !== undefined) extra.handoff = outcome.handoff
+      if (outcome.unclosed === true) extra.unclosed = true
+      if (outcome.attributionGovernanceItem !== undefined) {
+        extra.attributionGovernanceItem = outcome.attributionGovernanceItem
+      }
+      if (outcome.originalPath === true) extra.originalPath = true
+      if (outcome.notFound === true) extra.notFound = true
+      if (outcome.blockers !== undefined) extra.blockers = outcome.blockers
+      if (outcome.knownPriorOperationRef !== undefined) {
+        extra.knownPriorOperationRef = outcome.knownPriorOperationRef
+      }
+      return {
+        ok: false,
+        code: typeof outcome.code === 'string' && outcome.code !== '' ? outcome.code : 'disposition_rejected',
+        extra,
+      }
+    }
+    return { ok: true, result: outcome }
   }
 
   async function executeWrite(sug, step) {
@@ -701,6 +791,14 @@ export async function runOwnerFollowupRound(options = {}) {
 
     const preparedWrite = prepared.prepared
     if (operation !== 'reconcile') {
+      const dispositionGate = await evaluateDispositionGateForWrite(sug, fresh.detail)
+      if (dispositionGate !== null && dispositionGate.ok !== true) {
+        events.push({
+          step, kind: 'disposition', operation, outcome: 'rejected', code: dispositionGate.code,
+          ...(dispositionGate.extra?.handoff === undefined ? {} : { handoff: dispositionGate.extra.handoff }),
+        })
+        return { ...fail(dispositionGate.code), extra: dispositionGate.extra }
+      }
       const intent = storeOutcome(await bounded(() => store.recordWriteIntent(requestId, {
         operation: preparedWrite.intentOperation,
         key: preparedWrite.key,
@@ -734,6 +832,8 @@ export async function runOwnerFollowupRound(options = {}) {
       return writer(preparedWrite.args, context)
     })
     const outcome = classifyWriteResponse(call, packet.assistanceCaseId)
+    // A submitted write may advance the latest routing/decision revision.
+    latestRoutingRead = { fetched: false, value: undefined }
 
     if (operation === 'reconcile') {
       if (outcome.kind === 'committed') {
@@ -856,7 +956,10 @@ export async function runOwnerFollowupRound(options = {}) {
     }
     const outcome = await executeWrite(sug, step)
     if (!outcome.ok) {
-      return finishFail(outcome.code, outcome.errorCode === undefined ? {} : { errorCode: outcome.errorCode })
+      return finishFail(outcome.code, {
+        ...(outcome.errorCode === undefined ? {} : { errorCode: outcome.errorCode }),
+        ...(outcome.extra ?? {}),
+      })
     }
   }
 }
