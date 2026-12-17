@@ -127,8 +127,13 @@ test('owner assistance wake resolves exact principal and uses stable inter-agent
 
 test('existing pending/settled caller correlation suppresses duplicate prompt', async () => {
   let deliveries = 0
+  const requestId = 'wfassist-' + CASE_ID
   const router = {
-    resolveCallerCorrelation: () => ({ state: 'pending' }),
+    resolveCallerCorrelation: () => ({
+      state: 'pending',
+      handle: 'h1',
+      snapshot: { handle: 'h1', agentId: OWNER, sessionId: 'main', callerCorrelation: { requestId } },
+    }),
     deliver: async () => { deliveries += 1 },
   }
   const result = await wakeDomainOwnerAssistance({
@@ -143,10 +148,15 @@ test('existing pending/settled caller correlation suppresses duplicate prompt', 
 
 test('delivery error is accepted only when caller correlation proves admission', async () => {
   let queries = 0
+  const requestId = 'wfassist-' + CASE_ID
   const router = {
     resolveCallerCorrelation: () => (++queries === 1
       ? { state: 'never_existed' }
-      : { state: 'pending' }),
+      : {
+          state: 'pending',
+          handle: 'h1',
+          snapshot: { handle: 'h1', agentId: OWNER, sessionId: 'main', callerCorrelation: { requestId } },
+        }),
     deliver: async () => { throw Object.assign(new Error('lost receipt'), { status: 'outcome_unknown' }) },
   }
   const result = await wakeDomainOwnerAssistance({

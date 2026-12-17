@@ -43,6 +43,8 @@ import { AdmissionPauseControl, createDependencyBackoff, ExecutionLedger, create
 import { resolveCredentialMetadata } from '../../broker/src/credential-store.js'
 import { normalizeDueIntent } from '../../workflow-execution/src/judgment.js'
 import { wakeDomainOwnerAssistanceReview } from './workflow/owner-assistance-review-wake.js'
+import { wakeDomainOwnerAssistanceInitial } from './workflow/owner-assistance-followup.js'
+import { createOwnerFollowupAcceptance } from './workflow/owner-assistance-followup-acceptance.js'
 
 export const WORKFLOW_EXECUTION_POLLER_AGENT_ID_ENV = 'WORKFLOW_EXECUTION_POLLER_AGENT_ID'
 // WPB R2-A port（B3 档 3a 运行控制）：system poller 显式开关/专用身份 + dueWake + pollGovern。
@@ -98,63 +100,10 @@ export function resolveStaleNoProgressThresholdMs({ configValue, envValue } = {}
  *   DSH_WORKFLOW_STALE_NO_PROGRESS_MS, then 1h.
  */
 export async function wakeDomainOwnerAssistance(payload) {
-  const { router, principalAccess, pollerAgentId, workflowInstanceId, nodeVisitId, assistanceCaseId, ownerPrincipalId, reason, phase } = payload
+  const phase = payload?.phase
   if (phase === 'GOVERNANCE_CHILD_REVIEW') return wakeDomainOwnerAssistanceReview(payload)
   if (phase !== undefined) return { ok: false, code: 'invalid_owner_wake_phase' }
-  if (typeof assistanceCaseId !== 'string' || assistanceCaseId === '') {
-    return { ok: false, code: 'assistance_case_missing' }
-  }
-  if (typeof ownerPrincipalId !== 'string' || ownerPrincipalId === '') {
-    return { ok: false, code: 'owner_principal_missing' }
-  }
-  const resolved = await principalAccess.handlers.agent_resolve_principal.resolve(
-    { principalId: ownerPrincipalId },
-    { callerAgentId: pollerAgentId },
-  )
-  if (!resolved?.ok || typeof resolved.result?.agentId !== 'string') {
-    return { ok: false, code: resolved?.error?.code ?? 'owner_resolution_failed', detail: resolved?.error?.detail }
-  }
-
-  const ownerAgentId = resolved.result.agentId
-  const requestId = `wfassist-${assistanceCaseId}`
-  const correlation = `workflow-assistance:${assistanceCaseId}`
-  const existing = typeof router.resolveCallerCorrelation === 'function'
-    ? router.resolveCallerCorrelation({ requestId })
-    : undefined
-  if (existing?.state === 'pending' || existing?.state === 'settled') {
-    return { ok: true, ownerAgentId, requestId, reused: true }
-  }
-
-  const message = [
-    '[WORKFLOW_OWNER_ASSISTANCE]',
-    `Workflow ${workflowInstanceId} node visit ${nodeVisitId} is OWNER_PENDING (${reason ?? 'ATTENTION_REQUIRED'}).`,
-    `Assistance case: ${assistanceCaseId}.`,
-    'You are the enabled Domain Owner. Do not take over the original assignee execution by default.',
-    'Use workflow_assistance_read owner_inbox/detail to inspect the case and existing evidence.',
-    'If governance work is needed, inspect exact published Definition Context/terminal schemas and case facts with workflow_definition_read; select one same-Domain version and acceptance transition by acceptance-task fit, never names. Unresolved ambiguity stops before mutation. Use workflow_assistance_action create_and_bind_governance_child once atomically. On ambiguous response read the exact case detail and match child/version/binding/acceptance digest/prerequisite; unproven commit remains UNKNOWN with no replacement or new-key call.',
-    'If you can remove the blocker, use workflow_assistance_action resolve. If Domain Owner handling is insufficient, explicitly use escalate_to_human.',
-    'Do not claim workflow completion unless the authoritative workflow transition/receipt says so.',
-  ].join('\n')
-
-  try {
-    const receipt = await router.deliver(
-      { requestId, agentId: ownerAgentId, sessionMode: 'main', message },
-      { messageOrigin: Object.freeze({ kind: 'inter_agent', sourceAgentId: pollerAgentId, correlation }) },
-    )
-    return { ok: true, ownerAgentId, requestId, sessionId: receipt?.sessionId }
-  } catch (error) {
-    const after = typeof router.resolveCallerCorrelation === 'function'
-      ? router.resolveCallerCorrelation({ requestId })
-      : undefined
-    if (after?.state === 'pending' || after?.state === 'settled') {
-      return { ok: true, ownerAgentId, requestId, reused: true }
-    }
-    return {
-      ok: false,
-      code: error?.code ?? error?.status ?? 'owner_wake_failed',
-      detail: String(error?.message ?? error).slice(0, 200),
-    }
-  }
+  return wakeDomainOwnerAssistanceInitial(payload)
 }
 
 // recoveryObserver：B3 recovery-failure-observer 实例（prepare/reconcile）。
@@ -227,6 +176,40 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
     fallback: undefined,
     name: 'retryDelayMs',
   })
+
+  const ownerFollowupConfig = config.ownerFollowup
+  let ownerFollowup
+  if (ownerFollowupConfig !== undefined && ownerFollowupConfig !== null) {
+    if (typeof ownerFollowupConfig !== 'object' || Array.isArray(ownerFollowupConfig)) {
+      throw new TypeError('workflow-execution-runtime: ownerFollowup config must be an object')
+    }
+    const followupCallerAgentId = isAgentId(dueCaller)
+      ? dueCaller
+      : (isAgentId(pollerAgentId) ? pollerAgentId : undefined)
+    if (followupCallerAgentId !== undefined) {
+      const dir = typeof ownerFollowupConfig.dir === 'string' && ownerFollowupConfig.dir !== ''
+        ? ownerFollowupConfig.dir
+        : `${layout.workflowExecutionDir}/owner-followup`
+      ownerFollowup = Object.freeze({
+        config: Object.freeze({
+          servicePrincipalId: ownerFollowupConfig.servicePrincipalId,
+          servicePrincipalType: ownerFollowupConfig.servicePrincipalType,
+          serviceClientId: ownerFollowupConfig.serviceClientId,
+          restrictedOwnerChannel: ownerFollowupConfig.restrictedOwnerChannel,
+        }),
+        accept: createOwnerFollowupAcceptance({
+          dir,
+          principalAccess,
+          pollerAgentId: followupCallerAgentId,
+          ownerChannels: ownerFollowupConfig.ownerChannels,
+          ...(ownerFollowupConfig.clock === undefined ? {} : { clock: ownerFollowupConfig.clock }),
+          ...(ownerFollowupConfig.processorLockTimeoutMs === undefined
+            ? {}
+            : { processorLockTimeoutMs: ownerFollowupConfig.processorLockTimeoutMs }),
+        }),
+      })
+    }
+  }
 
   const wakeOwnerAssistance = async (payload) => {
     // WPB R2-A 偏差声明①（对齐 B3）：wake 以 legacy poller 身份投递；system-only 象限关闭。
@@ -506,6 +489,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
     staleNoProgressThresholdMs,
     forumProjection,
     wakeOwnerAssistance,
+    ownerFollowup,
     /**
      * THE ONE controlled recovery operation (V2 CTR-WAE-013), surfaced as a
      * runtime-component method ONLY: the control plane (Owner/operator seam)
