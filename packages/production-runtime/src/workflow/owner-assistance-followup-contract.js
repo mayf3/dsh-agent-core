@@ -41,6 +41,31 @@ function plainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
+function detailAccessAllows(value) {
+  if (value === undefined || value === null || value === '' || value === false) return false
+  if (value === true) return true
+  if (typeof value === 'string') {
+    return !['none', 'denied', 'disabled', 'revoked', 'forbidden', 'inactive'].includes(value.toLowerCase())
+  }
+  if (plainObject(value)) {
+    if (Object.keys(value).length === 0) return false
+    if (value.allowed === false || value.granted === false || value.enabled === false
+      || value.active === false || value.visible === false || value.owner === false) {
+      return false
+    }
+    if (typeof value.status === 'string'
+      && ['NONE', 'DENIED', 'DISABLED', 'REVOKED', 'FORBIDDEN', 'INACTIVE'].includes(value.status.toUpperCase())) {
+      return false
+    }
+    return true
+  }
+  return false
+}
+
+function detailGrantAllows(value) {
+  return detailAccessAllows(value)
+}
+
 /**
  * Validate the exact closed `POST /workflow-execution/owner-assistance-followups`
  * object. Returns the canonical (lowercased-UUID) packet; the supplemental key
@@ -127,14 +152,26 @@ export function validateOwnerFollowupDetail(response, expected, { nowMs = Date.n
   if (!sameUuid(body.workflowInstanceId, expected.workflowInstanceId)) {
     return fail('detail_instance_mismatch', 'detail workflowInstanceId does not match the accepted instance')
   }
-  if (body.nodeVisitId !== undefined && !sameUuid(body.nodeVisitId, expected.nodeVisitId)) {
+  if (body.nodeVisitId === undefined) {
+    return fail('detail_visit_missing', 'detail nodeVisitId is required')
+  }
+  if (!sameUuid(body.nodeVisitId, expected.nodeVisitId)) {
     return fail('detail_visit_mismatch', 'detail nodeVisitId does not match the accepted visit')
   }
   const access = body.currentAccess ?? body.access
     ?? (body.visibility === 'full' || body.visibility === 'owner' ? body.visibility : undefined)
-  if (access === undefined || access === null || access === '' || access === false
-    || access === 'none' || access === 'NONE') {
+  if (!detailAccessAllows(access)) {
     return fail('detail_access_missing', 'current access is missing or not owner-visible')
+  }
+  for (const grantField of ['currentGrant', 'ownerGrant']) {
+    if (Object.hasOwn(body, grantField) && !detailGrantAllows(body[grantField])) {
+      return fail('detail_grant_missing', `${grantField} does not grant current authority`)
+    }
+  }
+  for (const booleanGrantField of ['canAct', 'authorized']) {
+    if (Object.hasOwn(body, booleanGrantField) && body[booleanGrantField] !== true) {
+      return fail('detail_grant_missing', `${booleanGrantField} does not grant current authority`)
+    }
   }
   if (!Number.isInteger(body.workflowStateVersion) || body.workflowStateVersion < 1) {
     return fail('detail_version_missing', 'workflowStateVersion must be a positive integer')
@@ -146,8 +183,12 @@ export function validateOwnerFollowupDetail(response, expected, { nowMs = Date.n
   if (typeof body.requestCommandId !== 'string' || body.requestCommandId === '') {
     return fail('detail_request_command_missing', 'requestCommandId is required')
   }
-  if (body.decisionCohort === undefined || body.decisionCohort === null) {
+  if (body.decisionCohort === undefined || body.decisionCohort === null || body.decisionCohort === '') {
     return fail('detail_cohort_missing', 'decisionCohort is required')
+  }
+  if (body.decisionRevision !== undefined && body.decisionRevision !== null
+    && !(Number.isInteger(body.decisionRevision) && body.decisionRevision >= 0)) {
+    return fail('detail_revision_invalid', 'decisionRevision must be a non-negative integer when present')
   }
   const decisionRevision = Number.isInteger(body.decisionRevision) && body.decisionRevision >= 0
     ? body.decisionRevision : null
@@ -187,11 +228,8 @@ export function validateOwnerFollowupDetail(response, expected, { nowMs = Date.n
   }
   const deadlineMs = Date.parse(followup.deadlineAt)
   if (expected.reason === 'DEADLINE') {
-    if (followup.state !== 'GOV_REQUIRED' && body.status !== 'GOV_REQUIRED') {
-      return fail('owner_followup_not_gov_required', 'DEADLINE requires matching GOV_REQUIRED')
-    }
-    if (body.status !== undefined && body.status !== 'OWNER_PENDING' && body.status !== 'GOV_REQUIRED') {
-      return fail('detail_status_not_owner_pending', 'case status is not eligible for follow-up')
+    if (body.status !== 'GOV_REQUIRED' || followup.state !== 'GOV_REQUIRED') {
+      return fail('owner_followup_not_gov_required', 'DEADLINE requires matching case and follow-up GOV_REQUIRED state')
     }
   } else {
     if (body.status !== 'OWNER_PENDING') {
