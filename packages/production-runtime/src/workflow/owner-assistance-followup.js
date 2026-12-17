@@ -159,9 +159,11 @@ function normalizedPath(url) {
  * @param {URL} input.url
  * @param {{verify:Function}|null|undefined} input.verifier
  * @param {object|null|undefined} input.config
- * @param {Function|null|undefined} input.accept - durable acceptance seam:
+ * @param {Function|{accept:Function}|null|undefined} input.accept - durable
+ *   acceptance seam (or the seam object returned by
+ *   `createOwnerFollowupAcceptance`):
  *   `({packet, requestId, requestDigest, service}) => Promise<{ok, accepted,
- *   requestId?, requestDigest?, conflict?, code?}>`.
+ *   requestId?, requestDigest?, conflict?, status?, code?}>`.
  * @returns {Promise<{status:number, body:object}>}
  */
 export async function handleOwnerAssistanceFollowupRequest({ req, url, verifier, config, accept }) {
@@ -178,7 +180,10 @@ export async function handleOwnerAssistanceFollowupRequest({ req, url, verifier,
   if (typeof verifier?.verify !== 'function') {
     return errorResponse(503, 'not_ready', 'workflow execution token verifier is unavailable')
   }
-  if (typeof accept !== 'function') {
+  const acceptFn = typeof accept === 'function'
+    ? accept
+    : (plainObject(accept) && typeof accept.accept === 'function' ? accept.accept.bind(accept) : undefined)
+  if (typeof acceptFn !== 'function') {
     return errorResponse(503, 'not_ready', 'owner follow-up durable acceptance is unavailable')
   }
 
@@ -220,7 +225,7 @@ export async function handleOwnerAssistanceFollowupRequest({ req, url, verifier,
   const requestDigest = ownerFollowupRequestDigest(packet)
   let outcome
   try {
-    outcome = await accept(Object.freeze({
+    outcome = await acceptFn(Object.freeze({
       packet,
       requestId,
       requestDigest,
@@ -242,8 +247,11 @@ export async function handleOwnerAssistanceFollowupRequest({ req, url, verifier,
       || outcome.code === 'conflict') {
       return errorResponse(409, 'owner_followup_conflict', 'same request key carries a different follow-up packet')
     }
+    const status = Number.isInteger(outcome.status) && [400, 401, 403, 409, 503].includes(outcome.status)
+      ? outcome.status
+      : 503
     return errorResponse(
-      503,
+      status,
       typeof outcome.code === 'string' && outcome.code !== '' ? outcome.code : 'unavailable',
       'owner follow-up was not durably accepted',
     )
