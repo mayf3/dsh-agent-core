@@ -33,6 +33,8 @@ jobs:
           printf '%s\n' "$RUNNER_TEMP/lean-4.19.0/bin" >> "$GITHUB_PATH"
       - name: Verify scheduler model and implementation binding
         run: python3 formal/scheduler/verify.py --lean lean --node node --out "$RUNNER_TEMP/formal-proof-evidence/scheduler"
+      - name: Verify HR Escalation Fence models
+        run: python3 formal/timer_escalation/verify.py --lean lean --out "$RUNNER_TEMP/formal-proof-evidence/timer_escalation"
       - name: Preserve verification receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
