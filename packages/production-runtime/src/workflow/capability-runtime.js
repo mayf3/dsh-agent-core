@@ -62,6 +62,9 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
       return workflowExecution.engine.kick()
     },
     ownerAssistanceWake: (payload) => workflowExecution.wakeOwnerAssistance(payload),
+    ...(workflowExecution.ownerFollowup === undefined
+      ? {}
+      : { ownerFollowup: workflowExecution.ownerFollowup }),
     // WPB R2-A port：itops Scheduler-occurrence 控制面（无 Agent/Broker 工具暴露）。
     ...(workflowExecution.dueWakeEnabled ? { wakeDue: workflowExecution.wakeDue } : {}),
     pauseAdmission: (reason) => workflowExecution.pauseAdmission(reason),

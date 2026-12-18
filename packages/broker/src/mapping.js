@@ -73,6 +73,21 @@ export function validateArgumentsDetailed(argumentSchema, args) {
         violations.push(`missing required property "${at}${name}"`)
       }
     }
+    for (const [name, spec] of Object.entries(props)) {
+      if (spec === null || typeof spec !== 'object') continue
+      if (spec.requiredWhen !== undefined && spec.requiredWhen !== null
+        && Object.hasOwn(value, spec.requiredWhen.property)
+        && Object.is(value[spec.requiredWhen.property], spec.requiredWhen.equals)
+        && (!Object.hasOwn(value, name) || value[name] === undefined || value[name] === null)) {
+        violations.push(`missing required property "${at}${name}"`)
+      }
+      if (spec.allowedOnlyWhen !== undefined && spec.allowedOnlyWhen !== null
+        && Object.hasOwn(value, name) && value[name] !== undefined && value[name] !== null
+        && (!Object.hasOwn(value, spec.allowedOnlyWhen.property)
+          || !Object.is(value[spec.allowedOnlyWhen.property], spec.allowedOnlyWhen.equals))) {
+        violations.push(`property "${at}${name}" is only allowed when "${spec.allowedOnlyWhen.property}" is ${JSON.stringify(spec.allowedOnlyWhen.equals)}`)
+      }
+    }
     for (const [name, val] of Object.entries(value)) {
       const spec = props[name]
       const label = `${at}${name}`
@@ -82,39 +97,54 @@ export function validateArgumentsDetailed(argumentSchema, args) {
         if (schema.additionalProperties === false) violations.push(`unknown property "${label}"`)
         continue
       }
-      if (spec.type === 'number' || spec.type === 'integer') {
-        if (typeof val !== 'number' || !Number.isFinite(val)) {
-          violations.push(`property "${label}" must be a finite number`)
-        } else if (spec.type === 'integer' && !Number.isInteger(val)) {
-          violations.push(`property "${label}" must be an integer`)
-        } else {
-          if (typeof spec.minimum === 'number' && val < spec.minimum) {
-            violations.push(`property "${label}" must be >= ${spec.minimum}`)
-            if (code === undefined && typeof spec.validationError === 'string') code = spec.validationError
-          }
-          if (typeof spec.maximum === 'number' && val > spec.maximum) {
-            violations.push(`property "${label}" must be <= ${spec.maximum}`)
-            if (code === undefined && typeof spec.validationError === 'string') code = spec.validationError
-          }
+      validateValue(spec, val, label)
+    }
+  }
+
+  const validateValue = (spec, val, label) => {
+    if (val === null && spec.nullable === true) {
+      // Explicitly nullable closed leaves (for example an omitted optional draft).
+    } else if (spec.type === 'number' || spec.type === 'integer') {
+      if (typeof val !== 'number' || !Number.isFinite(val)) {
+        violations.push(`property "${label}" must be a finite number`)
+      } else if (spec.type === 'integer' && !Number.isInteger(val)) {
+        violations.push(`property "${label}" must be an integer`)
+      } else {
+        if (typeof spec.minimum === 'number' && val < spec.minimum) {
+          violations.push(`property "${label}" must be >= ${spec.minimum}`)
+          if (code === undefined && typeof spec.validationError === 'string') code = spec.validationError
         }
-      } else if (spec.type === 'string') {
-        if (typeof val !== 'string') violations.push(`property "${label}" must be a string`)
-        else if (typeof spec.minLength === 'number' && val.length < spec.minLength) violations.push(`property "${label}" must have length >= ${spec.minLength}`)
-        // `nonBlank: true` (AGENT_CORE_FORUM_MODERATION_CAPABILITIES_V2
-        // CTR-FMC-006): reject empty / whitespace-only strings LOCALLY, before
-        // any token mint or business HTTP call — e.g. a resolve without an
-        // outcome summary never leaves the broker.
-        else if (spec.nonBlank === true && val.trim() === '') violations.push(`property "${label}" must be a non-blank string`)
-        else if (typeof spec.pattern === 'string' && !new RegExp(spec.pattern).test(val)) violations.push(`property "${label}" must match its declared pattern`)
-      } else if (spec.type === 'boolean') {
-        if (typeof val !== 'boolean') violations.push(`property "${label}" must be a boolean`)
-      } else if (spec.type === 'object') {
-        if (val === null || typeof val !== 'object' || Array.isArray(val)) violations.push(`property "${label}" must be an object`)
-        else validateObject(spec, val, `${label}.`)
+        if (typeof spec.maximum === 'number' && val > spec.maximum) {
+          violations.push(`property "${label}" must be <= ${spec.maximum}`)
+          if (code === undefined && typeof spec.validationError === 'string') code = spec.validationError
+        }
       }
-      if (spec.enum !== undefined && !spec.enum.includes(val)) {
-        violations.push(`property "${label}" must be one of ${JSON.stringify(spec.enum)}`)
+    } else if (spec.type === 'string') {
+      if (typeof val !== 'string') violations.push(`property "${label}" must be a string`)
+      else if (typeof spec.minLength === 'number' && val.length < spec.minLength) violations.push(`property "${label}" must have length >= ${spec.minLength}`)
+      // `nonBlank: true` (AGENT_CORE_FORUM_MODERATION_CAPABILITIES_V2
+      // CTR-FMC-006): reject empty / whitespace-only strings LOCALLY, before
+      // any token mint or business HTTP call — e.g. a resolve without an
+      // outcome summary never leaves the broker.
+      else if (spec.nonBlank === true && val.trim() === '') violations.push(`property "${label}" must be a non-blank string`)
+      else if (typeof spec.pattern === 'string' && !new RegExp(spec.pattern).test(val)) violations.push(`property "${label}" must match its declared pattern`)
+    } else if (spec.type === 'boolean') {
+      if (typeof val !== 'boolean') violations.push(`property "${label}" must be a boolean`)
+    } else if (spec.type === 'object') {
+      if (val === null || typeof val !== 'object' || Array.isArray(val)) violations.push(`property "${label}" must be an object`)
+      else validateObject(spec, val, `${label}.`)
+    } else if (spec.type === 'array') {
+      if (!Array.isArray(val)) violations.push(`property "${label}" must be an array`)
+      else {
+        if (typeof spec.minItems === 'number' && val.length < spec.minItems) violations.push(`property "${label}" must contain at least ${spec.minItems} items`)
+        if (typeof spec.maxItems === 'number' && val.length > spec.maxItems) violations.push(`property "${label}" must contain at most ${spec.maxItems} items`)
+        if (spec.items !== undefined && spec.items !== null) {
+          for (const [index, item] of val.entries()) validateValue(spec.items, item, `${label}[${index}]`)
+        }
       }
+    }
+    if (spec.enum !== undefined && !spec.enum.includes(val)) {
+      violations.push(`property "${label}" must be one of ${JSON.stringify(spec.enum)}`)
     }
   }
 

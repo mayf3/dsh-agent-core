@@ -1,6 +1,6 @@
 import { TransportControlError } from './control.js'
 import { requestAccessToken, DEFAULT_TIMEOUT_MS } from './token.js'
-import { TransportBindingError, buildPath, buildQuery, buildRequestHeaders, createIdempotencyKey } from './binding.js'
+import { TransportBindingError, buildPath, buildQuery, buildRequestHeaders, createDerivedIdempotencyKey, createIdempotencyKey } from './binding.js'
 import {
   applyHttpBodyProjections,
   applyHttpReadBodyProjections,
@@ -167,8 +167,19 @@ export function createHttpTransport(opts = {}) {
     const scope = (manifest.requiredScopes || []).join(' ')
 
     // Idempotency-Key: generated in the trusted zone when the capability asks
-    // for it; reused verbatim on the 401 retry (server-side dedup).
-    const idempotencyKey = http.idempotencyKey ? createIdempotencyKey(manifest.id, clock, rand) : undefined
+    // for it; reused verbatim on the 401 retry (server-side dedup). A
+    // manifest derivation descriptor instead binds the key to the trusted
+    // credential clientId and exact request coordinates, never the body.
+    let idempotencyKey
+    if (http.idempotencyKey === true) idempotencyKey = createIdempotencyKey(manifest.id, clock, rand)
+    else if (http.idempotencyKey !== undefined && http.idempotencyKey !== false) {
+      try {
+        idempotencyKey = createDerivedIdempotencyKey(http.idempotencyKey, credential, args)
+      } catch (err) {
+        if (err instanceof TransportBindingError) return { errorCode: 'binding_error', detail: err.message }
+        throw err
+      }
+    }
 
     let accessToken
     try {

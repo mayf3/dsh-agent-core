@@ -1,4 +1,16 @@
-import { normalizeSchedule, parseAtToMs } from '../../scheduler/src/schedule.js'
+import { createRequire } from 'node:module'
+
+// The scheduler schedule layer depends on the optional `croner` package. Load
+// it only when a Scheduler schedule leaf is actually validated so importing
+// mapping.js (and the generic broker surface) does not eagerly require it.
+let scheduleModule
+function loadScheduleModule() {
+  if (scheduleModule === undefined) {
+    const require = createRequire(import.meta.url)
+    scheduleModule = require('../../scheduler/src/schedule.js')
+  }
+  return scheduleModule
+}
 
 const SCHEDULE_LEAVES = ['cron_expr', 'at', 'every_ms', 'timezone']
 const DELIVERY_LEAVES = ['delivery_target', 'destination', 'best_effort']
@@ -96,13 +108,22 @@ export function validateSchedulerArguments(operation, rawArgs, { nowMs = Date.no
 
     if (required.every((key) => present(args, key)) && forbidden.every((key) => !present(args, key))) {
       try {
-        if (kind === 'cron') normalizeSchedule({ kind: 'cron', expr: args.cron_expr, tz: args.timezone }, { nowMs })
-        if (kind === 'every') normalizeSchedule({ kind: 'every', everyMs: args.every_ms }, { nowMs })
+        if (kind === 'cron' || kind === 'every') {
+          const { normalizeSchedule } = loadScheduleModule()
+          if (kind === 'cron') normalizeSchedule({ kind: 'cron', expr: args.cron_expr, tz: args.timezone }, { nowMs })
+          if (kind === 'every') normalizeSchedule({ kind: 'every', everyMs: args.every_ms }, { nowMs })
+        }
       } catch (error) {
         violations.push(error instanceof Error ? error.message : String(error))
       }
       if (kind === 'at') {
-        const atMs = parseAtToMs(args.at, nowMs)
+        let atMs = null
+        try {
+          const { parseAtToMs } = loadScheduleModule()
+          atMs = parseAtToMs(args.at, nowMs)
+        } catch (error) {
+          violations.push(error instanceof Error ? error.message : String(error))
+        }
         if (atMs === null) violations.push('at must be a valid relative duration or ISO instant')
         else if (atMs <= nowMs) violations.push('at must normalize to an instant later than the mutation timestamp')
       }

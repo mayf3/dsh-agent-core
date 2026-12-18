@@ -9,6 +9,18 @@ import { withManagedWriteErrors } from './owner-obligation.js'
 import { withTransportErrors } from '../../transport.js'
 import { authErrors, baseErrors } from './definition-authoring.js'
 import { queryErrors } from './execute.js'
+import {
+  custodyArguments,
+  custodyErrorList,
+  decisionRoutingArguments,
+  decisionRoutingCommonErrorCodes,
+  decisionRoutingErrorList,
+  decisionRoutingIdempotencyKey,
+  decisionRoutingReadArguments,
+  putCustodyErrorCodes,
+  putDecisionRoutingErrorCodes,
+  withDecisionRoutingErrors,
+} from './assistance-followup.js'
 
 const uuid = (description) => ({ type: 'string', description: description + ' (UUID).' })
 const limit = {
@@ -17,14 +29,14 @@ const limit = {
   description: 'Page size, 1-100 (server default when omitted).',
 }
 
-const readErrors = [
+const readErrors = withDecisionRoutingErrors([
   ...baseErrors, ...authErrors, ...queryErrors,
   { code: 'assistance_case_not_found_or_not_visible', description: 'Case is absent or not visible.' },
   { code: 'invalid_pagination', description: 'Pagination is invalid.' },
   { code: 'invalid_cursor', description: 'Cursor is malformed or incomplete.' },
-]
+], [...decisionRoutingCommonErrorCodes, 'not_domain_owner', 'storage_error'])
 
-const actionErrors = [
+const actionErrors = withDecisionRoutingErrors([
   ...baseErrors, ...authErrors,
   { code: 'principal_not_found', description: 'Caller principal is not registered.' },
   { code: 'principal_disabled', description: 'Caller principal is disabled.' },
@@ -39,7 +51,7 @@ const actionErrors = [
   { code: 'command_still_processing', description: 'Idempotent command is still processing.' },
   { code: 'internal_consistency_error', description: 'Downstream consistency failure.' },
   { code: 'service_unavailable', description: 'Downstream storage unavailable.' },
-]
+], [...decisionRoutingCommonErrorCodes, ...putDecisionRoutingErrorCodes, ...putCustodyErrorCodes])
 
 const payload = (label) => ({
   type: 'object',
@@ -102,6 +114,17 @@ export const workflowAssistanceReadManifest = withTransportErrors({
     http: {
       target: 'svc-workflow', method: 'GET',
       path: '/internal/v1/assistance-cases/{assistanceCaseId}',
+      pathParams: ['assistanceCaseId'],
+    },
+  }, {
+    name: 'decision_routing',
+    description: 'Read the current decision routing for a visible assistance case.',
+    arguments: decisionRoutingReadArguments,
+    result: { type: 'json' },
+    errors: ['invalid_arguments', ...decisionRoutingCommonErrorCodes, 'not_domain_owner', 'storage_error'],
+    http: {
+      target: 'svc-workflow', method: 'GET',
+      path: '/internal/v1/assistance-cases/{assistanceCaseId}/decision-routing',
       pathParams: ['assistanceCaseId'],
     },
   }],
@@ -208,7 +231,9 @@ export const workflowAssistanceActionManifest = withTransportErrors(withManagedW
     },
     result: { type: 'json' },
     errors: ['invalid_arguments', 'not_domain_owner', 'assistance_case_not_found_or_not_visible',
-      'assistance_status_conflict', 'workflow_state_version_conflict'],
+      'assistance_status_conflict', 'workflow_state_version_conflict',
+      'decision_routing_guard_failed', 't3_escalation_locked', 'managed_routing_not_applicable',
+      'unavailable', 'assistance_open'],
     http: {
       target: 'svc-workflow', method: 'POST',
       path: '/internal/v1/assistance-cases/{assistanceCaseId}/escalate-to-human',
@@ -275,6 +300,41 @@ export const workflowAssistanceActionManifest = withTransportErrors(withManagedW
       pathParams: ['assistanceCaseId'],
       body: ['definitionVersionId', 'contextPayload', 'acceptanceTransitionId', 'expectedWorkflowStateVersion'],
       idempotencyKey: true,
+    },
+  }, {
+    name: 'decision_routing',
+    description:
+      'Record the latest managed decision routing revision for an open assistance case. '
+      + 'PERSONAL_DECISION requires questionDraft; every other classification forbids a non-null questionDraft. '
+      + 'The trusted Broker derives the publication Idempotency-Key from the exact case and versions; '
+      + 'never supply identity, host, auth headers, or an idempotency key.',
+    arguments: decisionRoutingArguments,
+    result: { type: 'json' },
+    errors: decisionRoutingErrorList,
+    http: {
+      target: 'svc-workflow', method: 'PUT',
+      path: '/internal/v1/assistance-cases/{assistanceCaseId}/decision-routing',
+      pathParams: ['assistanceCaseId'],
+      body: [
+        'expectedWorkflowStateVersion', 'expectedDecisionRevision', 'classification',
+        'evidenceRefs', 'disposition', 'questionDraft',
+      ],
+      idempotencyKey: decisionRoutingIdempotencyKey,
+    },
+  }, {
+    name: 'custody',
+    description:
+      'Acknowledge responsibility or waiting custody for a current positive decision routing revision. '
+      + 'The caller must be the eligible actor matching the latest offer; supply only custodyState and optional receiptRef. '
+      + 'The exact requestId path value is the original custody request key.',
+    arguments: custodyArguments,
+    result: { type: 'json' },
+    errors: custodyErrorList,
+    http: {
+      target: 'svc-workflow', method: 'PUT',
+      path: '/internal/v1/assistance-cases/{assistanceCaseId}/decision-routing/{decisionRevision}/custody/{requestId}',
+      pathParams: ['assistanceCaseId', 'decisionRevision', 'requestId'],
+      body: ['custodyState', 'receiptRef'],
     },
   }],
 }))
