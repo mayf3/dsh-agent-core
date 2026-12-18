@@ -20,7 +20,7 @@
 
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { auditTimerEscalation, safeTimerIdentifier, workflowTimerEscalationEnabled } from '../../workflow-execution/src/timer-escalation.js'
+import { auditTimerEscalation, safeTimerIdentifier, workflowTimerEscalationEnabled } from '../../workflow-execution/src/recovery/timer-escalation.js'
 import { hrEscalationRequestDigest, hrEscalationRequestId } from './hr-escalation-wakes.js'
 import {
   HR_ESCALATION_RECORD_VERSION, HR_ESCALATION_RECORD_KIND, HR_ESCALATION_WAKE_STATES,

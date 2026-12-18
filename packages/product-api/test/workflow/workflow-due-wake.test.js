@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { handleWorkflowDueWakeRequest, WORKFLOW_DUE_WAKE_PATH } from '../src/workflow-execution-routes.js'
+import { handleWorkflowDueWakeRequest, WORKFLOW_DUE_WAKE_PATH } from '../../src/workflow-execution-routes.js'
 
 const BEARER = 'A'.repeat(48)
 const sha256 = (value) => createHash('sha256').update(value).digest('hex')

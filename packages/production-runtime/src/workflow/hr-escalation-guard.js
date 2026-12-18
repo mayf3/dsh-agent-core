@@ -11,7 +11,7 @@
  * never becomes Svc business authority.
  */
 
-import { auditTimerEscalation, workflowTimerEscalationEnabled } from '../../../workflow-execution/src/timer-escalation.js'
+import { auditTimerEscalation, workflowTimerEscalationEnabled } from '../../../workflow-execution/src/recovery/timer-escalation.js'
 import { validateHrEscalationWakePayload } from '../../../product-api/src/hr-escalation-wakes.js'
 
 export const HR_ESCALATION_STOP_NOOP = 'STOP_NOOP'

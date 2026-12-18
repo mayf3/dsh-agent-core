@@ -5,7 +5,7 @@ import {
 } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { isAbsolute, join, resolve } from 'node:path'
-import { safeTimerIdentifier } from '../../workflow-execution/src/timer-escalation.js'
+import { safeTimerIdentifier } from '../../workflow-execution/src/recovery/timer-escalation.js'
 
 import {
   hrEscalationRequestDigest,

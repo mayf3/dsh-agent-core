@@ -41,7 +41,7 @@
  */
 
 import { isLegacyHrPollingJob } from '../../scheduler/src/store/hr-polling.js'
-import { workflowTimerEscalationEnabled } from '../../workflow-execution/src/timer-escalation.js'
+import { workflowTimerEscalationEnabled } from '../../workflow-execution/src/recovery/timer-escalation.js'
 import { createScheduledReceiptBudget } from '../../agent-router/src/process/scheduler-receipt.js'
 import {
   EXECUTION_UNRUNNABLE_ERROR_CODES,

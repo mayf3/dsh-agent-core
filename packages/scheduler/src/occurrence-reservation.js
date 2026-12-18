@@ -6,7 +6,6 @@ import {
   structuredCollisionError,
 } from './occurrence-model.js'
 import { hasNonTerminalOccurrence, naturalCandidate, retryCandidate } from './eligibility.js'
-import { isLegacyHrPollingJob } from './store/hr-polling.js'
 
 export const AGENT_TURN_SAFETY_TIMEOUT_MS = 3600 * 1000
 
@@ -45,7 +44,6 @@ export async function reserveOccurrence(candidate, onRejection = () => {}) {
     const job = latest.jobs.find((entry) => entry.id === candidate.job.id)
     const refuse = (reason) => { onRejection(reason); return { value: null } }
     if (!job || !job.enabled) return refuse('job_missing_or_disabled')
-    if (this.workflowTimerEscalationEnabled && isLegacyHrPollingJob(job)) return refuse('hr_polling_disabled')
     if (job.scheduleRevision !== candidate.job.scheduleRevision) return refuse('schedule_revision_changed')
     if (latest.fences[job.id] !== undefined) return refuse('fenced_outcome_unknown_in_flight')
     if (hasNonTerminalOccurrence(latest.occurrences, job.id)) return refuse('non_terminal_occurrence_in_flight')

@@ -10,7 +10,7 @@ import {
 import { OwnerLock } from './store/lock.js'
 import { storeMigrationMethods } from './store/store-migration.js'
 import { guardHrPollingMutation } from './store/hr-polling.js'
-import { workflowTimerEscalationEnabled } from '../../workflow-execution/src/timer-escalation.js'
+import { workflowTimerEscalationEnabled } from '../../workflow-execution/src/recovery/timer-escalation.js'
 
 export const STORE_VERSION = 3
 export const UPGRADEABLE_VERSIONS = new Set([1, 2])

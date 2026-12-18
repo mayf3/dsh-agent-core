@@ -43,7 +43,7 @@ import { apply as applyRouter, RECOGNIZED_PROXY_ENV_KEYS } from '../../agent-rou
 import { mountBrokerGateway } from './broker-composition.js'
 import { prepareSchedulerRuntime } from './scheduler/composition-runtime.js'
 import { mountIdentityCapabilityRuntime } from './identity/capability-runtime.js'
-import { workflowTimerEscalationEnabled } from '../../workflow-execution/src/timer-escalation.js'
+import { workflowTimerEscalationEnabled } from '../../workflow-execution/src/recovery/timer-escalation.js'
 import { mountWorkflowCapabilityRuntime } from './workflow/capability-runtime.js'
 // WPB R2-A port（B3）：恢复失败观察者（gate5b-redacted-facts/v1，evidence-only）。
 import { createRecoveryFailureObserver, recoveryFailureExportConfig } from './recovery-failure-observer.js'

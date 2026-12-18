@@ -12,8 +12,8 @@ import { spawnSync } from 'node:child_process'
 import {
   apply, createHrEscalationWakeAccess, createHrEscalationWakeStore,
   HR_ESCALATION_WAKE_PATH, hrEscalationRequestId, handleHrEscalationWakeRequest, runHrEscalationStartupRecovery,
-} from '../src/index.js'
-import { createStubTokenVerifier } from '../src/scheduler-auth.js'
+} from '../../src/index.js'
+import { createStubTokenVerifier } from '../../src/scheduler-auth.js'
 
 const service = { principalId: 'svc-workflow', principalType: 'service', clientId: 'client-workflow' }
 const principal = { ...service, scopes: new Set(['workflow.execute']) }
@@ -218,7 +218,7 @@ test('corrupt storage, incomplete acceptance or thrown storage errors never rece
 
 test('crash after acceptance and processor acquisition resumes once, despite concurrent recovery', async t => {
   const dir = privateDir(t)
-  const moduleUrl = new URL('../src/hr-escalation-store.js', import.meta.url)
+  const moduleUrl = new URL('../../src/hr-escalation-store.js', import.meta.url)
   const child = spawnSync(process.execPath, ['--input-type=module', '-e', `
     import { createHrEscalationWakeStore } from '${moduleUrl.href}'
     const store = createHrEscalationWakeStore({ dir: ${JSON.stringify(dir)} })

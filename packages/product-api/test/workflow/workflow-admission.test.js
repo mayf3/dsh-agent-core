@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { generateKeyPairSync, sign } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
-import { createWorkflowAdmissionHandler } from '../src/workflow-admission.js'
+import { createWorkflowAdmissionHandler } from '../../src/workflow-admission.js'
 
 // AGENT_CORE_INTERNAL_AGENT_DIRECTORY_V1 fixtures: real RS256 tokens against
 // the fake JWKS seam; agent AND service callers are directory-eligible, with

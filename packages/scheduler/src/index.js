@@ -5,21 +5,16 @@
  *   - Scheduler engine (V3 occurrence execution semantics + domain operations)
  *   - JobStore (single versioned state document v3: jobs/occurrences/fences,
  *     atomic persistence, v1/v2->v3 upgrade + no-downgrade guard, run evidence log)
- *   - occurrence model (deterministic identity, record schema, state machine)
- *   - eligibility (due/next/retry computation from definition + ledger)
- *   - domain control ops (create/update/enable/disable/delete/submitOneShot/
- *     reconcileOccurrence — control-only)
- *   - job model (normalizeJob / toPublicJob)
- *   - schedule evaluation (cron/at/every + stagger)
- *   - injectable invocation + delivery seams + fakes
- *   - OpenClaw job import (definition-only mapping + guarded write)
+ *   - occurrence and job models, eligibility, scheduling and control ops
+ *   - invocation and delivery seams, fakes and guarded OpenClaw import
  *
  * Zero Feishu SDK, zero distributed stack, zero Router/agent knowledge:
  * the engine talks to agents and channels exclusively through the injected
  * seams (src/seams.js).
  */
 
-export { Scheduler, AGENT_TURN_SAFETY_TIMEOUT_MS, TIMEOUT_ERROR_TEXT } from './scheduler.js'
+export { Scheduler } from './store/scheduler-policy.js'
+export { AGENT_TURN_SAFETY_TIMEOUT_MS, TIMEOUT_ERROR_TEXT } from './scheduler.js'
 export { JobStore, STORE_VERSION } from './store.js'
 export { createSelfOpsAccess, deriveSelfReconcileOperationId } from './self-ops/index.js'
 export { normalizeJob, normalizeState, toPublicJob, cloneJob, DELIVERY_MODES, RUN_STATUSES } from './job-model.js'

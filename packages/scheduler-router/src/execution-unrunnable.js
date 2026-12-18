@@ -12,7 +12,7 @@
  * redacted reconciliation log. Credentials are never logged or echoed.
  */
 
-import { workflowTimerEscalationEnabled, auditTimerEscalation, safeTimerIdentifier } from '../../workflow-execution/src/timer-escalation.js'
+import { workflowTimerEscalationEnabled, auditTimerEscalation, safeTimerIdentifier } from '../../workflow-execution/src/recovery/timer-escalation.js'
 
 const httpReporters = new WeakSet()
 

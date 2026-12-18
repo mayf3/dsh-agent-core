@@ -1,23 +1,33 @@
 import { normalizeJob, toPublicJob } from './job-model.js'
-import { workflowTimerEscalationEnabled } from '../../workflow-execution/src/timer-escalation.js'
-import { suppressHrPolling } from './store/hr-polling.js'
 import { applyTransition, rebuildFences } from './occurrence-model.js'
 import { classifyAdmissionFailure, createAdmissionIsolation, recordStaleSupersession } from './watchdog/admission-isolation.js'
 import {
   DEFAULT_AT_CATCHUP_GRACE_MS,
   deriveJobStateSummary,
   hasNonTerminalOccurrence,
+  isTerminalRecord,
   naturalCandidate,
   retryCandidate,
 } from './eligibility.js'
 import {
   accountDowntimeSlots,
   createSlotAccountingCursor,
-  jobSlotAccountingFloorMs,
   latestPastSlot,
   recordSlotAccounting,
 } from './watchdog/slot-accounting.js'
+import { MIN_REFIRE_GAP_MS } from './schedule.js'
 import { orderJobsByLastAdmission } from './admission-order.js'
+
+function jobSlotAccountingFloorMs(job, occurrences) {
+  const activation = Number.isFinite(job.revisionActivatedAtMs) ? job.revisionActivatedAtMs : job.createdAtMs
+  let floor = activation
+  for (const record of occurrences) {
+    if (record.jobId !== job.id || !isTerminalRecord(record)) continue
+    const end = record.terminationSettlement?.committedAt ?? record.endedAt ?? record.admittedAt
+    if (Number.isFinite(end) && end + MIN_REFIRE_GAP_MS > floor) floor = end + MIN_REFIRE_GAP_MS
+  }
+  return floor
+}
 import {
   createJobOp,
   updateJobOp,
@@ -55,9 +65,6 @@ export class Scheduler {
       throw new TypeError('Scheduler: invoker (invokeAgent seam) is required')
     }
     this.store = deps.store
-    this.workflowTimerEscalationEnabled = workflowTimerEscalationEnabled(
-      deps.workflowTimerEscalationEnabled === undefined ? this.store : deps,
-    )
     this.invoker = typeof deps.invoker === 'function'
       ? { invokeAgent: deps.invoker, assertRunnable: deps.invoker.assertRunnable }
       : deps.invoker
@@ -108,11 +115,6 @@ export class Scheduler {
       nowMs: this.nowMs,
       recordSlot: (job, slot, classification, reason) => this._recordSlot(job, slot, classification, reason),
     })
-  }
-
-  get doc() { return this._doc }
-  set doc(snapshot) {
-    this._doc = this.workflowTimerEscalationEnabled ? suppressHrPolling(snapshot) : snapshot
   }
 
   async load() {
@@ -440,20 +442,35 @@ export class Scheduler {
     return this.doc.fences[jobId] !== undefined
   }
 
-  async _changeJob(operation, ...args) {
-    const result = await operation(this.store, ...args, {
-      nowMs: this.nowMs(), workflowTimerEscalationEnabled: this.workflowTimerEscalationEnabled,
-    })
+  async createJob(input) {
+    const result = await createJobOp(this.store, input, { nowMs: this.nowMs() })
     await this.load()
     return result
   }
 
-  createJob(input) { return this._changeJob(createJobOp, input) }
-  updateJob(id, patch) { return this._changeJob(updateJobOp, id, patch) }
-  enableJob(id) { return this._changeJob(enableJobOp, id) }
-  disableJob(id) { return this._changeJob(disableJobOp, id) }
-  deleteJob(id) { return this._changeJob(deleteJobOp, id) }
-  submitOneShot(input) { return this._changeJob(submitOneShotOp, input) }
+  async updateJob(id, patch) {
+    const result = await updateJobOp(this.store, id, patch, { nowMs: this.nowMs() })
+    await this.load()
+    return result
+  }
+
+  async enableJob(id) {
+    const result = await enableJobOp(this.store, id, { nowMs: this.nowMs() })
+    await this.load()
+    return result
+  }
+
+  async disableJob(id) {
+    const result = await disableJobOp(this.store, id, { nowMs: this.nowMs() })
+    await this.load()
+    return result
+  }
+
+  async deleteJob(id) {
+    const result = await deleteJobOp(this.store, id)
+    await this.load()
+    return result
+  }
 
   async listJobs() {
     return this.doc.jobs.map((job) => ({
@@ -465,6 +482,12 @@ export class Scheduler {
   async getJob(id) {
     const job = this.doc.jobs.find((entry) => entry.id === id)
     return job ? { ...toPublicJob(job), fenced: this.doc.fences[job.id] !== undefined } : undefined
+  }
+
+  async submitOneShot(input) {
+    const result = await submitOneShotOp(this.store, input, { nowMs: this.nowMs() })
+    await this.load()
+    return result
   }
 
   async readRunEvidence({ limit } = {}) {

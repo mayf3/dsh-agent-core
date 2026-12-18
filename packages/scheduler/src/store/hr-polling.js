@@ -1,4 +1,4 @@
-import { workflowTimerEscalationEnabled } from '../../../workflow-execution/src/timer-escalation.js'
+import { workflowTimerEscalationEnabled } from '../../../workflow-execution/src/recovery/timer-escalation.js'
 
 // CTR-WTE-005/008. Stable dispatcher identities in the scheduler inventory
 // (business-recon-20261108-evidence.json). A display name or a prompt is

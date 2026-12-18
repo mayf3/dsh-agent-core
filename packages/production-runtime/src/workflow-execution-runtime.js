@@ -17,7 +17,7 @@
  */
 
 import { createWorkflowRunDelivery } from './workflow/run-delivery.js'
-import { workflowTimerEscalationEnabled } from '../../workflow-execution/src/timer-escalation.js'
+import { workflowTimerEscalationEnabled } from '../../workflow-execution/src/recovery/timer-escalation.js'
 import { AdmissionPauseControl, createDependencyBackoff, ExecutionLedger, createWorkflowExecutionEngine, createForumProjection, DEFAULT_MAX_ATTEMPTS_PER_VISIT } from '../../workflow-execution/src/index.js'
 import { resolveCredentialMetadata } from '../../broker/src/credential-store.js'
 import { normalizeDueIntent } from '../../workflow-execution/src/judgment.js'

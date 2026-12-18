@@ -12,7 +12,7 @@
 import { createHash } from 'node:crypto'
 import {
   auditTimerEscalation, safeTimerIdentifier, workflowTimerEscalationEnabled,
-} from '../../workflow-execution/src/timer-escalation.js'
+} from '../../workflow-execution/src/recovery/timer-escalation.js'
 
 export const HR_ESCALATION_WAKE_PATH = '/workflow-execution/hr-escalation-wakes'
 export const HR_ESCALATION_PHASE = 'HR_ESCALATION'

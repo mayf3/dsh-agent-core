@@ -34,10 +34,10 @@ async function fixture(t) {
     for (const engine of engines) await engine.stop()
     await rm(dir, { recursive: true, force: true })
   })
-  function create(options = {}) {
+  function create(options = {}, engineOptions = {}) {
     const store = new JobStore(path, { clock: nowMs, ...options })
     const invoker = createFakeInvoker()
-    const engine = new Scheduler({ store, invoker, nowMs })
+    const engine = new Scheduler({ store, invoker, nowMs, ...engineOptions })
     engines.push(engine)
     return { engine, invoker, store }
   }
@@ -119,6 +119,37 @@ test('domain-specific job IDs are exact and gated, including the locked admissio
   assert.equal(await engine.tick(), 1)
   await engine.whenIdle()
   assert.deepEqual(invoker.calls.map(call => call.jobId), ['tenant-12'])
+})
+
+test('locked HR policy uses the latest definition and preserves prior reservations on replay', async t => {
+  const { create, clock } = await fixture(t)
+  const writer = create()
+  const job = await writer.engine.createJob(makeJob({ logicalKey: 'ordinary' }))
+  const { engine, store } = create({}, {
+    workflowTimerEscalationEnabled: true,
+    nowMs() { return this.store.clock() },
+  })
+  await engine.start({ autoStart: false, catchup: false })
+  clock.time = 61_000
+  const candidate = { kind: 'natural', job, nominalScheduledAt: 60_000 }
+  // A different writer re-keys the selected job without a schedule revision bump.
+  await writer.engine.updateJob(job.id, { logicalKey })
+  let reason
+  assert.equal(await engine._reserve(candidate, value => { reason = value }), null)
+  assert.equal(reason, 'hr_polling_disabled')
+  assert.deepEqual((await store.loadDoc({ force: true })).occurrences, [])
+
+  await writer.engine.updateJob(job.id, { logicalKey: 'ordinary' })
+  const first = await engine._reserve(candidate)
+  assert.equal(first.deduped, false)
+  await writer.engine.updateJob(job.id, { logicalKey })
+  const replay = await engine._reserve(candidate)
+  assert.equal(replay.deduped, true)
+  assert.equal(replay.record.occurrenceId, first.record.occurrenceId)
+  assert.equal((await engine.getJob(job.id)).enabled, false)
+  const durable = await store.loadDoc({ force: true })
+  assert.equal(durable.jobs[0].enabled, true)
+  assert.equal(durable.occurrences.length, 1)
 })
 
 test('compatibility writes cannot unmask an existing poller by re-keying its generated ID', async t => {

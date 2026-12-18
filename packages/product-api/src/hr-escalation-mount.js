@@ -1,4 +1,4 @@
-import { workflowTimerEscalationEnabled } from '../../workflow-execution/src/timer-escalation.js'
+import { workflowTimerEscalationEnabled } from '../../workflow-execution/src/recovery/timer-escalation.js'
 import { createHrEscalationWakeAccess } from './hr-escalation-store.js'
 import { handleHrEscalationWakeRequest, HrEscalationHttpError } from './hr-escalation-wakes.js'
 

@@ -8,7 +8,7 @@ import { mountDevelopmentExecutionRuntime } from '../development-execution-runti
 import { mountFixedOperationRuntime } from '../fixed-operation-runtime.js'
 import { projectExecutionTrace } from '../../../workflow-execution/src/projection.js'
 import { projectExecutionAttention } from '../../../workflow-execution/src/attention.js'
-import { workflowTimerEscalationEnabled } from '../../../workflow-execution/src/timer-escalation.js'
+import { workflowTimerEscalationEnabled } from '../../../workflow-execution/src/recovery/timer-escalation.js'
 import { createHrEscalationProcessor } from './hr-escalation-guard.js'
 import { createHrEscalationWakeAccess } from '../../../product-api/src/hr-escalation-store.js'
 
