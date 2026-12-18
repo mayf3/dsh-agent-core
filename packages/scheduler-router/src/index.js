@@ -41,6 +41,29 @@
  */
 
 import { createScheduledReceiptBudget } from '../../agent-router/src/process/scheduler-receipt.js'
+import {
+  EXECUTION_UNRUNNABLE_ERROR_CODES,
+  EXECUTION_UNRUNNABLE_PATH,
+  buildExecutionUnrunnablePayload,
+  createExecutionUnrunnableReporter,
+  executionUnrunnableIdempotencyKey,
+  extractWorkflowCoordinates,
+  isDeterministicUnrunnableError,
+  resolveExecutionUnrunnableContext,
+  resolveExecutionUnrunnableReporter,
+} from './execution-unrunnable.js'
+
+export {
+  EXECUTION_UNRUNNABLE_ERROR_CODES,
+  EXECUTION_UNRUNNABLE_PATH,
+  buildExecutionUnrunnablePayload,
+  createExecutionUnrunnableReporter,
+  executionUnrunnableIdempotencyKey,
+  extractWorkflowCoordinates,
+  isDeterministicUnrunnableError,
+  resolveExecutionUnrunnableContext,
+  resolveExecutionUnrunnableReporter,
+}
 
 // Process-lifetime defense in depth. Cross-process durability remains the
 // Scheduler occurrence ledger + AgentProcess caller-correlation authority.
@@ -141,6 +164,56 @@ export function createRouterInvoker(router, opts = {}) {
   const definition = opts?.definition
   const calls = []
   const admissions = opts?.admissions ?? PROCESS_ADMISSIONS
+  const unrunnableReporter = resolveExecutionUnrunnableReporter(opts)
+  const unrunnableReportTimeoutMs = Number.isFinite(opts?.executionUnrunnableTimeoutMs)
+    && opts.executionUnrunnableTimeoutMs > 0
+    ? opts.executionUnrunnableTimeoutMs
+    : 5_000
+  const unrunnableClock = typeof opts?.clock === 'function' ? opts.clock : () => Date.now()
+
+  async function reportExecutionUnrunnable({ request, error }) {
+    if (unrunnableReporter === null) return undefined
+    const context = resolveExecutionUnrunnableContext({ request, error })
+    if (context === null) return undefined
+    let payload
+    try {
+      payload = buildExecutionUnrunnablePayload(context, { clock: unrunnableClock })
+    } catch (buildError) {
+      return {
+        ok: false,
+        skipped: true,
+        code: 'invalid_arguments',
+        error: String(buildError?.message ?? buildError).slice(0, 200),
+      }
+    }
+    let timer
+    try {
+      const reportPromise = Promise.resolve().then(() => unrunnableReporter(payload))
+      const timeoutPromise = new Promise((resolveTimeout) => {
+        timer = setTimeout(() => {
+          resolveTimeout({
+            ok: false,
+            stopped: true,
+            timeout: true,
+            code: 'report_timeout',
+            idempotencyKey: payload.idempotencyKey,
+            payload,
+          })
+        }, unrunnableReportTimeoutMs)
+      })
+      return await Promise.race([reportPromise, timeoutPromise])
+    } catch (reportError) {
+      return {
+        ok: false,
+        code: 'report_failed',
+        error: String(reportError?.message ?? reportError).slice(0, 200),
+        idempotencyKey: payload.idempotencyKey,
+        payload,
+      }
+    } finally {
+      if (timer !== undefined) clearTimeout(timer)
+    }
+  }
 
   /**
    * Runnable-agent check: unknown OR disabled -> structured rejection, so
@@ -250,6 +323,12 @@ export function createRouterInvoker(router, opts = {}) {
       calls.push(call)
       return outcome
     } catch (error) {
+      // CTR-WTE-003: deterministic pre-start unavailability of a managed
+      // workflow target is reported to Svc immediately (bounded retry/timeout
+      // inside the reporter). Reporting never rewrites the scheduler outcome.
+      const executionUnrunnableReport = isDeterministicUnrunnableError(error)
+        ? await reportExecutionUnrunnable({ request, error })
+        : undefined
       const envelope = error?.envelope ?? null
       const explicitlyUnknown = error?.status === 'outcome_unknown' || envelope === 'outcome_unknown'
       const terminationEvidence = error?.terminationEvidence ?? error?.evidence?.terminationEvidence
@@ -310,6 +389,10 @@ export function createRouterInvoker(router, opts = {}) {
             : provenTerminal || (routerFailed && terminationEvidence !== undefined && terminationEvidence !== null)
               ? { evidence: { terminationEvidence } }
               : {}),
+      }
+      if (executionUnrunnableReport !== undefined) {
+        outcome.executionUnrunnable = executionUnrunnableReport
+        call.executionUnrunnable = executionUnrunnableReport
       }
       call.outcome = outcome
       call.aborted = aborted

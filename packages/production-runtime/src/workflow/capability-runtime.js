@@ -8,6 +8,7 @@ import { mountDevelopmentExecutionRuntime } from '../development-execution-runti
 import { mountFixedOperationRuntime } from '../fixed-operation-runtime.js'
 import { projectExecutionTrace } from '../../../workflow-execution/src/projection.js'
 import { projectExecutionAttention } from '../../../workflow-execution/src/attention.js'
+import { createHrEscalationWakeAccess } from '../../../product-api/src/hr-escalation-store.js'
 
 /** Mount the existing execution capabilities and their Workflow projections. */
 export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts, recoveryObserver }) {
@@ -50,6 +51,62 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
     const result = project(attempts)
     return result !== null && ledgerRead.tailIncomplete ? { ...result, ledgerRead } : result
   })
+  // AGENT_CORE_TIMER_ESCALATION_V1 CTR-WTE-001/002: optional event-driven HR
+  // escalation wake ingress. Mount the durable acceptance store only when
+  // explicitly configured (default-off Phase 1 per CTR-WTE-008); startup
+  // recovery scans accepted-undispatched records and continues them under the
+  // single processor lock.
+  const hrConfig = opts?.hrEscalation ?? opts?.workflowExecution?.hrEscalation ?? null
+  let hrEscalationAccess = null
+  if (hrConfig !== null && typeof hrConfig === 'object' && hrConfig.enabled !== false) {
+    const dir = typeof hrConfig.dir === 'string' && hrConfig.dir !== ''
+      ? hrConfig.dir
+      : (typeof layout.workflowExecutionDir === 'string' && layout.workflowExecutionDir !== ''
+          ? `${layout.workflowExecutionDir}/hr-escalation-wakes`
+          : null)
+    if (dir !== null) {
+      try {
+        hrEscalationAccess = createHrEscalationWakeAccess({
+          dir,
+          trustedSvc: hrConfig.trustedSvc ?? (hrConfig.servicePrincipalId ? hrConfig : null),
+          ...(hrConfig.clock === undefined ? {} : { clock: hrConfig.clock }),
+          ...(hrConfig.processorLockTimeoutMs === undefined ? {} : { processorLockTimeoutMs: hrConfig.processorLockTimeoutMs }),
+          log,
+        })
+        const recoveryDeliver = typeof hrConfig.deliver === 'function'
+          ? hrConfig.deliver
+          : (typeof hrConfig.recover === 'function' ? hrConfig.recover : null)
+        if (recoveryDeliver !== null) {
+          hrEscalationAccess.recoverUndispatched({
+            deliver: recoveryDeliver,
+            ...(hrConfig.lockTimeoutMs === undefined ? {} : { lockTimeoutMs: hrConfig.lockTimeoutMs }),
+          }).then((result) => {
+            log.log?.(`workflow-execution: HR escalation startup recovery ${JSON.stringify(result)}`)
+          }, (error) => {
+            log.error?.(`workflow-execution: HR escalation startup recovery failed: ${error?.message ?? error}`)
+          })
+        } else {
+          hrEscalationAccess.scanRecovery().then((result) => {
+            if (result?.ok) {
+              log.log?.(`workflow-execution: HR escalation startup scan acceptedUndispatched=${result.acceptedUndispatched.length} corrupt=${result.corrupt.length}`)
+            } else {
+              log.warn?.(`workflow-execution: HR escalation startup scan failed: ${result?.code ?? 'storage_error'}`)
+            }
+          }, (error) => {
+            log.error?.(`workflow-execution: HR escalation startup scan failed: ${error?.message ?? error}`)
+          })
+        }
+        ctx.provide('hrEscalationWakeAccess', hrEscalationAccess)
+        if (hrEscalationAccess.trustedSvc !== null) {
+          ctx.provide('hrEscalationTrustedSvc', hrEscalationAccess.trustedSvc)
+        }
+      } catch (error) {
+        log.warn?.(`workflow-execution: HR escalation store unavailable: ${error?.message ?? error}`)
+        hrEscalationAccess = null
+      }
+    }
+  }
+
   ctx.provide('workflowExecutionAccess', {
     traces: ({ workflowInstanceId, nodeVisitId } = {}) => inspectProjection(
       attempts => projectExecutionTrace(attempts, { workflowInstanceId, nodeVisitId })),
@@ -62,6 +119,10 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
       return workflowExecution.engine.kick()
     },
     ownerAssistanceWake: (payload) => workflowExecution.wakeOwnerAssistance(payload),
+    ...(hrEscalationAccess === null ? {} : {
+      hrEscalationWake: (payload, context) => hrEscalationAccess.hrEscalationWake(payload, context),
+      hrEscalationTrustedSvc: hrEscalationAccess.trustedSvc,
+    }),
     // WPB R2-A port：itops Scheduler-occurrence 控制面（无 Agent/Broker 工具暴露）。
     ...(workflowExecution.dueWakeEnabled ? { wakeDue: workflowExecution.wakeDue } : {}),
     pauseAdmission: (reason) => workflowExecution.pauseAdmission(reason),
@@ -69,5 +130,6 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
     admissionStatus: () => workflowExecution.admissionStatus(),
   })
 
+  workflowExecution.hrEscalationAccess = hrEscalationAccess
   return workflowExecution
 }
