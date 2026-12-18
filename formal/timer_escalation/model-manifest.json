@@ -1,0 +1,189 @@
+{
+  "schema_version": 1,
+  "spec_id": "AGENT_CORE_TIMER_ESCALATION_V1",
+  "slice": "Stage 1.5 HR Escalation Fence",
+  "model": "HrEscalationFence",
+  "namespace": "DshAgentCore.HrEscalationFence",
+  "model_file": "HrEscalationFence.lean",
+  "toolchain_file": "lean-toolchain",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "imports": [
+    "Std"
+  ],
+  "allowed_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "forbidden_source_tokens": [
+    "sorry",
+    "admit",
+    "axiom",
+    "native_decide",
+    "unsafe",
+    "partial",
+    "run_tac",
+    "run_elab",
+    "implemented_by"
+  ],
+  "contracts": [
+    {
+      "id": "CTR-WTE-001",
+      "title": "Restricted HR escalation wake entry, trusted Svc auth and closed payload fence",
+      "theorems": [
+        "accepted_request_passes_closed_payload_fence",
+        "method_rejection_405_zero_persistence",
+        "authentication_failure_401_403_zero_persistence",
+        "forbidden_403_zero_persistence",
+        "malformed_payload_rejection_400_zero_persistence"
+      ]
+    },
+    {
+      "id": "CTR-WTE-002",
+      "title": "Durable acceptance before ACK, idempotent dedup, conflict/storage rejection and crash-recovery dispatch",
+      "theorems": [
+        "findRecord_mem",
+        "findRecord_key_eq",
+        "findRecord_none_not_mem_keys",
+        "admissionInv_init",
+        "admissionInv_step",
+        "admissionInv_reachable",
+        "task_spawn_at_most_once",
+        "reachable_ok_response_has_stored_record",
+        "accepted_request_has_durable_record",
+        "non_acceptance_zero_persistence",
+        "same_key_same_payload_reuses_without_duplicate_task",
+        "same_key_different_payload_conflict_no_overwrite",
+        "storage_failure_returns_503_without_ack",
+        "keysOf_setRecordState",
+        "findRecord_setRecordState",
+        "findRecord_setRecordState_ne_eq",
+        "dispatchInv_init",
+        "dispatchInv_resume",
+        "dispatchInv_complete",
+        "dispatchInv_reachable",
+        "dispatched_or_completed_never_resumed",
+        "restart_recovery_resumes_pending_once"
+      ]
+    },
+    {
+      "id": "CTR-WTE-003",
+      "title": "execution-unrunnable deterministic idempotency key, bounded retry and immediate 409 stop",
+      "theorems": [
+        "idempotency_key_deterministic",
+        "idempotency_key_binds_fields",
+        "idempotency_key_injective",
+        "feedbackInv_init",
+        "feedback_next_key",
+        "feedbackInv_step",
+        "feedbackInv_reachable",
+        "feedback_attempts_bounded",
+        "stopped_has_no_feedback_step",
+        "conflict_stops_immediately",
+        "feedback_step_preserves_key",
+        "feedback_at_limit_stops",
+        "conflict_after_retry_terminates"
+      ]
+    },
+    {
+      "id": "CTR-WTE-004",
+      "title": "Stale generation or terminal Svc readback zero-side-effect STOP_NOOP",
+      "theorems": [
+        "handlerInv_init",
+        "handlerInv_step",
+        "handlerInv_reachable",
+        "stopNoop_no_step",
+        "stale_readback_zero_side_effects",
+        "terminal_readback_stops_noop",
+        "newer_generation_readback_stops_noop",
+        "fresh_active_readback_can_execute"
+      ]
+    },
+    {
+      "id": "CTR-WTE-005",
+      "title": "No HR full-scan polling job registration",
+      "theorems": [
+        "registryInv_reachable",
+        "hr_full_scan_poll_never_registered"
+      ]
+    },
+    {
+      "id": "CTR-WTE-006",
+      "title": "Feishu notification delivery separated from Svc authoritative business state",
+      "theorems": [
+        "separationInv_init",
+        "separationInv_step",
+        "separationInv_reachable",
+        "feishu_delivery_preserves_svc_authority",
+        "feishu_delivered_not_resolution",
+        "feishu_delivery_never_overrides_readback",
+        "svc_readback_sets_authority"
+      ]
+    }
+  ],
+  "theorems": [
+    "findRecord_mem",
+    "findRecord_key_eq",
+    "findRecord_none_not_mem_keys",
+    "admissionInv_init",
+    "admissionInv_step",
+    "admissionInv_reachable",
+    "task_spawn_at_most_once",
+    "reachable_ok_response_has_stored_record",
+    "accepted_request_passes_closed_payload_fence",
+    "accepted_request_has_durable_record",
+    "non_acceptance_zero_persistence",
+    "method_rejection_405_zero_persistence",
+    "authentication_failure_401_403_zero_persistence",
+    "forbidden_403_zero_persistence",
+    "malformed_payload_rejection_400_zero_persistence",
+    "same_key_same_payload_reuses_without_duplicate_task",
+    "same_key_different_payload_conflict_no_overwrite",
+    "storage_failure_returns_503_without_ack",
+    "keysOf_setRecordState",
+    "findRecord_setRecordState",
+    "findRecord_setRecordState_ne_eq",
+    "dispatchInv_init",
+    "dispatchInv_resume",
+    "dispatchInv_complete",
+    "dispatchInv_reachable",
+    "dispatched_or_completed_never_resumed",
+    "restart_recovery_resumes_pending_once",
+    "handlerInv_init",
+    "handlerInv_step",
+    "handlerInv_reachable",
+    "stopNoop_no_step",
+    "stale_readback_zero_side_effects",
+    "terminal_readback_stops_noop",
+    "newer_generation_readback_stops_noop",
+    "fresh_active_readback_can_execute",
+    "idempotency_key_deterministic",
+    "idempotency_key_binds_fields",
+    "idempotency_key_injective",
+    "feedbackInv_init",
+    "feedback_next_key",
+    "feedbackInv_step",
+    "feedbackInv_reachable",
+    "feedback_attempts_bounded",
+    "stopped_has_no_feedback_step",
+    "conflict_stops_immediately",
+    "feedback_step_preserves_key",
+    "feedback_at_limit_stops",
+    "conflict_after_retry_terminates",
+    "registryInv_reachable",
+    "hr_full_scan_poll_never_registered",
+    "separationInv_init",
+    "separationInv_step",
+    "separationInv_reachable",
+    "feishu_delivery_preserves_svc_authority",
+    "feishu_delivered_not_resolution",
+    "feishu_delivery_never_overrides_readback",
+    "svc_readback_sets_authority"
+  ],
+  "limitations": [
+    "Finite transition-system model of Core-side fences, not a JavaScript semantic refinement proof.",
+    "Filesystem fsync/atomic rename, TCP loopback HTTP, PG storage and OS process crash semantics are modeled as explicit boundary events.",
+    "Svc readback, Broker authorization and Feishu delivery transport are abstracted as typed inputs; their implementations are not proved here.",
+    "No wall-clock SLA, production switch configuration or Phase 1-3 migration rollout is proved by this slice."
+  ]
+}
