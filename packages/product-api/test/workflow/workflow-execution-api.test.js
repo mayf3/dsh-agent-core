@@ -11,8 +11,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { apply as applyProductApi } from '../src/index.js'
-import { createStubTokenVerifier } from '../src/scheduler-auth.js'
+import { apply as applyProductApi } from '../../src/index.js'
+import { createStubTokenVerifier } from '../../src/scheduler-auth.js'
 
 const INSTANCE = '4d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e55'
 const VISIT = '0d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e11'

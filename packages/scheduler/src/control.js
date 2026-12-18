@@ -14,6 +14,7 @@
 import { createHash } from 'node:crypto'
 import { userInfo } from 'node:os'
 import { cloneJob, normalizeJob, toPublicJob } from './job-model.js'
+import { assertHrPollingAllowed } from './store/hr-polling.js'
 import { parseAtToMs } from './schedule.js'
 import { deriveJobStateSummary } from './eligibility.js'
 import { applyTransition, findOccurrenceById, isUnresolvedUnknown, rebuildFences } from './occurrence-model.js'
@@ -88,8 +89,11 @@ function logicalKeyConflictError(existing, differingFields) {
  * converges to already_applied. `enabled` is outside the projection on
  * purpose (create normalizes enabled; a re-run must not re-enable).
  */
-export async function createOrReconcileJobOp(store, input, { nowMs = Date.now() } = {}) {
+export async function createOrReconcileJobOp(store, input, {
+  nowMs = Date.now(), workflowTimerEscalationEnabled = store.workflowTimerEscalationEnabled,
+} = {}) {
   const job = normalizeJob(input, { nowMs })
+  assertHrPollingAllowed(job, { workflowTimerEscalationEnabled })
   const { value } = await store.mutateDoc((latest) => {
     const existing = job.logicalKey !== undefined
       ? latest.jobs.find((candidate) => candidate.logicalKey === job.logicalKey)
@@ -165,6 +169,8 @@ export async function cloneDisabledJobOp(store, { sourceJobId, expectedRevision,
     const source = findJob(latest.jobs, sourceJobId)
     if (typeof assertSource === 'function') assertSource(source)
     assertExpectedRevision(source, expectedRevision)
+    assertHrPollingAllowed(source, store)
+    assertHrPollingAllowed(clone, store)
     const existing = clone.logicalKey !== undefined
       ? latest.jobs.find((candidate) => candidate.logicalKey === clone.logicalKey)
       : undefined
@@ -204,7 +210,10 @@ export async function cloneDisabledJobOp(store, { sourceJobId, expectedRevision,
  * bumps `scheduleRevision` (D-007 §5.2): existing occurrences stay bound to
  * their creation revision; future occurrences mint in the new space.
  */
-export async function updateJobOp(store, id, patch, { nowMs = Date.now(), assertJob, buildPatch, expectedRevision } = {}) {
+export async function updateJobOp(store, id, patch, {
+  nowMs = Date.now(), assertJob, buildPatch, expectedRevision,
+  workflowTimerEscalationEnabled = store.workflowTimerEscalationEnabled,
+} = {}) {
   const { value } = await store.mutateDoc((latest) => {
     const current = findJob(latest.jobs, id)
     if (typeof assertJob === 'function') assertJob(current)
@@ -218,6 +227,10 @@ export async function updateJobOp(store, id, patch, { nowMs = Date.now(), assert
     const merged = { ...current, ...effectivePatch }
     delete merged.scheduleRevision // never taken from the patch
     const normalized = normalizeJob(merged, { nowMs, id: current.id, createdAtMs: current.createdAtMs })
+    if (normalized.enabled || normalized.logicalKey !== current.logicalKey) {
+      assertHrPollingAllowed(current, { workflowTimerEscalationEnabled })
+      assertHrPollingAllowed(normalized, { workflowTimerEscalationEnabled })
+    }
     normalized.updatedAtMs = nowMs
     const semanticChange = JSON.stringify(normalized.schedule) !== JSON.stringify(current.schedule)
       || JSON.stringify(normalized.payload) !== JSON.stringify(current.payload)
@@ -242,7 +255,10 @@ export async function updateJobOp(store, id, patch, { nowMs = Date.now(), assert
 }
 
 /** enable only restores FUTURE schedule eligibility (D-007 §12.3): it never clears a fence, never replays history. */
-export async function enableJobOp(store, id, { nowMs = Date.now(), assertJob, expectedRevision } = {}) {
+export async function enableJobOp(store, id, {
+  nowMs = Date.now(), assertJob, expectedRevision,
+  workflowTimerEscalationEnabled = store.workflowTimerEscalationEnabled,
+} = {}) {
   const { value } = await store.mutateDoc((latest) => {
     const job = findJob(latest.jobs, id)
     if (typeof assertJob === 'function') assertJob(job)
@@ -250,6 +266,7 @@ export async function enableJobOp(store, id, { nowMs = Date.now(), assertJob, ex
     if (job.migrationRestoreBlocked === true) {
       throw Object.assign(new Error(`job ${id} restore gate is closed`), { code: 'RESTORE_GATE_CLOSED' })
     }
+    assertHrPollingAllowed(job, { workflowTimerEscalationEnabled })
     if (job.enabled !== true) {
       job.enabled = true
       job.revisionActivatedAtMs = nowMs

@@ -451,7 +451,7 @@ export function createWorkflowExecutionEngine({
       return { ok: true, kicked: true }
     },
     /** Arm the interval loop (+ one immediate reconcile catch-up). */
-    start({ intervalMs = DEFAULT_POLL_INTERVAL_MS, catchup = true } = {}) {
+    start({ intervalMs = DEFAULT_POLL_INTERVAL_MS, catchup = true, periodic = true } = {}) {
       if (timer !== undefined) return
       if (catchup) {
         // T42 r2: the startup reconcile is drain-owned like any poll pass —
@@ -460,6 +460,8 @@ export function createWorkflowExecutionEngine({
         startupReconcile = reconcileOnce().catch((error) => log.error?.(`workflow-execution: startup reconcile failed: ${error?.message ?? error}`))
         startupReconcile.finally(() => { startupReconcile = null })
       }
+      // Event-only HR retains startup reconciliation and explicit kicks.
+      if (!periodic) return
       timer = setInterval(() => { void trackedTick() }, intervalMs)
       timer.unref?.()
       log.log?.(`workflow-execution: poll loop armed (intervalMs=${intervalMs})`)

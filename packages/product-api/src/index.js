@@ -51,6 +51,10 @@
 import { createServer } from 'node:http'
 import { createConversationHandler } from './conversation/http.js'
 import z from '@deepseek-ai/schemastery'
+import { mountHrEscalation } from './hr-escalation-mount.js'
+import { HR_ESCALATION_WAKE_PATH, HrEscalationHttpError } from './hr-escalation-wakes.js'
+export * from './hr-escalation-wakes.js'
+export * from './hr-escalation-store.js'
 import { handleSchedulerRequest } from './scheduler-routes.js'
 import { handleSchedulerHealthRequest } from './scheduler-health-routes.js'
 import { createVoiceTranscriptionHandler } from './voice-transcription.js'
@@ -71,6 +75,7 @@ export const inject = ['agentRouter', 'agentDefinition']
 export const Config = z.object({
   /** Whether the HTTP server is mounted at all (control-plane opt-out). */
   enabled: z.boolean().default(true),
+  workflowTimerEscalationEnabled: z.boolean(),
   /** Bind host. Gate 1: 127.0.0.1 only — adb reverse targets localhost. */
   host: z.string().default('127.0.0.1'),
   /** Bind port; `adb reverse tcp:<port> tcp:<port>` maps the emulator to it. */
@@ -187,6 +192,8 @@ export function apply(ctx, config = {}) {
   if (definition === undefined) {
     throw new Error('product-api: agentDefinition service not available (mount @agent-core/agent-definition first)')
   }
+
+  const hr = mountHrEscalation(ctx, config, log)
 
   /**
    * Product Surface Binding scope: surfaceId -> ChannelConversation id
@@ -348,6 +355,17 @@ export function apply(ctx, config = {}) {
         }
         return
       }
+      if (url.pathname === HR_ESCALATION_WAKE_PATH) {
+        res.setHeader('Cache-Control', 'no-store')
+        try {
+          const { status, body } = await hr.handle(req, url)
+          json(res, status, body)
+        } catch (error) {
+          if (error instanceof HrEscalationHttpError) json(res, error.status, errorBody(error.code, error.message))
+          else json(res, 503, errorBody('not_ready', 'HR escalation is unavailable'))
+        }
+        return
+      }
       if (url.pathname === '/workflow-execution/traces'
         || url.pathname === '/workflow-execution/kicks'
         || url.pathname === '/workflow-execution/owner-assistance-wakes'
@@ -461,6 +479,8 @@ export function apply(ctx, config = {}) {
     getBinding,
     switchAgent,
     sendMessage,
+    hrEscalationAccess: hr.fallback,
+    hrEscalationStartupRecovery: hr.fallback?.startupRecovery ?? null,
   }
   ctx.provide('productApi', service)
   return service

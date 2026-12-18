@@ -40,7 +40,33 @@
  * scheduler-router-final-integration-v1.md).
  */
 
+import { isLegacyHrPollingJob } from '../../scheduler/src/store/hr-polling.js'
+import { workflowTimerEscalationEnabled } from '../../workflow-execution/src/recovery/timer-escalation.js'
 import { createScheduledReceiptBudget } from '../../agent-router/src/process/scheduler-receipt.js'
+import {
+  EXECUTION_UNRUNNABLE_ERROR_CODES,
+  EXECUTION_UNRUNNABLE_PATH,
+  buildExecutionUnrunnablePayload,
+  createExecutionUnrunnableReporter,
+  createExecutionUnrunnableFeedback,
+  executionUnrunnableIdempotencyKey,
+  extractWorkflowCoordinates,
+  isDeterministicUnrunnableError,
+  resolveExecutionUnrunnableContext,
+  resolveExecutionUnrunnableReporter,
+} from './execution-unrunnable.js'
+
+export {
+  EXECUTION_UNRUNNABLE_ERROR_CODES,
+  EXECUTION_UNRUNNABLE_PATH,
+  buildExecutionUnrunnablePayload,
+  createExecutionUnrunnableReporter,
+  executionUnrunnableIdempotencyKey,
+  extractWorkflowCoordinates,
+  isDeterministicUnrunnableError,
+  resolveExecutionUnrunnableContext,
+  resolveExecutionUnrunnableReporter,
+}
 
 // Process-lifetime defense in depth. Cross-process durability remains the
 // Scheduler occurrence ledger + AgentProcess caller-correlation authority.
@@ -141,6 +167,8 @@ export function createRouterInvoker(router, opts = {}) {
   const definition = opts?.definition
   const calls = []
   const admissions = opts?.admissions ?? PROCESS_ADMISSIONS
+  const eventDriven = workflowTimerEscalationEnabled(opts)
+  const reportExecutionUnrunnable = createExecutionUnrunnableFeedback(opts)
 
   /**
    * Runnable-agent check: unknown OR disabled -> structured rejection, so
@@ -250,6 +278,12 @@ export function createRouterInvoker(router, opts = {}) {
       calls.push(call)
       return outcome
     } catch (error) {
+      // CTR-WTE-003: deterministic pre-start unavailability of a managed
+      // workflow target is reported to Svc immediately (bounded retry/timeout
+      // inside the reporter). Reporting never rewrites the scheduler outcome.
+      const executionUnrunnableReport = !turnDispatched && isDeterministicUnrunnableError(error)
+        ? await reportExecutionUnrunnable(request, error)
+        : undefined
       const envelope = error?.envelope ?? null
       const explicitlyUnknown = error?.status === 'outcome_unknown' || envelope === 'outcome_unknown'
       const terminationEvidence = error?.terminationEvidence ?? error?.evidence?.terminationEvidence
@@ -291,7 +325,7 @@ export function createRouterInvoker(router, opts = {}) {
         : !(routerNotAdmitted || routerFailed) && turnDispatched && !provenTerminal
       const outcome = {
         status: unknown ? 'outcome_unknown' : 'error',
-        error: error?.message ?? String(error),
+        error: executionUnrunnableReport ? error.code : error?.message ?? String(error),
         sessionId: request.sessionId,
         durationMs: Date.now() - started,
         started: routerNotAdmitted ? false : turnDispatched, // false = proven pre-start rejection (C-004)
@@ -311,6 +345,15 @@ export function createRouterInvoker(router, opts = {}) {
               ? { evidence: { terminationEvidence } }
               : {}),
       }
+      if (executionUnrunnableReport !== undefined) {
+        // A deterministic pre-start rejection has no turn to reconcile.
+        // Do not persist arbitrary error decorations in scheduler evidence.
+        delete outcome.reconciliationHandle
+        delete outcome.deadlineAtWallMs
+        delete outcome.evidence
+        outcome.executionUnrunnable = executionUnrunnableReport
+        call.executionUnrunnable = executionUnrunnableReport
+      }
       call.outcome = outcome
       call.aborted = aborted
       calls.push(call)
@@ -319,6 +362,13 @@ export function createRouterInvoker(router, opts = {}) {
   }
 
   function invokeAgent(request) {
+    if (eventDriven && (isLegacyHrPollingJob(request) || isLegacyHrPollingJob(request?.job))) {
+      return Promise.resolve({
+        status: 'error', started: false, code: 'HR_POLLING_DISABLED',
+        error: 'event-driven HR escalation disables legacy HR polling',
+        sessionId: request.sessionId,
+      })
+    }
     const requestId = request?.requestId
     if (typeof requestId !== 'string' || requestId === '') return executeAgent(request)
     const fingerprint = request.payloadHash ?? JSON.stringify([
@@ -407,6 +457,12 @@ export function createFeishuDeliver(feishu) {
       ? { presentation: { cardEligible: true, source: 'scheduler' } }
       : undefined
     const sent = await feishu.reply(target, String(text ?? ''), opts)
+    // HR notification content and raw Feishu receipts do not belong in
+    // this diagnostic history. The guard separately audits delivery status.
+    if (job.hrEscalation === true || job.id?.startsWith?.('hr-escalation:wfhr-')) {
+      deliveries.push({ channel: 'feishu', hrEscalation: true, redacted: true })
+      return sent
+    }
     deliveries.push({
       jobId: job.id,
       channel: delivery.channel,

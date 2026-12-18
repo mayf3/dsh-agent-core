@@ -9,13 +9,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { apply as applyProductApi } from '../src/index.js'
-import { createStubTokenVerifier } from '../src/scheduler-auth.js'
-import { OWNER_ASSISTANCE_FOLLOWUP_PATH } from '../../production-runtime/src/workflow/owner-assistance-followup.js'
+import { apply as applyProductApi } from '../../src/index.js'
+import { createStubTokenVerifier } from '../../src/scheduler-auth.js'
+import { OWNER_ASSISTANCE_FOLLOWUP_PATH } from '../../../production-runtime/src/workflow/owner-assistance-followup.js'
 import {
   ownerFollowupRequestDigest,
   ownerFollowupRequestId,
-} from '../../production-runtime/src/workflow/owner-assistance-followup-contract.js'
+} from '../../../production-runtime/src/workflow/owner-assistance-followup-contract.js'
 
 const WORKFLOW_ID = '11111111-1111-4111-8111-111111111111'
 const VISIT_ID = '22222222-2222-4222-8222-222222222222'
