@@ -8,9 +8,12 @@ import { mountDevelopmentExecutionRuntime } from '../development-execution-runti
 import { mountFixedOperationRuntime } from '../fixed-operation-runtime.js'
 import { projectExecutionTrace } from '../../../workflow-execution/src/projection.js'
 import { projectExecutionAttention } from '../../../workflow-execution/src/attention.js'
+import { workflowTimerEscalationEnabled } from '../../../workflow-execution/src/recovery/timer-escalation.js'
+import { createHrEscalationProcessor } from './hr-escalation-guard.js'
+import { createHrEscalationWakeAccess } from '../../../product-api/src/hr-escalation-store.js'
 
 /** Mount the existing execution capabilities and their Workflow projections. */
-export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts, recoveryObserver }) {
+export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts, recoveryObserver, feishuDeliver }) {
   // AGENT_CORE_DEVELOPMENT_EXECUTION_SURFACE_V1: shared local coding-executor
   // capability. Additive and agent-agnostic; refuses honestly (config_missing)
   // until the Operator provisions dev-execution/{repos.json,backend.json}.
@@ -29,7 +32,11 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
     layout,
     router,
     log,
-    ...(opts.workflowExecution === undefined ? {} : { config: opts.workflowExecution }),
+    config: {
+      ...opts.workflowExecution,
+      workflowTimerEscalationEnabled: workflowTimerEscalationEnabled(opts),
+      executionUnrunnable: opts.executionUnrunnable ?? opts.workflowExecution?.executionUnrunnable,
+    },
     // WPB R2-A port：recovery-failure-observer 透传（B3 compose 语义）。
     ...(recoveryObserver === undefined ? {} : { recoveryObserver }),
   })
@@ -50,6 +57,47 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
     const result = project(attempts)
     return result !== null && ledgerRead.tailIncomplete ? { ...result, ledgerRead } : result
   })
+  // AGENT_CORE_TIMER_ESCALATION_V1 CTR-WTE-001/002: optional event-driven HR
+  // escalation wake ingress. Mount the durable acceptance store only when
+  // explicitly configured (default-off Phase 1 per CTR-WTE-008); startup
+  // recovery scans accepted-undispatched records and continues them under the
+  // single processor lock.
+  const hrConfig = opts?.hrEscalation ?? opts?.workflowExecution?.hrEscalation ?? null
+  let hrEscalationAccess = null
+  if (workflowTimerEscalationEnabled(opts) && hrConfig && typeof hrConfig === 'object' && hrConfig.enabled !== false) {
+    const dir = typeof hrConfig.dir === 'string' && hrConfig.dir !== ''
+      ? hrConfig.dir
+      : (typeof layout.workflowExecutionDir === 'string' && layout.workflowExecutionDir !== ''
+          ? `${layout.workflowExecutionDir}/hr-escalation-wakes`
+          : null)
+    if (dir !== null) {
+      try {
+        // A host may inject an already guarded processor, or the authorized
+        // readback/action seams. Fresh wakes and recovery use the same path.
+        const deliver = typeof hrConfig.readback === 'function'
+          ? createHrEscalationProcessor({
+              ...hrConfig, workflowTimerEscalationEnabled: true, log,
+              deliver: hrConfig.deliver ?? (hrConfig.notificationDelivery ? feishuDeliver : undefined),
+            }).process
+          : hrConfig.deliver ?? hrConfig.recover
+        hrEscalationAccess = createHrEscalationWakeAccess({
+          workflowTimerEscalationEnabled: true, dir, deliver, log,
+          trustedSvc: hrConfig.trustedSvc ?? (hrConfig.servicePrincipalId ? hrConfig : null),
+          clock: hrConfig.clock,
+          processorLockTimeoutMs: hrConfig.processorLockTimeoutMs,
+          lockTimeoutMs: hrConfig.lockTimeoutMs,
+        })
+        ctx.provide('hrEscalationWakeAccess', hrEscalationAccess)
+        if (hrEscalationAccess.trustedSvc !== null) {
+          ctx.provide('hrEscalationTrustedSvc', hrEscalationAccess.trustedSvc)
+        }
+      } catch {
+        log.warn?.('workflow-execution: HR escalation store unavailable')
+        hrEscalationAccess = null
+      }
+    }
+  }
+
   ctx.provide('workflowExecutionAccess', {
     traces: ({ workflowInstanceId, nodeVisitId } = {}) => inspectProjection(
       attempts => projectExecutionTrace(attempts, { workflowInstanceId, nodeVisitId })),
@@ -62,6 +110,13 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
       return workflowExecution.engine.kick()
     },
     ownerAssistanceWake: (payload) => workflowExecution.wakeOwnerAssistance(payload),
+    ...(hrEscalationAccess === null ? {} : {
+      hrEscalationWake: (payload, context) => hrEscalationAccess.hrEscalationWake(payload, context),
+      hrEscalationTrustedSvc: hrEscalationAccess.trustedSvc,
+    }),
+    ...(workflowExecution.ownerFollowup === undefined
+      ? {}
+      : { ownerFollowup: workflowExecution.ownerFollowup }),
     // WPB R2-A port：itops Scheduler-occurrence 控制面（无 Agent/Broker 工具暴露）。
     ...(workflowExecution.dueWakeEnabled ? { wakeDue: workflowExecution.wakeDue } : {}),
     pauseAdmission: (reason) => workflowExecution.pauseAdmission(reason),
@@ -69,5 +124,6 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
     admissionStatus: () => workflowExecution.admissionStatus(),
   })
 
+  workflowExecution.hrEscalationAccess = hrEscalationAccess
   return workflowExecution
 }

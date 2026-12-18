@@ -11,6 +11,12 @@
  *                                     {workflowInstanceId, nodeVisitId, dispatchIntentId}
  *   POST /workflow-execution/owner-assistance-wakes
  *                                     durable Domain Owner assistance wake
+ *   POST /workflow-execution/owner-assistance-followups
+ *                                     restricted Owner follow-up ingress
+ *
+ * The restricted follow-up route keeps its own fail-closed configuration /
+ * identity / durable-acceptance handler (CTR-OF-004/005) while sharing the
+ * same workflow-execution verifier and access service.
  *
  * Both routes pass the Bearer token gate FIRST (the scheduler-routes R-H9
  * discipline, reused verbatim): the verification seam unconfigured or any
@@ -30,6 +36,7 @@
 
 // WPB R2-A port（B3 F12 触发面）：loopback-only + token 摘要鉴权的 dueWake。
 import { createHash, timingSafeEqual } from 'node:crypto'
+import { handleOwnerAssistanceFollowupRequest } from '../../production-runtime/src/workflow/owner-assistance-followup.js'
 
 export const WORKFLOW_DUE_WAKE_PATH = '/internal/workflow/due-wake'
 const WAKE_DIGEST = /^[0-9a-f]{64}$/
@@ -180,13 +187,42 @@ function readJsonBody(req) {
  * @param {{verify:Function}|null} input.verifier - the shared scheduler token verifier seam.
  * @returns {Promise<{status:number, body:object}>}
  */
-export async function handleWorkflowExecutionRequest({ req, url, access, verifier, wakeTokenSha256 }) {
+export async function handleWorkflowExecutionRequest({
+  req,
+  url,
+  access,
+  verifier,
+  wakeTokenSha256,
+  ownerFollowup = null,
+  ownerFollowupHandler = handleOwnerAssistanceFollowupRequest,
+}) {
+  const path = url.pathname.replace(/\/+$/, '') || url.pathname
+  // CTR-OF-004: the restricted Owner follow-up ingress keeps its own
+  // fail-closed handler (configuration, verifier, durable acceptance, exact
+  // Svc identity); it never falls back to the legacy wake route.
+  if (path === '/workflow-execution/owner-assistance-followups') {
+    const seam = ownerFollowup ?? access?.ownerFollowup ?? null
+    if (typeof ownerFollowupHandler !== 'function') {
+      throw new HttpError(503, 'not_ready', 'owner follow-up handler is unavailable')
+    }
+    const response = await ownerFollowupHandler({
+      req,
+      url,
+      verifier,
+      config: seam?.config ?? null,
+      accept: seam?.accept ?? null,
+    })
+    if (response === null || typeof response !== 'object'
+      || !Number.isInteger(response.status) || response.body === undefined) {
+      throw new HttpError(503, 'not_ready', 'owner follow-up handler returned no response')
+    }
+    return response
+  }
   // WPB R2-A port：due-wake 先于 Bearer 闸（自带 loopback+digest 鉴权，no-payload）。
   if (req.method === 'POST' && url.pathname === WORKFLOW_DUE_WAKE_PATH) {
     return handleWorkflowDueWakeRequest({ req, url, access, wakeTokenSha256 })
   }
   await verifyToken(verifier, req)
-  const path = url.pathname.replace(/\/+$/, '') || url.pathname
 
   if (req.method === 'GET' && path === '/workflow-execution/traces') {
     const store = requireAccess(access)

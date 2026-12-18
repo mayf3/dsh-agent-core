@@ -3,8 +3,8 @@ import { attachSchedulerResult } from './scheduler-result.js'
 import { POSTDEPLOY_CANARY_AGENT_ID, POSTDEPLOY_CANARY_MARKER, postdeployCanaryMessage } from './scheduler/deployment-canary-control.js'
 
 /** Add production evidence and trusted result ingestion around the Router seam. */
-export function createObservedSchedulerInvoker({ router, definition, writeEvidence, runtimeGeneration = process.env.AGENT_CORE_DEPLOYED_SHA }) {
-  const rawInvoker = createRouterInvoker(router, { definition })
+export function createObservedSchedulerInvoker({ router, definition, writeEvidence, workflowTimerEscalationEnabled, executionUnrunnable, log, runtimeGeneration = process.env.AGENT_CORE_DEPLOYED_SHA }) {
+  const rawInvoker = createRouterInvoker(router, { definition, workflowTimerEscalationEnabled, executionUnrunnable, log })
   const invoker = async (request) => {
     const started = Date.now()
     const isCanary = /^[0-9a-f]{40}$/.test(runtimeGeneration ?? '')
@@ -39,6 +39,7 @@ export function createObservedSchedulerInvoker({ router, definition, writeEviden
       reconciliationHandle: outcome.reconciliationHandle ?? null,
       deadlineAtWallMs: outcome.deadlineAtWallMs ?? null,
       evidence: outcome.evidence ?? null,
+      ...(outcome.executionUnrunnable?.audit ? { executionUnrunnable: outcome.executionUnrunnable.audit } : {}),
       durationMs: Date.now() - started,
       routerProcessPid: proc?.pid ?? null,
       routerProcessAlive: proc?.alive ?? null,

@@ -5,44 +5,25 @@
  * This file owns ONLY the real-I/O seam injection; every semantic lives in
  * packages/workflow-execution (engine/ledger/judgment) and the reused seams:
  *
- *   due feed          broker gateway `workflow_dispatch_intents.list_ready`
- *                     (the poller Principal holds the GLOBAL_SCHEDULER_READ
- *                     binding server-side; the gateway does token+HTTP —
- *                     no second HTTP client, no new scope handling). The
- *                     engine sweeps pages via the svc-workflow keyset
- *                     continuation (afterNextEligibleAt +
- *                     afterDispatchIntentId) until a short page.
- *   assignee mapping  `agentPrincipalResolutionAccess` (AGENT_CORE_EXACT_
- *                     PRINCIPAL_AGENT_RESOLUTION_V1 — auth-service authority
- *                     + local definition deliverability, invoked trusted and
- *                     in-process with the poller as the caller identity)
- *   Run admission     router.deliver({requestId, agentId, sessionMode:'main',
- *                     message}, {messageOrigin}) — the ONE admission seam,
- *                     with the trusted `workflow_execution` provenance
- *                     sidecar (WORKFLOW_AGENT_EXECUTION_V2 (inherited from V1) Router shape)
- *   run outcome       router.getTurnReconciliation / resolveCallerCorrelation
- *                     (the Router reconciliation store; never reply text)
- *   settle probe      broker gateway `workflow_instance_detail.read` AS THE
- *                     TARGET AGENT (visibility invariant: restricted view
- *                     mechanically proves our visit is no longer current)
- *   stale re-entry    WORKFLOW_STALE_REENTRY_V1: the SAME settle-probe read
- *                     is the stale evidence source (visit current + version
- *                     unchanged). Redispatch is READ-ONLY gated on the
- *                     superseded execution's reconciliation state — it defers
- *                     while the record is still an active unknown (fence
- *                     untouched) and proceeds only on exact-termination
- *                     convergence. Threshold:
- *                     DSH_WORKFLOW_STALE_NO_PROGRESS_MS (default 1h).
+ * The due feed uses Broker workflow_dispatch_intents.list_ready with the
+ * configured poller, exact principal resolution and keyset continuation.
+ * Run admission uses the sole Router delivery seam with trusted provenance.
+ * Reconciliation and stale re-entry rely on exact Router termination and
+ * workflow_instance_detail.read under the target Agent, never reply text.
  *
  * The mount is fail-closed by configuration: without a poller agent id the
  * ledger still loads (evidence stays readable) but the engine never polls,
  * and start() logs the honest disabled line — it never fakes liveness.
  */
 
+import { createWorkflowRunDelivery } from './workflow/run-delivery.js'
+import { workflowTimerEscalationEnabled } from '../../workflow-execution/src/recovery/timer-escalation.js'
 import { AdmissionPauseControl, createDependencyBackoff, ExecutionLedger, createWorkflowExecutionEngine, createForumProjection, DEFAULT_MAX_ATTEMPTS_PER_VISIT } from '../../workflow-execution/src/index.js'
 import { resolveCredentialMetadata } from '../../broker/src/credential-store.js'
 import { normalizeDueIntent } from '../../workflow-execution/src/judgment.js'
 import { wakeDomainOwnerAssistanceReview } from './workflow/owner-assistance-review-wake.js'
+import { wakeDomainOwnerAssistanceInitial } from './workflow/owner-assistance-followup.js'
+import { createOwnerFollowupAcceptance } from './workflow/owner-assistance-followup-acceptance.js'
 
 export const WORKFLOW_EXECUTION_POLLER_AGENT_ID_ENV = 'WORKFLOW_EXECUTION_POLLER_AGENT_ID'
 // WPB R2-A port（B3 档 3a 运行控制）：system poller 显式开关/专用身份 + dueWake + pollGovern。
@@ -85,76 +66,11 @@ export function resolveStaleNoProgressThresholdMs({ configValue, envValue } = {}
   return parsed
 }
 
-/**
- * @param {object} deps
- * @param {object} deps.ctx - cordis context (brokerGateway / agentPrincipal-
- *   ResolutionAccess services are read at mount time, after their rows).
- * @param {object} deps.layout - resolveProductionLayout() output.
- * @param {object} deps.router - the composed agent-router service.
- * @param {object} deps.log - { log, warn, error }.
- * @param {object} [deps.config] - { pollerAgentId?, maxAdmissionsPerPoll?,
- *   intervalMs?, staleNoProgressThresholdMs? }; pollerAgentId falls back to
- *   WORKFLOW_EXECUTION_POLLER_AGENT_ID, the stale threshold to
- *   DSH_WORKFLOW_STALE_NO_PROGRESS_MS, then 1h.
- */
 export async function wakeDomainOwnerAssistance(payload) {
-  const { router, principalAccess, pollerAgentId, workflowInstanceId, nodeVisitId, assistanceCaseId, ownerPrincipalId, reason, phase } = payload
+  const phase = payload?.phase
   if (phase === 'GOVERNANCE_CHILD_REVIEW') return wakeDomainOwnerAssistanceReview(payload)
   if (phase !== undefined) return { ok: false, code: 'invalid_owner_wake_phase' }
-  if (typeof assistanceCaseId !== 'string' || assistanceCaseId === '') {
-    return { ok: false, code: 'assistance_case_missing' }
-  }
-  if (typeof ownerPrincipalId !== 'string' || ownerPrincipalId === '') {
-    return { ok: false, code: 'owner_principal_missing' }
-  }
-  const resolved = await principalAccess.handlers.agent_resolve_principal.resolve(
-    { principalId: ownerPrincipalId },
-    { callerAgentId: pollerAgentId },
-  )
-  if (!resolved?.ok || typeof resolved.result?.agentId !== 'string') {
-    return { ok: false, code: resolved?.error?.code ?? 'owner_resolution_failed', detail: resolved?.error?.detail }
-  }
-
-  const ownerAgentId = resolved.result.agentId
-  const requestId = `wfassist-${assistanceCaseId}`
-  const correlation = `workflow-assistance:${assistanceCaseId}`
-  const existing = typeof router.resolveCallerCorrelation === 'function'
-    ? router.resolveCallerCorrelation({ requestId })
-    : undefined
-  if (existing?.state === 'pending' || existing?.state === 'settled') {
-    return { ok: true, ownerAgentId, requestId, reused: true }
-  }
-
-  const message = [
-    '[WORKFLOW_OWNER_ASSISTANCE]',
-    `Workflow ${workflowInstanceId} node visit ${nodeVisitId} is OWNER_PENDING (${reason ?? 'ATTENTION_REQUIRED'}).`,
-    `Assistance case: ${assistanceCaseId}.`,
-    'You are the enabled Domain Owner. Do not take over the original assignee execution by default.',
-    'Use workflow_assistance_read owner_inbox/detail to inspect the case and existing evidence.',
-    'If governance work is needed, inspect exact published Definition Context/terminal schemas and case facts with workflow_definition_read; select one same-Domain version and acceptance transition by acceptance-task fit, never names. Unresolved ambiguity stops before mutation. Use workflow_assistance_action create_and_bind_governance_child once atomically. On ambiguous response read the exact case detail and match child/version/binding/acceptance digest/prerequisite; unproven commit remains UNKNOWN with no replacement or new-key call.',
-    'If you can remove the blocker, use workflow_assistance_action resolve. If Domain Owner handling is insufficient, explicitly use escalate_to_human.',
-    'Do not claim workflow completion unless the authoritative workflow transition/receipt says so.',
-  ].join('\n')
-
-  try {
-    const receipt = await router.deliver(
-      { requestId, agentId: ownerAgentId, sessionMode: 'main', message },
-      { messageOrigin: Object.freeze({ kind: 'inter_agent', sourceAgentId: pollerAgentId, correlation }) },
-    )
-    return { ok: true, ownerAgentId, requestId, sessionId: receipt?.sessionId }
-  } catch (error) {
-    const after = typeof router.resolveCallerCorrelation === 'function'
-      ? router.resolveCallerCorrelation({ requestId })
-      : undefined
-    if (after?.state === 'pending' || after?.state === 'settled') {
-      return { ok: true, ownerAgentId, requestId, reused: true }
-    }
-    return {
-      ok: false,
-      code: error?.code ?? error?.status ?? 'owner_wake_failed',
-      detail: String(error?.message ?? error).slice(0, 200),
-    }
-  }
+  return wakeDomainOwnerAssistanceInitial(payload)
 }
 
 // recoveryObserver：B3 recovery-failure-observer 实例（prepare/reconcile）。
@@ -209,6 +125,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
     && dedicatedAgentId !== pollerAgentId && dedicatedAgentId !== 'agt_hr-agent'
   const enabled = useSystemPoller ? systemReady : legacyEnabled
   const dueCaller = useSystemPoller ? dedicatedAgentId : pollerAgentId
+  const eventOnlyHr = workflowTimerEscalationEnabled(config) && dueCaller === 'agt_hr-agent'
   const dueWakeEnabled = enabledFlag(config.dueWakeEnabled, DUE_WAKE_ENABLED_ENV) === true
   const pollGovernEnabled = enabledFlag(config.pollGovernEnabled, POLL_GOVERN_ENABLED_ENV) === true
   const errors = { ok: false, code: 'poller_unconfigured' }
@@ -227,6 +144,40 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
     fallback: undefined,
     name: 'retryDelayMs',
   })
+
+  const ownerFollowupConfig = config.ownerFollowup
+  let ownerFollowup
+  if (ownerFollowupConfig !== undefined && ownerFollowupConfig !== null) {
+    if (typeof ownerFollowupConfig !== 'object' || Array.isArray(ownerFollowupConfig)) {
+      throw new TypeError('workflow-execution-runtime: ownerFollowup config must be an object')
+    }
+    const followupCallerAgentId = isAgentId(dueCaller)
+      ? dueCaller
+      : (isAgentId(pollerAgentId) ? pollerAgentId : undefined)
+    if (followupCallerAgentId !== undefined) {
+      const dir = typeof ownerFollowupConfig.dir === 'string' && ownerFollowupConfig.dir !== ''
+        ? ownerFollowupConfig.dir
+        : `${layout.workflowExecutionDir}/owner-followup`
+      ownerFollowup = Object.freeze({
+        config: Object.freeze({
+          servicePrincipalId: ownerFollowupConfig.servicePrincipalId,
+          servicePrincipalType: ownerFollowupConfig.servicePrincipalType,
+          serviceClientId: ownerFollowupConfig.serviceClientId,
+          restrictedOwnerChannel: ownerFollowupConfig.restrictedOwnerChannel,
+        }),
+        accept: createOwnerFollowupAcceptance({
+          dir,
+          principalAccess,
+          pollerAgentId: followupCallerAgentId,
+          ownerChannels: ownerFollowupConfig.ownerChannels,
+          ...(ownerFollowupConfig.clock === undefined ? {} : { clock: ownerFollowupConfig.clock }),
+          ...(ownerFollowupConfig.processorLockTimeoutMs === undefined
+            ? {}
+            : { processorLockTimeoutMs: ownerFollowupConfig.processorLockTimeoutMs }),
+        }),
+      })
+    }
+  }
 
   const wakeOwnerAssistance = async (payload) => {
     // WPB R2-A 偏差声明①（对齐 B3）：wake 以 legacy poller 身份投递；system-only 象限关闭。
@@ -329,46 +280,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
     ...(useSystemPoller ? {
       resolveRecoveryPrincipalToAgent: (principalId) => legacyEnabled ? resolveFor(pollerAgentId, principalId) : errors,
     } : {}),
-    deliverRun: async ({ requestId, agentId, message, messageOrigin }) => {
-      try {
-        const receipt = await router.deliver({ requestId, agentId, sessionMode: 'main', message }, { messageOrigin })
-        if (
-          messageOrigin?.kind === 'workflow_execution'
-          && typeof receipt?.turnExecutionId === 'string' && receipt.turnExecutionId !== ''
-          && typeof workflowExecutionContextAccess?.noteWorkflowTurn === 'function'
-        ) {
-          workflowExecutionContextAccess.noteWorkflowTurn({
-            turnExecutionId: receipt.turnExecutionId,
-            provenance: messageOrigin,
-            agentId,
-            sessionId: receipt.sessionId,
-          })
-        }
-        return {
-          ok: true,
-          sessionId: receipt.sessionId,
-          // CTR-SCT-006: pass the receipt's native messageId through to the
-          // ledger's existing run_delivered field (the receipt carries it;
-          // dropping it here was the production seam gap). The outcome_unknown
-          // branch below still records NO messageId — an unproven receipt is
-          // never fabricated.
-          ...(receipt.messageId === undefined ? {} : { messageId: receipt.messageId }),
-          ...(receipt.reconciliationHandle === undefined ? {} : { reconciliationHandle: receipt.reconciliationHandle }),
-        }
-      } catch (error) {
-        // Router outcome_unknown means prompt admission is unproven, not
-        // proven absent. Its durable reconciliation handle is the only safe
-        // way to observe the possibly-running Run; preserve that linkage and
-        // let CTR-WAE-006 settle it. WAE always addresses canonical `main`,
-        // so the session coordinate remains known even when the receipt was
-        // lost. No replay is attempted.
-        if ((error?.envelope === 'outcome_unknown' || error?.status === 'outcome_unknown')
-          && typeof error?.reconciliationHandle === 'string' && error.reconciliationHandle !== '') {
-          return { ok: true, sessionId: 'main', reconciliationHandle: error.reconciliationHandle }
-        }
-        return { ok: false, code: error?.code ?? 'delivery_failed', detail: String(error?.message ?? error).slice(0, 200) }
-      }
-    },
+    deliverRun: createWorkflowRunDelivery({ router, workflowExecutionContextAccess, config, log }),
     getTurnReconciliation: (handle) => router.getTurnReconciliation(handle),
     ...(typeof router.resolveCallerCorrelation === 'function'
       ? { resolveCallerCorrelation: ({ requestId }) => router.resolveCallerCorrelation({ requestId }) }
@@ -506,6 +418,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
     staleNoProgressThresholdMs,
     forumProjection,
     wakeOwnerAssistance,
+    ownerFollowup,
     /**
      * THE ONE controlled recovery operation (V2 CTR-WAE-013), surfaced as a
      * runtime-component method ONLY: the control plane (Owner/operator seam)
@@ -533,9 +446,12 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
         log.warn(`workflow-execution: poller disabled — unconfigured ${useSystemPoller ? SYSTEM_POLLER_AGENT_ID_ENV : WORKFLOW_EXECUTION_POLLER_AGENT_ID_ENV} (ledger at ${layout.workflowExecutionDir} stays evidence-only)`)
         return
       }
-      engine.start({ ...(intervalMs === undefined ? {} : { intervalMs }) })
+      // The legacy HR identity may still service explicit EXECUTION_KICKs.
+      // Never arm an automatic bulk sweep under this HR identity.
+      engine.start({ intervalMs, periodic: !eventOnlyHr })
       if (legacyEnabled) forumProjection.start()
-      log.log(`workflow-execution: poller enabled (agent ${dueCaller}, due feed limit ${DUE_FEED_LIMIT})`)
+      if (eventOnlyHr) log.log('workflow-execution: HR periodic due feed disabled, event kicks available')
+      else log.log(`workflow-execution: poller enabled (agent ${dueCaller}, due feed limit ${DUE_FEED_LIMIT})`)
     },
     stop() {
       // DSH_SHUTDOWN_CONTRACT (Phase A): the engine's stop() returns the
