@@ -10,6 +10,9 @@
  */
 
 import { createHash } from 'node:crypto'
+import {
+  auditTimerEscalation, safeTimerIdentifier, workflowTimerEscalationEnabled,
+} from '../../workflow-execution/src/timer-escalation.js'
 
 export const HR_ESCALATION_WAKE_PATH = '/workflow-execution/hr-escalation-wakes'
 export const HR_ESCALATION_PHASE = 'HR_ESCALATION'
@@ -39,8 +42,7 @@ export class HrEscalationHttpError extends Error {
 }
 
 function validTextOrNull(value) {
-  return value === null || (typeof value === 'string' && value.length > 0
-    && value.length <= MAX_TEXT_FIELD && value.trim() === value && !/[\u0000-\u001f\u007f]/.test(value))
+  return value === null || (safeTimerIdentifier(value) !== null && value.length <= MAX_TEXT_FIELD)
 }
 
 function isUtcRfc3339(value) {
@@ -91,7 +93,7 @@ export function validateHrEscalationWakePayload(body) {
   }
   for (const key of Object.keys(body)) {
     if (!HR_ESCALATION_BODY_FIELDS.has(key)) {
-      throw new HrEscalationHttpError(400, 'invalid_arguments', `unknown body field: ${key}`)
+      throw new HrEscalationHttpError(400, 'invalid_arguments', 'unknown body field')
     }
   }
   for (const field of HR_ESCALATION_BODY_FIELDS) {
@@ -200,12 +202,13 @@ function readJsonBody(req) {
       size += chunk.length
       if (size > MAX_BODY_BYTES) {
         rejectBody(new HrEscalationHttpError(400, 'invalid_arguments', 'request body too large'))
-        req.destroy()
+        // Drain without buffering so the caller still receives the 400.
         return
       }
       chunks.push(chunk)
     })
     req.on('end', () => {
+      if (size > MAX_BODY_BYTES) return
       const text = Buffer.concat(chunks).toString('utf8')
       if (text.trim() === '') {
         rejectBody(new HrEscalationHttpError(400, 'invalid_arguments', 'JSON body is required'))
@@ -236,7 +239,7 @@ function requireHrWakeAccess(access) {
       config: candidate.config ?? access.hrEscalationTrustedSvc ?? access.trustedSvc ?? null,
     }
   }
-  if (typeof access.accept === 'function' && access.phase !== undefined) {
+  if (typeof access.accept === 'function' && access.phase === HR_ESCALATION_PHASE) {
     return { seam: access.accept.bind(access), config: access.config ?? null }
   }
   throw new HrEscalationHttpError(503, 'not_ready', 'HR escalation wake seam is not wired')
@@ -252,27 +255,36 @@ function requireHrWakeAccess(access) {
  * @param {{principalId:string, clientId:string, principalType?:string}|null} input.trustedSvc
  * @returns {Promise<{status:number, body:object}>}
  */
-export async function handleHrEscalationWakeRequest({ req, url, access, verifier, trustedSvc }) {
-  // CTR-WTE-001: method boundary first, zero persistence on rejection.
+export async function handleHrEscalationWakeRequest(input) {
+  const { req, url, access, verifier, trustedSvc, log } = input
+  if (!workflowTimerEscalationEnabled(input)) {
+    throw new HrEscalationHttpError(503, 'not_ready', 'HR escalation is disabled')
+  }
+  // CTR-WTE-001: zero persistence on rejection.
   if (req.method !== 'POST') {
     throw new HrEscalationHttpError(405, 'method_not_allowed', 'HR escalation wake requires POST')
   }
   const principal = await verifyToken(verifier, req)
-  let accessInfo
-  if (trustedSvc === null || trustedSvc === undefined) {
-    accessInfo = requireHrWakeAccess(access)
-    verifyTrustedSvcPrincipal(principal, accessInfo.config)
-  } else {
-    verifyTrustedSvcPrincipal(principal, trustedSvc)
-  }
+  const accessInfo = trustedSvc == null ? requireHrWakeAccess(access) : null
+  const service = verifyTrustedSvcPrincipal(principal, trustedSvc ?? accessInfo.config)
   if (url.search !== '') {
     throw new HrEscalationHttpError(400, 'invalid_query', 'HR escalation wake accepts no query parameters')
   }
   const body = await readJsonBody(req)
-  const payload = validateHrEscalationWakePayload(body)
+  const payload = Object.freeze(validateHrEscalationWakePayload(body))
+  try {
+    const result = await acceptWake(payload, accessInfo ?? requireHrWakeAccess(access), service)
+    auditTimerEscalation(log, 'hr_escalation_wake', payload, 'accepted', { httpStatus: 200 })
+    return result
+  } catch (error) {
+    const httpStatus = error instanceof HrEscalationHttpError ? error.status : 503
+    auditTimerEscalation(log, 'hr_escalation_wake', payload, httpStatus === 409 ? 'conflict' : 'rejected', { httpStatus })
+    throw error
+  }
+}
+
+async function acceptWake(payload, { seam }, service) {
   const requestDigest = hrEscalationRequestDigest(payload)
-  const { seam, config: seamConfig } = accessInfo ?? requireHrWakeAccess(access)
-  const service = verifyTrustedSvcPrincipal(principal, trustedSvc ?? seamConfig)
   let outcome
   try {
     outcome = await seam(payload, Object.freeze({
@@ -280,14 +292,12 @@ export async function handleHrEscalationWakeRequest({ req, url, access, verifier
       requestDigest,
       requestId: payload.requestId,
     }))
-  } catch (error) {
-    if (error instanceof HrEscalationHttpError) throw error
+  } catch {
     throw new HrEscalationHttpError(503, 'storage_unavailable', 'HR escalation wake was not admitted')
   }
   if (outcome?.ok === true) {
-    if (outcome.accepted === false
-      || (outcome.requestId !== undefined && outcome.requestId !== payload.requestId)
-      || (outcome.requestDigest !== undefined && outcome.requestDigest !== requestDigest)) {
+    if (outcome.accepted !== true || outcome.requestId !== payload.requestId
+      || outcome.requestDigest !== requestDigest) {
       throw new HrEscalationHttpError(503, 'storage_unavailable', 'HR escalation wake acceptance is not proven')
     }
     return { status: 200, body: { ok: true, requestId: payload.requestId } }
@@ -299,11 +309,5 @@ export async function handleHrEscalationWakeRequest({ req, url, access, verifier
   if (outcome?.status === 400 || outcome?.code === 'invalid_payload' || outcome?.code === 'invalid_arguments') {
     throw new HrEscalationHttpError(400, 'invalid_arguments', 'HR escalation wake payload is invalid')
   }
-  throw new HrEscalationHttpError(
-    503,
-    typeof outcome?.code === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(outcome.code)
-      ? outcome.code
-      : 'storage_unavailable',
-    'HR escalation wake was not admitted',
-  )
+  throw new HrEscalationHttpError(503, 'storage_unavailable', 'HR escalation wake was not admitted')
 }

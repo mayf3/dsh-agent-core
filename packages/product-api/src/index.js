@@ -51,29 +51,10 @@
 import { createServer } from 'node:http'
 import { createConversationHandler } from './conversation/http.js'
 import z from '@deepseek-ai/schemastery'
-import { createHrEscalationWakeAccess } from './hr-escalation-store.js'
-
-// AGENT_CORE_TIMER_ESCALATION_V1 CTR-WTE-001/002 public module surface.
-export {
-  HR_ESCALATION_PHASE,
-  HR_ESCALATION_REASONS,
-  HR_ESCALATION_WAKE_PATH,
-  HrEscalationHttpError,
-  handleHrEscalationWakeRequest,
-  hrEscalationRequestDigest,
-  hrEscalationRequestId,
-  validateHrEscalationWakePayload,
-} from './hr-escalation-wakes.js'
-export {
-  HR_ESCALATION_RECORD_KIND,
-  HR_ESCALATION_RECORD_VERSION,
-  HR_ESCALATION_WAKE_STATES,
-  HrEscalationWakeStore,
-  createHrEscalationWakeAccess,
-  createHrEscalationWakeStore,
-  recoverHrEscalationWakes,
-  runHrEscalationStartupRecovery,
-} from './hr-escalation-store.js'
+import { mountHrEscalation } from './hr-escalation-mount.js'
+import { HR_ESCALATION_WAKE_PATH, HrEscalationHttpError } from './hr-escalation-wakes.js'
+export * from './hr-escalation-wakes.js'
+export * from './hr-escalation-store.js'
 import { handleSchedulerRequest } from './scheduler-routes.js'
 import { handleSchedulerHealthRequest } from './scheduler-health-routes.js'
 import { createVoiceTranscriptionHandler } from './voice-transcription.js'
@@ -94,6 +75,7 @@ export const inject = ['agentRouter', 'agentDefinition']
 export const Config = z.object({
   /** Whether the HTTP server is mounted at all (control-plane opt-out). */
   enabled: z.boolean().default(true),
+  workflowTimerEscalationEnabled: z.boolean(),
   /** Bind host. Gate 1: 127.0.0.1 only — adb reverse targets localhost. */
   host: z.string().default('127.0.0.1'),
   /** Bind port; `adb reverse tcp:<port> tcp:<port>` maps the emulator to it. */
@@ -183,57 +165,6 @@ function requireString(body, field) {
   return value
 }
 
-function loopbackAddress(address) {
-  return address === undefined || address === null
-    || address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1'
-}
-
-function hasHrEscalationWakeSeam(access) {
-  if (typeof access === 'function') return true
-  if (access === null || access === undefined || typeof access !== 'object') return false
-  if (typeof access.hrEscalationWake === 'function') return true
-  if (access.hrEscalationWake !== null && typeof access.hrEscalationWake === 'object'
-    && typeof access.hrEscalationWake.accept === 'function') return true
-  return typeof access.accept === 'function' && access.phase !== undefined
-}
-
-function hasTrustedSvcFields(candidate) {
-  if (candidate === null || typeof candidate !== 'object' || Array.isArray(candidate)) return false
-  const principalId = candidate.principalId ?? candidate.svcPrincipalId ?? candidate.servicePrincipalId
-  const clientId = candidate.clientId ?? candidate.svcClientId ?? candidate.serviceClientId
-  return typeof principalId === 'string' && principalId !== ''
-    && typeof clientId === 'string' && clientId !== ''
-}
-
-function resolveHrEscalationTrustedSvc({ ctx, config, access, fallback }) {
-  const rawConfig = config?.hrEscalation
-  const envPrincipal = process.env.WORKFLOW_HR_ESCALATION_SVC_PRINCIPAL_ID
-    ?? process.env.HR_ESCALATION_SVC_PRINCIPAL_ID
-  const envClient = process.env.WORKFLOW_HR_ESCALATION_SVC_CLIENT_ID
-    ?? process.env.HR_ESCALATION_SVC_CLIENT_ID
-  const envType = process.env.WORKFLOW_HR_ESCALATION_SVC_PRINCIPAL_TYPE
-    ?? process.env.HR_ESCALATION_SVC_PRINCIPAL_TYPE
-  const envCandidate = typeof envPrincipal === 'string' && envPrincipal !== ''
-    && typeof envClient === 'string' && envClient !== ''
-    ? { principalId: envPrincipal, clientId: envClient, principalType: envType ?? 'service' }
-    : null
-  const candidates = [
-    typeof ctx.get === 'function' ? ctx.get('hrEscalationTrustedSvc') : null,
-    typeof ctx.get === 'function' ? ctx.get('hrEscalationWakeTrustedSvc') : null,
-    access?.hrEscalationTrustedSvc,
-    access?.config,
-    access?.trustedSvc,
-    fallback?.trustedSvc,
-    rawConfig?.trustedSvc,
-    rawConfig?.enabled === false ? null : rawConfig,
-    envCandidate,
-  ]
-  for (const candidate of candidates) {
-    if (hasTrustedSvcFields(candidate)) return candidate
-  }
-  return null
-}
-
 /**
  * Mount the Product API HTTP server and publish `ctx.productApi`.
  * @param ctx - plugin context (must carry agentRouter + agentDefinition).
@@ -262,52 +193,7 @@ export function apply(ctx, config = {}) {
     throw new Error('product-api: agentDefinition service not available (mount @agent-core/agent-definition first)')
   }
 
-  // AGENT_CORE_TIMER_ESCALATION_V1: optional product-api-owned durable seam.
-  // Production runtime normally provides `workflowExecutionAccess.hrEscalationWake`;
-  // when explicit `config.hrEscalation.dir` is supplied, mount the same store
-  // here and run the startup recovery scan/continuation under the single
-  // processor lock.
-  let hrEscalationFallback = null
-  let hrEscalationStartupRecovery = null
-  const hrConfig = config?.hrEscalation
-  if (hrConfig !== null && typeof hrConfig === 'object' && hrConfig.enabled !== false
-    && typeof hrConfig.dir === 'string' && hrConfig.dir !== '') {
-    try {
-      hrEscalationFallback = createHrEscalationWakeAccess({
-        dir: hrConfig.dir,
-        trustedSvc: hrConfig.trustedSvc ?? (hasTrustedSvcFields(hrConfig) ? hrConfig : null),
-        ...(hrConfig.clock === undefined ? {} : { clock: hrConfig.clock }),
-        ...(hrConfig.processorLockTimeoutMs === undefined ? {} : { processorLockTimeoutMs: hrConfig.processorLockTimeoutMs }),
-        log,
-      })
-      if (typeof ctx.provide === 'function' && typeof ctx.get === 'function' && !ctx.get('hrEscalationWakeAccess')) {
-        ctx.provide('hrEscalationWakeAccess', hrEscalationFallback)
-      }
-      const recoveryDeliver = typeof hrConfig.deliver === 'function'
-        ? hrConfig.deliver
-        : (typeof hrConfig.recover === 'function' ? hrConfig.recover : null)
-      if (recoveryDeliver !== null) {
-        hrEscalationStartupRecovery = hrEscalationFallback.recoverUndispatched({
-          deliver: recoveryDeliver,
-          ...(hrConfig.lockTimeoutMs === undefined ? {} : { lockTimeoutMs: hrConfig.lockTimeoutMs }),
-        }).then((result) => {
-          log.log(`hr-escalation startup recovery: ${JSON.stringify(result)}`)
-          return result
-        }, (error) => {
-          log.error(`hr-escalation startup recovery failed: ${error?.message ?? error}`)
-          return { ok: false, code: error?.code ?? 'storage_error' }
-        })
-      } else {
-        hrEscalationFallback.scanRecovery().then((result) => {
-          if (!result?.ok) log.warn(`hr-escalation startup scan failed: ${result?.code ?? 'storage_error'}`)
-          else log.log(`hr-escalation startup scan: acceptedUndispatched=${result.acceptedUndispatched.length} corrupt=${result.corrupt.length}`)
-        }, (error) => log.error(`hr-escalation startup scan failed: ${error?.message ?? error}`))
-      }
-    } catch (error) {
-      log.error(`hr-escalation store unavailable: ${error?.message ?? error}`)
-      hrEscalationFallback = null
-    }
-  }
+  const hr = mountHrEscalation(ctx, config, log)
 
   /**
    * Product Surface Binding scope: surfaceId -> ChannelConversation id
@@ -469,38 +355,14 @@ export function apply(ctx, config = {}) {
         }
         return
       }
-      // AGENT_CORE_TIMER_ESCALATION_V1 CTR-WTE-001/002: restricted loopback
-      // HR_ESCALATION wake ingress. The shared verifier resolves at request
-      // time; durable acceptance (fsync before ACK) is the handler seam.
-      if (url.pathname === '/workflow-execution/hr-escalation-wakes') {
+      if (url.pathname === HR_ESCALATION_WAKE_PATH) {
+        res.setHeader('Cache-Control', 'no-store')
         try {
-          if (!loopbackAddress(req.socket?.remoteAddress)) {
-            json(res, 403, errorBody('forbidden', 'HR escalation wake requires a loopback peer'))
-            return
-          }
-          const { handleHrEscalationWakeRequest } = await import('./hr-escalation-wakes.js')
-          const baseAccess = ctx.get('hrEscalationWakeAccess') ?? ctx.get('workflowExecutionAccess') ?? null
-          const access = hasHrEscalationWakeSeam(baseAccess) ? baseAccess : (hrEscalationFallback ?? baseAccess)
-          const trustedSvc = resolveHrEscalationTrustedSvc({
-            ctx,
-            config,
-            access,
-            fallback: hrEscalationFallback,
-          })
-          const { status, body } = await handleHrEscalationWakeRequest({
-            req,
-            url,
-            access,
-            verifier: ctx.get('workflowExecutionTokenVerifier')
-              ?? ctx.get('schedulerTokenVerifier') ?? null,
-            trustedSvc,
-          })
-          res.setHeader('Cache-Control', 'no-store')
+          const { status, body } = await hr.handle(req, url)
           json(res, status, body)
         } catch (error) {
-          const status = error?.status ?? 500
-          const code = error?.code ?? 'internal'
-          json(res, status, errorBody(code, error?.status ? error.message : 'internal error'))
+          if (error instanceof HrEscalationHttpError) json(res, error.status, errorBody(error.code, error.message))
+          else json(res, 503, errorBody('not_ready', 'HR escalation is unavailable'))
         }
         return
       }
@@ -616,8 +478,8 @@ export function apply(ctx, config = {}) {
     getBinding,
     switchAgent,
     sendMessage,
-    hrEscalationAccess: hrEscalationFallback,
-    hrEscalationStartupRecovery,
+    hrEscalationAccess: hr.fallback,
+    hrEscalationStartupRecovery: hr.fallback?.startupRecovery ?? null,
   }
   ctx.provide('productApi', service)
   return service

@@ -9,6 +9,8 @@ import {
 } from './occurrence-model.js'
 import { OwnerLock } from './store/lock.js'
 import { storeMigrationMethods } from './store/store-migration.js'
+import { guardHrPollingMutation } from './store/hr-polling.js'
+import { workflowTimerEscalationEnabled } from '../../workflow-execution/src/timer-escalation.js'
 
 export const STORE_VERSION = 3
 export const UPGRADEABLE_VERSIONS = new Set([1, 2])
@@ -31,6 +33,7 @@ function emptyDoc() {
 export class JobStore {
   constructor(filePath, opts = {}) {
     this.filePath = filePath
+    this.workflowTimerEscalationEnabled = workflowTimerEscalationEnabled(opts)
     this.runLogPath = opts.runLogPath ?? path.join(path.dirname(filePath), 'runs.jsonl')
     this.maxRunLogBytes = opts.maxRunLogBytes ?? 10 * 1024 * 1024
     this.lockTimeoutMs = opts.lockTimeoutMs ?? 15_000
@@ -133,6 +136,7 @@ export class JobStore {
         try {
           loaded = await this._loadDocForMutation()
           doc = loaded.doc
+          const checkPolling = this.workflowTimerEscalationEnabled ? guardHrPollingMutation(doc.jobs) : null
           const beforeJobsDigest = digestJSON(doc.jobs)
           const result = await fn(doc, {
             existed: loaded.existed,
@@ -149,6 +153,7 @@ export class JobStore {
           }
           this._validateDocument(doc)
           const jobsChanged = digestJSON(doc.jobs) !== beforeJobsDigest
+          if (jobsChanged) checkPolling?.(doc.jobs)
           if (jobsChanged) await this._markV3JobMutation()
           if (typeof this.beforeCommit === 'function') await this.beforeCommit()
         } catch (error) {

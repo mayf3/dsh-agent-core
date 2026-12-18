@@ -40,12 +40,15 @@
  * scheduler-router-final-integration-v1.md).
  */
 
+import { isLegacyHrPollingJob } from '../../scheduler/src/store/hr-polling.js'
+import { workflowTimerEscalationEnabled } from '../../workflow-execution/src/timer-escalation.js'
 import { createScheduledReceiptBudget } from '../../agent-router/src/process/scheduler-receipt.js'
 import {
   EXECUTION_UNRUNNABLE_ERROR_CODES,
   EXECUTION_UNRUNNABLE_PATH,
   buildExecutionUnrunnablePayload,
   createExecutionUnrunnableReporter,
+  createExecutionUnrunnableFeedback,
   executionUnrunnableIdempotencyKey,
   extractWorkflowCoordinates,
   isDeterministicUnrunnableError,
@@ -164,56 +167,8 @@ export function createRouterInvoker(router, opts = {}) {
   const definition = opts?.definition
   const calls = []
   const admissions = opts?.admissions ?? PROCESS_ADMISSIONS
-  const unrunnableReporter = resolveExecutionUnrunnableReporter(opts)
-  const unrunnableReportTimeoutMs = Number.isFinite(opts?.executionUnrunnableTimeoutMs)
-    && opts.executionUnrunnableTimeoutMs > 0
-    ? opts.executionUnrunnableTimeoutMs
-    : 5_000
-  const unrunnableClock = typeof opts?.clock === 'function' ? opts.clock : () => Date.now()
-
-  async function reportExecutionUnrunnable({ request, error }) {
-    if (unrunnableReporter === null) return undefined
-    const context = resolveExecutionUnrunnableContext({ request, error })
-    if (context === null) return undefined
-    let payload
-    try {
-      payload = buildExecutionUnrunnablePayload(context, { clock: unrunnableClock })
-    } catch (buildError) {
-      return {
-        ok: false,
-        skipped: true,
-        code: 'invalid_arguments',
-        error: String(buildError?.message ?? buildError).slice(0, 200),
-      }
-    }
-    let timer
-    try {
-      const reportPromise = Promise.resolve().then(() => unrunnableReporter(payload))
-      const timeoutPromise = new Promise((resolveTimeout) => {
-        timer = setTimeout(() => {
-          resolveTimeout({
-            ok: false,
-            stopped: true,
-            timeout: true,
-            code: 'report_timeout',
-            idempotencyKey: payload.idempotencyKey,
-            payload,
-          })
-        }, unrunnableReportTimeoutMs)
-      })
-      return await Promise.race([reportPromise, timeoutPromise])
-    } catch (reportError) {
-      return {
-        ok: false,
-        code: 'report_failed',
-        error: String(reportError?.message ?? reportError).slice(0, 200),
-        idempotencyKey: payload.idempotencyKey,
-        payload,
-      }
-    } finally {
-      if (timer !== undefined) clearTimeout(timer)
-    }
-  }
+  const eventDriven = workflowTimerEscalationEnabled(opts)
+  const reportExecutionUnrunnable = createExecutionUnrunnableFeedback(opts)
 
   /**
    * Runnable-agent check: unknown OR disabled -> structured rejection, so
@@ -326,8 +281,8 @@ export function createRouterInvoker(router, opts = {}) {
       // CTR-WTE-003: deterministic pre-start unavailability of a managed
       // workflow target is reported to Svc immediately (bounded retry/timeout
       // inside the reporter). Reporting never rewrites the scheduler outcome.
-      const executionUnrunnableReport = isDeterministicUnrunnableError(error)
-        ? await reportExecutionUnrunnable({ request, error })
+      const executionUnrunnableReport = !turnDispatched && isDeterministicUnrunnableError(error)
+        ? await reportExecutionUnrunnable(request, error)
         : undefined
       const envelope = error?.envelope ?? null
       const explicitlyUnknown = error?.status === 'outcome_unknown' || envelope === 'outcome_unknown'
@@ -370,7 +325,7 @@ export function createRouterInvoker(router, opts = {}) {
         : !(routerNotAdmitted || routerFailed) && turnDispatched && !provenTerminal
       const outcome = {
         status: unknown ? 'outcome_unknown' : 'error',
-        error: error?.message ?? String(error),
+        error: executionUnrunnableReport ? error.code : error?.message ?? String(error),
         sessionId: request.sessionId,
         durationMs: Date.now() - started,
         started: routerNotAdmitted ? false : turnDispatched, // false = proven pre-start rejection (C-004)
@@ -391,6 +346,11 @@ export function createRouterInvoker(router, opts = {}) {
               : {}),
       }
       if (executionUnrunnableReport !== undefined) {
+        // A deterministic pre-start rejection has no turn to reconcile.
+        // Do not persist arbitrary error decorations in scheduler evidence.
+        delete outcome.reconciliationHandle
+        delete outcome.deadlineAtWallMs
+        delete outcome.evidence
         outcome.executionUnrunnable = executionUnrunnableReport
         call.executionUnrunnable = executionUnrunnableReport
       }
@@ -402,6 +362,13 @@ export function createRouterInvoker(router, opts = {}) {
   }
 
   function invokeAgent(request) {
+    if (eventDriven && (isLegacyHrPollingJob(request) || isLegacyHrPollingJob(request?.job))) {
+      return Promise.resolve({
+        status: 'error', started: false, code: 'HR_POLLING_DISABLED',
+        error: 'event-driven HR escalation disables legacy HR polling',
+        sessionId: request.sessionId,
+      })
+    }
     const requestId = request?.requestId
     if (typeof requestId !== 'string' || requestId === '') return executeAgent(request)
     const fingerprint = request.payloadHash ?? JSON.stringify([
@@ -490,6 +457,12 @@ export function createFeishuDeliver(feishu) {
       ? { presentation: { cardEligible: true, source: 'scheduler' } }
       : undefined
     const sent = await feishu.reply(target, String(text ?? ''), opts)
+    // HR notification content and raw Feishu receipts do not belong in
+    // this diagnostic history. The guard separately audits delivery status.
+    if (job.hrEscalation === true || job.id?.startsWith?.('hr-escalation:wfhr-')) {
+      deliveries.push({ channel: 'feishu', hrEscalation: true, redacted: true })
+      return sent
+    }
     deliveries.push({
       jobId: job.id,
       channel: delivery.channel,

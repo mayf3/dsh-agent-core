@@ -11,6 +11,7 @@
  * never becomes Svc business authority.
  */
 
+import { auditTimerEscalation, workflowTimerEscalationEnabled } from '../../../workflow-execution/src/timer-escalation.js'
 import { validateHrEscalationWakePayload } from '../../../product-api/src/hr-escalation-wakes.js'
 
 export const HR_ESCALATION_STOP_NOOP = 'STOP_NOOP'
@@ -22,7 +23,7 @@ export const HR_ESCALATION_SVC_AUTHORITY = 'SVC_READBACK'
 
 const TERMINAL_STATES = new Set([
   'COMPLETED', 'CANCELLED', 'CANCELED', 'ARCHIVED', 'FAILED', 'TERMINATED',
-  'CLOSED', 'SETTLED', 'ENDED', 'FINISHED', 'SKIPPED', 'COMPLETED_WITH_FAILURE',
+  'ABORTED', 'SUCCEEDED', 'CLOSED', 'SETTLED', 'ENDED', 'FINISHED', 'SKIPPED', 'COMPLETED_WITH_FAILURE',
 ])
 const RECOVERED_STATES = new Set([
   'RECOVERED', 'RESOLVED', 'RESUMED', 'HANDLED', 'DISMISSED', 'DONE', 'NORMAL',
@@ -60,14 +61,20 @@ function normalizedState(value) {
   return typeof value === 'string' ? value.trim().toUpperCase() : null
 }
 
-function firstDefined(objects, keys) {
-  for (const object of objects) {
-    if (!plainObject(object)) continue
-    for (const key of keys) {
-      if (object[key] !== undefined && object[key] !== null) return { value: object[key], source: object, key }
+function observedValues(objects, keys) {
+  return objects.flatMap(source => keys.filter(key => Object.hasOwn(source, key)).map(key => source[key]))
+}
+
+// Read only known Svc containers. Both Visit aliases can be present, and a
+// current outer projection cannot overrule a stale or terminal nested one.
+function readbackObjects(body) {
+  const sources = new Set([body])
+  for (const source of sources) {
+    for (const key of ['workflow', 'instance', 'currentNode', 'nodeVisit', 'visit', 'currentVisit', 'currentNodeVisit', 'detail', 'current_visit']) {
+      if (plainObject(source[key])) sources.add(source[key])
     }
   }
-  return { value: undefined }
+  return [...sources]
 }
 
 function sameId(left, right) {
@@ -77,12 +84,7 @@ function sameId(left, right) {
 
 function unwrapReadback(readback) {
   if (!plainObject(readback)) return { ok: false, code: 'readback_invalid' }
-  if (readback.ok === false) {
-    const code = typeof readback.error?.code === 'string' && readback.error.code !== ''
-      ? readback.error.code
-      : 'readback_unavailable'
-    return { ok: false, code }
-  }
+  if (readback.ok === false) return { ok: false, code: 'readback_unavailable' }
   if (readback.ok === true) {
     if (!plainObject(readback.result)) return { ok: false, code: 'readback_invalid' }
     return { ok: true, body: readback.result }
@@ -103,127 +105,84 @@ export function evaluateHrEscalationReadback(readback, expected) {
   }
   const unwrapped = unwrapReadback(readback)
   if (!unwrapped.ok) return stop(unwrapped.code, 'unavailable')
-  const body = unwrapped.body
-  const nested = plainObject(body.workflow) ? body.workflow : null
-  const visit = plainObject(body.nodeVisit) ? body.nodeVisit
-    : (plainObject(body.visit) ? body.visit : null)
-  const currentNode = plainObject(body.currentNode) ? body.currentNode : null
-  const instance = plainObject(body.instance) ? body.instance : null
-  const targetAgent = plainObject(body.targetAgent) ? body.targetAgent : null
-  const objects = [body, nested, visit, currentNode, instance].filter(plainObject)
+  const objects = readbackObjects(unwrapped.body)
 
-  // Identity fence: a readback for another workflow/Visit is never authority.
-  const observedWorkflowId = firstDefined(objects, ['workflowInstanceId', 'workflow_instance_id', 'instanceId'])
-  if (observedWorkflowId.value !== undefined && typeof observedWorkflowId.value === 'string'
-    && observedWorkflowId.value !== '' && !sameId(observedWorkflowId.value, expected.workflowInstanceId)) {
+  // Require affirmative, consistent identity. Do not let the first key
+  // mask a contradictory nested Visit, generation, or terminal indicator.
+  const workflowIds = observedValues(objects, ['workflowInstanceId', 'workflow_instance_id', 'instanceId'])
+  const visitIds = observedValues(objects, ['nodeVisitId', 'node_visit_id', 'visitId'])
+  const currentIds = observedValues(objects, ['currentNodeVisitId', 'currentVisitId', 'current_node_visit_id'])
+  if (!workflowIds.length || workflowIds.some(id => !sameId(id, expected.workflowInstanceId))) {
     return stop('workflow_instance_mismatch', 'invalid')
   }
-  const observedVisitId = firstDefined(objects, ['nodeVisitId', 'node_visit_id', 'visitId'])
-  if (observedVisitId.value !== undefined && typeof observedVisitId.value === 'string'
-    && observedVisitId.value !== '' && !sameId(observedVisitId.value, expected.nodeVisitId)) {
+  if (currentIds.some(id => !sameId(id, expected.nodeVisitId))) return stop('visit_superseded', 'recovered')
+  if (!(visitIds.length || currentIds.length) || visitIds.some(id => !sameId(id, expected.nodeVisitId))) {
     return stop('node_visit_mismatch', 'invalid')
   }
 
-  // Explicit terminal / recovered facts.
-  if (body.terminal === true || body.isTerminal === true || body.instanceTerminal === true
-    || body.visitTerminal === true || nested?.terminal === true || visit?.terminal === true) {
-    return stop('terminal', 'terminal')
-  }
-  if (body.recovered === true || body.resolved === true || body.resumed === true
-    || body.exceptionResolved === true || body.escalationResolved === true
-    || nested?.recovered === true || visit?.recovered === true) {
-    return stop('recovered', 'recovered')
-  }
-  for (const flag of ['escalationActive', 'exceptionActive', 'needsEscalation', 'hrEscalationActive']) {
-    if (body[flag] === false) return stop('escalation_not_active', 'recovered')
-  }
-  if (Array.isArray(body.activeReasons) && typeof expected.reason === 'string'
-    && !body.activeReasons.includes(expected.reason)) {
-    return stop('reason_not_active', 'recovered')
-  }
-  if (Array.isArray(body.reasons) && typeof expected.reason === 'string'
-    && body.reasons.length > 0 && !body.reasons.includes(expected.reason)) {
-    return stop('reason_not_active', 'recovered')
-  }
-
-  // Status/state fences (instance and Visit). A terminal/archived/cancelled
-  // instance or Visit can never execute HR remediation.
-  for (const source of [body, nested, instance, visit, visit?.nodeVisit]) {
-    if (!plainObject(source)) continue
+  let active = false
+  for (const source of objects) {
+    if (source.terminal === true || source.is_terminal === true || source.isTerminal === true || source.instanceTerminal === true
+      || source.visitTerminal === true) return stop('terminal', 'terminal')
+    if (source.recovered === true || source.resolved === true || source.resumed === true
+      || source.exceptionResolved === true || source.escalationResolved === true) return stop('recovered', 'recovered')
+    if (source.current === false || source.isCurrent === false || source.visitCurrent === false
+      || source.hasActiveVisit === false) return stop('visit_not_current', 'recovered')
     for (const key of ['status', 'state', 'workflowStatus', 'workflowState', 'instanceStatus', 'visitStatus']) {
       const state = normalizedState(source[key])
-      if (state === null) continue
       if (TERMINAL_STATES.has(state)) return stop('terminal_state', 'terminal', { state })
       if (RECOVERED_STATES.has(state)) return stop('recovered_state', 'recovered', { state })
     }
-  }
-
-  // Visit currency: the event Visit must still be the current Visit.
-  const currentVisitId = firstDefined(
-    [body, nested],
-    ['currentNodeVisitId', 'currentVisitId'],
-  )
-  if (currentVisitId.value !== undefined && typeof currentVisitId.value === 'string'
-    && currentVisitId.value !== '' && !sameId(currentVisitId.value, expected.nodeVisitId)) {
-    return stop('visit_superseded', 'recovered')
-  }
-  if (currentNode !== null && currentNode.nodeVisitId !== undefined
-    && typeof currentNode.nodeVisitId === 'string' && currentNode.nodeVisitId !== ''
-    && !sameId(currentNode.nodeVisitId, expected.nodeVisitId)) {
-    return stop('visit_superseded', 'recovered')
-  }
-  for (const source of [body, visit]) {
-    if (!plainObject(source)) continue
-    if (source.current === false || source.isCurrent === false || source.visitCurrent === false) {
-      return stop('visit_not_current', 'recovered')
+    for (const flag of ['escalationActive', 'exceptionActive', 'needsEscalation', 'hrEscalationActive']) {
+      if (source[flag] === false) return stop('escalation_not_active', 'recovered')
+      if (source[flag] === true) active = true
+    }
+    for (const key of ['activeReasons', 'reasons']) {
+      if (!Array.isArray(source[key])) continue
+      if (!source[key].includes(expected.reason)) return stop('reason_not_active', 'recovered')
+      if (key === 'activeReasons') active = true
     }
   }
-  if (body.hasActiveVisit === false) return stop('no_active_visit', 'recovered')
 
-  // Generation fence: the event generation must equal the current Visit
-  // generation exactly (older/unknown generation = STOP_NOOP).
-  const observedGeneration = firstDefined(
-    [body, nested, visit, currentNode, instance],
-    ['generation', 'visitGeneration', 'nodeVisitGeneration', 'currentGeneration', 'currentVisitGeneration'],
-  )
-  if (observedGeneration.value === undefined) {
-    return stop('generation_unreadable', 'stale_generation')
+  const generations = observedValues(objects, [
+    'generation', 'visitGeneration', 'nodeVisitGeneration', 'currentGeneration', 'currentVisitGeneration',
+  ])
+  if (!generations.length || generations.some(value => !Number.isSafeInteger(value) || value <= 0)) {
+    return stop('generation_unreadable', 'invalid')
   }
-  if (observedGeneration.value !== expected.generation) {
-    return stop('stale_generation', 'stale_generation', {
-      expectedGeneration: expected.generation,
-      observedGeneration: observedGeneration.value,
-    })
-  }
+  if (generations.some(value => value !== expected.generation)) return stop('stale_generation', 'stale_generation')
 
-  // Target-agent recovery for AGENT_NOT_FOUND / AGENT_DISABLED wakes.
+  // Agent identity and recovery flags can occur on the instance, Visit or
+  // target object. A single recovered fact fences all positive hints.
   if (expected.reason === 'AGENT_NOT_FOUND' || expected.reason === 'AGENT_DISABLED') {
-    if (body.targetAgentRunnable === true || body.agentRunnable === true
-      || body.targetAgentEnabled === true || body.targetAgentExists === true) {
-      return stop('target_agent_recovered', 'recovered')
+    const targets = objects.map(source => source.targetAgent).filter(plainObject)
+    const ids = [...observedValues(objects, ['targetAgentId']), ...observedValues(targets, ['agentId', 'id'])]
+    if (expected.targetAgentId != null && ids.some(id => id !== expected.targetAgentId)) {
+      return stop('target_agent_mismatch', 'invalid')
     }
-    if (targetAgent !== null) {
-      const status = normalizedState(targetAgent.status ?? targetAgent.state)
-      if (status !== null && ACTIVE_TARGET_STATES.has(status)) {
+    const missing = expected.reason === 'AGENT_NOT_FOUND'
+    for (const source of objects) {
+      if (source.targetAgentRunnable === true || source.agentRunnable === true || source.targetAgentEnabled === true
+        || (missing && source.targetAgentExists === true)) return stop('target_agent_recovered', 'recovered')
+      if (missing ? source.targetAgentExists === false : source.targetAgentEnabled === false) active = true
+    }
+    for (const target of targets) {
+      if (target.enabled === true || target.runnable === true || target.recovered === true
+        || [target.status, target.state].some(value => ACTIVE_TARGET_STATES.has(normalizedState(value)))
+        || (missing && (target.exists === true || target.found === true))
+        || (!missing && target.disabled === false && target.exists !== false && target.found !== false)) {
         return stop('target_agent_recovered', 'recovered')
       }
-      if (expected.reason === 'AGENT_DISABLED' && targetAgent.disabled === false
-        && targetAgent.exists !== false && targetAgent.found !== false) {
-        return stop('target_agent_recovered', 'recovered')
-      }
-      if (expected.reason === 'AGENT_NOT_FOUND'
-        && (targetAgent.exists === true || targetAgent.found === true
-          || (targetAgent.disabled === false && status !== null && ACTIVE_TARGET_STATES.has(status)))) {
-        return stop('target_agent_recovered', 'recovered')
-      }
+      if (missing ? target.exists === false : target.disabled === true) active = true
     }
   }
+  if (!active) return stop('escalation_unconfirmed', 'invalid')
 
   return proceed({
     basis: Object.freeze({
       workflowInstanceId: expected.workflowInstanceId,
       nodeVisitId: expected.nodeVisitId,
-      generation: observedGeneration.value,
+      generation: expected.generation,
       reason: expected.reason ?? null,
     }),
   })
@@ -231,73 +190,50 @@ export function evaluateHrEscalationReadback(readback, expected) {
 
 export const classifyHrEscalationReadback = evaluateHrEscalationReadback
 
-function withBoundedTimeout(factory, timeoutMs, onTimeout) {
-  return new Promise((resolve, reject) => {
-    let settled = false
-    let timer
-    const finish = (fn, value) => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
-      fn(value)
-    }
-    timer = setTimeout(() => {
-      try { onTimeout?.() } catch { /* best effort */ }
-      finish(reject, Object.assign(new Error('HR escalation readback timed out'), {
-        code: 'readback_timeout',
-        timeout: true,
-      }))
-    }, timeoutMs)
-    Promise.resolve()
-      .then(factory)
-      .then(
-        (value) => finish(resolve, value),
-        (error) => finish(reject, error),
-      )
-  })
+function limit(value, maximum) {
+  return Number.isFinite(value) && value > 0 ? Math.max(1, Math.min(Math.floor(value), maximum)) : maximum
 }
 
-/**
- * Bounded Svc readback gate. `readback(payload, { signal })` is invoked once
- * with a <= timeout budget; timeout/error/malformed result is fail-closed
- * STOP_NOOP (zero HR actions). Default timeout is 5s and may be lowered by
- * configuration.
- */
-export function createBoundedHrEscalationReadbackGuard({
-  readback,
-  timeoutMs = HR_ESCALATION_READBACK_TIMEOUT_MS,
-  clock = () => Date.now(),
-} = {}) {
-  if (typeof readback !== 'function') {
-    throw new TypeError('hr-escalation-guard: readback function is required')
+// A slow or non-cooperative adapter must not keep the wake alive. Closing the
+// signal also fences any retained step/delivery handles after the turn ends.
+async function boundedCall(run, timeoutMs) {
+  const controller = new AbortController()
+  let timer
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error('timeout'))
+      controller.abort()
+    }, timeoutMs)
+  })
+  try {
+    return await Promise.race([run(controller.signal), timeout])
+  } catch {
+    throw new Error(controller.signal.aborted ? 'timeout' : 'failed')
+  } finally {
+    clearTimeout(timer)
+    controller.abort()
   }
-  const boundedTimeoutMs = Number.isFinite(timeoutMs) && timeoutMs > 0
-    ? Math.min(Math.floor(timeoutMs), 30_000)
-    : HR_ESCALATION_READBACK_TIMEOUT_MS
+}
 
-  async function guardReadback(expected) {
+export function createBoundedHrEscalationReadbackGuard(options = {}) {
+  const { readback, timeoutMs, clock = Date.now } = options
+  const enabled = workflowTimerEscalationEnabled(options)
+  if (typeof readback !== 'function') throw new TypeError('hr-escalation-guard: readback function is required')
+  const boundedTimeoutMs = limit(timeoutMs, HR_ESCALATION_READBACK_TIMEOUT_MS)
+
+  async function guardReadback(expected, remainingMs = boundedTimeoutMs) {
+    if (!enabled) return stop('disabled', 'disabled')
     if (!plainObject(expected) || typeof expected.workflowInstanceId !== 'string'
       || typeof expected.nodeVisitId !== 'string' || !Number.isInteger(expected.generation)) {
       return stop('invalid_expected', 'invalid')
     }
-    const controller = new AbortController()
-    let readbackResult
     try {
-      readbackResult = await withBoundedTimeout(
-        () => readback(expected, { signal: controller.signal, clock }),
-        boundedTimeoutMs,
-        () => controller.abort(),
-      )
+      const result = await boundedCall(signal => readback(expected, { signal, clock }), Math.min(boundedTimeoutMs, remainingMs))
+      return evaluateHrEscalationReadback(result, expected)
     } catch (error) {
-      const timedOut = error?.timeout === true || error?.code === 'readback_timeout'
-      return stop(
-        timedOut ? 'readback_timeout' : (typeof error?.code === 'string' && error.code !== '' ? error.code : 'readback_failed'),
-        'unavailable',
-        { timedOut },
-      )
+      const timedOut = error.message === 'timeout'
+      return stop(timedOut ? 'readback_timeout' : 'readback_failed', 'unavailable', { timedOut })
     }
-    const evaluated = evaluateHrEscalationReadback(readbackResult, expected)
-    return evaluated
   }
 
   return Object.freeze({
@@ -307,258 +243,169 @@ export function createBoundedHrEscalationReadbackGuard({
   })
 }
 
-/**
- * Record a Feishu notification through the existing `createFeishuDeliver`
- * seam while preserving strict separation from Svc business authority. The
- * returned fact never claims the escalation was resolved or the workflow
- * completed; a failed send is reported as a notification failure only.
- */
-export async function deliverHrEscalationNotification({
-  deliver,
-  payload,
-  text,
-  delivery,
-  result,
-  jobId,
-} = {}) {
-  if (!plainObject(payload) || typeof payload.requestId !== 'string') {
-    throw new TypeError('hr-escalation-guard: accepted escalation payload is required')
+function notificationFact(payload, deliveryStatus, code, log) {
+  const { requestId, workflowInstanceId, nodeVisitId, reason, generation } = payload
+  auditTimerEscalation(log, 'hr_escalation_notification', payload, deliveryStatus, {
+    notificationStatus: deliveryStatus,
+  })
+  return Object.freeze({
+    kind: 'hr-escalation-notification',
+    requestId, workflowInstanceId, nodeVisitId, reason, generation,
+    channel: 'feishu',
+    delivered: deliveryStatus === 'DELIVERED',
+    deliveryStatus,
+    code,
+    businessAuthority: HR_ESCALATION_SVC_AUTHORITY,
+    resolvesEscalation: false,
+    businessStateChanged: false,
+  })
+}
+
+// Never copy arbitrary replies, channel identifiers, model content or adapter
+// errors into the notification record. A custom notifier supplies only a
+// delivery fact. The built-in createFeishuDeliver seam rejects on send failure.
+export async function deliverHrEscalationNotification(options = {}) {
+  const { deliver, notify, text, delivery, jobId, log, gate, execution } = options
+  const payload = Object.freeze(validateHrEscalationWakePayload(options.payload))
+  const record = (status, code) => notificationFact(payload, status, code, log)
+  if (!workflowTimerEscalationEnabled(options)) return record('NOT_ATTEMPTED', 'disabled')
+  if (typeof deliver !== 'function' && typeof notify !== 'function') {
+    return record('NOT_ATTEMPTED', 'delivery_unavailable')
   }
   const target = plainObject(delivery) && delivery.channel !== undefined
     ? delivery
     : { mode: 'announce', channel: 'feishu', to: delivery?.to ?? delivery }
-  const job = {
-    id: typeof jobId === 'string' && jobId !== '' ? jobId : `hr-escalation:${payload.requestId}`,
-    delivery: target,
-  }
-  const notificationText = typeof text === 'string' && text !== ''
-    ? text
+  const job = { id: jobId ?? `hr-escalation:${payload.requestId}`, hrEscalation: true, delivery: target }
+  const notificationText = typeof text === 'string' && text !== '' ? text
     : `[HR_ESCALATION] ${payload.reason} workflow=${payload.workflowInstanceId} visit=${payload.nodeVisitId} generation=${payload.generation}`
-  const base = {
-    kind: 'hr-escalation-notification',
-    requestId: payload.requestId,
-    workflowInstanceId: payload.workflowInstanceId,
-    nodeVisitId: payload.nodeVisitId,
-    reason: payload.reason ?? null,
-    generation: payload.generation ?? null,
-    channel: target.channel ?? null,
-    to: target.to ?? null,
-    businessAuthority: HR_ESCALATION_SVC_AUTHORITY,
-    resolvesEscalation: false,
-    businessStateChanged: false,
-  }
-  if (typeof deliver !== 'function') {
-    return Object.freeze({
-      ...base,
-      delivered: false,
-      deliveryStatus: 'NOT_DELIVERED',
-      messageId: null,
-      code: 'delivery_unavailable',
-    })
-  }
   try {
-    const sent = await deliver({
-      job,
-      result: result ?? { status: 'error', error: 'HR_ESCALATION' },
-      text: notificationText,
-    })
-    return Object.freeze({
-      ...base,
-      delivered: true,
-      deliveryStatus: 'DELIVERED',
-      messageId: typeof sent?.messageId === 'string' ? sent.messageId : null,
-      code: null,
-    })
+    const receipt = await boundedCall(signal => {
+      if (typeof notify === 'function') {
+        let attempted = false
+        const send = typeof deliver !== 'function' ? undefined : (request) => {
+          if (attempted || signal.aborted) throw new Error('delivery_fenced')
+          attempted = true
+          return deliver({ ...request, job: { ...request?.job, hrEscalation: true }, signal })
+        }
+        return notify({ payload, gate, execution, deliver: send, delivery, text, signal })
+      }
+      return deliver({ job, result: { status: 'error', error: 'HR_ESCALATION' }, text: notificationText, signal })
+    }, limit(options.timeoutMs, HR_ESCALATION_TURN_TIMEOUT_MS))
+    if (receipt?.deliveryStatus === 'NOT_ATTEMPTED') return record('NOT_ATTEMPTED', 'delivery_not_attempted')
+    if (receipt?.deliveryStatus === 'UNKNOWN') return record('UNKNOWN', 'delivery_unconfirmed')
+    if (receipt === false || receipt?.ok === false || receipt?.delivered === false
+      || receipt?.deliveryStatus === 'NOT_DELIVERED' || (receipt?.code != null && receipt.code !== 0)) {
+      return record('NOT_DELIVERED', 'delivery_failed')
+    }
+    const confirmed = receipt?.delivered === true || receipt?.deliveryStatus === 'DELIVERED'
+      || (typeof notify !== 'function' && (receipt?.code === 0 || receipt?.ok === true
+        || (typeof receipt?.messageId === 'string' && receipt.messageId.trim() !== '')))
+    return confirmed ? record('DELIVERED', null) : record('UNKNOWN', 'delivery_unconfirmed')
   } catch (error) {
-    return Object.freeze({
-      ...base,
-      delivered: false,
-      deliveryStatus: 'NOT_DELIVERED',
-      messageId: null,
-      code: typeof error?.code === 'string' && error.code !== '' ? error.code : 'delivery_failed',
-      detail: String(error?.message ?? error).slice(0, 200),
-    })
+    return error.message === 'timeout'
+      ? record('UNKNOWN', 'delivery_timeout')
+      : record('NOT_DELIVERED', 'delivery_failed')
   }
 }
 
-/**
- * Bounded single-wake processor: bounded guarded readback first, then at
- * most `maxSteps` authorized steps within `turnTimeoutMs` (default 5min).
- * STOP_NOOP invokes zero actions and zero notifications. Notification
- * delivery is attached separately and can never upgrade business authority.
- */
-export function createHrEscalationProcessor({
-  readback,
-  execute,
-  notify,
-  deliver,
-  notificationDelivery,
-  notificationText,
-  maxSteps = HR_ESCALATION_MAX_STEPS,
-  turnTimeoutMs = HR_ESCALATION_TURN_TIMEOUT_MS,
-  readbackTimeoutMs = HR_ESCALATION_READBACK_TIMEOUT_MS,
-  clock = () => Date.now(),
-} = {}) {
-  const guard = createBoundedHrEscalationReadbackGuard({
-    readback,
-    timeoutMs: readbackTimeoutMs,
-    clock,
-  })
-  const boundedMaxSteps = Number.isInteger(maxSteps) && maxSteps > 0 ? Math.min(maxSteps, 5) : HR_ESCALATION_MAX_STEPS
+function businessStatus(gate) {
+  if (gate?.decision === HR_ESCALATION_PROCEED) return 'ACTIVE'
+  if (gate?.category === 'recovered') return 'RECOVERED'
+  if (gate?.category === 'terminal') return 'TERMINAL'
+  return 'UNKNOWN'
+}
 
-  async function process(payload) {
-    let validated
-    try {
-      validated = validateHrEscalationWakePayload(payload)
-    } catch (error) {
-      return {
-        status: HR_ESCALATION_STOP_NOOP,
-        decision: HR_ESCALATION_STOP_NOOP,
-        code: 'invalid_payload',
-        error: String(error?.message ?? error).slice(0, 200),
-        steps: 0,
-        notification: null,
-        businessAuthority: HR_ESCALATION_SVC_AUTHORITY,
-      }
-    }
-    const gate = await guard.readAndEvaluate(validated)
-    if (gate.decision !== HR_ESCALATION_PROCEED) {
-      return {
-        status: HR_ESCALATION_STOP_NOOP,
-        decision: HR_ESCALATION_STOP_NOOP,
-        code: gate.code,
-        category: gate.category ?? null,
-        gate,
-        steps: 0,
-        notification: null,
-        businessAuthority: HR_ESCALATION_SVC_AUTHORITY,
-      }
-    }
+/**
+ * A turn shares one absolute deadline across Svc, trusted execution and
+ * notification. Only pre-execution failures may leave a wake for recovery.
+ * After a write or send may have started, the outcome is never auto-replayed.
+ */
+export function createHrEscalationProcessor(options = {}) {
+  const { execute, notify, deliver, notificationDelivery, notificationText, log, clock = Date.now } = options
+  const enabled = workflowTimerEscalationEnabled(options)
+  const guard = createBoundedHrEscalationReadbackGuard({ ...options, timeoutMs: options.readbackTimeoutMs })
+  const maxSteps = limit(options.maxSteps, HR_ESCALATION_MAX_STEPS)
+  const turnTimeoutMs = limit(options.turnTimeoutMs, HR_ESCALATION_TURN_TIMEOUT_MS)
+
+  async function process(input) {
+    let payload
+    let gate
     let steps = 0
-    const controller = new AbortController()
-    const step = () => {
-      if (controller.signal.aborted) {
-        throw Object.assign(new Error('HR escalation turn deadline exceeded'), { code: 'turn_timeout' })
+    let notification = null
+    const finish = (status, code, ok = true) => {
+      const facts = {
+        steps,
+        category: gate?.category ?? null,
+        businessStatus: businessStatus(gate),
+        notificationStatus: notification?.deliveryStatus ?? 'NOT_ATTEMPTED',
       }
-      steps += 1
-      if (steps > boundedMaxSteps) {
-        throw Object.assign(new Error(`HR escalation exceeded ${boundedMaxSteps} steps`), {
-          code: 'step_budget_exceeded',
-        })
+      auditTimerEscalation(log, 'hr_escalation_guard', payload, status, facts)
+      return {
+        ok, status, code, gate, notification, ...facts,
+        decision: status === 'PROCEEDED' ? HR_ESCALATION_PROCEED : status,
+        timedOut: code === 'turn_timeout' || code === 'readback_timeout',
+        notificationSeparateFromAuthority: true,
+        businessAuthority: HR_ESCALATION_SVC_AUTHORITY,
+        businessResolvedByNotification: false,
       }
-      return steps
+    }
+
+    try {
+      payload = Object.freeze(validateHrEscalationWakePayload(input))
+    } catch {
+      return finish(HR_ESCALATION_STOP_NOOP, 'invalid_payload', false)
+    }
+    const startedAt = clock()
+    const start = performance.now()
+    const remaining = () => Math.max(0, turnTimeoutMs - Math.max(performance.now() - start, clock() - startedAt))
+    gate = await guard.readAndEvaluate(payload, turnTimeoutMs)
+    if (gate.decision !== HR_ESCALATION_PROCEED) {
+      const handled = ['stale_generation', 'terminal', 'recovered'].includes(gate.category)
+      return finish(HR_ESCALATION_STOP_NOOP, gate.code, handled)
     }
     let execution
+    const executionBudget = remaining()
+    if (!executionBudget) return finish('STOP_BOUNDED', 'turn_timeout', false)
     if (typeof execute === 'function') {
+      let exhausted = false
       try {
-        execution = await withBoundedTimeout(
-          () => execute({
-            payload: validated,
-            gate,
-            step,
-            signal: controller.signal,
-            maxSteps: boundedMaxSteps,
-            remainingSteps: () => Math.max(0, boundedMaxSteps - steps),
-          }),
-          turnTimeoutMs > 0 ? Math.min(turnTimeoutMs, HR_ESCALATION_TURN_TIMEOUT_MS) : HR_ESCALATION_TURN_TIMEOUT_MS,
-          () => controller.abort(),
-        )
-      } catch (error) {
-        const timedOut = error?.timeout === true || error?.code === 'turn_timeout'
-        if (error?.code === 'step_budget_exceeded') {
-          return {
-            status: 'STOP_BOUNDED',
-            decision: 'STOP_BOUNDED',
-            code: 'step_budget_exceeded',
-            gate,
-            steps,
-            notification: null,
-            businessAuthority: HR_ESCALATION_SVC_AUTHORITY,
+        execution = await boundedCall(signal => {
+          const step = () => {
+            if (signal.aborted || !remaining()) throw new Error('turn_timeout')
+            if (steps >= maxSteps) {
+              exhausted = true
+              throw new Error('step_budget_exceeded')
+            }
+            return ++steps
           }
-        }
-        return {
-          status: HR_ESCALATION_STOP_NOOP,
-          decision: HR_ESCALATION_STOP_NOOP,
-          code: timedOut ? 'turn_timeout' : (typeof error?.code === 'string' ? error.code : 'execution_failed'),
-          timedOut,
-          gate,
-          steps,
-          notification: null,
-          businessAuthority: HR_ESCALATION_SVC_AUTHORITY,
-        }
-      }
-      if (Array.isArray(execution?.actions) && execution.actions.length > boundedMaxSteps) {
-        return {
-          status: 'STOP_BOUNDED',
-          decision: 'STOP_BOUNDED',
-          code: 'step_budget_exceeded',
-          gate,
-          steps: Math.max(steps, execution.actions.length),
-          notification: null,
-          businessAuthority: HR_ESCALATION_SVC_AUTHORITY,
-        }
-      }
-      if (Number.isInteger(execution?.steps) && execution.steps > boundedMaxSteps) {
-        return {
-          status: 'STOP_BOUNDED',
-          decision: 'STOP_BOUNDED',
-          code: 'step_budget_exceeded',
-          gate,
-          steps: execution.steps,
-          notification: null,
-          businessAuthority: HR_ESCALATION_SVC_AUTHORITY,
-        }
-      }
-    }
-
-    let notification = null
-    if (typeof notify === 'function') {
-      try {
-        notification = await notify({
-          payload: validated,
-          gate,
-          execution,
-          deliver,
-          delivery: notificationDelivery,
-          text: notificationText,
-        })
+          return execute({ payload, gate, step, signal, maxSteps, remainingSteps: () => maxSteps - steps })
+        }, executionBudget)
       } catch (error) {
-        notification = Object.freeze({
-          kind: 'hr-escalation-notification',
-          requestId: validated.requestId,
-          delivered: false,
-          deliveryStatus: 'NOT_DELIVERED',
-          code: typeof error?.code === 'string' ? error.code : 'delivery_failed',
-          businessAuthority: HR_ESCALATION_SVC_AUTHORITY,
-          resolvesEscalation: false,
-          businessStateChanged: false,
-        })
+        if (exhausted) return finish('STOP_BOUNDED', 'step_budget_exceeded')
+        if (error.message === 'timeout' || !remaining()) return finish('STOP_BOUNDED', 'turn_timeout')
+        return finish('STOP_BOUNDED', 'execution_failed')
       }
-    } else if (typeof deliver === 'function') {
-      notification = await deliverHrEscalationNotification({
-        deliver,
-        payload: validated,
-        text: notificationText,
-        delivery: notificationDelivery,
-      })
+      if (exhausted || (Array.isArray(execution?.actions) && execution.actions.length > maxSteps)
+        || (Number.isInteger(execution?.steps) && execution.steps > maxSteps)) {
+        return finish('STOP_BOUNDED', 'step_budget_exceeded')
+      }
     }
 
-    return {
-      status: 'PROCEEDED',
-      decision: HR_ESCALATION_PROCEED,
-      gate,
-      steps,
-      execution: execution ?? null,
-      notification,
-      notificationSeparateFromAuthority: true,
-      businessAuthority: HR_ESCALATION_SVC_AUTHORITY,
-      businessResolvedByNotification: false,
+    const notificationBudget = remaining()
+    if (!notificationBudget) return finish('STOP_BOUNDED', 'turn_timeout')
+    if (typeof notify === 'function' || typeof deliver === 'function') {
+      notification = await deliverHrEscalationNotification({
+        workflowTimerEscalationEnabled: enabled,
+        log, payload, gate, execution, notify, deliver,
+        text: notificationText, delivery: notificationDelivery, timeoutMs: notificationBudget,
+      })
+      if (notification.code === 'delivery_timeout') return finish('STOP_BOUNDED', 'turn_timeout')
     }
+    return finish('PROCEEDED', 'current')
   }
 
   return Object.freeze({
-    maxSteps: boundedMaxSteps,
-    turnTimeoutMs: Math.min(turnTimeoutMs > 0 ? turnTimeoutMs : HR_ESCALATION_TURN_TIMEOUT_MS, HR_ESCALATION_TURN_TIMEOUT_MS),
+    maxSteps, turnTimeoutMs,
     readbackTimeoutMs: guard.timeoutMs,
     evaluate: evaluateHrEscalationReadback,
     readAndEvaluate: guard.readAndEvaluate,

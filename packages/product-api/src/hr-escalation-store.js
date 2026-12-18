@@ -18,393 +18,19 @@
  * liveness only).
  */
 
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { auditTimerEscalation, safeTimerIdentifier, workflowTimerEscalationEnabled } from '../../workflow-execution/src/timer-escalation.js'
+import { hrEscalationRequestDigest, hrEscalationRequestId } from './hr-escalation-wakes.js'
 import {
-  closeSync, constants, fsyncSync, linkSync, lstatSync, mkdirSync, openSync,
-  readFileSync, readdirSync, renameSync, unlinkSync, writeSync,
-} from 'node:fs'
-import { createHash, randomUUID } from 'node:crypto'
-import { isAbsolute, join, resolve } from 'node:path'
+  HR_ESCALATION_RECORD_VERSION, HR_ESCALATION_RECORD_KIND, HR_ESCALATION_WAKE_STATES,
+  RECORD_FILE_PREFIX, RECORD_FILE_SUFFIX, SAFE_CODE_RE, SAFE_REF_RE,
+  fail, clone, plainObject, isNonNegativeInt, normalizeService, validatePayloadObject,
+  samePayload, sameService, serializeRecord, recordPathFor, readRecordFile,
+  ensurePrivateDirectory, publishExclusive, replaceAtomic, acquireFileLock, releaseFileLock,
+} from './hr-escalation-io.js'
 
-import {
-  hrEscalationRequestDigest,
-  hrEscalationRequestId,
-  validateHrEscalationWakePayload,
-} from './hr-escalation-wakes.js'
-
-export const HR_ESCALATION_RECORD_VERSION = 1
-export const HR_ESCALATION_RECORD_KIND = 'hr-escalation-wake'
-export const HR_ESCALATION_WAKE_STATES = Object.freeze({
-  ACCEPTED: 'ACCEPTED',
-  DISPATCHED: 'DISPATCHED',
-})
-
-const STATE_SET = new Set(Object.values(HR_ESCALATION_WAKE_STATES))
-const RECORD_FILE_PREFIX = 'record-'
-const RECORD_FILE_SUFFIX = '.json'
-const MAX_RECORD_BYTES = 16_384
-const MAX_TEXT = 256
-const SAFE_SERVICE_TOKEN_RE = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/
-const SAFE_CODE_RE = /^[a-z][a-z0-9_]{0,63}$/
-const SAFE_REF_RE = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,255}$/
-const RECORD_KEYS = new Set([
-  'version', 'kind', 'requestId', 'requestDigest', 'payload', 'service',
-  'state', 'acceptedAtMs', 'updatedAtMs', 'dispatchedAtMs', 'dispatchRef',
-  'lastErrorCode',
-])
-const SERVICE_KEYS = new Set(['principalId', 'principalType', 'clientId'])
-const LOCK_KEYS = new Set(['version', 'pid', 'token', 'acquiredAtMs'])
-const FORBIDDEN_KEYS = new Set([
-  'token', 'accessToken', 'refreshToken', 'credential', 'credentials',
-  'password', 'secret', 'authorization', 'cookie', 'apiKey', 'body',
-  'message', 'prompt', 'output', 'content', 'text',
-])
-
-function plainObject(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
-
-function fail(code, extra = {}) {
-  return { ok: false, code, ...extra }
-}
-
-function clone(value) {
-  return value === undefined ? undefined : JSON.parse(JSON.stringify(value))
-}
-
-function isNonNegativeInt(value) {
-  return Number.isInteger(value) && value >= 0
-}
-
-function normalizeService(service) {
-  if (service === undefined || service === null) return { ok: true, service: null }
-  if (!plainObject(service)) return fail('invalid_arguments', { status: 400 })
-  const keys = Object.keys(service)
-  if (keys.length === 0 || keys.some((key) => !SERVICE_KEYS.has(key) || FORBIDDEN_KEYS.has(key))) {
-    return fail('invalid_arguments', { status: 400 })
-  }
-  const { principalId, principalType, clientId } = service
-  for (const value of [principalId, principalType, clientId]) {
-    if (typeof value !== 'string' || value.length === 0 || value.length > MAX_TEXT
-      || value.trim() !== value || !SAFE_SERVICE_TOKEN_RE.test(value)) {
-      return fail('invalid_arguments', { status: 400 })
-    }
-  }
-  return {
-    ok: true,
-    service: Object.freeze({ principalId, principalType, clientId }),
-  }
-}
-
-function validatePayloadObject(payload) {
-  try {
-    const normalized = validateHrEscalationWakePayload(payload)
-    if (payload?.requestId !== normalized.requestId) return undefined
-    return normalized
-  } catch {
-    return undefined
-  }
-}
-
-function samePayload(left, right) {
-  const a = validatePayloadObject(left)
-  const b = validatePayloadObject(right)
-  if (a === undefined || b === undefined) return false
-  return Object.keys(a).every((key) => a[key] === b[key])
-}
-
-function sameService(left, right) {
-  if (left === null || left === undefined) return right === null || right === undefined
-  if (right === null || right === undefined) return false
-  return left.principalId === right.principalId
-    && left.principalType === right.principalType
-    && left.clientId === right.clientId
-}
-
-function validateRecordObject(record) {
-  if (!plainObject(record)) return false
-  if (Object.keys(record).some((key) => !RECORD_KEYS.has(key) || FORBIDDEN_KEYS.has(key))) return false
-  if (record.version !== HR_ESCALATION_RECORD_VERSION || record.kind !== HR_ESCALATION_RECORD_KIND) return false
-  const payload = validatePayloadObject(record.payload)
-  if (payload === undefined) return false
-  if (record.requestId !== payload.requestId) return false
-  if (record.requestDigest !== hrEscalationRequestDigest(payload)) return false
-  if (!STATE_SET.has(record.state)) return false
-  if (!isNonNegativeInt(record.acceptedAtMs) || !isNonNegativeInt(record.updatedAtMs)) return false
-  if (record.updatedAtMs < record.acceptedAtMs) return false
-  if (record.service !== null) {
-    if (!plainObject(record.service)) return false
-    if (Object.keys(record.service).some((key) => !SERVICE_KEYS.has(key))) return false
-    const normalized = normalizeService(record.service)
-    if (!normalized.ok) return false
-  }
-  if (record.lastErrorCode !== null
-    && (typeof record.lastErrorCode !== 'string' || !SAFE_CODE_RE.test(record.lastErrorCode))) return false
-  if (record.state === HR_ESCALATION_WAKE_STATES.ACCEPTED) {
-    if (record.dispatchedAtMs !== null || record.dispatchRef !== null) return false
-  } else {
-    if (!isNonNegativeInt(record.dispatchedAtMs) || record.dispatchedAtMs < record.acceptedAtMs) return false
-    if (record.dispatchRef !== null
-      && (typeof record.dispatchRef !== 'string' || !SAFE_REF_RE.test(record.dispatchRef))) return false
-  }
-  return true
-}
-
-function writeAll(fd, buffer) {
-  let offset = 0
-  while (offset < buffer.length) {
-    const written = writeSync(fd, buffer, offset, buffer.length - offset)
-    if (!(written > 0)) throw new Error('short durable write')
-    offset += written
-  }
-}
-
-function syncDirectory(path) {
-  const fd = openSync(path, constants.O_RDONLY)
-  try { fsyncSync(fd) } finally { closeSync(fd) }
-}
-
-function ensurePrivateDirectory(dir) {
-  if (typeof dir !== 'string' || dir === '' || !isAbsolute(dir) || resolve(dir) !== dir || dir.includes('\0')) {
-    return fail('store_not_private', { detail: 'store directory must be an absolute path' })
-  }
-  let stat
-  try {
-    stat = lstatSync(dir)
-  } catch (error) {
-    if (error?.code !== 'ENOENT') return fail('storage_error')
-    try {
-      mkdirSync(dir, { recursive: true, mode: 0o700 })
-      stat = lstatSync(dir)
-    } catch {
-      return fail('storage_error')
-    }
-  }
-  if (!stat.isDirectory() || stat.isSymbolicLink() || stat.uid !== process.getuid?.()
-    || (stat.mode & 0o777) !== 0o700) {
-    return fail('store_not_private', { detail: 'store directory must be an owner-owned 0700 non-symlink directory' })
-  }
-  return { ok: true }
-}
-
-function readPrivateFile(path, maximum = MAX_RECORD_BYTES) {
-  let stat
-  try {
-    stat = lstatSync(path)
-  } catch (error) {
-    if (error?.code === 'ENOENT') return { ok: false, exists: false, code: 'not_found' }
-    return fail('storage_error')
-  }
-  if (!stat.isFile() || stat.isSymbolicLink() || stat.uid !== process.getuid?.()
-    || (stat.mode & 0o777) !== 0o600 || stat.nlink !== 1 || stat.size > maximum) {
-    return fail('storage_unverifiable', { corrupt: true })
-  }
-  if (stat.size === 0) return fail('storage_unverifiable', { corrupt: true, detail: 'record file is empty' })
-  let fd
-  try {
-    fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0))
-    const bytes = readFileSync(fd)
-    if (bytes.length === 0 || bytes.length > maximum) return fail('storage_unverifiable', { corrupt: true })
-    return { ok: true, bytes }
-  } catch (error) {
-    if (error?.code === 'ENOENT') return { ok: false, exists: false, code: 'not_found' }
-    return fail('storage_error')
-  } finally {
-    if (fd !== undefined) closeSync(fd)
-  }
-}
-
-function recordPathFor(dir, requestId) {
-  const digest = createHash('sha256').update(String(requestId), 'utf8').digest('hex')
-  return join(dir, `${RECORD_FILE_PREFIX}${digest}${RECORD_FILE_SUFFIX}`)
-}
-
-function readRecordFile(path) {
-  const read = readPrivateFile(path)
-  if (!read.ok) return read
-  let record
-  try {
-    record = JSON.parse(read.bytes.toString('utf8'))
-  } catch {
-    return fail('storage_unverifiable', { corrupt: true, detail: 'record JSON cannot be parsed' })
-  }
-  if (!validateRecordObject(record)) {
-    return fail('storage_unverifiable', { corrupt: true, detail: 'record does not conform to the versioned schema' })
-  }
-  return { ok: true, record }
-}
-
-function writeTempFile(dir, bytes) {
-  const temp = join(dir, `.tmp-${process.pid}-${randomUUID()}`)
-  let fd
-  try {
-    fd = openSync(
-      temp,
-      constants.O_CREAT | constants.O_EXCL | constants.O_WRONLY | (constants.O_NOFOLLOW ?? 0),
-      0o600,
-    )
-    writeAll(fd, bytes)
-    fsyncSync(fd)
-    closeSync(fd)
-    fd = undefined
-    return { ok: true, temp }
-  } catch (error) {
-    if (fd !== undefined) { try { closeSync(fd) } catch { /* best effort */ } }
-    try { unlinkSync(temp) } catch { /* absent */ }
-    return fail('storage_error', { causeCode: error?.code })
-  }
-}
-
-function publishExclusive(dir, targetPath, bytes) {
-  const staged = writeTempFile(dir, bytes)
-  if (!staged.ok) return staged
-  try {
-    linkSync(staged.temp, targetPath)
-  } catch (error) {
-    try { unlinkSync(staged.temp) } catch { /* absent */ }
-    if (error?.code === 'EEXIST') return { ok: false, exists: true, code: 'exists' }
-    return fail('storage_error', { causeCode: error?.code })
-  }
-  try { unlinkSync(staged.temp) } catch { /* link already published */ }
-  try {
-    syncDirectory(dir)
-  } catch {
-    return fail('storage_error', { detail: 'directory fsync failed after publish' })
-  }
-  return { ok: true }
-}
-
-function replaceAtomic(dir, targetPath, bytes) {
-  let existing
-  try {
-    existing = lstatSync(targetPath)
-  } catch (error) {
-    return fail(error?.code === 'ENOENT' ? 'not_found' : 'storage_error')
-  }
-  if (!existing.isFile() || existing.isSymbolicLink() || existing.uid !== process.getuid?.()
-    || (existing.mode & 0o777) !== 0o600 || existing.nlink !== 1) {
-    return fail('storage_unverifiable', { corrupt: true })
-  }
-  const staged = writeTempFile(dir, bytes)
-  if (!staged.ok) return staged
-  try {
-    renameSync(staged.temp, targetPath)
-  } catch {
-    try { unlinkSync(staged.temp) } catch { /* absent */ }
-    return fail('storage_error')
-  }
-  try {
-    syncDirectory(dir)
-  } catch {
-    return fail('storage_error', { detail: 'directory fsync failed after replace' })
-  }
-  return { ok: true }
-}
-
-function serializeRecord(record) {
-  return Buffer.from(`${JSON.stringify(record)}\n`, 'utf8')
-}
-
-function pidAlive(pid) {
-  if (!Number.isSafeInteger(pid) || pid <= 0) return null
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch (error) {
-    if (error?.code === 'ESRCH') return false
-    if (error?.code === 'EPERM') return true
-    return null
-  }
-}
-
-function parseLock(raw) {
-  try {
-    const parsed = JSON.parse(raw)
-    if (!plainObject(parsed)) return null
-    const keys = Object.keys(parsed)
-    if (keys.length !== 4 || !keys.every((key) => LOCK_KEYS.has(key))) return null
-    if (parsed.version === 1
-      && Number.isSafeInteger(parsed.pid) && parsed.pid > 0
-      && typeof parsed.token === 'string' && parsed.token !== ''
-      && isNonNegativeInt(parsed.acquiredAtMs)) {
-      return parsed
-    }
-  } catch { /* unverifiable */ }
-  return null
-}
-
-function sleep(ms) {
-  return new Promise((resolveSleep) => setTimeout(resolveSleep, ms))
-}
-
-async function acquireFileLock(dir, lockPath, { timeoutMs = 0, clock = () => Date.now() } = {}) {
-  const startedAt = clock()
-  const identity = {
-    version: 1,
-    pid: process.pid,
-    token: randomUUID(),
-    acquiredAtMs: startedAt,
-  }
-  const bytes = Buffer.from(`${JSON.stringify(identity)}\n`, 'utf8')
-  for (;;) {
-    const staged = writeTempFile(dir, bytes)
-    if (!staged.ok) return staged
-    let linkError
-    try {
-      linkSync(staged.temp, lockPath)
-      linkError = undefined
-    } catch (error) {
-      linkError = error
-    }
-    try { unlinkSync(staged.temp) } catch { /* absent */ }
-    if (linkError === undefined) {
-      try { syncDirectory(dir) } catch {
-        try { unlinkSync(lockPath) } catch { /* absent */ }
-        return fail('storage_error')
-      }
-      return { ok: true, token: identity.token, lockPath }
-    }
-    if (linkError?.code !== 'EEXIST') return fail('storage_error')
-    let raw
-    try {
-      raw = readFileSync(lockPath, 'utf8')
-    } catch (error) {
-      if (error?.code === 'ENOENT') continue
-      return fail('storage_error')
-    }
-    const observed = parseLock(raw)
-    if (observed === null) return fail('lock_unverifiable')
-    if (pidAlive(observed.pid) === false) {
-      try {
-        const current = readFileSync(lockPath, 'utf8')
-        if (current === raw) unlinkSync(lockPath)
-      } catch { /* another contender may have reaped it */ }
-      continue
-    }
-    if (clock() - startedAt >= timeoutMs) return fail('lock_busy')
-    await sleep(10 + Math.floor(Math.random() * 10))
-  }
-}
-
-async function releaseFileLock(dir, lockPath, token) {
-  let raw
-  try {
-    raw = readFileSync(lockPath, 'utf8')
-  } catch (error) {
-    if (error?.code === 'ENOENT') return { ok: true, released: false }
-    return fail('storage_error')
-  }
-  const observed = parseLock(raw)
-  if (observed === null) return fail('lock_unverifiable')
-  if (observed.pid !== process.pid || observed.token !== token) return { ok: false, code: 'lock_not_owned' }
-  try {
-    const current = readFileSync(lockPath, 'utf8')
-    if (current === raw) unlinkSync(lockPath)
-    try { syncDirectory(dir) } catch { /* release best effort */ }
-  } catch (error) {
-    if (error?.code !== 'ENOENT') return fail('storage_error')
-  }
-  return { ok: true, released: true }
-}
+export { HR_ESCALATION_RECORD_VERSION, HR_ESCALATION_RECORD_KIND, HR_ESCALATION_WAKE_STATES }
 
 export class HrEscalationWakeStore {
   constructor({ dir, clock = () => Date.now(), log = {}, processorLockTimeoutMs = 0 } = {}) {
@@ -508,7 +134,7 @@ export class HrEscalationWakeStore {
     const normalizedService = normalizeService(serviceInput)
     if (!normalizedService.ok) return normalizedService
 
-    return this._mutate(async () => {
+    const result = await this._mutate(async () => {
       const path = recordPathFor(this.dir, expectedId)
       const existing = readRecordFile(path)
       if (existing.ok || existing.exists === true || existing.corrupt === true) {
@@ -546,16 +172,19 @@ export class HrEscalationWakeStore {
       }
       return fail('storage_error', { status: 503 })
     })
+    const status = result.ok ? (result.reused ? 'reused' : 'accepted')
+      : result.conflict ? 'conflict' : 'storage_error'
+    auditTimerEscalation(this.log, 'hr_escalation_store', payload, status)
+    return result
   }
 
   /** Seam signature used by `handleHrEscalationWakeRequest`. */
   async hrEscalationWake(payload, context = {}) {
     try {
       return await this.accept(payload, context)
-    } catch (error) {
-      return fail(typeof error?.code === 'string' && SAFE_CODE_RE.test(error.code)
-        ? error.code
-        : 'storage_unavailable', { status: 503 })
+    } catch {
+      auditTimerEscalation(this.log, 'hr_escalation_store', payload, 'storage_error')
+      return fail('storage_unavailable', { status: 503 })
     }
   }
 
@@ -589,7 +218,7 @@ export class HrEscalationWakeStore {
    */
   async markDispatched(requestId, { ref = null, atMs } = {}) {
     if (typeof requestId !== 'string' || requestId === '') return fail('invalid_arguments', { status: 400 })
-    if (ref !== null && (typeof ref !== 'string' || !SAFE_REF_RE.test(ref))) {
+    if (ref !== null && (safeTimerIdentifier(ref) === null || !SAFE_REF_RE.test(ref))) {
       return fail('invalid_arguments', { status: 400 })
     }
     return this._mutate(async () => {
@@ -669,8 +298,10 @@ export class HrEscalationWakeStore {
     const acceptedUndispatched = []
     const dispatched = []
     for (const record of loaded.records) {
-      if (record.state === HR_ESCALATION_WAKE_STATES.ACCEPTED) acceptedUndispatched.push(clone(record))
-      else dispatched.push(clone(record))
+      if (record.state === HR_ESCALATION_WAKE_STATES.ACCEPTED) {
+        auditTimerEscalation(this.log, 'hr_escalation_recovery', record.payload, 'pending')
+        acceptedUndispatched.push(clone(record))
+      } else dispatched.push(clone(record))
     }
     return {
       ok: true,
@@ -721,68 +352,40 @@ export class HrEscalationWakeStore {
     }
   }
 
-  /**
-   * Startup recovery continuation: under the single processor lock, scan
-   * accepted-undispatched records and hand each one to `deliver` exactly once
-   * in acceptance order, marking it DISPATCHED only after delivery returns
-   * successfully. A failed delivery stays ACCEPTED for the next recovery run.
-   */
-  async recoverUndispatched({ deliver, lockTimeoutMs } = {}) {
+  // Startup scans durable acceptances once. A fresh event re-reads only
+  // its own record under the same processor lock, never a bulk scan.
+  async recoverUndispatched({ deliver, lockTimeoutMs, requestId } = {}) {
     if (typeof deliver !== 'function') return fail('invalid_arguments', { status: 400 })
-    if (deliver !== undefined && typeof deliver !== 'function') return fail('invalid_arguments', { status: 400 })
-    const lease = await this.acquireProcessor({
-      timeoutMs: lockTimeoutMs === undefined ? this.processorLockTimeoutMs : lockTimeoutMs,
-    })
+    const lease = await this.acquireProcessor({ timeoutMs: lockTimeoutMs })
     if (!lease.ok) return lease
     try {
-      const scanned = await this.scanRecovery()
+      const scanned = requestId === undefined ? await this.listUndispatched() : await this.readRecord(requestId)
       if (!scanned.ok) return scanned
-      let dispatched = 0
-      let failed = 0
+      if (scanned.record && scanned.record.requestId !== requestId) return fail('storage_unverifiable', { status: 503 })
+      const records = scanned.records ?? [scanned.record]
       const results = []
-      for (const record of scanned.acceptedUndispatched) {
-        let value
+      let dispatched = 0
+      for (const record of records) {
+        if (record.state !== HR_ESCALATION_WAKE_STATES.ACCEPTED) continue
+        let delivered
         try {
-          value = await deliver(clone(record.payload), clone(record))
-        } catch (error) {
-          failed += 1
-          const code = typeof error?.code === 'string' && SAFE_CODE_RE.test(error.code)
-            ? error.code
-            : 'dispatch_failed'
-          await this.recordFailure(record.requestId, { code })
-          results.push({ requestId: record.requestId, ok: false, code })
-          this.log?.warn?.(`[hr-escalation] recovery dispatch failed requestId=${record.requestId} code=${code}`)
-          continue
+          const value = await deliver(clone(record.payload), clone(record))
+          delivered = value !== false && value?.ok !== false
+        } catch {
+          delivered = false
         }
-        if (value === false || value?.ok === false) {
-          failed += 1
-          const code = typeof value?.code === 'string' && SAFE_CODE_RE.test(value.code)
-            ? value.code
-            : 'dispatch_failed'
-          await this.recordFailure(record.requestId, { code })
-          results.push({ requestId: record.requestId, ok: false, code })
-          this.log?.warn?.(`[hr-escalation] recovery dispatch rejected requestId=${record.requestId} code=${code}`)
-          continue
-        }
-        const ref = typeof value?.ref === 'string' && SAFE_REF_RE.test(value.ref)
-          ? value.ref
-          : (typeof value?.dispatchRef === 'string' && SAFE_REF_RE.test(value.dispatchRef) ? value.dispatchRef : null)
-        const marked = await this.markDispatched(record.requestId, { ref })
-        if (!marked.ok) {
-          failed += 1
-          results.push({ requestId: record.requestId, ok: false, code: marked.code })
-          continue
-        }
-        dispatched += 1
-        results.push({ requestId: record.requestId, ok: true })
+        // Transport acceptance is not Svc resolution. Never persist arbitrary
+        // callback errors, references, notification receipts or conversation text.
+        const marked = delivered
+          ? await this.markDispatched(record.requestId)
+          : await this.recordFailure(record.requestId, { code: 'dispatch_failed' })
+        const ok = marked.ok && delivered
+        const status = !marked.ok ? 'storage_error' : ok ? 'dispatched' : 'dispatch_failed'
+        auditTimerEscalation(this.log, 'hr_escalation_dispatch', record.payload, status)
+        if (ok) dispatched += 1
+        results.push({ requestId: record.requestId, ok, ...(!ok && { code: status }) })
       }
-      return {
-        ok: true,
-        dispatched,
-        failed,
-        skippedCorrupt: scanned.corrupt.length,
-        results,
-      }
+      return { ok: true, dispatched, failed: results.length - dispatched, skippedCorrupt: scanned.corrupt?.length ?? 0, results }
     } finally {
       await lease.release()
     }
@@ -798,28 +401,43 @@ export function createHrEscalationWakeStore(options = {}) {
  * matches the product-api handler contract (`hrEscalationWake(payload,
  * context)`) and exposes read-only recovery/intent helpers for the runtime.
  */
-export function createHrEscalationWakeAccess({
-  dir,
-  trustedSvc = null,
-  clock,
-  log,
-  processorLockTimeoutMs,
-} = {}) {
-  if (typeof dir !== 'string' || dir === '') {
-    throw Object.assign(new TypeError('hr-escalation access: install-private dir is required'), { code: 'store_not_private' })
+export function createHrEscalationWakeAccess(options = {}) {
+  const { trustedSvc = null, log, deliver, lockTimeoutMs } = options
+  const enabled = workflowTimerEscalationEnabled(options)
+  const store = new HrEscalationWakeStore(options)
+  const hasProcessor = typeof deliver === 'function'
+  const disabled = () => fail('not_ready', { status: 503 })
+  async function processWake(payload) {
+    try {
+      const result = hasProcessor
+        ? await store.recoverUndispatched({ deliver, lockTimeoutMs, requestId: payload?.requestId })
+        : await store.scanRecovery()
+      if (!result.ok) auditTimerEscalation(log, 'hr_escalation_recovery', payload, 'unavailable')
+      else if (!payload) auditTimerEscalation(log, 'hr_escalation_recovery', null, 'scanned', {
+        dispatched: result.dispatched, failed: result.failed, skippedCorrupt: result.skippedCorrupt ?? result.corrupt?.length,
+      })
+      return result
+    } catch {
+      auditTimerEscalation(log, 'hr_escalation_recovery', payload, 'unavailable')
+      return fail('storage_error', { status: 503 })
+    }
   }
-  const store = new HrEscalationWakeStore({
-    dir,
-    ...(clock === undefined ? {} : { clock }),
-    ...(log === undefined ? {} : { log }),
-    ...(processorLockTimeoutMs === undefined ? {} : { processorLockTimeoutMs }),
-  })
+  const startupRecovery = enabled ? processWake() : Promise.resolve(disabled())
+  // Serialize fresh dispatch behind recovery without holding the HTTP ACK
+  // open for HR processing. The durable record, not this queue, owns dedupe.
+  let pending = startupRecovery
+  async function accept(input, context) {
+    if (!enabled) return disabled()
+    const result = await store.hrEscalationWake(input, context)
+    if (hasProcessor && result.ok && !result.reused) {
+      const payload = { ...(input?.payload ?? input), requestId: result.requestId }
+      pending = pending.then(() => processWake(payload))
+    }
+    return result
+  }
   const access = {
-    store,
-    config: trustedSvc ?? null,
-    trustedSvc: trustedSvc ?? null,
-    accept: (input) => store.accept(input?.payload ?? input, input?.payload === undefined ? undefined : input),
-    hrEscalationWake: (payload, context) => store.hrEscalationWake(payload, context),
+    store, startupRecovery, config: trustedSvc, trustedSvc, accept,
+    hrEscalationWake: accept,
     readRecord: (requestId) => store.readRecord(requestId),
     scanRecovery: () => store.scanRecovery(),
     listUndispatched: () => store.listUndispatched(),
@@ -827,13 +445,15 @@ export function createHrEscalationWakeAccess({
     recordFailure: (requestId, spec) => store.recordFailure(requestId, spec),
     acquireProcessor: (opts) => store.acquireProcessor(opts),
     withProcessor: (fn, opts) => store.withProcessor(fn, opts),
-    recoverUndispatched: (opts) => store.recoverUndispatched(opts),
+    recoverUndispatched: (opts) => enabled ? store.recoverUndispatched(opts) : Promise.resolve(disabled()),
   }
   return access
 }
 
 /** Named startup recovery helper (thin wrapper over the store method). */
-export async function recoverHrEscalationWakes({ store, deliver, lockTimeoutMs, log } = {}) {
+export async function recoverHrEscalationWakes(options = {}) {
+  if (!workflowTimerEscalationEnabled(options)) return fail('not_ready', { status: 503 })
+  const { store, deliver, lockTimeoutMs, log } = options
   if (store === undefined || store === null || typeof store.recoverUndispatched !== 'function') {
     return fail('invalid_arguments', { status: 400 })
   }

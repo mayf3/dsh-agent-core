@@ -8,10 +8,12 @@ import { mountDevelopmentExecutionRuntime } from '../development-execution-runti
 import { mountFixedOperationRuntime } from '../fixed-operation-runtime.js'
 import { projectExecutionTrace } from '../../../workflow-execution/src/projection.js'
 import { projectExecutionAttention } from '../../../workflow-execution/src/attention.js'
+import { workflowTimerEscalationEnabled } from '../../../workflow-execution/src/timer-escalation.js'
+import { createHrEscalationProcessor } from './hr-escalation-guard.js'
 import { createHrEscalationWakeAccess } from '../../../product-api/src/hr-escalation-store.js'
 
 /** Mount the existing execution capabilities and their Workflow projections. */
-export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts, recoveryObserver }) {
+export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts, recoveryObserver, feishuDeliver }) {
   // AGENT_CORE_DEVELOPMENT_EXECUTION_SURFACE_V1: shared local coding-executor
   // capability. Additive and agent-agnostic; refuses honestly (config_missing)
   // until the Operator provisions dev-execution/{repos.json,backend.json}.
@@ -30,7 +32,11 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
     layout,
     router,
     log,
-    ...(opts.workflowExecution === undefined ? {} : { config: opts.workflowExecution }),
+    config: {
+      ...opts.workflowExecution,
+      workflowTimerEscalationEnabled: workflowTimerEscalationEnabled(opts),
+      executionUnrunnable: opts.executionUnrunnable ?? opts.workflowExecution?.executionUnrunnable,
+    },
     // WPB R2-A port：recovery-failure-observer 透传（B3 compose 语义）。
     ...(recoveryObserver === undefined ? {} : { recoveryObserver }),
   })
@@ -58,7 +64,7 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
   // single processor lock.
   const hrConfig = opts?.hrEscalation ?? opts?.workflowExecution?.hrEscalation ?? null
   let hrEscalationAccess = null
-  if (hrConfig !== null && typeof hrConfig === 'object' && hrConfig.enabled !== false) {
+  if (workflowTimerEscalationEnabled(opts) && hrConfig && typeof hrConfig === 'object' && hrConfig.enabled !== false) {
     const dir = typeof hrConfig.dir === 'string' && hrConfig.dir !== ''
       ? hrConfig.dir
       : (typeof layout.workflowExecutionDir === 'string' && layout.workflowExecutionDir !== ''
@@ -66,42 +72,27 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
           : null)
     if (dir !== null) {
       try {
+        // A host may inject an already guarded processor, or the authorized
+        // readback/action seams. Fresh wakes and recovery use the same path.
+        const deliver = typeof hrConfig.readback === 'function'
+          ? createHrEscalationProcessor({
+              ...hrConfig, workflowTimerEscalationEnabled: true, log,
+              deliver: hrConfig.deliver ?? (hrConfig.notificationDelivery ? feishuDeliver : undefined),
+            }).process
+          : hrConfig.deliver ?? hrConfig.recover
         hrEscalationAccess = createHrEscalationWakeAccess({
-          dir,
+          workflowTimerEscalationEnabled: true, dir, deliver, log,
           trustedSvc: hrConfig.trustedSvc ?? (hrConfig.servicePrincipalId ? hrConfig : null),
-          ...(hrConfig.clock === undefined ? {} : { clock: hrConfig.clock }),
-          ...(hrConfig.processorLockTimeoutMs === undefined ? {} : { processorLockTimeoutMs: hrConfig.processorLockTimeoutMs }),
-          log,
+          clock: hrConfig.clock,
+          processorLockTimeoutMs: hrConfig.processorLockTimeoutMs,
+          lockTimeoutMs: hrConfig.lockTimeoutMs,
         })
-        const recoveryDeliver = typeof hrConfig.deliver === 'function'
-          ? hrConfig.deliver
-          : (typeof hrConfig.recover === 'function' ? hrConfig.recover : null)
-        if (recoveryDeliver !== null) {
-          hrEscalationAccess.recoverUndispatched({
-            deliver: recoveryDeliver,
-            ...(hrConfig.lockTimeoutMs === undefined ? {} : { lockTimeoutMs: hrConfig.lockTimeoutMs }),
-          }).then((result) => {
-            log.log?.(`workflow-execution: HR escalation startup recovery ${JSON.stringify(result)}`)
-          }, (error) => {
-            log.error?.(`workflow-execution: HR escalation startup recovery failed: ${error?.message ?? error}`)
-          })
-        } else {
-          hrEscalationAccess.scanRecovery().then((result) => {
-            if (result?.ok) {
-              log.log?.(`workflow-execution: HR escalation startup scan acceptedUndispatched=${result.acceptedUndispatched.length} corrupt=${result.corrupt.length}`)
-            } else {
-              log.warn?.(`workflow-execution: HR escalation startup scan failed: ${result?.code ?? 'storage_error'}`)
-            }
-          }, (error) => {
-            log.error?.(`workflow-execution: HR escalation startup scan failed: ${error?.message ?? error}`)
-          })
-        }
         ctx.provide('hrEscalationWakeAccess', hrEscalationAccess)
         if (hrEscalationAccess.trustedSvc !== null) {
           ctx.provide('hrEscalationTrustedSvc', hrEscalationAccess.trustedSvc)
         }
-      } catch (error) {
-        log.warn?.(`workflow-execution: HR escalation store unavailable: ${error?.message ?? error}`)
+      } catch {
+        log.warn?.('workflow-execution: HR escalation store unavailable')
         hrEscalationAccess = null
       }
     }

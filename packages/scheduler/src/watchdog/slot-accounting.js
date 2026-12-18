@@ -126,6 +126,16 @@ function operationalEndedAt(record) {
   return record.terminationSettlement?.committedAt ?? record.endedAt ?? record.admittedAt
 }
 
+export function jobSlotAccountingFloorMs(job, occurrences) {
+  let floor = Number.isFinite(job.revisionActivatedAtMs) ? job.revisionActivatedAtMs : job.createdAtMs
+  for (const record of occurrences) {
+    if (record.jobId !== job.id || !isTerminalRecord(record)) continue
+    const end = operationalEndedAt(record)
+    if (Number.isFinite(end) && end + MIN_REFIRE_GAP_MS > floor) floor = end + MIN_REFIRE_GAP_MS
+  }
+  return floor
+}
+
 /** The newest slot this job already has durable activity for (activity floor). */
 export function lastAccountedFloorMs(job, occurrences) {
   const mine = occurrences.filter((record) => record.jobId === job.id)

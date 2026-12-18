@@ -43,6 +43,7 @@ import { apply as applyRouter, RECOGNIZED_PROXY_ENV_KEYS } from '../../agent-rou
 import { mountBrokerGateway } from './broker-composition.js'
 import { prepareSchedulerRuntime } from './scheduler/composition-runtime.js'
 import { mountIdentityCapabilityRuntime } from './identity/capability-runtime.js'
+import { workflowTimerEscalationEnabled } from '../../workflow-execution/src/timer-escalation.js'
 import { mountWorkflowCapabilityRuntime } from './workflow/capability-runtime.js'
 // WPB R2-A port（B3）：恢复失败观察者（gate5b-redacted-facts/v1，evidence-only）。
 import { createRecoveryFailureObserver, recoveryFailureExportConfig } from './recovery-failure-observer.js'
@@ -143,7 +144,7 @@ export async function composeProductionRuntime(options = {}) {
   // must remain proxy-free and the proven Node env-proxy behavior is pinned
   // exactly. This gate runs before composition mutates env or mounts anything.
   assertTargetProxyRuntime()
-  const opts = options ?? {}
+  const opts = { ...options, workflowTimerEscalationEnabled: workflowTimerEscalationEnabled(options) }
   const log = opts.log ?? {
     log: (...a) => process.stdout.write(`[production-runtime] ${a.join(' ')}\n`),
     warn: (...a) => process.stdout.write(`[production-runtime] WARN ${a.join(' ')}\n`),
@@ -351,6 +352,7 @@ export async function composeProductionRuntime(options = {}) {
   mountConversationRuntime(ctx,{layout,router,definition,config:productApiCfg.conversation})
   const productApi = applyProductApi(ctx, {
     ...productApiAdmission,
+    workflowTimerEscalationEnabled: opts.workflowTimerEscalationEnabled,
     host: productApiCfg.host ?? process.env.PRODUCT_API_HOST ?? '127.0.0.1',
     port: productApiCfg.port ?? Number.parseInt(process.env.PRODUCT_API_PORT ?? '8787', 10),
     // Dedicated history-only Tailnet config remains pass-through/default-OFF.
@@ -381,7 +383,7 @@ export async function composeProductionRuntime(options = {}) {
   agentSessionRuntime.mount(ctx); mountExecutionHistoryRuntime(ctx, { layout, broker: opts.broker, log })
 
   mountIdentityCapabilityRuntime({ ctx, definition, brokerCredentialsFile, brokerAuthServiceOrigin, workflowServiceOrigin })
-  const workflowExecution = mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts, recoveryObserver })
+  const workflowExecution = mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts, recoveryObserver, feishuDeliver: deliver })
 
   const scheduler = new Scheduler({
     store,

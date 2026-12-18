@@ -9,7 +9,12 @@ import { wireNotificationIngressDeliveryEvidence } from '../notification-ingress
 /** Prepare the existing scheduler services in production composition order. */
 export async function prepareSchedulerRuntime({ ctx, opts, layout, router, definition, feishu, writeEvidence, log, recoveryObserver }) {
   // ── scheduler engine over the production store (existing seams only) ─────
-  const invoker = createObservedSchedulerInvoker({ router, definition, writeEvidence, runtimeGeneration: opts.runtimeGeneration ?? process.env.AGENT_CORE_DEPLOYED_SHA })
+  const invoker = createObservedSchedulerInvoker({
+    router, definition, writeEvidence, log,
+    runtimeGeneration: opts.runtimeGeneration ?? process.env.AGENT_CORE_DEPLOYED_SHA,
+    workflowTimerEscalationEnabled: opts.workflowTimerEscalationEnabled,
+    executionUnrunnable: opts.executionUnrunnable ?? opts.workflowExecution?.executionUnrunnable,
+  })
 
   // Admission observability remains a wrap around Router-owned delivery.
   wireNotificationIngressDeliveryEvidence(router, writeEvidence, recoveryObserver)
@@ -20,7 +25,10 @@ export async function prepareSchedulerRuntime({ ctx, opts, layout, router, defin
         throw new Error(`production-runtime: feishu channel not configured — cannot deliver job ${job?.id ?? '?'} (set FEISHU_CREDS_PATH or create the job with --no-deliver)`)
       }
 
-  const store = new JobStore(layout.jobsStore, { runLogPath: layout.runsLog })
+  const store = new JobStore(layout.jobsStore, {
+    runLogPath: layout.runsLog,
+    workflowTimerEscalationEnabled: opts.workflowTimerEscalationEnabled,
+  })
 
   // AGENT_CORE_SCHEDULER_RUN_HISTORY_V1: structured execution history over
   // its own directory (events.jsonl + monthly projections) and its own lock.

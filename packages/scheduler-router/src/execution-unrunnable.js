@@ -12,6 +12,10 @@
  * redacted reconciliation log. Credentials are never logged or echoed.
  */
 
+import { workflowTimerEscalationEnabled, auditTimerEscalation, safeTimerIdentifier } from '../../workflow-execution/src/timer-escalation.js'
+
+const httpReporters = new WeakSet()
+
 export const EXECUTION_UNRUNNABLE_PATH = '/internal/v1/workflow-execution/execution-unrunnable'
 export const EXECUTION_UNRUNNABLE_ERROR_CODES = Object.freeze(['AGENT_NOT_FOUND', 'AGENT_DISABLED'])
 const ERROR_CODE_SET = new Set(EXECUTION_UNRUNNABLE_ERROR_CODES)
@@ -19,8 +23,6 @@ const MAX_TIMEOUT_MS = 5_000
 const DEFAULT_MAX_ATTEMPTS = 3
 const DEFAULT_RETRY_DELAY_MS = 200
 const DEFAULT_TOTAL_TIMEOUT_MS = 5_000
-const SAFE_FIELD_RE = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,255}$/
-const SAFE_TOKEN_RE = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,255}$/
 const RETRYABLE_STATUS = new Set([401, 408, 425, 429, 500, 502, 503, 504])
 const RFC3339_UTC_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$/
 
@@ -69,7 +71,7 @@ export function executionUnrunnableIdempotencyKey(inputOrWorkflow, nodeVisitId, 
     ? inputOrWorkflow
     : { workflowInstanceId: inputOrWorkflow, nodeVisitId, targetAgentId, errorCode }
   for (const field of ['workflowInstanceId', 'nodeVisitId', 'targetAgentId']) {
-    if (typeof input?.[field] !== 'string' || !SAFE_FIELD_RE.test(input[field])) {
+    if (safeTimerIdentifier(input[field]) === null || input[field].length > 256) {
       throw Object.assign(new TypeError(`execution-unrunnable: ${field} must be a bounded identifier`), {
         code: 'invalid_arguments',
       })
@@ -80,7 +82,9 @@ export function executionUnrunnableIdempotencyKey(inputOrWorkflow, nodeVisitId, 
       code: 'invalid_arguments',
     })
   }
-  return `wfunrunnable:${input.workflowInstanceId}:${input.nodeVisitId}:${input.targetAgentId}:${input.errorCode}`
+  const key = `wfunrunnable:${input.workflowInstanceId}:${input.nodeVisitId}:${input.targetAgentId}:${input.errorCode}`
+  if (!safeTimerIdentifier(key)) throw new TypeError('execution-unrunnable: invalid composite identifier')
+  return key
 }
 
 /** Build the closed CTR-WTE-004 payload accepted by svc-workflow. */
@@ -151,7 +155,10 @@ export function extractWorkflowCoordinates(request) {
     const nodeVisitId = candidate.nodeVisitId ?? candidate.node_visit_id
     if (typeof workflowInstanceId === 'string' && workflowInstanceId !== ''
       && typeof nodeVisitId === 'string' && nodeVisitId !== '') {
-      return Object.freeze({ workflowInstanceId, nodeVisitId })
+      const generation = candidate.generation
+      return Object.freeze({ workflowInstanceId, nodeVisitId,
+        ...(Number.isSafeInteger(generation) && generation > 0 ? { generation } : {}),
+      })
     }
   }
   return null
@@ -164,11 +171,10 @@ export function isDeterministicUnrunnableError(error) {
 export function resolveExecutionUnrunnableContext({ request, error } = {}) {
   if (!isDeterministicUnrunnableError(error)) return null
   const coordinates = extractWorkflowCoordinates(request)
-  const targetAgentId = request?.targetAgentId ?? request?.agentId
+  const targetAgentId = request?.agentId ?? request?.targetAgentId
   if (coordinates === null || typeof targetAgentId !== 'string' || targetAgentId === '') return null
   return Object.freeze({
-    workflowInstanceId: coordinates.workflowInstanceId,
-    nodeVisitId: coordinates.nodeVisitId,
+    ...coordinates,
     targetAgentId,
     errorCode: error.code,
   })
@@ -227,267 +233,204 @@ async function raceWithTimeout(promiseFactory, timeoutMs, onTimeout) {
   }
 }
 
-function emitLog(log, kind, message, fields) {
-  if (typeof log === 'function') {
-    try { log(message, fields) } catch { /* logging is best effort */ }
-    return
-  }
-  if (log === null || typeof log !== 'object') return
-  const target = kind === 'reconciliation'
-    ? (log.reconciliation ?? log.warn ?? log.log)
-    : (log[kind] ?? log.log)
-  if (typeof target === 'function') {
-    try { target.call(log, message, fields) } catch { /* logging is best effort */ }
-  }
+// The Svc wire envelope is closed. Generation is audit metadata only, and
+// remains unknown until supplied by the caller or a matching Svc receipt.
+function auditReport(log, payload, result, generation, receipt) {
+  const accepted = result.ok && receipt?.accepted === true
+    && receipt.workflowInstanceId === payload.workflowInstanceId
+    && receipt.nodeVisitId === payload.nodeVisitId && receipt.reason === payload.errorCode
+    && Number.isSafeInteger(receipt.generation) && receipt.generation > 0
+    && receipt.requestId === `wfhr-${payload.workflowInstanceId}-${payload.nodeVisitId}-${payload.errorCode}-${receipt.generation}`
+  const status = result.conflict ? 'conflict' : result.ok ? 'reported' : result.timeout ? 'timeout' : 'failed'
+  const event = result.conflict ? 'execution_unrunnable_conflict'
+    : result.ok ? 'execution_unrunnable_reported' : 'execution_unrunnable_failed'
+  return auditTimerEscalation(log, event, {
+    ...payload,
+    requestId: accepted ? receipt.requestId : payload.idempotencyKey,
+    generation: accepted ? receipt.generation : generation,
+  }, status, result)
 }
 
-/**
- * Create the bounded svc-workflow execution-unrunnable reporter.
- *
- * @param {object} options
- * @param {string} [options.endpoint] - full URL (path pinned)
- * @param {string} [options.baseUrl] - origin/base URL; path appended
- * @param {Function} [options.fetch] - injectable fetch implementation
- * @param {string|Function} [options.token] / [options.getAccessToken] - bearer seam
- * @param {Function} [options.clock] - clock for observedAt/budget
- * @param {number} [options.timeoutMs] - per-attempt timeout, clamped <= 5000
- * @param {number} [options.totalTimeoutMs] - total budget, clamped <= 5000
- * @param {number} [options.maxAttempts] - finite attempts (default 3)
- * @param {number} [options.retryDelayMs] - exponential base delay
- * @param {Function} [options.sleep] - injectable sleep for tests
- * @param {object|Function} [options.log] - redacted log seam
- * @param {Function} [options.onConflict] - reconciliation callback on HTTP 409
- */
+/** Bounded HTTP reporter. Authentication, fetch, response and backoff share
+ * one budget. A late token must never start a request after the timeout. */
 export function createExecutionUnrunnableReporter(options = {}) {
+  if (!workflowTimerEscalationEnabled(options)) {
+    return async () => fail('timer_escalation_disabled', { skipped: true })
+  }
   const endpoint = resolveEndpoint(options)
   const fetchImpl = options.fetch ?? globalThis.fetch
   if (typeof fetchImpl !== 'function') {
     throw new TypeError('execution-unrunnable: fetch implementation is required')
   }
-  const clock = options.clock ?? (() => Date.now())
+  const clock = options.clock ?? Date.now
   const timeoutMs = clampPositiveInt(options.timeoutMs, MAX_TIMEOUT_MS, MAX_TIMEOUT_MS)
   const totalTimeoutMs = clampPositiveInt(options.totalTimeoutMs, DEFAULT_TOTAL_TIMEOUT_MS, MAX_TIMEOUT_MS)
   const maxAttempts = clampPositiveInt(options.maxAttempts, DEFAULT_MAX_ATTEMPTS, 10)
   const retryDelayMs = options.retryDelayMs === undefined ? DEFAULT_RETRY_DELAY_MS : Math.max(0, Number(options.retryDelayMs) || 0)
-  const sleepFn = options.sleep
-  const log = options.log
   const tokenSource = options.getAccessToken ?? options.getToken ?? options.tokenProvider
     ?? options.accessToken ?? options.token
 
-  async function resolveToken() {
-    if (typeof tokenSource === 'function') {
-      const result = await tokenSource()
-      return typeof result === 'string' ? result : (result?.accessToken ?? result?.token)
-    }
-    return typeof tokenSource === 'string' ? tokenSource : undefined
-  }
-
-  async function report(input) {
-    let payload
+  async function send(payload, signal) {
+    let token
     try {
-      payload = buildExecutionUnrunnablePayload(input, { clock })
-    } catch (error) {
-      return fail('invalid_arguments', {
-        skipped: true,
-        error: String(error?.message ?? error).slice(0, 200),
-      })
+      const credentials = typeof tokenSource === 'function' ? await tokenSource() : tokenSource
+      token = typeof credentials === 'string' ? credentials : (credentials?.accessToken ?? credentials?.token)
+    } catch {
+      return { code: 'token_unavailable', retryable: true }
     }
-    const startedAt = clock()
-    let attempts = 0
-    let lastFailure = null
-    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-      const elapsed = Math.max(0, clock() - startedAt)
-      const remaining = totalTimeoutMs - elapsed
-      if (remaining <= 0) {
-        lastFailure = { code: 'timeout', timeout: true }
-        break
-      }
-      attempts = attempt
-      let token
-      try {
-        token = await resolveToken()
-      } catch {
-        lastFailure = { code: 'token_unavailable' }
-        token = undefined
-        if (attempt < maxAttempts) {
-          const delay = Math.min(retryDelayMs * (2 ** (attempt - 1)), Math.max(0, totalTimeoutMs - Math.max(0, clock() - startedAt)))
-          await sleepWith(delay, sleepFn)
-        }
-        continue
-      }
-      const attemptTimeout = Math.min(timeoutMs, remaining)
-      const controller = new AbortController()
-      const headers = {
+    signal.throwIfAborted()
+    const response = await fetchImpl(endpoint, {
+      method: 'POST',
+      headers: {
         'content-type': 'application/json',
         ...(typeof token === 'string' && token !== '' ? { authorization: `Bearer ${token}` } : {}),
         ...(plainObject(options.headers) ? options.headers : {}),
-      }
+      },
+      body: JSON.stringify(payload),
+      redirect: 'error',
+      signal,
+    })
+    const status = response?.status
+    if (!Number.isInteger(status) || status < 100 || status > 599) return { code: 'invalid_response' }
+    if (status === 409) {
+      return { httpStatus: status, conflict: true, reconciliation: true, code: 'execution_unrunnable_conflict' }
+    }
+    if (status >= 200 && status < 300) {
+      return { ok: true, httpStatus: status, reported: true, accepted: true, response }
+    }
+    return { code: `http_${status}`, httpStatus: status, retryable: RETRYABLE_STATUS.has(status) || status >= 500 }
+  }
+
+  async function report(input, { generation = input?.generation } = {}) {
+    let payload
+    try {
+      payload = buildExecutionUnrunnablePayload(input, { clock })
+    } catch {
+      auditTimerEscalation(options.log, 'execution_unrunnable_failed', null, 'invalid_arguments')
+      return fail('invalid_arguments', { skipped: true })
+    }
+    const startedAt = clock()
+    const start = performance.now()
+    const remaining = () => totalTimeoutMs - Math.max(performance.now() - start, clock() - startedAt)
+    let attempts = 0
+    let outcome = { code: 'timeout', timeout: true, retryable: true }
+    while (attempts < maxAttempts && remaining() > 0) {
+      attempts += 1
+      const controller = new AbortController()
+      const attemptDeadline = performance.now() + timeoutMs
       try {
-        const response = await raceWithTimeout(
-          () => fetchImpl(endpoint, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify(payload),
-            redirect: 'error',
-            signal: controller.signal,
-          }),
-          attemptTimeout,
+        outcome = await raceWithTimeout(
+          () => send(payload, controller.signal),
+          Math.min(timeoutMs, remaining()),
           () => controller.abort(),
         )
-        const status = response?.status
-        if (status === 409) {
-          const result = {
-            ok: false,
-            conflict: true,
-            stopped: true,
-            reconciliation: true,
-            httpStatus: 409,
-            code: 'execution_unrunnable_conflict',
-            attempts,
-            idempotencyKey: payload.idempotencyKey,
-            payload,
-          }
-          const fields = {
-            event: 'execution_unrunnable_conflict',
-            requestId: payload.idempotencyKey,
-            workflowInstanceId: payload.workflowInstanceId,
-            nodeVisitId: payload.nodeVisitId,
-            targetAgentId: payload.targetAgentId,
-            errorCode: payload.errorCode,
-            httpStatus: 409,
-            attempts,
-          }
-          emitLog(
-            log,
-            'reconciliation',
-            `execution-unrunnable HTTP 409 reconciliation stop requestId=${payload.idempotencyKey}`,
-            fields,
-          )
-          if (typeof options.onConflict === 'function') {
-            try { options.onConflict(result) } catch { /* callback best effort */ }
-          }
-          return result
-        }
-        if (Number.isInteger(status) && status >= 200 && status < 300) {
-          emitLog(log, 'log', `execution-unrunnable reported requestId=${payload.idempotencyKey} httpStatus=${status}`, {
-            event: 'execution_unrunnable_reported',
-            requestId: payload.idempotencyKey,
-            workflowInstanceId: payload.workflowInstanceId,
-            nodeVisitId: payload.nodeVisitId,
-            targetAgentId: payload.targetAgentId,
-            errorCode: payload.errorCode,
-            httpStatus: status,
-            attempts,
-          })
-          return {
-            ok: true,
-            reported: true,
-            accepted: true,
-            httpStatus: status,
-            attempts,
-            idempotencyKey: payload.idempotencyKey,
-            payload,
-          }
-        }
-        const retryable = Number.isInteger(status)
-          && (retryableStatusSetHas(status))
-        lastFailure = {
-          code: Number.isInteger(status) ? `http_${status}` : 'invalid_response',
-          httpStatus: Number.isInteger(status) ? status : undefined,
-          retryable,
-        }
-        if (!retryable) {
-          emitLog(log, 'warn', `execution-unrunnable stopped requestId=${payload.idempotencyKey} httpStatus=${String(status)}`, {
-            event: 'execution_unrunnable_failed',
-            requestId: payload.idempotencyKey,
-            workflowInstanceId: payload.workflowInstanceId,
-            nodeVisitId: payload.nodeVisitId,
-            targetAgentId: payload.targetAgentId,
-            errorCode: payload.errorCode,
-            httpStatus: status,
-            attempts,
-          })
-          return {
-            ok: false,
-            stopped: true,
-            stop: true,
-            httpStatus: Number.isInteger(status) ? status : undefined,
-            code: lastFailure.code,
-            attempts,
-            idempotencyKey: payload.idempotencyKey,
-            payload,
-          }
-        }
       } catch (error) {
-        const timedOut = error?.timeout === true || error?.code === 'timeout'
-        lastFailure = {
-          code: timedOut ? 'timeout' : 'network_error',
-          ...(timedOut ? { timeout: true } : {}),
+        outcome = error?.timeout === true || controller.signal.aborted
+          ? { code: 'timeout', timeout: true, retryable: true }
+          : { code: 'network_error', retryable: true }
+      }
+      if (outcome.ok) {
+        // A successful POST is final even when the optional Svc receipt
+        // cannot be parsed within what remains of the attempt budget.
+        const receiptBudget = Math.min(remaining(), attemptDeadline - performance.now())
+        if (receiptBudget > 0 && typeof outcome.response.json === 'function') {
+          try {
+            outcome.receipt = await raceWithTimeout(
+              () => outcome.response.json(), receiptBudget, () => controller.abort(),
+            )
+          } catch { /* keep the original correlation key */ }
         }
-      } finally {
-        // AbortController only aborts the in-flight fetch; the race timeout
-        // already guarantees settlement even for fetch fakes that ignore signals.
-        void controller
+        delete outcome.response
+        break
       }
-      if (attempt < maxAttempts) {
-        const elapsedAfter = Math.max(0, clock() - startedAt)
-        const remainingAfter = totalTimeoutMs - elapsedAfter
-        if (remainingAfter <= 0) break
-        const delay = Math.min(retryDelayMs * (2 ** (attempt - 1)), remainingAfter)
-        await sleepWith(delay, sleepFn)
+      if (!outcome.retryable || attempts >= maxAttempts) break
+      const delay = retryDelayMs * (2 ** (attempts - 1))
+      if (delay >= remaining()) break
+      try {
+        await raceWithTimeout(() => sleepWith(delay, options.sleep), remaining())
+      } catch {
+        outcome = { code: 'timeout', timeout: true, retryable: true }
+        break
       }
     }
+    const { receipt, retryable, ...summary } = outcome
     const result = {
-      ok: false,
-      exhausted: true,
-      stopped: true,
-      stop: true,
-      code: lastFailure?.code ?? 'report_failed',
-      ...(lastFailure?.httpStatus === undefined ? {} : { httpStatus: lastFailure.httpStatus }),
-      ...(lastFailure?.timeout === true ? { timeout: true } : {}),
-      attempts,
-      idempotencyKey: payload.idempotencyKey,
-      payload,
+      ok: false, ...summary, attempts, idempotencyKey: payload.idempotencyKey, payload,
+      ...(outcome.ok ? {} : { stopped: true, stop: true }),
+      ...(retryable ? { exhausted: true } : {}),
     }
-    emitLog(log, 'warn', `execution-unrunnable failed requestId=${payload.idempotencyKey} attempts=${attempts} code=${result.code}`, {
-      event: 'execution_unrunnable_failed',
-      requestId: payload.idempotencyKey,
-      workflowInstanceId: payload.workflowInstanceId,
-      nodeVisitId: payload.nodeVisitId,
-      targetAgentId: payload.targetAgentId,
-      errorCode: payload.errorCode,
-      attempts,
-      code: result.code,
-    })
+    result.audit = auditReport(options.log, payload, result, generation, receipt)
+    if (result.conflict && typeof options.onConflict === 'function') {
+      try { options.onConflict(result) } catch { /* reconciliation callback is best effort */ }
+    }
     return result
   }
 
+  httpReporters.add(report)
   report.endpoint = endpoint
   report.path = EXECUTION_UNRUNNABLE_PATH
   report.buildPayload = (input) => buildExecutionUnrunnablePayload(input, { clock })
   return report
 }
 
-function retryableStatusSetHas(status) {
-  return RETRYABLE_STATUS.has(status) || status >= 500
-}
-
-/** Normalize the injectable reporter option accepted by createRouterInvoker. */
+/** Normalize injectable callbacks and HTTP configuration into a callable. */
 export function resolveExecutionUnrunnableReporter(options = {}) {
+  if (!workflowTimerEscalationEnabled(options)) return null
   const candidate = options.executionUnrunnable
     ?? options.unrunnableReporter
     ?? options.onExecutionUnrunnable
     ?? options.reportExecutionUnrunnable
-    ?? null
-  if (candidate === null || candidate === undefined) return null
   if (typeof candidate === 'function') return candidate
-  if (typeof candidate.report === 'function') return candidate.report.bind(candidate)
-  if (typeof candidate.reportExecutionUnrunnable === 'function') return candidate.reportExecutionUnrunnable.bind(candidate)
-  if (typeof candidate === 'object' && (candidate.endpoint || candidate.baseUrl || candidate.url || candidate.origin)
-    && typeof (candidate.fetch ?? globalThis.fetch) === 'function') {
-    return createExecutionUnrunnableReporter(candidate).report
+  if (typeof candidate?.report === 'function') return candidate.report.bind(candidate)
+  if (typeof candidate?.reportExecutionUnrunnable === 'function') return candidate.reportExecutionUnrunnable.bind(candidate)
+  if (plainObject(candidate) && (candidate.endpoint || candidate.baseUrl || candidate.url || candidate.origin)) {
+    const budget = clampPositiveInt(options.executionUnrunnableTimeoutMs, MAX_TIMEOUT_MS, MAX_TIMEOUT_MS)
+    return createExecutionUnrunnableReporter({
+      ...candidate,
+      workflowTimerEscalationEnabled: true,
+      totalTimeoutMs: clampPositiveInt(candidate.totalTimeoutMs, budget, budget),
+      log: candidate.log ?? options.log,
+    })
   }
   return null
+}
+
+// Both the scheduler and managed workflow runtime use this pre-start seam.
+// Callback return objects are untrusted and must not enter scheduler evidence.
+export function createExecutionUnrunnableFeedback(options = {}) {
+  if (!workflowTimerEscalationEnabled(options)) return async () => undefined
+  const reporter = resolveExecutionUnrunnableReporter(options)
+  const timeout = clampPositiveInt(options.executionUnrunnableTimeoutMs, MAX_TIMEOUT_MS, MAX_TIMEOUT_MS)
+  return async (request, error) => {
+    if (error?.status === 'outcome_unknown' || error?.envelope === 'outcome_unknown') return
+    const context = resolveExecutionUnrunnableContext({ request, error })
+    if (context === null) return
+    let payload
+    try {
+      payload = buildExecutionUnrunnablePayload(context, { clock: options.clock })
+    } catch {
+      auditTimerEscalation(options.log, 'execution_unrunnable_failed', null, 'invalid_arguments')
+      return fail('invalid_arguments', { skipped: true })
+    }
+    const generation = context.generation
+    // The built-in reporter owns its timeout, cancellation and audit. Only
+    // host callbacks need an outer deadline and a closed result projection.
+    if (httpReporters.has(reporter)) return reporter(payload, { generation })
+    let result
+    try {
+      if (!reporter) result = fail('reporter_unconfigured', { skipped: true })
+      else {
+        const value = await raceWithTimeout(() => reporter(payload), timeout)
+        const httpStatus = Number.isInteger(value?.httpStatus) ? value.httpStatus : undefined
+        const conflict = httpStatus === 409 || value?.conflict === true
+        result = { ok: !conflict && value?.ok === true, conflict, httpStatus }
+      }
+    } catch (error) {
+      result = error?.timeout === true ? fail('report_timeout', { timeout: true }) : fail('report_failed')
+    }
+    const audit = auditReport(options.log, payload, result, generation)
+    return { ...result, idempotencyKey: payload.idempotencyKey, audit }
+  }
 }
 
 export { fail as executionUnrunnableFail }
