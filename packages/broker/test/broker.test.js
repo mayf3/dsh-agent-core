@@ -27,7 +27,7 @@ const echoManifest = {
       name: 'echo',
       description: 'Return { message } unchanged.',
       arguments: {
-        properties: { message: { type: 'string', required: true, description: 'Text to echo.' } },
+        properties: { message: { type: 'string', description: 'Text to echo.' } },
         required: ['message'],
       },
       result: { type: 'object' },
