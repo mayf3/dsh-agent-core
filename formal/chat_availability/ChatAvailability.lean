@@ -193,12 +193,12 @@ theorem managed_tx_fence_never_blocks_interactive_chat (s : RouterState)
     evaluateAdmission { s with managedTxFenced := true } .interactiveChat = .allow := by
   have hslot : normalizeSlot { s with managedTxFenced := true } = normalizeSlot s := by
     simp [normalizeSlot]
+  unfold evaluateAdmission
+  simp only [hslot]
   cases hst : s.storeStatus with
   | startupBlocked => exact absurd hst hnotblocked
-  | degradedWrite =>
-      simp [evaluateAdmission, hst, hchatUnfenced, hslot, hnotReap]
-  | ready =>
-      simp [evaluateAdmission, hst, hchatUnfenced, hslot, hnotReap]
+  | degradedWrite => simp [hst, hchatUnfenced, hnotReap]
+  | ready => simp [hst, hchatUnfenced, hnotReap]
 
 theorem managed_tx_fence_still_blocks_managed_tx (s : RouterState)
     (hready : s.storeStatus = .ready) :
@@ -212,12 +212,12 @@ theorem fault_store_degradation_never_blocks_interactive_chat (s : RouterState)
     evaluateAdmission { s with faultStoreDegraded := true } .interactiveChat = .allow := by
   have hslot : normalizeSlot { s with faultStoreDegraded := true } = normalizeSlot s := by
     simp [normalizeSlot]
+  unfold evaluateAdmission
+  simp only [hslot]
   cases hst : s.storeStatus with
   | startupBlocked => exact absurd hst hnotblocked
-  | degradedWrite =>
-      simp [evaluateAdmission, hst, hchatUnfenced, hslot, hnotReap]
-  | ready =>
-      simp [evaluateAdmission, hst, hchatUnfenced, hslot, hnotReap]
+  | degradedWrite => simp [hst, hchatUnfenced, hnotReap]
+  | ready => simp [hst, hchatUnfenced, hnotReap]
 
 theorem transient_write_failure_recovers_on_healthy_disk (s : RouterState)
     (hready : s.storeStatus = .ready) :
@@ -231,7 +231,9 @@ theorem transient_write_failure_keeps_interactive_chat_alive (s : RouterState)
     evaluateAdmission (onTransientWriteFailure s) .interactiveChat = .allow := by
   have hslot : normalizeSlot (onTransientWriteFailure s) = normalizeSlot s := by
     simp [onTransientWriteFailure, hready, normalizeSlot]
-  simp [onTransientWriteFailure, hready, evaluateAdmission, hchatUnfenced, hslot, hnotReap]
+  unfold evaluateAdmission
+  simp only [hslot]
+  simp [onTransientWriteFailure, hready, hchatUnfenced, hnotReap]
 
 theorem reap_slot_releases_within_bounded_wait (s : RouterState)
     (hreap : s.slotState = .reap) :
