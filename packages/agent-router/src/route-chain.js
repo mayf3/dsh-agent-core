@@ -255,16 +255,10 @@ function routeLabel(route) {
   return route?.routeRef ?? (route?.provider !== undefined ? `global:${route.provider}/${route.model}` : 'global')
 }
 
-/**
- * Create the unified chain executor. `log` = structured journal surface;
- * `ensureRunningForRoute` = registry route gate; `resolveRouteChain` =
- * (agentId) => immutable snapshot (absent => length-1 legacy passthrough,
- * byte-equivalent today); `resolveTurnDeadlineMs` = the single per-turn
- * budget; `canaryRuntimeRoot` = the CTR-I2-015 runtime root (absent =>
- * seam disabled); `journalMaxEntries` = bounded ring size.
- */
+// Missing resolveRouteChain preserves legacy single-route behavior. The
+// optional CTR-I2-015 canary and owner inquiry barrier default off.
 export function createRouteChainExecutor({
-  log, ensureRunningForRoute, resolveRouteChain, resolveTurnDeadlineMs,
+  log, ensureRunningForRoute, resolveRouteChain, resolveTurnDeadlineMs, inquiryWindow,
   canaryRuntimeRoot, journalMaxEntries = 256, deadLetterDirectory, transportRetry, deliveryAlert,
 }) {
   if (typeof ensureRunningForRoute !== 'function') {
@@ -285,17 +279,19 @@ export function createRouteChainExecutor({
 
   function defaultSnapshot(agentId) {
     return Object.freeze({
-      agentId,
-      override: false,
-      chainId: 'single-route',
+      agentId, override: false, chainId: 'single-route',
       routes: Object.freeze([Object.freeze({ routeRef: null, identity: undefined, processConfig: undefined })]),
     })
   }
 
-  /** Bounded convergence wait: busy-mismatched or reaping slots retry inside
-   * the single deadline budget (busy processes are never killed). */
+  // Wait inside the original deadline. Never kill a busy process.
   async function acquire(agentId, route, deadlineMono, plane) {
     for (;;) {
+      const barrier = inquiryWindow?.wait(agentId, deadlineMono - monotonicNowMs())
+      if (barrier) {
+        await barrier
+        if (monotonicNowMs() >= deadlineMono) throw chainDeadlineError(agentId)
+      }
       const outcome = await ensureRunningForRoute(agentId, {
         routeIdentity: route.identity,
         processConfig: route.processConfig,

@@ -50,6 +50,7 @@
 
 import { createServer } from 'node:http'
 import { createConversationHandler } from './conversation/http.js'
+import { createOwnerInquiryHandler } from './owner-inquiry/runtime.js'
 import z from '@deepseek-ai/schemastery'
 import { mountHrEscalation } from './hr-escalation-mount.js'
 import { HR_ESCALATION_WAKE_PATH, HrEscalationHttpError } from './hr-escalation-wakes.js'
@@ -261,11 +262,13 @@ export function apply(ctx, config = {}) {
   // PRODUCT_API_VOICE_TRANSCRIPTION_V1: ONE additive route with its own
   // long-lived in-process ASR engine (loaded once; see voice-transcription.js).
   const voiceTranscription = createVoiceTranscriptionHandler()
+  const disabledInquiry = createOwnerInquiryHandler()
   const conversation = () => createConversationHandler({service:config.conversationService ?? ctx.get('nativeConversation')})
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`)
     try {
+      if (await (ctx.get('ownerInquiryHandler') ?? disabledInquiry)(req, res)) return
       if (await ctx.get('websiteInquiryHandler')?.(req, res)) return
       if (req.method === 'GET' && url.pathname === '/health') {
         // PRODUCT #525 P1: additive admission readiness ({configured,state}|null) — liveness `ok` unchanged; identity-free.

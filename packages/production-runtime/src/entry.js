@@ -97,7 +97,9 @@ export async function runProductionRuntime(argv = process.argv.slice(2), process
   log.log(`root=${layout.root} tickMs=${tickMs} concurrency=${concurrency} catchup=${catchup}`)
 
   const websiteInquiry = websiteInquiryStartupConfig(argv)
-  const runtime = await compose({ layout, tickMs, concurrency, catchup, log, schedulerReadinessRequired: true, websiteInquiry })
+  const ownerInquiryHarness = argValue(argv, '--owner-inquiry-harness', undefined)
+  const runtime = await compose({ layout, tickMs, concurrency, catchup, log, schedulerReadinessRequired: true,
+    websiteInquiry, ...(ownerInquiryHarness ? { ownerInquiryHarness } : {}) })
   await runtime.start()
 
   // Keep the event loop alive (the scheduler timer is unref'd by design).

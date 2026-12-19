@@ -68,18 +68,15 @@
 
 import z from '@deepseek-ai/schemastery'
 import { homedir, hostname } from 'node:os'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { AgentProcess } from './process/index.js'
 import { resolveDeadlineConfig } from './deadline-config.js'
 import { createCallerWaitResolver } from './process/caller-wait-config.js'
 import { TurnReconciliationStore } from './reconciliation/index.js'
 import { BindingStore } from './binding-store.js'
 import { createProcessRegistry } from './process-registry.js'
-import { createRouteChainExecutor } from './route-chain.js'
+import { composeRoutes } from './conversation/routes.js'
 import { createBindingResolution } from './binding-resolution.js'
-import { createProductSurfaceConversation } from './conversation/surface.js'
-import { createIngressDelivery } from './ingress-delivery.js'
-import { createWebsiteInquiryAdmission } from './process/website-inquiry-admission.js'
 import { channelConversationId } from './channel-conversation.js'
 import { SWITCH_RPC_METHOD, BROKER_RPC_METHOD } from './parent-rpc-relay.js'
 import { provisionAgentHome } from '../../agent-provisioning/src/index.js'
@@ -292,6 +289,7 @@ export function apply(ctx, config) {
     switchAgent: bindingResolution.switchAgentFromTurn,
     getBrokerGateway: () => ctx.get('brokerGateway'),
   })
+  cfg.inquiryWindow?.install(registry, reconciliationStore, agentDefinition)
   // WPB R2-A port（R22/R28）：观察真实子进程生命周期；仅在 registry 证明 EMPTY 非持有槽时
   // 自动恢复，任何不安全/失败恢复一律升级（绝不启发式清围栏）。
   const recurrenceMonitor = new RecoveryRecurrenceMonitor({
@@ -332,47 +330,10 @@ export function apply(ctx, config) {
     processHealthWatch.check().catch(error => log.error(`agent process health check failed ${error?.message ?? error}`))
   }, processHealthIntervalMs)
   processHealthTimer.unref?.()
-  /**
-   * The unified ordered route-attempt chain executor
-   * (AGT_CTO_AGENT_ORDERED_ROUTE_CHAIN_IMPL_V2 CTR-I2-005): the ONE seam
-   * behind onIngress, Delivery V0 and the scheduler invokeAgent bridge. The
-   * immutable chain snapshot comes from the composition-owned
-   * `resolveRouteChain(agentId)` (agent-model-overrides.json version 2;
-   * absent => length-1 legacy passthrough with the router's existing default
-   * route resolution — byte-equivalent behavior). `canaryRuntimeRoot` (the
-   * production runtime root) instantiates the default-off CTR-I2-015
-   * one-shot canary seam; absent => the seam stays disabled.
-   */
-  const routeChain = createRouteChainExecutor({
-    log,
-    ensureRunningForRoute: registry.ensureRunningForRoute,
-    deadLetterDirectory: join(dirname(recoveryFile ?? storeFile), 'delivery-dead-letters'),
-    resolveRouteChain: typeof cfg.resolveRouteChain === 'function' ? cfg.resolveRouteChain : undefined,
-    resolveTurnDeadlineMs: agentId => resolveCallerWaitMs(agentId),
-    ...(typeof cfg.canaryRuntimeRoot === 'string' && cfg.canaryRuntimeRoot !== ''
-      ? { canaryRuntimeRoot: cfg.canaryRuntimeRoot }
-      : {}),
+  const { routeChain, ingressDelivery, product, admitWebsiteInquiry } = composeRoutes({
+    cfg, log, registry, recoveryFile, storeFile, resolveCallerWaitMs, reconciliationStore,
+    feishu, workspaceBootstrap, store, bindingResolution, agentDefinition, authenticatedIngressOpts,
   })
-  try { reconciliationStore.assertBusinessAdmissionReady() } catch (error) {
-    routeChain.recordBlockedDelivery(error, { agentId: null,
-      reason: reconciliationStore.businessAdmissionStatus().reason })
-  }
-  const ingressDelivery = createIngressDelivery({
-    log,
-    feishu,
-    workspaceBootstrap,
-    store,
-    reconciliationStore,
-    routeChain,
-    resolveAgentRef: bindingResolution.resolveAgentRef,
-    resolveAgentById: (agentId) => agentDefinition.getAgent(agentId),
-    resolveChannelConversation: bindingResolution.resolveChannelConversation,
-    resolveEffectiveWorkspace: bindingResolution.resolveEffectiveWorkspace,
-    registerAuthenticatedIngress: (opts, correlation) => authenticatedIngressOpts.set(opts, correlation),
-    reportRecoveryIngressFailure: cfg.reportRecoveryIngressFailure,
-    resolveCallerWaitMs,
-  })
-
   log.log(`binding store loaded: ${store.list().length} binding(s) from ${storeFile}`)
   log.log(`delivery v0 fresh mapping table loaded: ${store.freshSessionsSnapshot().length} mapping(s)`)
 
@@ -390,7 +351,7 @@ export function apply(ctx, config) {
   const service = {
     deliveryFailuresSnapshot: () => routeChain.deliveryFailuresSnapshot(),
     getDeliveryDeadLetter: id => routeChain.getDeliveryDeadLetter(id),
-    ...createProductSurfaceConversation({sourceDirectory:cfg.conversationSourceDir,bindingResolution,definition:agentDefinition,reconciliationStore,routeChain,workspaceBootstrap}),
+    ...product,
     pluginName: name,
     /** D-002 endpoint #12: idempotent ChannelConversation resolve (async). */
     resolveChannelConversation: bindingResolution.resolveChannelConversation,
@@ -418,7 +379,7 @@ export function apply(ctx, config) {
      * for the model turn (see deliver's doc for the full contract).
      */
     deliver: ingressDelivery.deliver,
-    admitWebsiteInquiry: createWebsiteInquiryAdmission({ routeChain, reconciliationStore, workspaceBootstrap, definition: agentDefinition, store }),
+    admitWebsiteInquiry,
     /** Test/ops surface: durable Delivery V0 fresh-mapping table snapshot. */
     freshSessionsSnapshot: () => store.freshSessionsSnapshot(),
     /** Test/ops surface: in-memory Delivery V0 acceptance log. */
