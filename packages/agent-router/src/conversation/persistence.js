@@ -39,7 +39,7 @@ export function atomicPrivateJson(path, value) {
   }
 }
 
-export function lockedPrivateMutation(path, mutate) {
+export function lockedPrivateMutation(path, mutate, { staleLockMs = 30_000 } = {}) {
   privateDirectory(dirname(path))
   const lock = path + '.lock'
   let fd
@@ -48,12 +48,35 @@ export function lockedPrivateMutation(path, mutate) {
     writeFileSync(fd, JSON.stringify({ pid: process.pid }), 'utf8')
   } catch (error) {
     if (error.code !== 'EEXIST') throw error
-    const owner = readPrivateJson(lock, 1024)
-    if (!Number.isSafeInteger(owner?.pid) || owner.pid <= 0) throw new Error('storage lock unavailable')
+    let owner = null
+    try {
+      owner = readPrivateJson(lock, 1024)
+    } catch {
+      owner = null
+    }
+    if (!Number.isSafeInteger(owner?.pid) || owner.pid <= 0) {
+      // Bounded corrupt-lock recovery (AGENT_CORE_CHAT_AVAILABILITY_V1): a
+      // crash-truncated or empty .lock file older than staleLockMs is reclaimed
+      // instead of permanently deadlocking conversation persistence.
+      let lockStat
+      try {
+        lockStat = lstatSync(lock)
+      } catch (statErr) {
+        if (statErr.code === 'ENOENT') return lockedPrivateMutation(path, mutate, { staleLockMs })
+        throw new Error('storage lock unavailable')
+      }
+      if (lockStat.isFile() && !lockStat.isSymbolicLink()
+          && lockStat.uid === process.getuid?.()
+          && Date.now() - lockStat.mtimeMs >= staleLockMs) {
+        try { unlinkSync(lock) } catch (unlinkErr) { if (unlinkErr.code !== 'ENOENT') throw new Error('storage lock unavailable') }
+        return lockedPrivateMutation(path, mutate, { staleLockMs })
+      }
+      throw new Error('storage lock unavailable')
+    }
     try { process.kill(owner.pid, 0) } catch (cause) {
       if (cause.code !== 'ESRCH') throw new Error('storage lock unavailable')
       unlinkSync(lock)
-      return lockedPrivateMutation(path, mutate)
+      return lockedPrivateMutation(path, mutate, { staleLockMs })
     }
     throw new Error('storage lock busy')
   }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, writeFileSync, chmodSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync, chmodSync, rmSync, utimesSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -12,6 +12,9 @@ import {
 import { RECONCILIATION_CAPS } from '../../src/reconciliation/capacity.js'
 import { createProcessRegistry } from '../../src/process-registry.js'
 import { createRecoveryAdmission } from '../../src/reconciliation/admission.js'
+import { createProductSurfaceConversation } from '../../src/conversation/surface.js'
+import { lockedPrivateMutation } from '../../src/conversation/persistence.js'
+import { promptFenceError } from '../../src/process/state-machine.js'
 
 function makeTempDir(prefix = 'chat-avail-') {
   return mkdtempSync(join(tmpdir(), prefix))
@@ -206,4 +209,195 @@ test('Bounded REAP Liveness: wedged REAP slot rejects within maxReapWaitMs and a
   assert.equal(proc2.processGeneration, 2)
   assert.equal(spawnCount, 2)
   assert.ok(registry.staleSlotAuditsSnapshot().some((a) => a.detail.includes('reap timeout')))
+})
+
+test('End-to-End Interactive Chat Plane: sendProductSurface bypasses managed_tx fence, forwards trafficPlane, and self-heals transient write failure', async (t) => {
+  const dir = makeTempDir()
+  t.after(() => {
+    try { chmodSync(dir, 0o700) } catch { /* ignore */ }
+    rmSync(dir, { recursive: true, force: true })
+  })
+  const file = join(dir, 'turn-recovery-v3.json')
+  const store = new TurnReconciliationStore({ persistenceFile: file })
+
+  // Fence agent with a background managed_tx outcome_unknown turn
+  const handle = store.mintTurnExecution({
+    agentId: 'main',
+    processGeneration: 1,
+    sessionId: 'wf-run-2',
+    trafficPlane: 'managed_tx',
+  })
+  store.markAdmitted(handle, { eventWatermarkSeq: 0, promptRequestId: 'p-wf', deadlineAtWallMs: Date.now() + 5000 })
+  store.markOutcomeUnknown(handle, { source: 'timeout', missingEvidence: ['exact_terminal'] })
+
+  // Trigger transient durable_store_unavailable then restore writability
+  chmodSync(dir, 0o500)
+  assert.throws(() => store.persistDurable())
+  assert.equal(store.businessAdmissionStatus().reason, 'durable_store_unavailable')
+  chmodSync(dir, 0o700)
+
+  let capturedOpts = null
+  const surface = createProductSurfaceConversation({
+    sourceDirectory: dir,
+    bindingResolution: {
+      getBinding: () => ({ id: 'b1', activeAgentId: 'main', activeSessionId: 'main' }),
+      resolveEffectiveWorkspace: () => ({ workspaceId: null, workspacePath: dir }),
+    },
+    definition: { getAgent: (id) => ({ id, disabled: false }) },
+    reconciliationStore: store,
+    routeChain: {
+      async admitWithRouteChain(_agentId, payload) {
+        capturedOpts = payload.opts
+        return { ok: true }
+      },
+    },
+    workspaceBootstrap: { async ensureWorkspace() {} },
+  })
+
+  const res = await surface.sendProductSurface({
+    requestId: 'req-chat-1',
+    bindingId: 'b1',
+    agentId: 'main',
+    message: 'hello',
+  })
+  assert.equal(res.ok, true)
+  assert.equal(capturedOpts?.trafficPlane, 'interactive_chat')
+  assert.equal(store.businessAdmissionStatus().ready, true)
+})
+
+test('Multi-Layer Plane Passthrough: ensureRunning, ensureRunningForRoute, and promptFenceError allow interactive_chat while blocking managed_tx', async () => {
+  const store = new TurnReconciliationStore()
+  const handle = store.mintTurnExecution({
+    agentId: 'main',
+    processGeneration: 1,
+    sessionId: 'wf-run-3',
+    trafficPlane: 'managed_tx',
+  })
+  store.markAdmitted(handle, { eventWatermarkSeq: 0, promptRequestId: 'p-wf-3', deadlineAtWallMs: Date.now() + 5000 })
+  store.markOutcomeUnknown(handle, { source: 'timeout', missingEvidence: ['exact_terminal'] })
+
+  // In-process prompt gate
+  assert.equal(promptFenceError(store, 'main', { plane: 'interactive_chat' }), null)
+  assert.equal(promptFenceError(store, 'main', { plane: 'managed_tx' })?.code, 'AGENT_PROCESS_TURN_FENCED')
+
+  const registry = createProcessRegistry({
+    log: { log() {}, warn() {}, error() {} },
+    cfg: { agentProfile: 'default' },
+    workspaceBootstrap: {
+      async ensure() {},
+      resolveWorkspace: () => '/tmp/ws',
+      resolveDshHome: () => '/tmp/home',
+    },
+    agentDefinition: { getAgent: (id) => ({ id, disabled: false }) },
+    deadlineConfig: { perAgent: () => ({}) },
+    reconciliationStore: store,
+    resolveProcessConfig: () => ({}),
+    provisionHome: () => {},
+    switchAgent: () => {},
+    getBrokerGateway: () => null,
+    processFactory: ({ processGeneration }) => ({
+      pid: 20001,
+      processGeneration,
+      ownership: { pid: 20001 },
+      ownershipToken: 'tok-ml-1',
+      state: 'READY',
+      spawn() {},
+      async ready() {},
+      exitPromise: new Promise(() => {}),
+    }),
+  })
+
+  // Process registry gate rejects managed_tx but allows interactive_chat
+  await assert.rejects(
+    () => registry.ensureRunning('main', { plane: 'managed_tx' }),
+    (err) => err?.code === 'AGENT_PROCESS_TURN_FENCED',
+  )
+  const proc = await registry.ensureRunning('main', { plane: 'interactive_chat' })
+  // Generation floor is 1 from the minted managed_tx turn, so the first spawned generation is 2
+  assert.equal(proc.processGeneration, 2)
+
+  // Route gate rejects managed_tx but allows interactive_chat
+  await assert.rejects(
+    () => registry.ensureRunningForRoute('main', { plane: 'managed_tx' }),
+    (err) => err?.code === 'AGENT_PROCESS_TURN_FENCED',
+  )
+  const routeResult = await registry.ensureRunningForRoute('main', { plane: 'interactive_chat' })
+  assert.equal(routeResult.status, 'ready')
+  assert.equal(routeResult.proc.processGeneration, 2)
+})
+
+test('Bounded REAP Liveness on Route Gate: ensureRunningForRoute returns reaping within maxReapWaitMs and force-releases once expired', async () => {
+  const store = new TurnReconciliationStore()
+  let spawnCount = 0
+  let capturedIntegration = null
+
+  const registry = createProcessRegistry({
+    log: { log() {}, warn() {}, error() {} },
+    cfg: { agentProfile: 'default' },
+    workspaceBootstrap: {
+      async ensure() {},
+      resolveWorkspace: () => '/tmp/ws',
+      resolveDshHome: () => '/tmp/home',
+    },
+    agentDefinition: { getAgent: (id) => ({ id, disabled: false }) },
+    deadlineConfig: { perAgent: () => ({}) },
+    reconciliationStore: store,
+    resolveProcessConfig: () => ({}),
+    provisionHome: () => {},
+    switchAgent: () => {},
+    getBrokerGateway: () => null,
+    maxReapWaitMs: 30,
+    processFactory: ({ processGeneration, registryIntegration }) => {
+      spawnCount += 1
+      capturedIntegration = registryIntegration
+      return {
+        pid: 30000 + spawnCount,
+        processGeneration,
+        ownership: { pid: 30000 + spawnCount },
+        ownershipToken: `tok-rg-${spawnCount}`,
+        state: 'READY',
+        spawn() {},
+        async ready() {},
+        exitPromise: new Promise(() => {}),
+      }
+    },
+  })
+
+  const r1 = await registry.ensureRunningForRoute('main', { plane: 'interactive_chat' })
+  assert.equal(r1.status, 'ready')
+  assert.equal(r1.proc.processGeneration, 1)
+
+  capturedIntegration.casReap(r1.proc, 'simulated_route_gate_wedged_child')
+  const rReaping = await registry.ensureRunningForRoute('main', { plane: 'interactive_chat' })
+  assert.equal(rReaping.status, 'reaping')
+
+  await new Promise((r) => setTimeout(r, 45))
+  const r2 = await registry.ensureRunningForRoute('main', { plane: 'interactive_chat' })
+  assert.equal(r2.status, 'ready')
+  assert.equal(r2.proc.processGeneration, 2)
+  assert.equal(spawnCount, 2)
+  assert.ok(registry.staleSlotAuditsSnapshot().some((a) => a.detail.includes('reap timeout')))
+})
+
+test('Corrupt Lock Bounded Recovery: lockedPrivateMutation rejects fresh corrupt .lock and reclaims stale corrupt .lock', (t) => {
+  const dir = makeTempDir('chat-lock-')
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  chmodSync(dir, 0o700)
+  const target = join(dir, 'conversation.json')
+  const lockFile = `${target}.lock`
+
+  // Write a truncated/corrupt .lock file (simulating crash mid-write)
+  writeFileSync(lockFile, '{', { mode: 0o600 })
+
+  // While fresh (< staleLockMs), must fail closed
+  assert.throws(
+    () => lockedPrivateMutation(target, () => 'should-not-run', { staleLockMs: 60_000 }),
+    /storage lock unavailable/,
+  )
+
+  // Age the corrupt lock past staleLockMs -> safely unlinked and mutation succeeds
+  const past = new Date(Date.now() - 5_000)
+  utimesSync(lockFile, past, past)
+  const result = lockedPrivateMutation(target, () => 'recovered-ok', { staleLockMs: 1_000 })
+  assert.equal(result, 'recovered-ok')
 })

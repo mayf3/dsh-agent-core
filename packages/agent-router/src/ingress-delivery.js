@@ -115,7 +115,7 @@ export function createIngressDelivery({
       // Unified route-attempt seam (CTR-IMPL-002): the ordered route chain,
       // per-attempt journal and STOP_CHAIN policy all live in the executor —
       // this entry owns only the channel/binding resolution around it.
-      const opts = ingressTurnOpts(ingress, namespace, channelConversation.id, workspacePath, isFeishuEntry)
+      const opts = { ...ingressTurnOpts(ingress, namespace, channelConversation.id, workspacePath, isFeishuEntry), trafficPlane: 'interactive_chat' }
       if (trusted !== null) {
         if (typeof registerAuthenticatedIngress !== 'function') {
           throw new TypeError('authenticated Feishu ingress registrar unavailable')
@@ -457,6 +457,7 @@ export function createIngressDelivery({
       message,
       opts: {
         cwd: workspacePath,
+        trafficPlane: 'managed_tx',
         callerCorrelation: { requestId },
         ...(messageOrigin === undefined ? {} : { messageOrigin }),
       },

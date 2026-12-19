@@ -180,7 +180,8 @@ export const turnExecutionMethods = {
         || (opts.admissionDeadlineMono !== undefined && monotonicNowMs() >= opts.admissionDeadlineMono))) {
       return envelopeCarrier('not_admitted', null, 'NATIVE_GOAL_ADMISSION_CANCELLED', 'native admission expired before write')
     }
-    const lineageError = promptFenceError(this.store, this.agentId)
+    const planeOpts = opts?.trafficPlane === undefined ? undefined : { plane: opts.trafficPlane }
+    const lineageError = promptFenceError(this.store, this.agentId, planeOpts)
     if (lineageError) return lineageError
     if (opts?.websiteControl && this.initializeEvidence?.websiteAdmission?.version !== 1) return envelopeCarrier('not_admitted',null,'WEBSITE_SOURCE_UNAVAILABLE','website source retention is unavailable')
     if (opts?.conversationSource && this.initializeEvidence?.conversationSource?.version !== 1) return envelopeCarrier('not_admitted',null,'CONVERSATION_SOURCE_UNAVAILABLE','source retention is unavailable')
@@ -195,8 +196,12 @@ export const turnExecutionMethods = {
         `prompt of ${promptBytes} bytes exceeds MAX_PROMPT_BYTES ${PROCESS_EVIDENCE_CAPS.MAX_PROMPT_BYTES} — rejected before queueing (input is never cached)`)
     }
     if (this.activeUnknownFences.size > 0) {
-      const handle = this.activeUnknownFence?.handle ?? this.activeUnknownFences.keys().next().value
-      return Object.assign(fencedRejection(handle), this.store.recoveryDiagnostic?.(handle) ?? {})
+      const blockingHandle = opts?.trafficPlane === 'interactive_chat'
+        ? [...this.activeUnknownFences.keys()].find(h => this.store.records?.get(h)?.trafficPlane !== 'managed_tx')
+        : (this.activeUnknownFence?.handle ?? this.activeUnknownFences.keys().next().value)
+      if (blockingHandle !== undefined) {
+        return Object.assign(fencedRejection(blockingHandle), this.store.recoveryDiagnostic?.(blockingHandle) ?? {})
+      }
     }
     if (this.state !== 'READY') {
       return envelopeCarrier('not_admitted', null, this.state === 'DRAINING' || this.state === 'EXITED' ? 'AGENT_PROCESS_DRAINING' : 'AGENT_PROCESS_NOT_READY',
@@ -251,6 +256,7 @@ export const turnExecutionMethods = {
         sessionId,
         callerCorrelation: opts?.callerCorrelation ?? null,
         ingressCorrelation: this.ingressCorrelationLookup?.(opts) ?? null,
+        trafficPlane: opts?.trafficPlane ?? null,
       })
     } catch (cause) {
       reject(envelopeCarrier('not_admitted', null, cause?.code ?? 'RECONCILIATION_CAPACITY_EXHAUSTED', cause?.message ?? String(cause)))

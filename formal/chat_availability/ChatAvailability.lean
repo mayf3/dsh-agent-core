@@ -146,6 +146,34 @@ def rotateHistory (currentBytes capBytes archiveChunk : Nat) : Nat :=
   else if archiveChunk > 0 then min capBytes (currentBytes % capBytes)
   else capBytes
 
+def evaluatePipeline (s : RouterState) (plane : TrafficPlane) : AdmissionOutcome :=
+  let g1 := evaluateAdmission s plane
+  if g1 ≠ .allow then g1
+  else
+    let g2 := evaluateAdmission s plane
+    if g2 ≠ .allow then g2
+    else
+      let g3 := evaluateAdmission s plane
+      if g3 ≠ .allow then g3
+      else evaluateAdmission s plane
+
+inductive LockFileState where
+  | absent
+  | activeOwner
+  | corrupt (ageMs : Nat)
+  deriving DecidableEq, Repr
+
+inductive LockAcquireOutcome where
+  | acquired
+  | unavailable
+  deriving DecidableEq, Repr
+
+def acquirePrivateLock (lockState : LockFileState) (staleLockMs : Nat) : LockAcquireOutcome :=
+  match lockState with
+  | .absent => .acquired
+  | .activeOwner => .unavailable
+  | .corrupt ageMs => if ageMs ≥ staleLockMs then .acquired else .unavailable
+
 -- ============================================================================
 -- Theorems
 -- ============================================================================
@@ -262,5 +290,31 @@ theorem history_rotation_stays_within_cap (currentBytes capBytes archiveChunk : 
   · split
     · exact Nat.min_le_left _ _
     · exact Nat.le_refl _
+
+theorem multi_layer_chat_pipeline_non_interference (s : RouterState)
+    (hready : s.storeStatus = .ready)
+    (hchatUnfenced : s.interactiveChatFenced = false)
+    (hnotReap : normalizeSlot s ≠ .reap) :
+    evaluatePipeline { s with managedTxFenced := true } .interactiveChat = .allow ∧
+    evaluatePipeline { s with managedTxFenced := true } .managedTx = .rejectFenced := by
+  have hnotblocked : s.storeStatus ≠ .startupBlocked := by
+    rw [hready]
+    decide
+  have hchat : evaluateAdmission { s with managedTxFenced := true } .interactiveChat = .allow :=
+    managed_tx_fence_never_blocks_interactive_chat s hnotblocked hchatUnfenced hnotReap
+  have hmtx : evaluateAdmission { s with managedTxFenced := true } .managedTx = .rejectFenced :=
+    managed_tx_fence_still_blocks_managed_tx s hready
+  simp [evaluatePipeline, hchat, hmtx]
+
+theorem corrupt_lock_recovers_after_stale_threshold (ageMs staleLockMs : Nat)
+    (hstale : ageMs ≥ staleLockMs) :
+    acquirePrivateLock (.corrupt ageMs) staleLockMs = .acquired := by
+  simp [acquirePrivateLock, hstale]
+
+theorem fresh_corrupt_lock_fails_closed (ageMs staleLockMs : Nat)
+    (hfresh : ageMs < staleLockMs) :
+    acquirePrivateLock (.corrupt ageMs) staleLockMs = .unavailable := by
+  have hnot : ¬(ageMs ≥ staleLockMs) := by omega
+  simp [acquirePrivateLock, hnot]
 
 end ChatAvailability

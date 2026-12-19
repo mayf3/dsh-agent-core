@@ -8,8 +8,9 @@ export function createProductSurfaceConversation({sourceDirectory,bindingResolut
       if(!sourceDirectory)throw reject('CONVERSATION_SOURCE_NOT_CONFIGURED')
       const binding=bindingResolution.getBinding(bindingId),agent=definition.getAgent(agentId)
       if(!binding||binding.activeAgentId!==agentId||binding.activeSessionId!=='main'||agent?.id!==agentId||agent.disabled)throw reject('CONVERSATION_BINDING_INVALID')
+      reconciliationStore.tryRecoverDurableWrite?.()
       admission.assertReady()
-      const fence=reconciliationStore.admissionBlockerForAgent?.(agentId)??reconciliationStore.activeFenceForAgent?.(agentId)
+      const fence=typeof reconciliationStore.admissionBlockerForAgent==='function'?reconciliationStore.admissionBlockerForAgent(agentId, { plane: 'interactive_chat' }):reconciliationStore.activeFenceForAgent?.(agentId)
       if(fence)throw admission.observed(reject('AGENT_PROCESS_TURN_FENCED'), agentId)
       reconciliationStore.assertMintCapacity(agentId)
       const {workspaceId,workspacePath}=bindingResolution.resolveEffectiveWorkspace(binding)
@@ -18,7 +19,7 @@ export function createProductSurfaceConversation({sourceDirectory,bindingResolut
       const current=bindingResolution.getBinding(bindingId)
       if(JSON.stringify(current)!==JSON.stringify(binding))throw reject('CONVERSATION_BINDING_CHANGED')
       const receipt=await routeChain.admitWithRouteChain(agentId,{sessionId:'main',message,opts:{
-        cwd:workspacePath,bindingContext:bindingId,productSurface:true,callerCorrelation:{requestId},conversationSource:{requestId},
+        cwd:workspacePath,bindingContext:bindingId,productSurface:true,trafficPlane:'interactive_chat',callerCorrelation:{requestId},conversationSource:{requestId},
       }})
       return {...receipt,acceptedAt:Date.now()}
     },

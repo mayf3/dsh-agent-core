@@ -53,9 +53,9 @@ export function exactTurnOutcome(reason) {
 }
 
 /** Final prompt and queue gates share the same admission-blocker check. */
-export function promptFenceError(store, agentId) {
+export function promptFenceError(store, agentId, opts = undefined) {
   const fence = typeof store.admissionBlockerForAgent === 'function'
-    ? store.admissionBlockerForAgent(agentId) : store.activeFenceForAgent?.(agentId)
+    ? store.admissionBlockerForAgent(agentId, opts) : store.activeFenceForAgent?.(agentId)
   return fence
     ? Object.assign(fencedRejection(fence.handle), store.recoveryDiagnostic?.(fence.handle) ?? {})
     : null
