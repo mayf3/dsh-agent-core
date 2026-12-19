@@ -37,14 +37,14 @@ import { convergeStartedStartup, disposeProcessSlots, failNoChildStartup, reapEx
 // registry's reuse gates run (see process-registry-death-evidence.js).
 export { hasExactDeathEvidence }
 
-function assertRecoveryAdmission(store, agentId) {
+function assertRecoveryAdmission(store, agentId, opts = undefined) {
   store.assertBusinessAdmissionReady?.()
   // New-generation spawn admission consults the abandonment-aware blocker
   // projection (it stops treating admin-abandoned records as a fence while
   // the records stay fenced/unknown); the raw active-fence query is the
   // fallback for stores without the projection.
   const fence = typeof store.admissionBlockerForAgent === 'function'
-    ? store.admissionBlockerForAgent(agentId) : store.activeFenceForAgent?.(agentId)
+    ? store.admissionBlockerForAgent(agentId, opts) : store.activeFenceForAgent?.(agentId)
   if (fence) throw Object.assign(fencedRejection(fence.handle), store.recoveryDiagnostic?.(fence.handle) ?? {})
 }
 
@@ -95,6 +95,8 @@ export function createProcessRegistry({
     assertRunnable,
     isDisposing: () => disposing,
     prepareWanted: nativePolicyBinding.prepareWanted,
+    maxReapWaitMs,
+    auditStaleSlot,
   })
 
   function auditStaleSlot(detail) {
@@ -217,8 +219,8 @@ export function createProcessRegistry({
    * @param {string} agentId
    * @throws {Error} code `AGENT_NOT_FOUND` (unknown) or `AGENT_DISABLED`.
    */
-  function assertRunnable(agentId) {
-    assertRecoveryAdmission(reconciliationStore, agentId)
+  function assertRunnable(agentId, opts = undefined) {
+    assertRecoveryAdmission(reconciliationStore, agentId, opts)
     const defined = agentDefinition.getAgent(agentId) // throws AGENT_NOT_FOUND when unknown
     if (defined.disabled === true) {
       throw Object.assign(new Error(`agent-router: agent ${agentId} is disabled (not runnable)`), { code: 'AGENT_DISABLED' })
@@ -232,7 +234,7 @@ export function createProcessRegistry({
    * EMPTY wins exactly one CAS(EMPTY -> STARTUP) before any async work.
    * Only READY processes are ever returned (registry exposes READY only).
    */
-  function ensureRunning(agentId) {
+  function ensureRunning(agentId, opts = undefined) {
     if (disposing) return Promise.reject(Object.assign(new Error('agent-router: process registry is disposing'), { code: 'AGENT_PROCESS_DRAINING' }))
     const policyStartup = resolveNativeToolPolicy === undefined ? undefined
       : nativePolicyBinding.ensureIfBound(agentId, lifecycleSlots.get(agentId)?.processRef, routeGate)
@@ -242,8 +244,8 @@ export function createProcessRegistry({
     // seeding. Returning the entry's exact resultPromise (rather than an
     // async wrapper) makes the whole bootstrap a true single flight.
     try {
-      assertRecoveryAdmission(reconciliationStore, agentId)
-      assertRunnable(agentId)
+      assertRecoveryAdmission(reconciliationStore, agentId, opts)
+      assertRunnable(agentId, opts)
     } catch (error) {
       return Promise.reject(error)
     }

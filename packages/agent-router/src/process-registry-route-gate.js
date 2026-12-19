@@ -104,6 +104,7 @@ function busyProcess(proc) {
  */
 export function createRouteGate({
   log, lifecycleSlots, installStartup, bootstrapStartup, assertRunnable, isDisposing, prepareWanted,
+  maxReapWaitMs = 60_000, auditStaleSlot,
 }) {
   /**
    * Bounded slot resolution: the same slot object may be re-entered only
@@ -156,11 +157,18 @@ export function createRouteGate({
       await slot.resultPromise.catch(() => {})
       return resolveSlot(agentId, wanted, seenStates)
     } else if (slot?.state === 'REAP') {
-      // V4 C-007: every REAP slot reports 'reaping' — the executor keeps its
-      // bounded convergence wait. The exact REAP -> EMPTY cleanup belongs to
-      // the process exit sequence alone (C-009); this gate never deletes a
-      // fence, not even over a proven-dead process.
-      return { status: 'reaping', generation: slot.generation }
+      // Bounded REAP Liveness (AGENT_CORE_CHAT_AVAILABILITY_V1): while within
+      // maxReapWaitMs, report 'reaping' so the executor keeps its bounded wait.
+      // Once maxReapWaitMs elapses without an OS exit event, force-release the
+      // wedged REAP slot and audit it so route-chain chat cannot deadlock.
+      const reapAgeMs = Date.now() - (slot.reapStartedAt ?? Date.now())
+      if (Number.isFinite(maxReapWaitMs) && maxReapWaitMs >= 0 && reapAgeMs >= maxReapWaitMs) {
+        lifecycleSlots.delete(agentId)
+        slot.resolveReap?.()
+        auditStaleSlot?.(`reap timeout (${reapAgeMs}ms >= ${maxReapWaitMs}ms) force-released wedged REAP slot for agent ${agentId} generation ${slot.generation}`)
+      } else {
+        return { status: 'reaping', generation: slot.generation }
+      }
     }
     const entry = installStartup(agentId)
     if (wanted.routeIdentity !== undefined || wanted.processConfig !== undefined) {
@@ -183,7 +191,8 @@ export function createRouteGate({
       return Promise.reject(Object.assign(new Error('agent-router: process registry is disposing'), { code: 'AGENT_PROCESS_DRAINING' }))
     }
     try {
-      assertRunnable(agentId)
+      const admissionOpts = wanted?.plane === undefined ? undefined : { plane: wanted.plane }
+      assertRunnable(agentId, admissionOpts)
       wanted = prepareWanted?.(agentId, wanted) ?? wanted
     } catch (error) {
       return Promise.reject(error)

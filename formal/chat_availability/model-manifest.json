@@ -14,6 +14,13 @@
     "packages/agent-router/src/reconciliation/store.js",
     "packages/agent-router/src/reconciliation/admission.js",
     "packages/agent-router/src/ingress-delivery.js",
-    "packages/agent-router/src/process-registry.js"
+    "packages/agent-router/src/conversation/surface.js",
+    "packages/agent-router/src/conversation/persistence.js",
+    "packages/agent-router/src/route-chain.js",
+    "packages/agent-router/src/process-registry.js",
+    "packages/agent-router/src/process-registry-route-gate.js",
+    "packages/agent-router/src/process/state-machine.js",
+    "packages/agent-router/src/process/turn-execution.js",
+    "packages/agent-router/src/process/prompt-write.js"
   ]
 }

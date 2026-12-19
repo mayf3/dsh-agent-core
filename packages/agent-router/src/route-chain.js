@@ -294,11 +294,12 @@ export function createRouteChainExecutor({
 
   /** Bounded convergence wait: busy-mismatched or reaping slots retry inside
    * the single deadline budget (busy processes are never killed). */
-  async function acquire(agentId, route, deadlineMono) {
+  async function acquire(agentId, route, deadlineMono, plane) {
     for (;;) {
       const outcome = await ensureRunningForRoute(agentId, {
         routeIdentity: route.identity,
         processConfig: route.processConfig,
+        ...(plane === undefined ? {} : { plane }),
       })
       if (outcome.status === 'ready') return outcome.proc
       if (monotonicNowMs() >= deadlineMono) throw chainDeadlineError(agentId)
@@ -384,7 +385,9 @@ export function createRouteChainExecutor({
           // generation, zero dispatch.
           throw canaryOutcomeUnknownFixtureError(canary)
         }
-        const result = await resilience.run({ agentId, route, sessionId, message, opts, deadlineMono, acquire,
+        const plane = opts?.trafficPlane
+        const acquireForPlane = (a, r, d) => acquire(a, r, d, plane)
+        const result = await resilience.run({ agentId, route, sessionId, message, opts, deadlineMono, acquire: acquireForPlane,
           onAcquired: acquired => { proc = acquired },
           invoke: async proc => {
             if (mode === 'turn') {

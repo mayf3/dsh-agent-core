@@ -2,7 +2,8 @@
 import { envelopeCarrier, promptFenceError } from './state-machine.js'
 
 export async function promptWrite(execution, sessionId, text, opts) {
-  const lineageError = promptFenceError(this.store, this.agentId)
+  const planeOpts = opts?.trafficPlane === undefined ? undefined : { plane: opts.trafficPlane }
+  const lineageError = promptFenceError(this.store, this.agentId, planeOpts)
   if (lineageError) throw lineageError
   if (opts?.websiteControl) {
     await opts.websiteControl.recheck()
