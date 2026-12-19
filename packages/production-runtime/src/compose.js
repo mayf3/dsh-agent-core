@@ -37,6 +37,7 @@
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { composeInquiryWindow, installOwnerInquiry } from './agent-session/owner-inquiry/runtime.js'
 import { apply as applyBootstrap } from '../../workspace-bootstrap/src/index.js'
 import { apply as applyDefinition } from '../../agent-definition/src/index.js'
 import { apply as applyRouter, RECOGNIZED_PROXY_ENV_KEYS } from '../../agent-router/src/index.js'
@@ -292,7 +293,9 @@ export async function composeProductionRuntime(options = {}) {
     getAttempt: (nodeVisitId) => workflowExecution.ledger.get(nodeVisitId),
     log,
   })
+  const inquiryWindow = composeInquiryWindow(layout, opts.ownerInquiryHarness, log)
   const router = applyRouter(ctx, {
+    ...(inquiryWindow ? { inquiryWindow } : {}),
     // WPB R2-A port（B3）：Router 侧未绑定 ingress 失败 → 恢复观察。
     reportRecoveryIngressFailure: recoveryObserver?.unboundIngressFailure,
     bindingsStoreFile: layout.bindingsStore, reconciliationStoreFile: layout.turnRecoveryStore,
@@ -350,6 +353,8 @@ export async function composeProductionRuntime(options = {}) {
 
   await mountWebsiteInquiryRuntime({ ctx, config: opts.websiteInquiry, router, definition, workspaceBootstrap })
   mountConversationRuntime(ctx,{layout,router,definition,config:productApiCfg.conversation})
+  installOwnerInquiry({ ctx, layout, definition, harness: opts.ownerInquiryHarness,
+    gate: inquiryWindow, workspaceBootstrap, resolveProcessConfig })
   const productApi = applyProductApi(ctx, {
     ...productApiAdmission,
     workflowTimerEscalationEnabled: opts.workflowTimerEscalationEnabled,
