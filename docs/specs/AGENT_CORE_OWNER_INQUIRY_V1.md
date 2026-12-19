@@ -1,6 +1,6 @@
 ---
 spec_id: AGENT_CORE_OWNER_INQUIRY_V1
-status: proposed
+status: accepted
 spec_kind: implementation
 authority_level: governing_spec
 implementation_authority: contracts
@@ -22,7 +22,25 @@ supersedes: []
 superseded_by: null
 owners:
   - mayf3
+accepted_by: "Root coordinator under explicit owner delegation for this paired P0 only"
+accepted_at: "2026-12-19T13:39:45+00:00"
+accepted_reviewed_spec_commit: "c4fd6a6d3f706d1abe3306589be2fd5be1eff79c"
+accepted_reviewed_spec_sha256: "2a85b8253b8c3570c0a4f6ba6ab777e0666f8cc7d1182d031dea1afaa814a9e6"
+acceptance_review_verdict: ACCEPT
 ---
+
+**Accepted under explicit, bounded owner delegation on 2026-12-19.**
+The independent paired reviewer (project_types) recommended ACCEPT for
+`c4fd6a6d3f706d1abe3306589be2fd5be1eff79c` on
+`02231e655116f5c871faddac63227a4ee6dd0d7f` and for
+`mayf3/auth-service` at `8b4fd175fd448b3b5b9f8455694c5ef8c1c608a4`.
+The review covered authority, caller isolation, single consumption, confinement,
+reply attribution, revocation, and all six acceptance mappings. No open blockers.
+Count actual inference calls and native turns independently during verification.
+The PR records final-head verification. The proposal below is retained as
+reviewed, including its historical pending statements. Only the accepted
+pair on both main branches can authorize implementation. This lifecycle
+decision does not provision credentials, activate services or execute work.
 
 # One card, one materials-only inquiry
 
