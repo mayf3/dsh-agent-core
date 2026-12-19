@@ -4,7 +4,20 @@ export function snapshotAgentProcessHealth({ registrySnapshot, lifecycleSlotSnap
   return agentIds.map(agentId => {
     const process = registrySnapshot.find(row => row.agentId === agentId)
     const slot = lifecycleSlotSnapshot(agentId)
-    const unresolved = reconciliationStore?.unresolvedRecoveryRecords?.().filter(record => record.agentId === agentId) ?? []
+    const hasActiveAdmissionBlocker = typeof reconciliationStore?.admissionBlockerForAgent === 'function'
+      ? reconciliationStore.admissionBlockerForAgent(agentId) !== null
+      : true
+    const unresolved = hasActiveAdmissionBlocker
+      ? (reconciliationStore?.unresolvedRecoveryRecords?.().filter(record => {
+          if (record.agentId !== agentId) return false
+          if ((record.adminAbandonment ?? null) !== null) return false
+          if (reconciliationStore.records instanceof Map) {
+            const full = reconciliationStore.records.get(record.handle)
+            if ((full?.adminAbandonment ?? null) !== null) return false
+          }
+          return true
+        }) ?? [])
+      : []
     const restartLost = process === undefined && slot.state === 'EMPTY' && unresolved.length === 1
     const state = process === undefined
       ? (restartLost ? 'AGENT_PROCESS_RESTART_LOST' : (slot.state === 'REAP' && slot.cause ? 'AGENT_PROCESS_EXITED' : slot.state))
