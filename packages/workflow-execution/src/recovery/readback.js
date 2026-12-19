@@ -1,4 +1,4 @@
-import { judgeDispatchVersionFromDetail, judgeSettleFromDetail } from '../judgment.js'
+import { isInstanceTerminal, judgeDispatchVersionFromDetail, judgeSettleFromDetail } from '../judgment.js'
 import { readbackCategory, readbackIdentity } from './readback-ledger.js'
 
 export function createReadbackOperations({ ledger, readInstanceDetail, resolvePrincipalToAgent, clock, config, log }) {
@@ -49,7 +49,7 @@ export function createReadbackOperations({ ledger, readInstanceDetail, resolvePr
             reason = read.body.visibility === 'historical_participant' ? 'historical_participant' : 'node_visit_no_longer_current'
           } else if (settled.kind === 'still_current'
             && read.body.detail.current_visit?.assignee_principal_id === attempt.ownerPrincipalId) {
-            if (read.body.detail.instance.is_terminal === true) {
+            if (isInstanceTerminal(read.body.detail.instance)) {
               result = 'closed'
               reason = 'instance_terminal'
             } else {

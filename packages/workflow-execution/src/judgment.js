@@ -124,6 +124,20 @@ export function judgeDispatchVersionFromDetail({ body }) {
  *
  * @returns {{kind:'stale_confirmed'|'progressed'|'recheck_required'|'unavailable', reason:string}}
  */
+/**
+ * True when `svc-workflow` reports that the instance can no longer accept
+ * business execution: its current node is TERMINAL (`is_terminal === true`),
+ * it was cancelled (`cancelled === true`), or it was archived (`archived_at`
+ * is a non-empty timestamp string). In `svc-workflow`, cancelling an instance
+ * leaves `current_node` on the pre-cancel node with `is_terminal: false`.
+ */
+export function isInstanceTerminal(instance) {
+  if (instance === null || typeof instance !== 'object') return false
+  return instance.is_terminal === true
+    || instance.cancelled === true
+    || (typeof instance.archived_at === 'string' && instance.archived_at.length > 0)
+}
+
 export function judgeStaleFromDetail({ body, nodeVisitId, workflowStateVersionAtDispatch }) {
   const { visibility, detail } = body ?? {}
   if (visibility === 'historical_participant') {
@@ -139,7 +153,7 @@ export function judgeStaleFromDetail({ body, nodeVisitId, workflowStateVersionAt
   if (currentVisitId.toLowerCase() !== nodeVisitId.toLowerCase()) {
     return { kind: 'progressed', reason: 'node_visit_no_longer_current' }
   }
-  if (detail.instance?.is_terminal === true) {
+  if (isInstanceTerminal(detail.instance)) {
     return { kind: 'progressed', reason: 'instance_terminal' }
   }
   const version = detail.instance?.workflow_state_version
