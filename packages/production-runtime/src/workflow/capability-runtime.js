@@ -27,12 +27,26 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
   // FIXED_OPERATION_V1: fixture-only fixed-operation LOCAL surface.
   mountFixedOperationRuntime({ ctx, log })
 
+  const envOwnerFollowup = (() => {
+    const enabled = String(process.env.WORKFLOW_OWNER_FOLLOWUP_ENABLED ?? '').trim().toLowerCase() === 'true'
+    const servicePrincipalId = String(process.env.WORKFLOW_OWNER_FOLLOWUP_SERVICE_PRINCIPAL_ID ?? '').trim()
+    const serviceClientId = String(process.env.WORKFLOW_OWNER_FOLLOWUP_SERVICE_CLIENT_ID ?? '').trim()
+    if (!enabled || !servicePrincipalId || !serviceClientId) return undefined
+    return {
+      servicePrincipalId,
+      servicePrincipalType: 'service',
+      serviceClientId,
+      restrictedOwnerChannel: true,
+    }
+  })()
+
   const workflowExecution = mountWorkflowExecutionRuntime({
     ctx,
     layout,
     router,
     log,
     config: {
+      ...(envOwnerFollowup === undefined ? {} : { ownerFollowup: envOwnerFollowup }),
       ...opts.workflowExecution,
       workflowTimerEscalationEnabled: workflowTimerEscalationEnabled(opts),
       executionUnrunnable: opts.executionUnrunnable ?? opts.workflowExecution?.executionUnrunnable,

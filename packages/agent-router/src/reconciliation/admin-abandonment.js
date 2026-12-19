@@ -42,8 +42,9 @@
 import { RECONCILIATION_CAPS, ReconciliationCapacityError } from './capacity.js'
 import { isLegacyUnprovenFenceClear } from './state-machine.js'
 
-/** Bounded number of durable declaration operations (closed store budget). */
-export const MAX_ADMIN_ABANDONMENT_DECLARATIONS = 32
+/** Bounded number of durable declaration operations (raised from 32 to 512;
+ *  legacy valid files exceeding this ceiling still load cleanly). */
+export const MAX_ADMIN_ABANDONMENT_DECLARATIONS = 512
 
 /**
  * Fallback scope reconstruction when a durable file carries no declaration
@@ -102,9 +103,13 @@ export const adminAbandonmentMethods = {
    * `activeFenceForAgent` stays unchanged and queryable (it still reports
    * the abandoned record); only NEW-request admission consults this.
    */
-  admissionBlockerForAgent(agentId) {
+  admissionBlockerForAgent(agentId, { plane = 'managed_tx' } = {}) {
     for (const record of this.records.values()) {
       if (record.agentId !== agentId || record.initialOutcome !== 'outcome_unknown') continue
+      // Non-Interference (AGENT_CORE_CHAT_AVAILABILITY_V1): background
+      // managed_tx fences (workflow/scheduler/inter-agent) never block
+      // interactive human chat.
+      if (plane === 'interactive_chat' && record.trafficPlane === 'managed_tx') continue
       // A historical bad clear is quarantined even if it carries an old
       // abandonment marker. Keep compatibility decoding off ordinary prompt
       // admission: only a cleared UNKNOWN can have the historical defect.

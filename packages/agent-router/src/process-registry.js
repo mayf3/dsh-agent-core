@@ -65,6 +65,7 @@ function restoreRecoveryFences(store) {
 export function createProcessRegistry({
   log, cfg, workspaceBootstrap, agentDefinition, deadlineConfig, reconciliationStore,
   processFactory, resolveProcessConfig, resolveNativeToolPolicy, provisionHome, switchAgent, getBrokerGateway,
+  maxReapWaitMs = 60_000,
 }) {
   /** agentId -> lifecycle slot (one live owner per agent). */
   const lifecycleSlots = new Map()
@@ -143,6 +144,7 @@ export function createProcessRegistry({
       ownershipToken: proc.ownershipToken ?? null,
       reapPromise,
       resolveReap,
+      reapStartedAt: Date.now(),
       cause,
     }
     lifecycleSlots.set(agentId, reapEntry) // atomic replace — never EMPTY before real exit
@@ -260,13 +262,18 @@ export function createProcessRegistry({
     } else if (initial?.state === 'STARTUP') {
       return initial.resultPromise
     } else if (initial?.state === 'REAP') {
-      // V4 C-007: EVERY REAP admission rejects, over a live and a proven-dead
-      // process alike. The exact REAP -> EMPTY cleanup (real exit +
-      // reconciliation visible -> generation + entryId + processRef +
-      // ownershipToken identity CAS) belongs to the process exit sequence
-      // alone (C-009); admission never deletes a fence and never mints a
-      // parallel generation around one.
-      return Promise.reject(Object.assign(new Error(`agent-router: agent ${agentId} generation ${initial.generation} is reaping (${initial.cause ?? 'fatal'}) — new startup forbidden until its real exit`), { code: 'AGENT_PROCESS_REAPING' }))
+      // Bounded REAP Liveness (AGENT_CORE_CHAT_AVAILABILITY_V1): while within
+      // maxReapWaitMs, REAP rejects immediately (preserving V4 C-007). If an
+      // OS exit callback is lost beyond maxReapWaitMs, force-release the wedged
+      // slot and audit it so an agent cannot deadlock permanently in REAP.
+      const reapAgeMs = Date.now() - (initial.reapStartedAt ?? Date.now())
+      if (Number.isFinite(maxReapWaitMs) && maxReapWaitMs >= 0 && reapAgeMs >= maxReapWaitMs) {
+        lifecycleSlots.delete(agentId)
+        initial.resolveReap?.()
+        auditStaleSlot(`reap timeout (${reapAgeMs}ms >= ${maxReapWaitMs}ms) force-released wedged REAP slot for agent ${agentId} generation ${initial.generation}`)
+      } else {
+        return Promise.reject(Object.assign(new Error(`agent-router: agent ${agentId} generation ${initial.generation} is reaping (${initial.cause ?? 'fatal'}) — new startup forbidden until its real exit`), { code: 'AGENT_PROCESS_REAPING' }))
+      }
     }
     const entry = installStartup(agentId)
     void bootstrapStartup(agentId, entry)
