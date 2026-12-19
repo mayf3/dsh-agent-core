@@ -174,6 +174,49 @@ def acquirePrivateLock (lockState : LockFileState) (staleLockMs : Nat) : LockAcq
   | .activeOwner => .unavailable
   | .corrupt ageMs => if ageMs ≥ staleLockMs then .acquired else .unavailable
 
+inductive PrepFailureKind where
+  | protocol
+  | timeout
+  | transportUnhealthy
+  | unavailable
+  | exited
+  | inputFrozen
+  | stdinWriteFailed
+  | stdinNotWritable
+  | draining
+  | notReady
+  | businessRejection
+  deriving DecidableEq, Repr
+
+def isRecoverablePrepFailure (kind : PrepFailureKind) : Bool :=
+  match kind with
+  | .businessRejection => false
+  | _ => true
+
+def shouldRetryPreparation (kind : PrepFailureKind) (retriesUsed maxRetries : Nat) : Bool :=
+  isRecoverablePrepFailure kind && decide (retriesUsed < maxRetries)
+
+inductive ProcessRunState where
+  | spawning
+  | ready
+  | draining
+  | exited
+  deriving DecidableEq, Repr
+
+inductive QueueDecision where
+  | dispatch
+  | rejectFenced
+  | rejectNotReady
+  deriving DecidableEq, Repr
+
+def drainQueueDecision (state : ProcessRunState) (managedTxFenced interactiveChatFenced : Bool)
+    (plane : TrafficPlane) : QueueDecision :=
+  if state ≠ .ready then .rejectNotReady
+  else
+    match plane with
+    | .interactiveChat => if interactiveChatFenced then .rejectFenced else .dispatch
+    | .managedTx => if managedTxFenced || interactiveChatFenced then .rejectFenced else .dispatch
+
 -- ============================================================================
 -- Theorems
 -- ============================================================================
@@ -316,5 +359,36 @@ theorem fresh_corrupt_lock_fails_closed (ageMs staleLockMs : Nat)
     acquirePrivateLock (.corrupt ageMs) staleLockMs = .unavailable := by
   have hnot : ¬(ageMs ≥ staleLockMs) := by omega
   simp [acquirePrivateLock, hnot]
+
+theorem prepare_stdin_write_epipe_retries_within_budget (retriesUsed maxRetries : Nat)
+    (hbudget : retriesUsed < maxRetries) :
+    shouldRetryPreparation .stdinWriteFailed retriesUsed maxRetries = true := by
+  simp [shouldRetryPreparation, isRecoverablePrepFailure, hbudget]
+
+theorem prepare_any_transport_or_pipe_failure_retries_within_budget
+    (kind : PrepFailureKind) (retriesUsed maxRetries : Nat)
+    (hnotBiz : kind ≠ .businessRejection) (hbudget : retriesUsed < maxRetries) :
+    shouldRetryPreparation kind retriesUsed maxRetries = true := by
+  cases kind with
+  | businessRejection => exact absurd rfl hnotBiz
+  | protocol | timeout | transportUnhealthy | unavailable | exited
+  | inputFrozen | stdinWriteFailed | stdinNotWritable | draining | notReady =>
+      simp [shouldRetryPreparation, isRecoverablePrepFailure, hbudget]
+
+theorem prepare_business_rejection_never_retries (retriesUsed maxRetries : Nat) :
+    shouldRetryPreparation .businessRejection retriesUsed maxRetries = false := by
+  simp [shouldRetryPreparation, isRecoverablePrepFailure]
+
+theorem in_process_queue_admits_interactive_chat_under_managed_tx_fence
+    (managedTxFenced : Bool) :
+    drainQueueDecision .ready managedTxFenced false .interactiveChat = .dispatch ∧
+    drainQueueDecision .ready true false .managedTx = .rejectFenced := by
+  simp [drainQueueDecision]
+
+theorem in_process_queue_rejects_when_not_ready
+    (state : ProcessRunState) (managedTxFenced interactiveChatFenced : Bool) (plane : TrafficPlane)
+    (hnotReady : state ≠ .ready) :
+    drainQueueDecision state managedTxFenced interactiveChatFenced plane = .rejectNotReady := by
+  simp [drainQueueDecision, hnotReady]
 
 end ChatAvailability

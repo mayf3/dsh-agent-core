@@ -34,7 +34,7 @@ export function createNativePolicyRegistryBinding({ resolveNativeToolPolicy, res
     return resolveProcessConfigForAgent(agentId, processConfig, resolveNativeToolPolicy)
   }
 
-  function ensureRunning(agentId, routeGate) {
+  function ensureRunning(agentId, routeGate, opts = undefined) {
     let processConfig
     try {
       processConfig = resolveProcessConfig(agentId) ?? {}
@@ -44,6 +44,7 @@ export function createNativePolicyRegistryBinding({ resolveNativeToolPolicy, res
     return routeGate.ensureRunningForRoute(agentId, {
       processConfig,
       routeIdentity: canonicalRouteIdentity(processConfig),
+      ...(opts?.plane === undefined ? {} : { plane: opts.plane }),
     }).then((result) => {
       if (result.status === 'ready') return result.proc
       throw Object.assign(new Error(`agent-router: native policy route for ${agentId} is ${result.status}`), {
@@ -52,12 +53,12 @@ export function createNativePolicyRegistryBinding({ resolveNativeToolPolicy, res
     })
   }
 
-  function ensureIfBound(agentId, currentProcess, routeGate) {
+  function ensureIfBound(agentId, currentProcess, routeGate, opts = undefined) {
     try {
       if (!hasPolicy(agentId)
         && currentProcess?.nativeToolPolicy === undefined
         && getCurrentPolicy(agentId) === undefined) return undefined
-      return ensureRunning(agentId, routeGate)
+      return ensureRunning(agentId, routeGate, opts)
     } catch (error) {
       return Promise.reject(error)
     }

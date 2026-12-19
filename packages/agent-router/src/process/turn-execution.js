@@ -172,6 +172,14 @@ export const turnExecutionMethods = {
     })
   },
 
+  blockingUnknownFenceFor(opts) {
+    if (this.activeUnknownFences.size === 0) return null
+    if (opts?.trafficPlane === 'interactive_chat') {
+      return [...this.activeUnknownFences.keys()].find(h => this.store.records?.get(h)?.trafficPlane !== 'managed_tx') ?? null
+    }
+    return this.activeUnknownFence?.handle ?? this.activeUnknownFences.keys().next().value ?? null
+  },
+
   /** Pre-reservation admission gate (envelope not_admitted with handle=null). */
   preAdmissionError(mode, sessionId, text, promptBytes, opts) {
     if (this.deliveryTransportFailed) return envelopeCarrier('not_admitted', null,
@@ -195,13 +203,9 @@ export const turnExecutionMethods = {
       return envelopeCarrier('not_admitted', null, 'AGENT_PROCESS_PROMPT_TOO_LARGE',
         `prompt of ${promptBytes} bytes exceeds MAX_PROMPT_BYTES ${PROCESS_EVIDENCE_CAPS.MAX_PROMPT_BYTES} — rejected before queueing (input is never cached)`)
     }
-    if (this.activeUnknownFences.size > 0) {
-      const blockingHandle = opts?.trafficPlane === 'interactive_chat'
-        ? [...this.activeUnknownFences.keys()].find(h => this.store.records?.get(h)?.trafficPlane !== 'managed_tx')
-        : (this.activeUnknownFence?.handle ?? this.activeUnknownFences.keys().next().value)
-      if (blockingHandle !== undefined) {
-        return Object.assign(fencedRejection(blockingHandle), this.store.recoveryDiagnostic?.(blockingHandle) ?? {})
-      }
+    const blockingHandle = this.blockingUnknownFenceFor(opts)
+    if (blockingHandle !== null) {
+      return Object.assign(fencedRejection(blockingHandle), this.store.recoveryDiagnostic?.(blockingHandle) ?? {})
     }
     if (this.state !== 'READY') {
       return envelopeCarrier('not_admitted', null, this.state === 'DRAINING' || this.state === 'EXITED' ? 'AGENT_PROCESS_DRAINING' : 'AGENT_PROCESS_NOT_READY',
@@ -212,30 +216,45 @@ export const turnExecutionMethods = {
 
   drainTurnQueue() {
     if (this.turnInFlight || this.turnQueueEntries.length === 0) return
-    if (this.activeUnknownFences.size > 0 || this.state !== 'READY') {
+    if (this.state !== 'READY') {
       this.rejectQueuedTurns('AGENT_PROCESS_TURN_FENCED', `admission blocked (state=${this.state})`, this.activeUnknownFence?.handle)
       return
     }
-    const entry = this.turnQueueEntries.shift()
-    entry.detachAdmissionAbort?.()
-    this.queuedPromptBytes -= entry.promptBytes
-    this.turnInFlight = true
-    void this.runPromptExecution(entry).catch((cause) => {
-      entry.reject(cause)
-      this.auditBounded({ kind: 'prompt_execution_internal_failure', detail: String(cause?.message ?? cause) })
-    }).finally(() => {
-      this.turnInFlight = false
-      this.drainTurnQueue()
-    })
+    while (this.turnQueueEntries.length > 0) {
+      const entry = this.turnQueueEntries.shift()
+      entry.detachAdmissionAbort?.()
+      this.queuedPromptBytes -= entry.promptBytes
+      const blockingHandle = this.blockingUnknownFenceFor(entry.opts)
+      if (blockingHandle !== null) {
+        entry.reject(envelopeCarrier('not_admitted', null, 'AGENT_PROCESS_TURN_FENCED',
+          `agent ${this.agentId}: queued turn rejected (admission blocked (state=${this.state}))`, { fencedBy: blockingHandle }))
+        continue
+      }
+      this.turnInFlight = true
+      void this.runPromptExecution(entry).catch((cause) => {
+        entry.reject(cause)
+        this.auditBounded({ kind: 'prompt_execution_internal_failure', detail: String(cause?.message ?? cause) })
+      }).finally(() => {
+        this.turnInFlight = false
+        this.drainTurnQueue()
+      })
+      return
+    }
   },
 
-  rejectQueuedTurns(code, detail, fenceHandle) {
+  rejectQueuedTurns(code, detail, fenceHandle, predicate = null) {
+    const remaining = []
     for (const entry of this.turnQueueEntries.splice(0)) {
+      if (predicate !== null && !predicate(entry)) {
+        remaining.push(entry)
+        continue
+      }
       entry.detachAdmissionAbort?.()
       this.queuedPromptBytes -= entry.promptBytes
       entry.reject(envelopeCarrier('not_admitted', null, code,
         `agent ${this.agentId}: queued turn rejected (${detail})`, { fencedBy: fenceHandle ?? null }))
     }
+    if (remaining.length > 0) this.turnQueueEntries.push(...remaining)
   },
 
   async runPromptExecution(entry) {

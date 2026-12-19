@@ -34,8 +34,8 @@ export const manifest = {
       description: 'Return a + b.',
       arguments: {
         properties: {
-          a: { type: 'number', required: true, description: 'First operand.' },
-          b: { type: 'number', required: true, description: 'Second operand.' },
+          a: { type: 'number', description: 'First operand.' },
+          b: { type: 'number', description: 'Second operand.' },
         },
         required: ['a', 'b'],
       },
@@ -47,8 +47,8 @@ export const manifest = {
       description: 'Return a - b.',
       arguments: {
         properties: {
-          a: { type: 'number', required: true, description: 'First operand.' },
-          b: { type: 'number', required: true, description: 'Second operand.' },
+          a: { type: 'number', description: 'First operand.' },
+          b: { type: 'number', description: 'Second operand.' },
         },
         required: ['a', 'b'],
       },
@@ -60,8 +60,8 @@ export const manifest = {
       description: 'Return a * b. This is the accepted V0 fixture operation (6 × 7 = 42).',
       arguments: {
         properties: {
-          a: { type: 'number', required: true, description: 'First operand.' },
-          b: { type: 'number', required: true, description: 'Second operand.' },
+          a: { type: 'number', description: 'First operand.' },
+          b: { type: 'number', description: 'Second operand.' },
         },
         required: ['a', 'b'],
       },
@@ -73,8 +73,8 @@ export const manifest = {
       description: 'Return a / b; division by zero yields divide_by_zero.',
       arguments: {
         properties: {
-          a: { type: 'number', required: true, description: 'Dividend.' },
-          b: { type: 'number', required: true, description: 'Divisor (must be non-zero).' },
+          a: { type: 'number', description: 'Dividend.' },
+          b: { type: 'number', description: 'Divisor (must be non-zero).' },
         },
         required: ['a', 'b'],
       },

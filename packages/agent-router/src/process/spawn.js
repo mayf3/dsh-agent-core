@@ -135,6 +135,10 @@ export const spawnMethods = {
     }
     // 1. atomically mark exact child exit evidence
     this.exit = { code, signal }
+    if (code !== 0 && code !== null) {
+      const tail = redactSensitiveText(this.stderr.slice(-1024)).trim()
+      this.log.error?.(`[router] agent ${this.agentId} (generation ${this.processGeneration}, pid=${this.pid ?? 'n/a'}) exited unexpectedly with code=${code}${tail ? ` stderr=${JSON.stringify(tail)}` : ''}`)
+    }
     if (this.state === 'SPAWNING' || this.state === 'INITIALIZING' || this.state === 'READY') {
       this.registryIntegration?.casReap?.(this, 'child_exit')
     }
