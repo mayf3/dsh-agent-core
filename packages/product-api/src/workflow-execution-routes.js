@@ -36,7 +36,13 @@
 
 // WPB R2-A port（B3 F12 触发面）：loopback-only + token 摘要鉴权的 dueWake。
 import { createHash, timingSafeEqual } from 'node:crypto'
-import { handleOwnerAssistanceFollowupRequest } from '../../production-runtime/src/workflow/owner-assistance-followup.js'
+import {
+  acceptOwnerFollowupPacket,
+  authorizeOwnerFollowupPrincipal,
+  handleOwnerAssistanceFollowupRequest,
+  resolveOwnerFollowupTrustedConfig,
+  resolveTrustedWorkflowServiceConfig,
+} from '../../production-runtime/src/workflow/owner-assistance-followup.js'
 
 export const WORKFLOW_DUE_WAKE_PATH = '/internal/workflow/due-wake'
 const WAKE_DIGEST = /^[0-9a-f]{64}$/
@@ -222,7 +228,23 @@ export async function handleWorkflowExecutionRequest({
   if (req.method === 'POST' && url.pathname === WORKFLOW_DUE_WAKE_PATH) {
     return handleWorkflowDueWakeRequest({ req, url, access, wakeTokenSha256 })
   }
-  await verifyToken(verifier, req)
+  const principal = await verifyToken(verifier, req)
+  const rawTrustedService = access?.trustedWorkflowService
+    ?? ownerFollowup?.config
+    ?? access?.ownerFollowup?.config
+    ?? null
+  const requirePairedWorkflowService = () => {
+    if (rawTrustedService === null || rawTrustedService === undefined) return null
+    const resolved = resolveTrustedWorkflowServiceConfig(rawTrustedService)
+    if (!resolved.ok) {
+      throw new HttpError(503, 'not_ready', 'workflow service identity is not configured')
+    }
+    const authorized = authorizeOwnerFollowupPrincipal(principal, resolved.config)
+    if (!authorized.ok) {
+      throw new HttpError(authorized.status, authorized.code, authorized.message)
+    }
+    return authorized.service
+  }
 
   if (req.method === 'GET' && path === '/workflow-execution/traces') {
     const store = requireAccess(access)
@@ -255,6 +277,7 @@ export async function handleWorkflowExecutionRequest({
   }
 
   if (req.method === 'POST' && path === '/workflow-execution/kicks') {
+    requirePairedWorkflowService()
     const store = requireAccess(access)
     if (typeof store.kick !== 'function') throw new HttpError(503, 'not_ready', 'kick seam is not wired')
     const body = await readJsonBody(req)
@@ -270,11 +293,31 @@ export async function handleWorkflowExecutionRequest({
   }
 
   if (req.method === 'POST' && path === '/workflow-execution/owner-assistance-wakes') {
+    requirePairedWorkflowService()
+    const body = await readJsonBody(req)
+    if (body?.phase === 'OWNER_FOLLOWUP') {
+      if (url.search !== '') {
+        throw new HttpError(400, 'invalid_arguments', 'owner follow-up endpoint takes no query parameters')
+      }
+      const seam = ownerFollowup ?? access?.ownerFollowup ?? null
+      const trusted = resolveOwnerFollowupTrustedConfig(seam?.config ?? null)
+      if (!trusted.ok) {
+        throw new HttpError(503, 'not_ready', 'owner follow-up ingress is not configured')
+      }
+      const authorized = authorizeOwnerFollowupPrincipal(principal, trusted.config)
+      if (!authorized.ok) {
+        throw new HttpError(authorized.status, authorized.code, authorized.message)
+      }
+      return acceptOwnerFollowupPacket({
+        body,
+        service: authorized.service,
+        accept: seam?.accept ?? null,
+      })
+    }
     const store = requireAccess(access)
     if (typeof store.ownerAssistanceWake !== 'function') {
       throw new HttpError(503, 'not_ready', 'owner assistance wake seam is not wired')
     }
-    const body = await readJsonBody(req)
     let wake
     if (body?.phase === REVIEW_WAKE_PHASE) {
       requireClosedBody(body, new Set(['phase', 'acceptanceContractDigest', ...REVIEW_WAKE_REQUIRED_FIELDS, ...REVIEW_WAKE_OPTIONAL_FIELDS]))

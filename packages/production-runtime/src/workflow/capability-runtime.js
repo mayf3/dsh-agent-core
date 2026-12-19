@@ -27,15 +27,30 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
   // FIXED_OPERATION_V1: fixture-only fixed-operation LOCAL surface.
   mountFixedOperationRuntime({ ctx, log })
 
-  const envOwnerFollowup = (() => {
-    const enabled = String(process.env.WORKFLOW_OWNER_FOLLOWUP_ENABLED ?? '').trim().toLowerCase() === 'true'
-    const servicePrincipalId = String(process.env.WORKFLOW_OWNER_FOLLOWUP_SERVICE_PRINCIPAL_ID ?? '').trim()
-    const serviceClientId = String(process.env.WORKFLOW_OWNER_FOLLOWUP_SERVICE_CLIENT_ID ?? '').trim()
-    if (!enabled || !servicePrincipalId || !serviceClientId) return undefined
-    return {
+  const envTrustedWorkflowService = (() => {
+    const servicePrincipalId = String(
+      process.env.WORKFLOW_SERVICE_PRINCIPAL_ID
+      ?? process.env.WORKFLOW_OWNER_FOLLOWUP_SERVICE_PRINCIPAL_ID
+      ?? '',
+    ).trim()
+    const serviceClientId = String(
+      process.env.WORKFLOW_SERVICE_CLIENT_ID
+      ?? process.env.WORKFLOW_OWNER_FOLLOWUP_SERVICE_CLIENT_ID
+      ?? '',
+    ).trim()
+    if (!servicePrincipalId || !serviceClientId) return undefined
+    return Object.freeze({
       servicePrincipalId,
       servicePrincipalType: 'service',
       serviceClientId,
+    })
+  })()
+
+  const envOwnerFollowup = (() => {
+    const enabled = String(process.env.WORKFLOW_OWNER_FOLLOWUP_ENABLED ?? '').trim().toLowerCase() === 'true'
+    if (!enabled || envTrustedWorkflowService === undefined) return undefined
+    return {
+      ...envTrustedWorkflowService,
       restrictedOwnerChannel: true,
     }
   })()
@@ -128,6 +143,9 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
       hrEscalationWake: (payload, context) => hrEscalationAccess.hrEscalationWake(payload, context),
       hrEscalationTrustedSvc: hrEscalationAccess.trustedSvc,
     }),
+    ...(envTrustedWorkflowService === undefined
+      ? {}
+      : { trustedWorkflowService: envTrustedWorkflowService }),
     ...(workflowExecution.ownerFollowup === undefined
       ? {}
       : { ownerFollowup: workflowExecution.ownerFollowup }),

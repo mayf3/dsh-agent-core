@@ -409,3 +409,160 @@ test('attention: same fail-closed gate (no token / wrong scope / unconfigured se
   assert.equal(noSeam.status, 503)
   assert.equal(noSeam.body.error.code, 'not_ready')
 })
+
+test('Phase 3 unified SERVICE ingress: paired SERVICE gate covers kicks, wakes, and OWNER_FOLLOWUP on /owner-assistance-wakes', async (t) => {
+  const SVC_PRINCIPAL = '5693f6ef-a369-4de4-890b-ab3f7d6a2847'
+  const SVC_CLIENT = 'mc_svc_workflow_unified_test'
+  const SVC_TOKEN = 'bearer-svc-paired'
+  const WRONG_SVC_TOKEN = 'bearer-svc-wrong-client'
+  const AGENT_TOKEN = 'bearer-legacy-agent'
+
+  const followupAccepted = []
+  const baseAccess = stubAccess()
+  const trustedWorkflowService = {
+    servicePrincipalId: SVC_PRINCIPAL,
+    servicePrincipalType: 'service',
+    serviceClientId: SVC_CLIENT,
+  }
+  const access = {
+    ...baseAccess,
+    trustedWorkflowService,
+    ownerFollowup: {
+      config: { ...trustedWorkflowService, restrictedOwnerChannel: true },
+      accept: async ({ packet, requestId, requestDigest, service }) => {
+        followupAccepted.push({ packet, requestId, service })
+        return { ok: true, accepted: true, requestId, requestDigest }
+      },
+    },
+  }
+  const verifier = createStubTokenVerifier({
+    [SVC_TOKEN]: {
+      principalId: SVC_PRINCIPAL,
+      principalType: 'service',
+      clientId: SVC_CLIENT,
+      scopes: new Set(['workflow.execute']),
+    },
+    [WRONG_SVC_TOKEN]: {
+      principalId: SVC_PRINCIPAL,
+      principalType: 'service',
+      clientId: 'mc_other_client',
+      scopes: new Set(['workflow.execute']),
+    },
+    [AGENT_TOKEN]: {
+      principalId: '11111111-1111-4111-8111-111111111111',
+      principalType: 'agent',
+      agentId: 'agt_legacy',
+      clientId: 'mc_legacy_agent',
+      scopes: new Set(['workflow.execute']),
+    },
+  })
+
+  const { base } = await mount(t, { access, verifier })
+
+  // 1. Legacy agent token is rejected (403) on kicks and wakes when paired SERVICE identity is configured.
+  const kickAgent = await call(base, '/workflow-execution/kicks', {
+    token: AGENT_TOKEN,
+    method: 'POST',
+    body: { workflowInstanceId: INSTANCE, nodeVisitId: VISIT, dispatchIntentId: INTENT },
+  })
+  assert.equal(kickAgent.status, 403)
+
+  const wakeAgent = await call(base, '/workflow-execution/owner-assistance-wakes', {
+    token: AGENT_TOKEN,
+    method: 'POST',
+    body: {
+      workflowInstanceId: INSTANCE,
+      nodeVisitId: VISIT,
+      assistanceCaseId: CASE_ID,
+      ownerPrincipalId: OWNER_PRINCIPAL,
+      reason: 'RETURN_POLICY_EXHAUSTED',
+    },
+  })
+  assert.equal(wakeAgent.status, 403)
+
+  // Wrong SERVICE clientId is also rejected (403).
+  const kickWrongClient = await call(base, '/workflow-execution/kicks', {
+    token: WRONG_SVC_TOKEN,
+    method: 'POST',
+    body: { workflowInstanceId: INSTANCE, nodeVisitId: VISIT, dispatchIntentId: INTENT },
+  })
+  assert.equal(kickWrongClient.status, 403)
+
+  // Read-only traces still work for agent tokens with workflow.execute.
+  const traceAgent = await call(base, `/workflow-execution/traces?workflowInstanceId=${INSTANCE}`, {
+    token: AGENT_TOKEN,
+  })
+  assert.equal(traceAgent.status, 200)
+
+  // 2. Paired SERVICE token succeeds on kicks, initial wakes, AND unified OWNER_FOLLOWUP on /owner-assistance-wakes.
+  const kickSvc = await call(base, '/workflow-execution/kicks', {
+    token: SVC_TOKEN,
+    method: 'POST',
+    body: { workflowInstanceId: INSTANCE, nodeVisitId: VISIT, dispatchIntentId: INTENT },
+  })
+  assert.equal(kickSvc.status, 200)
+  assert.equal(kickSvc.body.ok, true)
+
+  const wakeSvc = await call(base, '/workflow-execution/owner-assistance-wakes', {
+    token: SVC_TOKEN,
+    method: 'POST',
+    body: {
+      workflowInstanceId: INSTANCE,
+      nodeVisitId: VISIT,
+      assistanceCaseId: CASE_ID,
+      ownerPrincipalId: OWNER_PRINCIPAL,
+      reason: 'RETURN_POLICY_EXHAUSTED',
+    },
+  })
+  assert.equal(wakeSvc.status, 200)
+  assert.equal(wakeSvc.body.delivered, true)
+
+  const followupBody = {
+    phase: 'OWNER_FOLLOWUP',
+    workflowInstanceId: INSTANCE,
+    nodeVisitId: VISIT,
+    assistanceCaseId: CASE_ID,
+    ownerPrincipalId: OWNER_PRINCIPAL,
+    round: 1,
+    reason: 'RECHECK',
+  }
+  const unifiedFollowup = await call(base, '/workflow-execution/owner-assistance-wakes', {
+    token: SVC_TOKEN,
+    method: 'POST',
+    body: followupBody,
+  })
+  assert.equal(unifiedFollowup.status, 200)
+  assert.equal(unifiedFollowup.body.ok, true)
+  assert.equal(followupAccepted.length, 1)
+  assert.equal(followupAccepted[0].service.clientId, SVC_CLIENT)
+  assert.equal(baseAccess.calls.ownerWakes.length, 1)
+
+  // Deprecated alias /owner-assistance-followups remains compatible during rollout.
+  const aliasFollowup = await call(base, '/workflow-execution/owner-assistance-followups', {
+    token: SVC_TOKEN,
+    method: 'POST',
+    body: { ...followupBody, round: 2 },
+  })
+  assert.equal(aliasFollowup.status, 200)
+  assert.equal(followupAccepted.length, 2)
+})
+
+test('Phase 3 unified /owner-assistance-wakes fails closed (503) for OWNER_FOLLOWUP when ownerFollowup seam is absent', async (t) => {
+  const { base, access } = await mount(t)
+  const res = await call(base, '/workflow-execution/owner-assistance-wakes', {
+    token: OK_TOKEN,
+    method: 'POST',
+    body: {
+      phase: 'OWNER_FOLLOWUP',
+      workflowInstanceId: INSTANCE,
+      nodeVisitId: VISIT,
+      assistanceCaseId: CASE_ID,
+      ownerPrincipalId: OWNER_PRINCIPAL,
+      round: 1,
+      reason: 'RECHECK',
+    },
+  })
+  assert.equal(res.status, 503)
+  assert.equal(res.body.error.code, 'not_ready')
+  assert.equal(access.calls.ownerWakes.length, 0)
+})
