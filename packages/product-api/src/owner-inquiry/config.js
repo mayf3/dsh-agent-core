@@ -1,7 +1,8 @@
 import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, realpathSync } from 'node:fs'
-import { dirname, isAbsolute } from 'node:path'
+import { dirname, isAbsolute, join } from 'node:path'
 import { resolveTrustedNativeToolPolicy } from '../../../agent-provisioning/src/trusted-native-tool-policy.js'
 import { agentId, deny, digest, exact, hex, requestId, strictObject } from './protocol.js'
+import { bindIssuerCA, LOCAL_ISSUER_ORIGIN } from './issuer-tls.js'
 
 const immutable = [
   'version', 'issuer', 'auth_origin', 'jwks_url', 'subject_id', 'client_id',
@@ -18,7 +19,7 @@ export function privateDirectory(path) {
   if (!stat.isDirectory() || stat.uid !== process.getuid() || (stat.mode & 0o7777) !== 0o700) deny()
 }
 
-export function readPrivate(file, maxBytes = 16384) {
+function readPrivateBytes(file, maxBytes) {
   privateDirectory(dirname(file))
   const before = lstatSync(file)
   if (!before.isFile()) deny()
@@ -27,8 +28,14 @@ export function readPrivate(file, maxBytes = 16384) {
     const stat = fstatSync(fd)
     if (!stat.isFile() || stat.uid !== process.getuid() || stat.nlink !== 1 || stat.size > maxBytes
         || stat.ino !== before.ino || stat.dev !== before.dev || (stat.mode & 0o7777) !== 0o600) deny()
-    return strictObject(readFileSync(fd))
+    const bytes = readFileSync(fd)
+    if (bytes.length !== stat.size) deny()
+    return bytes
   } finally { closeSync(fd) }
+}
+
+export function readPrivate(file, maxBytes = 16384) {
+  return strictObject(readPrivateBytes(file, maxBytes))
 }
 
 function validate(config) {
@@ -53,7 +60,12 @@ function validate(config) {
 
 export function loadConfig(file) {
   let config
-  try { config = validate(readPrivate(file)) } catch { deny(503, 'NOT_PROVISIONED') }
+  try {
+    config = validate(readPrivate(file))
+    if (config.auth_origin === LOCAL_ISSUER_ORIGIN) {
+      bindIssuerCA(config, readPrivateBytes(join(dirname(file), 'issuer-ca.pem'), 16384))
+    }
+  } catch { deny(503, 'NOT_PROVISIONED') }
   if (!config.enabled) deny(403, 'NO_ACCESS')
   return config
 }

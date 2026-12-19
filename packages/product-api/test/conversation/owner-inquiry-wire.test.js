@@ -28,6 +28,7 @@ test('disabled without trusted mount or offline issuance, config ambiguity and u
   assert.equal(mountOwnerInquiry({}), null)
   const f = setup(t, { initialize: false })
   assert.equal((await f.resolve()).status, 503)
+  assert.equal(f.calls.oauth.length, 0)
   initializeOwnerInquiryStore(f.options)
   assert.equal((await f.resolve()).status, 200)
   assert.throws(() => initializeOwnerInquiryStore(f.options))
@@ -52,7 +53,7 @@ test('disabled without trusted mount or offline issuance, config ambiguity and u
   renameSync(file, file + '.real')
   symlinkSync(file + '.real', file)
   assert.equal((await f.resolve()).status, 503)
-  assert.equal(f.calls.oauth.length, 2)
+  assert.equal(f.calls.oauth.length, 1)
 })
 
 test('fresh direct service authentication, exact issuer, audience, client and grant, no leakage', async t => {

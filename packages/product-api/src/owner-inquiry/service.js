@@ -39,6 +39,9 @@ export function createOwnerInquiryService(options) {
     try {
       validateArgs(operation, body)
       config = loadConfig(configFile)
+      // No credential may reach a replacement issuer or changed trust anchor.
+      // Recheck after the asynchronous exchange as well.
+      verifyScope(options, config)
       tokenUntil = await authenticate(config, authorization, now, requestJson)
       if (body.request_id !== config.request_id) deny(404, 'NOT_FOUND_OR_NOT_VISIBLE')
       authorize(operation)
