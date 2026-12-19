@@ -1,5 +1,5 @@
 import { AGENT_ID_RE } from '../attempt-identity.js'
-import { judgeSettleFromDetail } from '../judgment.js'
+import { isInstanceTerminal, judgeSettleFromDetail } from '../judgment.js'
 import { createAutomaticRecovery } from './automatic.js'
 import { RECOVERY_RULE } from './automatic-ledger.js'
 import { detailMatchesActivation } from '../owner-assistance-resume-engine.js'
@@ -152,7 +152,7 @@ export function createRecoveryOperation({
             const refused = `assignee_no_longer_current:${assignee}`
             return refuse(refused)
           }
-          if (auto && probe.body?.detail?.instance?.is_terminal === true) {
+          if (auto && isInstanceTerminal(probe.body?.detail?.instance)) {
             return refuse('instance_terminal')
           }
           if (auto && !detailMatchesActivation(probe.body, attempt)) {

@@ -1,4 +1,4 @@
-import { judgeDispatchVersionFromDetail, normalizeDueIntent } from './judgment.js'
+import { isInstanceTerminal, judgeDispatchVersionFromDetail, normalizeDueIntent } from './judgment.js'
 import { validateOwnerAssistanceResumeEvidence } from './owner-assistance-resume.js'
 
 function sameId(left, right) {
@@ -11,6 +11,7 @@ export function detailMatchesActivation(body, identity) {
   const instance = detail?.instance
   return body?.visibility === 'full'
     && instance?.is_terminal === false
+    && !isInstanceTerminal(instance)
     && sameId(instance?.workflow_instance_id, identity.workflowInstanceId)
     && sameId(detail?.current_node_visit_id, identity.nodeVisitId)
     && sameId(visit?.node_visit_id, identity.nodeVisitId)

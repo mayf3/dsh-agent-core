@@ -1,5 +1,5 @@
 import { AGENT_ID_RE } from '../attempt-identity.js'
-import { judgeSettleFromDetail } from '../judgment.js'
+import { isInstanceTerminal, judgeSettleFromDetail } from '../judgment.js'
 import { matchesRecoveryTrigger, recoveryIdentity } from './automatic-ledger.js'
 
 /** CTR-EKRWAE-004/007: retain the original obligation, not a handoff claim.
@@ -37,7 +37,7 @@ export function createRefusalConsumer({ ledger, clock, enabled, budget, readInst
             reason = world.reason
             if (world.kind !== 'unavailable') {
               result = 'world_observed'
-              if (read.body.detail.instance.is_terminal === true) reason = 'instance_terminal'
+              if (isInstanceTerminal(read.body.detail.instance)) reason = 'instance_terminal'
             }
           }
         }

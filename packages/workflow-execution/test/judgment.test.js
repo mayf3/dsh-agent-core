@@ -342,3 +342,25 @@ test('#724-4c the authz code set covers every manifest-declared workflow_execute
     assert.equal(d.category, 'AUTHORIZATION_BLOCKED', `manifest-declared auth-layer code ${code} classifies as AUTHORIZATION_BLOCKED`)
   }
 })
+
+test('isInstanceTerminal & judgeStaleFromDetail treat cancelled and archived instances as terminal even when is_terminal is false', () => {
+  assert.equal(judgmentNs.isInstanceTerminal({ is_terminal: true, cancelled: false, archived_at: null }), true)
+  assert.equal(judgmentNs.isInstanceTerminal({ is_terminal: false, cancelled: true, archived_at: null }), true)
+  assert.equal(judgmentNs.isInstanceTerminal({ is_terminal: false, cancelled: false, archived_at: '2026-12-19T14:00:00Z' }), true)
+  assert.equal(judgmentNs.isInstanceTerminal({ is_terminal: false, cancelled: false, archived_at: null }), false)
+  assert.equal(judgmentNs.isInstanceTerminal({ is_terminal: false, cancelled: false, archived_at: '' }), false)
+  assert.equal(judgmentNs.isInstanceTerminal(null), false)
+  assert.equal(judgmentNs.isInstanceTerminal(undefined), false)
+
+  for (const instance of [
+    { is_terminal: false, cancelled: true, archived_at: null, workflow_state_version: 9 },
+    { is_terminal: false, cancelled: false, archived_at: '2026-12-19T14:00:00Z', workflow_state_version: 9 },
+  ]) {
+    const verdict = judgmentNs.judgeStaleFromDetail({
+      body: { visibility: 'full', detail: { instance, current_node_visit_id: VISIT } },
+      nodeVisitId: VISIT,
+      workflowStateVersionAtDispatch: 7,
+    })
+    assert.deepEqual(verdict, { kind: 'progressed', reason: 'instance_terminal' })
+  }
+})

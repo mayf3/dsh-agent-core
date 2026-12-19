@@ -248,3 +248,36 @@ test('readback configuration is finite and positive; corrupt ledger fails closed
   appendFileSync(f.ledger.eventsFile, '{broken}\n')
   await assert.rejects(f.engine.pollOnce(), /corrupt ledger/)
 })
+
+for (const [label, patch] of [
+  ['cancelled with non-terminal current node', { is_terminal: false, cancelled: true, archived_at: null }],
+  ['archived with non-terminal current node', { is_terminal: false, cancelled: false, archived_at: '2026-12-19T14:00:00Z' }],
+  ['cancelled and archived', { is_terminal: false, cancelled: true, archived_at: '2026-12-19T14:00:00Z' }],
+]) {
+  test(`readback closes terminal lifecycle instance (${label}) instead of polling unfinished_visit_recheck forever`, async t => {
+    const f = setup(t)
+    const attempt = await delivered(f.ledger)
+    await f.ledger.recordReconciled({ ...readbackIdentity(attempt), expectedPhase: attempt.phase,
+      verdict: 'NEEDS_REVIEW', judgment: 'run_ended_no_submission', reason: 'run ended' })
+    await f.ledger.recordReadback({ ...readbackIdentity(f.ledger.get(VISIT)), category: 'version',
+      result: 'scheduled', reason: 'version_changed', failures: 0, observedAtMs: f.state.now, retryDelayMs: 10 })
+    const closedDetail = detail(9)
+    Object.assign(closedDetail.body.detail.instance, patch)
+    f.state.response = closedDetail
+    f.state.now += 10
+    await f.engine.pollOnce()
+    const current = f.ledger.get(VISIT)
+    assert.equal(current.state, 'SETTLED')
+    assert.equal(current.reason, 'instance_terminal')
+    assert.equal(current.readback.status, 'closed')
+    assert.equal(current.readback.lastResult, 'closed')
+    assert.equal(current.readback.reason, 'instance_terminal')
+    const readsAfterClose = f.state.reads
+    const bytesAfterClose = bytes(f.ledger.eventsFile)
+    f.state.now += 60_000
+    await f.engine.pollOnce()
+    assert.equal(f.state.reads, readsAfterClose, 'closed instance is never polled again')
+    assert.equal(bytes(f.ledger.eventsFile), bytesAfterClose, 'closed instance appends zero further events')
+    assert.equal(f.state.sends, 0)
+  })
+}
