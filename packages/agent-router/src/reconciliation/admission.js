@@ -11,9 +11,9 @@ export function createRecoveryAdmission(store, routeChain) {
     assertReady() {
       try { store.assertBusinessAdmissionReady?.() } catch (error) { throw observed(error) }
     },
-    assertUnfenced(agentId) {
+    assertUnfenced(agentId, opts = undefined) {
       const fence = typeof store.admissionBlockerForAgent === 'function'
-        ? store.admissionBlockerForAgent(agentId) : store.activeFenceForAgent?.(agentId)
+        ? store.admissionBlockerForAgent(agentId, opts) : store.activeFenceForAgent?.(agentId)
       if (fence !== null && fence !== undefined) {
         throw observed(Object.assign(fencedRejection(fence.handle), store.recoveryDiagnostic?.(fence.handle) ?? {}), agentId)
       }

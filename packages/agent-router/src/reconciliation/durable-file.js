@@ -75,7 +75,9 @@ export function abandonmentDeclarationRegistryPathFor(file) {
 
 function assertDurableAbandonmentDeclarations(entries) {
   if (entries === undefined) return null
-  if (!Array.isArray(entries) || entries.length > MAX_ADMIN_ABANDONMENT_DECLARATIONS) {
+  // Total Load Compatibility (AGENT_CORE_CHAT_AVAILABILITY_V1): structurally
+  // valid legacy registries always load even if they exceed the new-write cap.
+  if (!Array.isArray(entries)) {
     throw new TypeError('durable abandonment declaration registry is invalid')
   }
   const ids = new Set()
@@ -357,7 +359,6 @@ export function readDurableRecoveryStore(file) {
       || parsed.runtimeEpoch.length > 128
       || !Number.isSafeInteger(parsed.discriminatorSeq) || parsed.discriminatorSeq < 0
       || !Array.isArray(parsed.runtimeEpochs)
-      || parsed.runtimeEpochs.length > RECONCILIATION_CAPS.MAX_RUNTIME_EPOCHS
       || parsed.runtimeEpochs.some(epoch => typeof epoch !== 'string' || epoch === '' || epoch.length > 128)
       || new Set(parsed.runtimeEpochs).size !== parsed.runtimeEpochs.length
       || !parsed.runtimeEpochs.includes(parsed.runtimeEpoch)
@@ -389,11 +390,19 @@ export function readDurableRecoveryStore(file) {
   if (correlationIndex.size !== parsed.correlationIndex.length) {
     throw new TypeError('duplicate durable caller correlation')
   }
+  // Total Load Compatibility: deterministically compact oversized legacy
+  // runtimeEpochs while keeping current epoch + all live-record epochs.
+  const requiredEpochs = new Set([
+    parsed.runtimeEpoch,
+    ...[...records.values()].map(r => r.runtimeEpoch),
+  ])
+  const compactedEpochs = new Set(requiredEpochs)
+  for (const epoch of [...parsed.runtimeEpochs].reverse()) {
+    if (compactedEpochs.size >= RECONCILIATION_CAPS.MAX_RUNTIME_EPOCHS) break
+    compactedEpochs.add(epoch)
+  }
   return {
-    runtimeEpochs: new Set([
-      parsed.runtimeEpoch,
-      ...(Array.isArray(parsed.runtimeEpochs) ? parsed.runtimeEpochs : []),
-    ]),
+    runtimeEpochs: compactedEpochs,
     discriminatorSeq: parsed.discriminatorSeq ?? 0,
     records,
     issuance: decodeIssuance(parsed.issuance, parsed.discriminatorSeq),

@@ -86,6 +86,7 @@ export function createIngressDelivery({
     let lateReplyTarget = null
     try {
       const trusted = authenticatedFeishu ? authenticatedFeishuFields(ingress) : null
+      reconciliationStore.tryRecoverDurableWrite?.()
       recoveryAdmission.assertReady()
       ;({ channelConversation, binding } = await resolveChannelConversation({
         channel: namespace,
@@ -96,10 +97,9 @@ export function createIngressDelivery({
         workspace: ingress.workspace,
         sessionId: ingress.session,
       }))
-      // New-request admission consults the abandonment-aware blocker
-      // projection; the historical agent-wide fence stays queryable via
-      // activeFenceForAgent and still blocks every non-abandoned unknown.
-      recoveryAdmission.assertUnfenced(binding.activeAgentId)
+      // Interactive chat non-interference: background managed_tx fences never
+      // block human interactive chat.
+      recoveryAdmission.assertUnfenced(binding.activeAgentId, { plane: 'interactive_chat' })
       log.log(`channelConversation ${channelConversation.id.slice(0, 24)}... -> binding -> agent ${binding.activeAgentId} + session ${binding.activeSessionId} (${evSummary})`)
       // AGENT_CORE_BINDING_WORKSPACE_V1: resolve the Binding's effective
       // workspace and hand it to the turn as the SESSION cwd (R1 create /
@@ -418,10 +418,8 @@ export function createIngressDelivery({
         throw error
       }
     }
-    // HR_RESET_AND_RESUME_V1: new-request admission consults the abandonment-
-    // aware projection; the historical agent-wide fence stays queryable via
-    // activeFenceForAgent and still blocks every non-abandoned unknown.
-    recoveryAdmission.assertUnfenced(agent.id)
+    // HR_RESET_AND_RESUME_V1: managed background delivery checks all fences.
+    recoveryAdmission.assertUnfenced(agent.id, { plane: 'managed_tx' })
     // CLAUSE-PROC-BOUNDED rule 8: reconciliation capacity is checked BEFORE
     // spawn/write — an exhausted store must never cost a spawn or a prompt
     // byte (§10.3 ROUTER_GLOBAL_RECONCILIATION_CAP: S/W = 0/0).

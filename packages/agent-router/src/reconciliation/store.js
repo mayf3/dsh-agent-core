@@ -65,6 +65,7 @@ export class TurnReconciliationStore {
     // WPB R2-A port（B3 fault store）：R22/R28/R30 恢复故障/升级状态持久化。
     this.faultPersistenceFile = persistenceFile === null ? null : `${persistenceFile}.faults.json`
     this.recoveryFaults = new Map()
+    this.faultStoreDegraded = false
     this.startupBlockedReason = null
     /** Durable admin-abandonment operation registry (HR_RESET_AND_RESUME_V1):
      * declarationId -> exact original scope; retries complete only that scope.
@@ -127,7 +128,10 @@ export class TurnReconciliationStore {
         const raw = fsReadFileSync(this.faultPersistenceFile, 'utf8')
         for (const [key, value] of Object.entries(JSON.parse(raw))) this.recoveryFaults.set(key, value)
       } catch (error) {
-        if (error.code !== 'ENOENT') this.startupBlockedReason ??= 'fault_store_unavailable'
+        // Auxiliary Fault Store Isolation (AGENT_CORE_CHAT_AVAILABILITY_V1):
+        // corrupt or unreadable .faults.json degrades observability only and
+        // never sets startupBlockedReason.
+        if (error.code !== 'ENOENT') this.faultStoreDegraded = true
       }
     }
   }
@@ -222,6 +226,34 @@ export class TurnReconciliationStore {
     }
   }
 
+  /**
+   * Recoverable Write-Failure Escape (AGENT_CORE_CHAT_AVAILABILITY_V1):
+   * a transient persistDurable() failure is not an absorbing deadlock state.
+   * Re-attempting durable persistence clears `durable_store_unavailable` once
+   * the filesystem recovers (never clears `durable_store_invalid`).
+   */
+  tryRecoverDurableWrite() {
+    if (this.startupBlockedReason !== 'durable_store_unavailable') return false
+    if (this.persistenceFile === null) {
+      this.startupBlockedReason = null
+      return true
+    }
+    try {
+      this.compactRuntimeEpochs()
+      if (this.adminAbandonmentDeclarationsDirty) {
+        writeAbandonmentDeclarationRegistry(
+          abandonmentDeclarationRegistryPathFor(this.persistenceFile),
+          [...(this.adminAbandonmentDeclarations ?? [])])
+        this.adminAbandonmentDeclarationsDirty = false
+      }
+      writeDurableRecoveryStore(this.persistenceFile, this)
+      this.startupBlockedReason = null
+      return true
+    } catch {
+      return false
+    }
+  }
+
   businessAdmissionStatus() {
     return this.startupBlockedReason === null
       ? { ready: true, reason: null }
@@ -302,7 +334,7 @@ export class TurnReconciliationStore {
    * and any prompt bytes. Capacity is enforced fail-loud BEFORE reservation.
    * @returns {string} reconciliationHandle
    */
-  mintTurnExecution({ agentId, processGeneration, sessionId, callerCorrelation = null, ingressCorrelation = null }) {
+  mintTurnExecution({ agentId, processGeneration, sessionId, callerCorrelation = null, ingressCorrelation = null, trafficPlane = null }) {
     if (typeof agentId !== 'string' || agentId === '') throw new TypeError('mintTurnExecution: agentId required')
     if (!Number.isSafeInteger(processGeneration) || processGeneration <= 0) throw new TypeError('mintTurnExecution: processGeneration must be a positive integer')
     const correlationKey = callerCorrelation === null ? null : this.callerCorrelationKey(callerCorrelation)
@@ -350,6 +382,7 @@ export class TurnReconciliationStore {
       sessionId: sessionId ?? null,
       callerCorrelation: callerCorrelation === null ? null : { ...callerCorrelation },
       ingressCorrelation: checkedIngress,
+      trafficPlane: trafficPlane ?? ((callerCorrelation?.occurrenceId || callerCorrelation?.runId) ? 'managed_tx' : null),
       createdAtWallMs: createdAt,
       createdAt,
       updatedAt: createdAt,

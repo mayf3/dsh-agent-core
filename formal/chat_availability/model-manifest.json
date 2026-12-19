@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-agent-core-chat-availability-models/v1",
+  "toolchain": "leanprover/lean4:v4.19.0",
+  "models": [
+    {
+      "module": "ChatAvailability",
+      "namespace": "ChatAvailability",
+      "imports": ["Std"]
+    }
+  ],
+  "implementation_context": [
+    "packages/agent-router/src/reconciliation/admin-abandonment.js",
+    "packages/agent-router/src/reconciliation/durable-file.js",
+    "packages/agent-router/src/reconciliation/store.js",
+    "packages/agent-router/src/reconciliation/admission.js",
+    "packages/agent-router/src/ingress-delivery.js",
+    "packages/agent-router/src/process-registry.js"
+  ]
+}
