@@ -31,6 +31,10 @@ requested work within active Contract scope = yes
 
 This index is a navigation aid, not a second authority. File frontmatter and explicit supersession links are authoritative. Existing historical Specs are not bulk-rewritten or bulk-indexed during the pilot adoption.
 
+## Accepted materials-only delegation
+
+[AGENT_CORE_OWNER_INQUIRY_V1](AGENT_CORE_OWNER_INQUIRY_V1.md) covers one independently authorized Personal inquiry per reviewed card packet. Accepted under explicit owner delegation. Implementation requires both main integrations. No production authority.
+
 ## Website Human bound-Agent inquiry authority
 
 | Spec | Current lifecycle | Implementation authority | Authority role |
