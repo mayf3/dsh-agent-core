@@ -44,22 +44,43 @@ class FollowupHttpError extends Error {
 }
 
 /**
+ * Shared paired Svc SERVICE identity configuration used across all unified
+ * `/workflow-execution/*` push endpoints (kicks, owner-assistance-wakes,
+ * owner-assistance-followups). Fail-closed unless principalId (canonical UUID),
+ * principalType === 'service', and non-empty clientId are all present.
+ */
+export function resolveTrustedWorkflowServiceConfig(config) {
+  if (!plainObject(config)) {
+    return { ok: false, code: 'workflow_service_identity_not_configured' }
+  }
+  const servicePrincipalId = canonicalUuid(config.servicePrincipalId)
+  if (servicePrincipalId === undefined) {
+    return { ok: false, code: 'workflow_service_identity_not_configured' }
+  }
+  if (config.servicePrincipalType !== OWNER_FOLLOWUP_SERVICE_PRINCIPAL_TYPE) {
+    return { ok: false, code: 'workflow_service_identity_not_configured' }
+  }
+  if (typeof config.serviceClientId !== 'string' || config.serviceClientId.trim() === '') {
+    return { ok: false, code: 'workflow_service_identity_not_configured' }
+  }
+  return {
+    ok: true,
+    config: Object.freeze({
+      servicePrincipalId,
+      servicePrincipalType: OWNER_FOLLOWUP_SERVICE_PRINCIPAL_TYPE,
+      serviceClientId: config.serviceClientId.trim(),
+    }),
+  }
+}
+
+/**
  * Explicit configuration contract for the restricted follow-up ingress. The
  * endpoint stays fail-closed (503) unless BOTH the paired Svc identity and the
  * restricted Owner channel are explicitly configured.
  */
 export function resolveOwnerFollowupTrustedConfig(config) {
-  if (!plainObject(config)) {
-    return { ok: false, code: 'owner_followup_not_configured' }
-  }
-  const servicePrincipalId = canonicalUuid(config.servicePrincipalId)
-  if (servicePrincipalId === undefined) {
-    return { ok: false, code: 'owner_followup_not_configured' }
-  }
-  if (config.servicePrincipalType !== OWNER_FOLLOWUP_SERVICE_PRINCIPAL_TYPE) {
-    return { ok: false, code: 'owner_followup_not_configured' }
-  }
-  if (typeof config.serviceClientId !== 'string' || config.serviceClientId.trim() === '') {
+  const base = resolveTrustedWorkflowServiceConfig(config)
+  if (!base.ok) {
     return { ok: false, code: 'owner_followup_not_configured' }
   }
   const channelConfigured = config.restrictedOwnerChannel === true
@@ -70,9 +91,7 @@ export function resolveOwnerFollowupTrustedConfig(config) {
   return {
     ok: true,
     config: Object.freeze({
-      servicePrincipalId,
-      servicePrincipalType: OWNER_FOLLOWUP_SERVICE_PRINCIPAL_TYPE,
-      serviceClientId: config.serviceClientId,
+      ...base.config,
       restrictedOwnerChannel: true,
     }),
   }
@@ -215,6 +234,22 @@ export async function handleOwnerAssistanceFollowupRequest({ req, url, verifier,
     }
     return errorResponse(400, 'invalid_arguments', 'request body is invalid')
   }
+  return acceptOwnerFollowupPacket({ body, service: authorized.service, accept: acceptFn })
+}
+
+/**
+ * Shared durable acceptance dispatcher for `OWNER_FOLLOWUP` packets, invoked
+ * by both the unified `POST /workflow-execution/owner-assistance-wakes` route
+ * (`phase === 'OWNER_FOLLOWUP'`) and the deprecated compatibility alias
+ * `POST /workflow-execution/owner-assistance-followups`.
+ */
+export async function acceptOwnerFollowupPacket({ body, service, accept }) {
+  const acceptFn = typeof accept === 'function'
+    ? accept
+    : (plainObject(accept) && typeof accept.accept === 'function' ? accept.accept.bind(accept) : undefined)
+  if (typeof acceptFn !== 'function') {
+    return errorResponse(503, 'not_ready', 'owner follow-up durable acceptance is unavailable')
+  }
   const validated = validateOwnerFollowupPacket(body)
   if (!validated.ok) {
     return errorResponse(400, validated.code ?? 'invalid_arguments', validated.detail ?? 'invalid owner follow-up packet')
@@ -229,7 +264,7 @@ export async function handleOwnerAssistanceFollowupRequest({ req, url, verifier,
       packet,
       requestId,
       requestDigest,
-      service: authorized.service,
+      service,
     }))
   } catch (error) {
     return errorResponse(
