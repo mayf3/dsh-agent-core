@@ -1,7 +1,8 @@
-import { request } from 'node:https'
+import https from 'node:https'
 import { createJwksTokenVerifier } from '../scheduler-auth.js'
 import { parseBasicCredential } from '../../../notification-ingress/src/auth.js'
 import { deny, exact, strictObject } from './protocol.js'
+import { issuerTLS } from './issuer-tls.js'
 
 const AUDIENCE = 'agent-core-owner-inquiry-v1'
 const SCOPE = 'inquiry.read'
@@ -10,9 +11,10 @@ const unavailable = () => deny(503, 'AUTH_INCONCLUSIVE')
 
 // A single direct TLS exchange. No global agent (including environment proxy
 // agents), redirect following, credential forwarding, retries or token cache.
-async function directJson(url, { method, headers, body }) {
+async function directJson(config, url, { method, headers, body }) {
   const response = await new Promise((resolve, reject) => {
-    const call = request(url, {
+    const call = https.request(url, {
+      ...issuerTLS(config, url, method),
       method, headers, agent: false, rejectUnauthorized: true, signal: AbortSignal.timeout(5000),
     }, resolve)
     call.on('error', reject)
@@ -35,7 +37,7 @@ function decodePart(part) {
 }
 
 // requestJson is an offline test seam. Trusted composition supplies no override.
-export async function authenticate(config, header, now, requestJson = directJson) {
+export async function authenticate(config, header, now, requestJson = directJson.bind(null, config)) {
   const basic = parseBasicCredential(header)
   if (!basic || basic.clientId !== config.client_id || /[\0\r\n]/u.test(basic.clientSecret)) invalid()
   let token
