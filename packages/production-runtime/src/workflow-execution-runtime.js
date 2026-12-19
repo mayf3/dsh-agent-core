@@ -22,7 +22,7 @@ import { AdmissionPauseControl, createDependencyBackoff, ExecutionLedger, create
 import { resolveCredentialMetadata } from '../../broker/src/credential-store.js'
 import { normalizeDueIntent } from '../../workflow-execution/src/judgment.js'
 import { wakeDomainOwnerAssistanceReview } from './workflow/owner-assistance-review-wake.js'
-import { wakeDomainOwnerAssistanceInitial } from './workflow/owner-assistance-followup.js'
+import { deliverOwnerAssistanceFollowup, wakeDomainOwnerAssistanceInitial } from './workflow/owner-assistance-followup.js'
 import { createOwnerFollowupAcceptance } from './workflow/owner-assistance-followup-acceptance.js'
 
 export const WORKFLOW_EXECUTION_POLLER_AGENT_ID_ENV = 'WORKFLOW_EXECUTION_POLLER_AGENT_ID'
@@ -165,16 +165,25 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
           serviceClientId: ownerFollowupConfig.serviceClientId,
           restrictedOwnerChannel: ownerFollowupConfig.restrictedOwnerChannel,
         }),
-        accept: createOwnerFollowupAcceptance({
-          dir,
-          principalAccess,
-          pollerAgentId: followupCallerAgentId,
-          ownerChannels: ownerFollowupConfig.ownerChannels,
-          ...(ownerFollowupConfig.clock === undefined ? {} : { clock: ownerFollowupConfig.clock }),
-          ...(ownerFollowupConfig.processorLockTimeoutMs === undefined
-            ? {}
-            : { processorLockTimeoutMs: ownerFollowupConfig.processorLockTimeoutMs }),
-        }),
+        accept: ownerFollowupConfig.ownerChannels !== undefined
+          ? createOwnerFollowupAcceptance({
+              dir,
+              principalAccess,
+              pollerAgentId: followupCallerAgentId,
+              ownerChannels: ownerFollowupConfig.ownerChannels,
+              ...(ownerFollowupConfig.clock === undefined ? {} : { clock: ownerFollowupConfig.clock }),
+              ...(ownerFollowupConfig.processorLockTimeoutMs === undefined
+                ? {}
+                : { processorLockTimeoutMs: ownerFollowupConfig.processorLockTimeoutMs }),
+            })
+          : ({ packet, requestId, requestDigest }) => deliverOwnerAssistanceFollowup({
+              router,
+              principalAccess,
+              pollerAgentId: followupCallerAgentId,
+              packet,
+              requestId,
+              requestDigest,
+            }),
       })
     }
   }

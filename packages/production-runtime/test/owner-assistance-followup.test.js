@@ -11,8 +11,10 @@ import {
   OWNER_ASSISTANCE_FOLLOWUP_PATH,
   OWNER_ASSISTANCE_WAKE_PATH,
   authorizeOwnerFollowupPrincipal,
+  buildOwnerAssistanceFollowupMessage,
   buildOwnerAssistanceInitialWakeMessage,
   classifyOwnerAssistanceWakeReuse,
+  deliverOwnerAssistanceFollowup,
   handleOwnerAssistanceFollowupRequest,
   ownerAssistanceInitialWakeRequestId,
   resolveOwnerFollowupTrustedConfig,
@@ -692,4 +694,161 @@ test('CTR-OF-004: delivery anomaly reuses only a verified matching pending/settl
   }
   const failed = await wakeDomainOwnerAssistanceInitial({ ...baseArgs, router: unknownRouter })
   assert.deepEqual(failed, { ok: false, code: 'outcome_unknown', detail: 'lost receipt' })
+})
+
+test('phase3 unified OWNER_FOLLOWUP delivery resolves live principal and delivers to main session idempotently', async () => {
+  const digest = ownerFollowupRequestDigest(PACKET)
+  const deliveries = []
+  let storedRecord = { state: 'never_existed' }
+  const router = {
+    resolveCallerCorrelation: ({ requestId }) => {
+      assert.equal(requestId, EXPECTED_KEY)
+      return storedRecord
+    },
+    deliver: async (req, control) => {
+      deliveries.push({ req, control })
+      storedRecord = {
+        state: 'pending',
+        handle: 'turn:1:a0:g1:s1',
+        snapshot: {
+          handle: 'turn:1:a0:g1:s1',
+          agentId: req.agentId,
+          sessionId: req.sessionMode,
+          callerCorrelation: { requestId: req.requestId },
+        },
+      }
+      return { sessionId: 'main' }
+    },
+  }
+  const principalAccess = {
+    handlers: {
+      agent_resolve_principal: {
+        resolve: async ({ principalId }, ctx) => {
+          assert.equal(principalId, OWNER_PRINCIPAL)
+          assert.equal(ctx.callerAgentId, POLLER)
+          return { ok: true, result: { agentId: OWNER_AGENT, enabled: true } }
+        },
+      },
+    },
+  }
+
+  const first = await deliverOwnerAssistanceFollowup({
+    router,
+    principalAccess,
+    pollerAgentId: POLLER,
+    packet: PACKET,
+    requestId: EXPECTED_KEY,
+    requestDigest: digest,
+  })
+  assert.deepEqual(first, {
+    ok: true,
+    accepted: true,
+    requestId: EXPECTED_KEY,
+    requestDigest: digest,
+    ownerAgentId: OWNER_AGENT,
+  })
+  assert.equal(deliveries.length, 1)
+  assert.equal(deliveries[0].req.requestId, EXPECTED_KEY)
+  assert.equal(deliveries[0].req.agentId, OWNER_AGENT)
+  assert.equal(deliveries[0].req.sessionMode, 'main')
+  assert.match(deliveries[0].req.message, /^\[WORKFLOW_OWNER_FOLLOWUP\]/)
+  assert.match(deliveries[0].req.message, /follow-up round 1, reason: RECHECK/)
+  assert.doesNotMatch(deliveries[0].req.message, /escalate_to_human/)
+  assert.deepEqual(deliveries[0].control.messageOrigin, {
+    kind: 'inter_agent',
+    sourceAgentId: POLLER,
+    correlation: `workflow-assistance:${CASE_ID}`,
+  })
+
+  // Retry with the same key reuses the existing Router record without re-delivering.
+  const second = await deliverOwnerAssistanceFollowup({
+    router,
+    principalAccess,
+    pollerAgentId: POLLER,
+    packet: PACKET,
+    requestId: EXPECTED_KEY,
+    requestDigest: digest,
+  })
+  assert.deepEqual(second, {
+    ok: true,
+    accepted: true,
+    requestId: EXPECTED_KEY,
+    requestDigest: digest,
+    ownerAgentId: OWNER_AGENT,
+    reused: true,
+  })
+  assert.equal(deliveries.length, 1)
+
+  const message = buildOwnerAssistanceFollowupMessage(PACKET)
+  assert.match(message, /workflow_assistance_read detail/)
+  assert.match(message, /owner_inbox/)
+})
+
+test('phase3 unified OWNER_FOLLOWUP delivery is fail-closed on disabled owner, self-delegation, and delivery failure', async () => {
+  const digest = ownerFollowupRequestDigest(PACKET)
+  let deliveries = 0
+  const router = {
+    resolveCallerCorrelation: () => ({ state: 'never_existed' }),
+    deliver: async () => { deliveries += 1; return { sessionId: 'main' } },
+  }
+  const makePrincipalAccess = (result) => ({
+    handlers: {
+      agent_resolve_principal: {
+        resolve: async () => result,
+      },
+    },
+  })
+
+  const disabled = await deliverOwnerAssistanceFollowup({
+    router,
+    principalAccess: makePrincipalAccess({ ok: true, result: { agentId: OWNER_AGENT, enabled: false } }),
+    pollerAgentId: POLLER,
+    packet: PACKET,
+    requestId: EXPECTED_KEY,
+    requestDigest: digest,
+  })
+  assert.equal(disabled.ok, false)
+  assert.equal(disabled.status, 403)
+  assert.equal(disabled.code, 'owner_principal_disabled')
+
+  const selfDelegated = await deliverOwnerAssistanceFollowup({
+    router,
+    principalAccess: makePrincipalAccess({ ok: true, result: { agentId: POLLER, enabled: true } }),
+    pollerAgentId: POLLER,
+    packet: PACKET,
+    requestId: EXPECTED_KEY,
+    requestDigest: digest,
+  })
+  assert.equal(selfDelegated.ok, false)
+  assert.equal(selfDelegated.status, 403)
+  assert.equal(selfDelegated.code, 'owner_channel_invalid')
+
+  const unresolved = await deliverOwnerAssistanceFollowup({
+    router,
+    principalAccess: makePrincipalAccess({ ok: false, error: { code: 'principal_not_found' } }),
+    pollerAgentId: POLLER,
+    packet: PACKET,
+    requestId: EXPECTED_KEY,
+    requestDigest: digest,
+  })
+  assert.equal(unresolved.ok, false)
+  assert.equal(unresolved.status, 503)
+  assert.equal(unresolved.code, 'principal_not_found')
+  assert.equal(deliveries, 0)
+
+  const failingRouter = {
+    resolveCallerCorrelation: () => ({ state: 'never_existed' }),
+    deliver: async () => { throw Object.assign(new Error('router down'), { code: 'router_down' }) },
+  }
+  const failedDelivery = await deliverOwnerAssistanceFollowup({
+    router: failingRouter,
+    principalAccess: makePrincipalAccess({ ok: true, result: { agentId: OWNER_AGENT, enabled: true } }),
+    pollerAgentId: POLLER,
+    packet: PACKET,
+    requestId: EXPECTED_KEY,
+    requestDigest: digest,
+  })
+  assert.equal(failedDelivery.ok, false)
+  assert.equal(failedDelivery.status, 503)
+  assert.equal(failedDelivery.code, 'router_down')
 })
