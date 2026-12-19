@@ -106,7 +106,10 @@ export function createDeliveryResilience({ log, deadLetterDirectory, transportRe
           transportAttempt: retryIndex + 1, processGeneration: opts?.websiteControl ? null : proc?.processGeneration ?? null })
         const preparationFailure = preparing && error.deliveryPreparation === true
           && (['AGENT_DELIVERY_PREPARE_PROTOCOL', 'AGENT_DELIVERY_PREPARE_TIMEOUT',
-            'AGENT_PROCESS_UNAVAILABLE', 'AGENT_PROCESS_EXITED', 'AGENT_PROCESS_INPUT_FROZEN'].includes(error.code)
+            'AGENT_DELIVERY_TRANSPORT_UNHEALTHY',
+            'AGENT_PROCESS_UNAVAILABLE', 'AGENT_PROCESS_EXITED', 'AGENT_PROCESS_INPUT_FROZEN',
+            'AGENT_PROCESS_PROMPT_WRITE_FAILED', 'AGENT_PROCESS_STDIN_NOT_WRITABLE',
+            'AGENT_PROCESS_DRAINING', 'AGENT_PROCESS_NOT_READY'].includes(error.code)
             || error.transportFailure === 'connection_failure')
         const safe = preparationFailure || retryProven(proc, error)
         if (!safe || !proc) throw error

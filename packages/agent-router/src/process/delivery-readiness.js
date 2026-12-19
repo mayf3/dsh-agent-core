@@ -9,10 +9,19 @@ function preparationError(code, message) {
   return envelopeCarrier('not_admitted', null, code, message, { deliveryPreparation: true })
 }
 
+function markTransientPrepError(gate) {
+  if (gate && (gate.code === 'AGENT_PROCESS_DRAINING'
+      || gate.code === 'AGENT_PROCESS_NOT_READY'
+      || gate.code === 'AGENT_DELIVERY_TRANSPORT_UNHEALTHY')) {
+    gate.deliveryPreparation = true
+  }
+  return gate
+}
+
 export const deliveryReadinessMethods = {
   async prepareDelivery(sessionId, opts = {}, { deadlineMono } = {}) {
     const gate = this.preAdmissionError('turn', sessionId, '', 0, opts)
-    if (gate !== null) throw gate
+    if (gate !== null) throw markTransientPrepError(gate)
     if (this.initializeEvidence?.deliveryReadiness?.version !== 1) {
       throw preparationError('AGENT_DELIVERY_PREPARE_PROTOCOL',
         'child does not support versioned delivery preparation')
@@ -53,7 +62,7 @@ export const deliveryReadinessMethods = {
     }
     // State or fences can change while a large session is replaying.
     const currentGate = this.preAdmissionError('turn', sessionId, '', 0, opts)
-    if (currentGate !== null) throw currentGate
+    if (currentGate !== null) throw markTransientPrepError(currentGate)
     return { version: 1, ready: true, sessionId }
   },
 }

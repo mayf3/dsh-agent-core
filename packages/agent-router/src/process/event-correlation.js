@@ -292,9 +292,15 @@ export const eventCorrelationMethods = {
     this.activeUnknownFences.set(execution.handle, fence)
     if (wasEmpty) {
       this.activeUnknownFence = fence
-      // C-013: reject every queued-not-sent prompt structurally; they never
-      // auto-send after fence release (re-admission is an explicit caller act).
-      this.rejectQueuedTurns('AGENT_PROCESS_TURN_FENCED', 'outcome_unknown fence', execution.handle)
+      // C-013: reject queued-not-sent prompts structurally when blocked by this
+      // fence; interactive_chat turns remain non-interfered by managed_tx fences.
+      const isManagedTxFence = this.store.records?.get(execution.handle)?.trafficPlane === 'managed_tx'
+      this.rejectQueuedTurns(
+        'AGENT_PROCESS_TURN_FENCED',
+        'outcome_unknown fence',
+        execution.handle,
+        isManagedTxFence ? (entry) => entry.opts?.trafficPlane !== 'interactive_chat' : null,
+      )
     }
   },
 

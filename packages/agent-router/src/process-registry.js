@@ -237,7 +237,7 @@ export function createProcessRegistry({
   function ensureRunning(agentId, opts = undefined) {
     if (disposing) return Promise.reject(Object.assign(new Error('agent-router: process registry is disposing'), { code: 'AGENT_PROCESS_DRAINING' }))
     const policyStartup = resolveNativeToolPolicy === undefined ? undefined
-      : nativePolicyBinding.ensureIfBound(agentId, lifecycleSlots.get(agentId)?.processRef, routeGate)
+      : nativePolicyBinding.ensureIfBound(agentId, lifecycleSlots.get(agentId)?.processRef, routeGate, opts)
     if (policyStartup !== undefined) return policyStartup
     // B01 / C-007: the EMPTY -> STARTUP linearization point is synchronous
     // and precedes every asynchronous bootstrap step, including workspace
@@ -251,10 +251,13 @@ export function createProcessRegistry({
     }
     const initial = lifecycleSlots.get(agentId)
     if (initial?.state === 'READY') {
-      if (initial.processRef?.deliveryTransportFailed) return routeGate.ensureRunningForRoute(agentId).then(result => {
-        if (result.status === 'ready') return result.proc
-        throw Object.assign(new Error('transport generation is retiring'), { code: 'AGENT_PROCESS_REAPING' })
-      })
+      if (initial.processRef?.deliveryTransportFailed) {
+        const routeOpts = opts?.plane === undefined ? undefined : { plane: opts.plane }
+        return routeGate.ensureRunningForRoute(agentId, routeOpts).then(result => {
+          if (result.status === 'ready') return result.proc
+          throw Object.assign(new Error('transport generation is retiring'), { code: 'AGENT_PROCESS_REAPING' })
+        })
+      }
       if (!hasExactDeathEvidence(initial.processRef)) {
         log.log(`reuse process for ${agentId} (pid ${initial.processRef?.pid})`)
         return Promise.resolve(initial.processRef)

@@ -14,7 +14,10 @@ import { createProcessRegistry } from '../../src/process-registry.js'
 import { createRecoveryAdmission } from '../../src/reconciliation/admission.js'
 import { createProductSurfaceConversation } from '../../src/conversation/surface.js'
 import { lockedPrivateMutation } from '../../src/conversation/persistence.js'
-import { promptFenceError } from '../../src/process/state-machine.js'
+import { promptFenceError, envelopeCarrier, monotonicNowMs } from '../../src/process/state-machine.js'
+import { createDeliveryResilience } from '../../src/process/delivery-resilience.js'
+import { turnExecutionMethods } from '../../src/process/turn-execution.js'
+import { eventCorrelationMethods } from '../../src/process/event-correlation.js'
 
 function makeTempDir(prefix = 'chat-avail-') {
   return mkdtempSync(join(tmpdir(), prefix))
@@ -400,4 +403,103 @@ test('Corrupt Lock Bounded Recovery: lockedPrivateMutation rejects fresh corrupt
   utimesSync(lockFile, past, past)
   const result = lockedPrivateMutation(target, () => 'recovered-ok', { staleLockMs: 1_000 })
   assert.equal(result, 'recovered-ok')
+})
+
+test('Pre-Admission Pipe Failure Auto-Recovery: session/prepare write EPIPE and stdin-not-writable retire broken child and succeed on fresh generation', async (t) => {
+  const dir = makeTempDir('chat-epipe-')
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+
+  for (const errCode of ['AGENT_PROCESS_PROMPT_WRITE_FAILED', 'AGENT_PROCESS_STDIN_NOT_WRITABLE']) {
+    const resilience = createDeliveryResilience({
+      log: { log() {}, warn() {}, error() {} },
+      deadLetterDirectory: dir,
+      transportRetry: { baseDelayMs: 1, sleep: async () => {} },
+    })
+    let gen = 0
+    let retiredGen1 = false
+    const acquire = async () => {
+      gen += 1
+      const currentGen = gen
+      return {
+        processGeneration: currentGen,
+        pid: 40000 + currentGen,
+        state: 'READY',
+        exit: undefined,
+        turnInFlight: false,
+        executions: new Map(),
+        async prepareDelivery() {
+          if (currentGen === 1) {
+            const err = envelopeCarrier('failed', null, errCode,
+              'stdin write for session/prepare failed (agent agt_build-in-public-agent): write EPIPE',
+              { source: 'prompt_write_failed', deliveryPreparation: true })
+            throw err
+          }
+          return { version: 1, ready: true, sessionId: 'main' }
+        },
+        async shutdown() {
+          if (currentGen === 1) retiredGen1 = true
+          this.state = 'EXITED'
+          this.exit = { code: null, signal: 'SIGKILL' }
+        },
+      }
+    }
+    const result = await resilience.run({
+      agentId: 'agt_build-in-public-agent',
+      route: { routeRef: 'primary' },
+      sessionId: 'main',
+      message: 'hello build in public',
+      opts: { trafficPlane: 'interactive_chat', conversationSource: { requestId: 'req-epipe' } },
+      deadlineMono: monotonicNowMs() + 5000,
+      acquire,
+      onAcquired() {},
+      invoke: async (proc) => ({ accepted: true, gen: proc.processGeneration }),
+    })
+    assert.equal(retiredGen1, true, `${errCode}: broken generation 1 must be retired`)
+    assert.equal(result.accepted, true, `${errCode}: retry on generation 2 must succeed`)
+    assert.equal(result.gen, 2)
+  }
+})
+
+test('In-Process Queue Non-Interference: managed_tx outcome_unknown fence never rejects or blocks interactive_chat in turnQueueEntries', async () => {
+  const store = new TurnReconciliationStore()
+  const mtxHandle = store.mintTurnExecution({
+    agentId: 'main',
+    processGeneration: 1,
+    sessionId: 'wf-run-q',
+    trafficPlane: 'managed_tx',
+  })
+  store.markAdmitted(mtxHandle, { eventWatermarkSeq: 0, promptRequestId: 'p-q', deadlineAtWallMs: Date.now() + 5000 })
+  store.markOutcomeUnknown(mtxHandle, { source: 'timeout', missingEvidence: ['exact_terminal'] })
+
+  const dispatched = []
+  const fakeProc = Object.assign({}, turnExecutionMethods, eventCorrelationMethods, {
+    agentId: 'main',
+    state: 'READY',
+    store,
+    activeUnknownFences: new Map(),
+    activeUnknownFence: null,
+    turnInFlight: true,
+    turnQueueEntries: [],
+    queuedPromptBytes: 0,
+    auditBounded() {},
+    async runPromptExecution(entry) {
+      dispatched.push({ plane: entry.opts?.trafficPlane, text: entry.text })
+      entry.resolve({ ok: true, text: entry.text })
+    },
+  })
+
+  // Enqueue one managed_tx turn and one interactive_chat turn while turnInFlight=true
+  const mtxPromise = fakeProc.enqueuePromptExecution('turn', 'wf-run-q', 'bg', { trafficPlane: 'managed_tx' })
+  const chatPromise = fakeProc.enqueuePromptExecution('turn', 'main', 'hi human', { trafficPlane: 'interactive_chat' })
+
+  // Installing the managed_tx unknown fence rejects the queued managed_tx turn, NOT the interactive_chat turn
+  fakeProc.installUnknownFence({ handle: mtxHandle, sessionId: 'wf-run-q' })
+  await assert.rejects(() => mtxPromise, (err) => err?.code === 'AGENT_PROCESS_TURN_FENCED')
+
+  // Once in-flight slot frees, drainTurnQueue dispatches the queued interactive_chat turn cleanly
+  fakeProc.turnInFlight = false
+  fakeProc.drainTurnQueue()
+  const chatRes = await chatPromise
+  assert.deepEqual(chatRes, { ok: true, text: 'hi human' })
+  assert.deepEqual(dispatched, [{ plane: 'interactive_chat', text: 'hi human' }])
 })
