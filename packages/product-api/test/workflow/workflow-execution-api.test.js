@@ -537,14 +537,14 @@ test('Phase 3 unified SERVICE ingress: paired SERVICE gate covers kicks, wakes, 
   assert.equal(followupAccepted[0].service.clientId, SVC_CLIENT)
   assert.equal(baseAccess.calls.ownerWakes.length, 1)
 
-  // Deprecated alias /owner-assistance-followups remains compatible during rollout.
-  const aliasFollowup = await call(base, '/workflow-execution/owner-assistance-followups', {
+  // Retired /owner-assistance-followups route is gone (404); all Owner notifications use /owner-assistance-wakes.
+  const retiredFollowup = await call(base, '/workflow-execution/owner-assistance-followups', {
     token: SVC_TOKEN,
     method: 'POST',
     body: { ...followupBody, round: 2 },
   })
-  assert.equal(aliasFollowup.status, 200)
-  assert.equal(followupAccepted.length, 2)
+  assert.equal(retiredFollowup.status, 404)
+  assert.equal(followupAccepted.length, 1)
 })
 
 test('Phase 3 unified /owner-assistance-wakes fails closed (503) for OWNER_FOLLOWUP when ownerFollowup seam is absent', async (t) => {

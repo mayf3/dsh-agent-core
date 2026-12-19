@@ -203,27 +203,6 @@ export async function handleWorkflowExecutionRequest({
   ownerFollowupHandler = handleOwnerAssistanceFollowupRequest,
 }) {
   const path = url.pathname.replace(/\/+$/, '') || url.pathname
-  // CTR-OF-004: the restricted Owner follow-up ingress keeps its own
-  // fail-closed handler (configuration, verifier, durable acceptance, exact
-  // Svc identity); it never falls back to the legacy wake route.
-  if (path === '/workflow-execution/owner-assistance-followups') {
-    const seam = ownerFollowup ?? access?.ownerFollowup ?? null
-    if (typeof ownerFollowupHandler !== 'function') {
-      throw new HttpError(503, 'not_ready', 'owner follow-up handler is unavailable')
-    }
-    const response = await ownerFollowupHandler({
-      req,
-      url,
-      verifier,
-      config: seam?.config ?? null,
-      accept: seam?.accept ?? null,
-    })
-    if (response === null || typeof response !== 'object'
-      || !Number.isInteger(response.status) || response.body === undefined) {
-      throw new HttpError(503, 'not_ready', 'owner follow-up handler returned no response')
-    }
-    return response
-  }
   // WPB R2-A port：due-wake 先于 Bearer 闸（自带 loopback+digest 鉴权，no-payload）。
   if (req.method === 'POST' && url.pathname === WORKFLOW_DUE_WAKE_PATH) {
     return handleWorkflowDueWakeRequest({ req, url, access, wakeTokenSha256 })

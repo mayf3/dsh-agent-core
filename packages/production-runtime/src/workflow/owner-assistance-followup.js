@@ -479,3 +479,150 @@ export async function wakeDomainOwnerAssistanceInitial({
     }
   }
 }
+
+/**
+ * Unified Owner follow-up prompt delivered through the same `router.deliver`
+ * main-session channel as the initial Owner assistance wake.
+ */
+export function buildOwnerAssistanceFollowupMessage({
+  workflowInstanceId,
+  nodeVisitId,
+  assistanceCaseId,
+  round,
+  reason,
+}) {
+  return [
+    '[WORKFLOW_OWNER_FOLLOWUP]',
+    `Workflow ${workflowInstanceId} node visit ${nodeVisitId} is still OWNER_PENDING (follow-up round ${round}, reason: ${reason ?? 'RECHECK'}).`,
+    `Assistance case: ${assistanceCaseId}.`,
+    'You are the current Domain Owner. Re-read authoritative case state first using workflow_assistance_read detail and owner_inbox; never infer authority, cohort, or status from this follow-up message.',
+    'If the case is already resolved or no longer assigned to you, stop without mutating workflow state.',
+    'Otherwise act on the authoritative case detail: follow any active governance binding, classify/accept managed routing via workflow_assistance_action when supported, or use workflow_assistance_action resolve if you can remove the blocker.',
+    'Do not claim workflow completion unless the authoritative workflow transition/receipt says so.',
+  ].join('\n')
+}
+
+/**
+ * Unified production delivery for `OWNER_FOLLOWUP` packets: resolves the
+ * current Domain Owner dynamically via `principalAccess` (exact same live
+ * resolution path as initial wake — no static ownerChannels registry), checks
+ * idempotent reuse via `router.resolveCallerCorrelation`, and delivers into
+ * the Owner Agent's canonical `main` session via `router.deliver`.
+ */
+export async function deliverOwnerAssistanceFollowup({
+  router,
+  principalAccess,
+  pollerAgentId,
+  packet,
+  requestId,
+  requestDigest,
+}) {
+  const canonicalCaseId = canonicalUuid(packet?.assistanceCaseId)
+  if (canonicalCaseId === undefined) {
+    return { ok: false, status: 400, code: 'invalid_arguments', detail: 'assistanceCaseId must be a canonical UUID' }
+  }
+  const ownerPrincipalId = canonicalUuid(packet?.ownerPrincipalId)
+  if (ownerPrincipalId === undefined) {
+    return { ok: false, status: 400, code: 'invalid_arguments', detail: 'ownerPrincipalId must be a canonical UUID' }
+  }
+  if (typeof principalAccess?.handlers?.agent_resolve_principal?.resolve !== 'function') {
+    return { ok: false, status: 503, code: 'owner_resolution_unavailable', detail: 'principal resolution is unavailable' }
+  }
+
+  let resolved
+  try {
+    resolved = await principalAccess.handlers.agent_resolve_principal.resolve(
+      { principalId: ownerPrincipalId },
+      { callerAgentId: pollerAgentId },
+    )
+  } catch {
+    return { ok: false, status: 503, code: 'owner_resolution_unavailable', detail: 'principal resolution is unavailable' }
+  }
+  if (!plainObject(resolved) || resolved.ok !== true) {
+    const code = typeof resolved?.error?.code === 'string' && resolved.error.code !== ''
+      ? resolved.error.code
+      : 'owner_resolution_failed'
+    return { ok: false, status: 503, code, detail: resolved?.error?.detail }
+  }
+  const result = resolved.result
+  if (!plainObject(result) || typeof result.agentId !== 'string' || result.agentId === '') {
+    return { ok: false, status: 403, code: 'owner_resolution_invalid', detail: 'principal resolution returned no exact Agent' }
+  }
+  if (result.enabled === false || result.disabled === true || result.status === 'disabled') {
+    return { ok: false, status: 403, code: 'owner_principal_disabled', detail: 'resolved Owner Agent is disabled' }
+  }
+  const ownerAgentId = result.agentId
+  if (ownerAgentId === pollerAgentId) {
+    return { ok: false, status: 403, code: 'owner_channel_invalid', detail: 'the resolver caller cannot be the delegated Owner target' }
+  }
+
+  const key = typeof requestId === 'string' && requestId !== ''
+    ? requestId
+    : ownerFollowupRequestId(packet)
+  const digest = typeof requestDigest === 'string' && requestDigest !== ''
+    ? requestDigest
+    : ownerFollowupRequestDigest(packet)
+  const correlation = ownerAssistanceWakeCorrelation(canonicalCaseId)
+
+  const inspect = () => {
+    if (typeof router?.resolveCallerCorrelation !== 'function') {
+      return {
+        action: 'reject',
+        code: 'owner_wake_reconciliation_unavailable',
+        detail: 'router correlation readback is unavailable',
+      }
+    }
+    let record
+    try {
+      record = router.resolveCallerCorrelation({ requestId: key })
+    } catch (error) {
+      return {
+        action: 'reject',
+        code: 'owner_wake_record_unverifiable',
+        detail: String(error?.message ?? error).slice(0, 200),
+      }
+    }
+    return classifyOwnerAssistanceWakeReuse({ record, requestId: key, ownerAgentId, sessionMode: 'main' })
+  }
+
+  const before = inspect()
+  if (before.action === 'reuse') {
+    return { ok: true, accepted: true, requestId: key, requestDigest: digest, ownerAgentId, reused: true }
+  }
+  if (before.action === 'reject') {
+    return { ok: false, status: 503, code: before.code, detail: before.detail }
+  }
+
+  if (typeof router?.deliver !== 'function') {
+    return { ok: false, status: 503, code: 'router_unavailable', detail: 'agent router deliver seam is unavailable' }
+  }
+
+  const message = buildOwnerAssistanceFollowupMessage({
+    workflowInstanceId: packet.workflowInstanceId,
+    nodeVisitId: packet.nodeVisitId,
+    assistanceCaseId: canonicalCaseId,
+    round: packet.round,
+    reason: packet.reason,
+  })
+  try {
+    await router.deliver(
+      { requestId: key, agentId: ownerAgentId, sessionMode: 'main', message },
+      { messageOrigin: Object.freeze({ kind: 'inter_agent', sourceAgentId: pollerAgentId, correlation }) },
+    )
+    return { ok: true, accepted: true, requestId: key, requestDigest: digest, ownerAgentId }
+  } catch (error) {
+    const after = inspect()
+    if (after.action === 'reuse') {
+      return { ok: true, accepted: true, requestId: key, requestDigest: digest, ownerAgentId, reused: true }
+    }
+    if (after.action === 'reject') {
+      return { ok: false, status: 503, code: after.code, detail: after.detail }
+    }
+    return {
+      ok: false,
+      status: 503,
+      code: typeof error?.code === 'string' && error.code !== '' ? error.code : 'owner_followup_delivery_failed',
+      detail: String(error?.message ?? error).slice(0, 200),
+    }
+  }
+}
