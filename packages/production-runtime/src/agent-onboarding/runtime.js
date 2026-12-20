@@ -7,10 +7,11 @@
  *   - feishu            (single shared bot: createChat + getAppInfo)
  *   - workspaceBootstrap (per-agent workspace directory + AGENTS.md)
  *   - router            (BindingStore via switchAgent + bindingsSnapshot)
+ *   - model overrides   (agent-model-overrides.json + routingConfig.publish())
  *   - native-conversation auth config (0600 atomic tmp+rename, validated via validateConfig)
  */
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { AGENTS_TEMPLATE } from '../../../workspace-bootstrap/src/index.js'
@@ -63,9 +64,12 @@ export function createAgentOnboardingHandlers({
   feishu,
   workspaceBootstrap,
   nativeConversationAuthConfigFile,
+  modelOverridesFile,
+  routingConfig,
   log,
 }) {
   let nativeConfigQueue = Promise.resolve()
+  let modelOverridesQueue = Promise.resolve()
 
   async function bindChatToAgent(agentId, chatId) {
     const ensured = await workspaceBootstrap.ensure(agentId)
@@ -224,6 +228,93 @@ export function createAgentOnboardingHandlers({
       }
     },
 
+    async register_model_route(args) {
+      const run = modelOverridesQueue.then(async () => {
+        try {
+          const agentId = requireNonEmptyString(args?.agentId, 'agentId')
+          const primary = typeof args?.primary === 'string' && args.primary.trim() !== ''
+            ? args.primary.trim()
+            : 'luna'
+          const fallbacks = Array.isArray(args?.fallbacks)
+            ? args.fallbacks.filter((k) => typeof k === 'string' && k.trim() !== '').map((k) => k.trim())
+            : []
+          resolveEnabledAgent(definition, agentId)
+
+          if (typeof modelOverridesFile !== 'string' || modelOverridesFile.trim() === '') {
+            return err('config_unavailable', 'agent-model-overrides.json path is not configured')
+          }
+          if (!existsSync(modelOverridesFile)) {
+            return err('config_unavailable', `model overrides file not found: ${modelOverridesFile}`)
+          }
+
+          const fileMode = statSync(modelOverridesFile).mode & 0o777
+          const raw = readFileSync(modelOverridesFile, 'utf8')
+          const doc = JSON.parse(raw)
+          if (doc === null || typeof doc !== 'object' || Array.isArray(doc)) {
+            return err('config_unavailable', 'model overrides file must be a JSON object')
+          }
+          const catalog = doc.routeCatalog && typeof doc.routeCatalog === 'object' ? doc.routeCatalog : {}
+          if (!Object.hasOwn(catalog, primary)) {
+            return err('validation_error', `unknown primary route ${JSON.stringify(primary)} (not in routeCatalog)`)
+          }
+          for (const fb of fallbacks) {
+            if (!Object.hasOwn(catalog, fb)) {
+              return err('validation_error', `unknown fallback route ${JSON.stringify(fb)} (not in routeCatalog)`)
+            }
+          }
+          if (doc.overrides === undefined || doc.overrides === null || typeof doc.overrides !== 'object' || Array.isArray(doc.overrides)) {
+            doc.overrides = {}
+          }
+
+          const desired = { model: { fallbacks, primary } }
+          const existing = doc.overrides[agentId]
+          const unchanged = existing !== undefined
+            && existing?.model?.primary === primary
+            && Array.isArray(existing?.model?.fallbacks)
+            && existing.model.fallbacks.length === fallbacks.length
+            && existing.model.fallbacks.every((v, i) => v === fallbacks[i])
+
+          if (!unchanged) {
+            doc.overrides[agentId] = desired
+            const tmp = `${modelOverridesFile}.tmp.${process.pid}.${Date.now()}`
+            try {
+              await writeFile(tmp, `${JSON.stringify(doc, null, 2)}\n`, { encoding: 'utf8', mode: fileMode })
+              await rename(tmp, modelOverridesFile)
+            } catch (writeError) {
+              await rm(tmp, { force: true }).catch(() => {})
+              throw writeError
+            }
+          }
+
+          let publishDecision = null
+          if (typeof routingConfig?.publish === 'function') {
+            const event = routingConfig.publish()
+            publishDecision = event?.decision ?? null
+          }
+
+          log?.log?.(`[agent-onboarding] registered model route ${agentId} -> ${primary} (unchanged=${unchanged}, publish=${publishDecision})`)
+          return {
+            ok: true,
+            result: {
+              agentId,
+              primary,
+              fallbacks,
+              added: existing === undefined,
+              updated: !unchanged,
+              publishDecision,
+            },
+          }
+        } catch (error) {
+          if (error?.code === 'invalid_arguments' || error?.code === 'agent_not_found') {
+            return err(error.code, error.message)
+          }
+          return err('validation_error', error?.message ?? 'failed to register model route')
+        }
+      })
+      modelOverridesQueue = run.then(() => undefined, () => undefined)
+      return run
+    },
+
     async register_native_conversation_target(args) {
       const run = nativeConfigQueue.then(async () => {
         try {
@@ -339,6 +430,8 @@ export function mountAgentOnboardingRuntime({
   feishu,
   workspaceBootstrap,
   nativeConversationAuthConfigFile,
+  modelOverridesFile,
+  routingConfig,
   log,
 }) {
   const handlers = createAgentOnboardingHandlers({
@@ -347,6 +440,8 @@ export function mountAgentOnboardingRuntime({
     feishu,
     workspaceBootstrap,
     nativeConversationAuthConfigFile,
+    modelOverridesFile,
+    routingConfig,
     log,
   })
   ctx.provide('agentOnboardingAccess', { handlers })

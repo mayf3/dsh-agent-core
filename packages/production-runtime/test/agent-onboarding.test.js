@@ -273,3 +273,75 @@ test('onboarding fails closed for unknown/disabled agents, offline Feishu, and u
   assert.equal(offlineRes.ok, false)
   assert.equal(offlineRes.error.code, 'feishu_unavailable')
 })
+
+test('register_model_route atomically writes luna override, preserves mode, hot-publishes, and rejects unknown routes', async () => {
+  const { root, definitionWrite, definition, router, workspaceBootstrap, nativeConfigFile } = await makeHarness()
+  const modelOverridesFile = join(root, 'agent-model-overrides.json')
+  writeFileSync(modelOverridesFile, `${JSON.stringify({
+    version: 1,
+    routeCatalog: {
+      luna: { model: 'gpt-5.6-luna', provider: 'openai-codex', routeKind: 'subscription' },
+    },
+    overrides: {
+      'agt_hr-agent': { model: { fallbacks: [], primary: 'luna' } },
+    },
+  }, null, 2)}\n`, { mode: 0o640 })
+
+  const publishCalls = []
+  const routingConfig = {
+    publish: () => {
+      publishCalls.push(definition.listAgents().map((a) => a.id))
+      return { decision: 'activated' }
+    },
+  }
+  const onboarding = createAgentOnboardingHandlers({
+    definition,
+    router,
+    feishu: undefined,
+    workspaceBootstrap,
+    nativeConversationAuthConfigFile: nativeConfigFile,
+    modelOverridesFile,
+    routingConfig,
+    log: { log: () => {}, warn: () => {}, error: () => {} },
+  })['agent.onboarding']
+
+  const created = await definitionWrite.create({
+    agentId: 'agt_hardware-engineer',
+    name: '硬件与嵌入式工程师',
+  })
+  assert.equal(created.ok, true)
+
+  // Unknown route rejected fail-closed
+  const badRoute = await onboarding.register_model_route({
+    agentId: 'agt_hardware-engineer',
+    primary: 'does_not_exist',
+  })
+  assert.equal(badRoute.ok, false)
+  assert.equal(badRoute.error.code, 'validation_error')
+  assert.equal(publishCalls.length, 0)
+
+  // Default luna route written and hot-published
+  const ok = await onboarding.register_model_route({
+    agentId: 'agt_hardware-engineer',
+  })
+  assert.equal(ok.ok, true)
+  assert.equal(ok.result.primary, 'luna')
+  assert.equal(ok.result.added, true)
+  assert.equal(ok.result.updated, true)
+  assert.equal(ok.result.publishDecision, 'activated')
+  assert.equal(publishCalls.length, 1)
+  assert.ok(publishCalls[0].includes('agt_hardware-engineer'))
+  assert.equal(statSync(modelOverridesFile).mode & 0o777, 0o640)
+
+  const doc = JSON.parse(readFileSync(modelOverridesFile, 'utf8'))
+  assert.deepEqual(doc.overrides['agt_hardware-engineer'], { model: { fallbacks: [], primary: 'luna' } })
+
+  // Idempotent second call
+  const again = await onboarding.register_model_route({
+    agentId: 'agt_hardware-engineer',
+    primary: 'luna',
+  })
+  assert.equal(again.ok, true)
+  assert.equal(again.result.added, false)
+  assert.equal(again.result.updated, false)
+})

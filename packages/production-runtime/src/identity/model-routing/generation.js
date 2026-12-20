@@ -5,7 +5,9 @@ import { validateCapturedModelOverrides } from './validator.js'
 import { captureRoutingInputs, immutable, targetClosure } from './inputs.js'
 
 export function createRoutingConfigRuntime({ file, registeredAgentIds, readContext, log = {}, beforeActivate }) {
-  const registered = immutable([...registeredAgentIds].sort())
+  const resolveRegistered = () => immutable(
+    [...(typeof registeredAgentIds === 'function' ? registeredAgentIds() : registeredAgentIds)].sort(),
+  )
   let active = null
   let publication = null
   let sequence = 0
@@ -34,7 +36,7 @@ export function createRoutingConfigRuntime({ file, registeredAgentIds, readConte
       decision: closed ? 'closed' : 'superseded' }))
   }
 
-  function commit(candidate, ticket) {
+  function commit(candidate, ticket, registered) {
     let validated
     try {
       validated = validateCapturedModelOverrides(candidate, registered, candidate.context.options ?? {})
@@ -55,6 +57,7 @@ export function createRoutingConfigRuntime({ file, registeredAgentIds, readConte
   function refresh(force = false) {
     if (closed) throw Object.assign(invalid('routing runtime lifecycle ended'), { configGeneration: observation('refuse') })
     const ticket = ++sequence
+    const registered = resolveRegistered()
     let candidate
     try {
       candidate = captureRoutingInputs(file, registered, readContext)
@@ -66,7 +69,7 @@ export function createRoutingConfigRuntime({ file, registeredAgentIds, readConte
       return emit(observation('rejected'))
     }
     if (ticket !== sequence || closed) return superseded(candidate.candidateId)
-    if (force || publication?.candidate.candidateId !== candidate.candidateId) return commit(candidate, ticket)
+    if (force || publication?.candidate.candidateId !== candidate.candidateId) return commit(candidate, ticket, registered)
   }
 
   function resolveChain(agentId) {

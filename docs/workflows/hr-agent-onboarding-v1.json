@@ -65,7 +65,7 @@
       "node_type": "NORMAL",
       "assignee_ref_type": "WORKFLOW_CREATOR",
       "primary_advance_transition_key": "complete_provisioning",
-      "instructions": "按顺序执行（全部幂等）：\n1) 调用 agent_definition_write(create, { agentId, name: display_name, description: role_summary }) 写入 agents.json 并热重载；\n2) 调用 agent_onboarding(create_feishu_group_and_bind, { agentId, groupName: feishu_group_name, description: role_summary }) 使用统一飞书机器人拉群、初始化 workspace 目录并热写入 bindings.json；\n3) 调用 agent_onboarding(seed_workspace_agents_md, { agentId, content: responsibilities }) 写入岗位 AGENTS.md；\n4) 确认 Auth principal_id 与 MachineClient 凭据已由 ensureAgentCredential 签发；\n5) 调用 agent_onboarding(register_native_conversation_target, { agentId, principalId, bindingId }) 热注册个人工作台白名单（无需重启）；\n6) 同步更新 HR employees.json 花名册。"
+      "instructions": "按顺序执行（全部幂等）：\n1) 调用 agent_definition_write(create, { agentId, name: display_name, description: role_summary }) 写入 agents.json 并热重载；\n2) 调用 agent_onboarding(create_feishu_group_and_bind, { agentId, groupName: feishu_group_name, description: role_summary }) 使用统一飞书机器人拉群、初始化 workspace 目录并热写入 bindings.json；\n3) 调用 agent_onboarding(seed_workspace_agents_md, { agentId, content: responsibilities }) 写入岗位 AGENTS.md；\n4) 调用 agent_onboarding(register_model_route, { agentId, primary: \"luna\" }) 写入 agent-model-overrides.json 并热发布 routingConfig（避免冷启动 initialize_provider_unavailable）；\n5) 确认 Auth principal_id 与 MachineClient 凭据已由 ensureAgentCredential 签发；\n6) 调用 agent_onboarding(register_native_conversation_target, { agentId, principalId, bindingId }) 热注册个人工作台白名单（无需重启）；\n7) 同步更新 HR 花名册 employees.json（明确写入位置并回读确认）。"
     },
     {
       "node_key": "verify_and_handoff",

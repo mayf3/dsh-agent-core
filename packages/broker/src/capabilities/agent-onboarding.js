@@ -104,6 +104,26 @@ export const agentOnboardingManifest = withTransportErrors({
       errors: ['invalid_arguments', 'agent_not_found', 'already_exists', 'validation_error'],
     },
     {
+      name: 'register_model_route',
+      description:
+        'Idempotently register the agent\'s model route override (default primary: "luna") in agent-model-overrides.json ' +
+        'and hot-publish routingConfig so the agent can start immediately without restart.',
+      arguments: {
+        properties: {
+          agentId: { type: 'string', description: 'Target agent agt_* id (must exist and be enabled).' },
+          primary: { type: 'string', description: 'Primary route key from routeCatalog (default "luna").' },
+          fallbacks: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'Optional fallback route keys from routeCatalog (default []).',
+          },
+        },
+        required: ['agentId'],
+      },
+      result: { type: 'json' },
+      errors: ['invalid_arguments', 'agent_not_found', 'config_unavailable', 'validation_error'],
+    },
+    {
       name: 'register_native_conversation_target',
       description:
         'Idempotently register the agent into native-conversation.json so Personal Workbench can dispatch to it without restart.',

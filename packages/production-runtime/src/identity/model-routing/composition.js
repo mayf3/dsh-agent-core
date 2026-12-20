@@ -25,7 +25,7 @@ export function composeRoutingConfig({ layout, opts, definition, agentProfile, l
     } }
   }
   const runtime = createRoutingConfigRuntime({
-    file, registeredAgentIds: definition.listAgents().map(agent => agent.id), readContext, log,
+    file, registeredAgentIds: () => definition.listAgents().map(agent => agent.id), readContext, log,
   })
   const context = readContext()
   log.log(`global model route: ${context.globalRoute.provider}/${context.globalRoute.model} (source=${context.layers.source})`)

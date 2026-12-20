@@ -354,7 +354,7 @@ export async function composeProductionRuntime(options = {}) {
 
   await mountWebsiteInquiryRuntime({ ctx, config: opts.websiteInquiry, router, definition, workspaceBootstrap })
   mountConversationRuntime(ctx,{layout,router,definition,config:productApiCfg.conversation})
-  mountAgentOnboardingRuntime({ ctx, definition, router, feishu, workspaceBootstrap, nativeConversationAuthConfigFile: productApiCfg.conversation?.authConfigFile, log })
+  mountAgentOnboardingRuntime({ ctx, definition, router, feishu, workspaceBootstrap, nativeConversationAuthConfigFile: productApiCfg.conversation?.authConfigFile, modelOverridesFile, routingConfig, log })
   installOwnerInquiry({ ctx, layout, definition, harness: opts.ownerInquiryHarness,
     gate: inquiryWindow, workspaceBootstrap, resolveProcessConfig })
   const productApi = applyProductApi(ctx, {
