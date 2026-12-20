@@ -64,6 +64,7 @@ export function mountBrokerGateway({ ctx, credentialsFile, authServiceOrigin, au
     ...(auditDenial === undefined ? {} : { auditDenial }),
     resolveLocalHandlers: () => ({
       ...(ctx.get('agentDefinitionAccess')?.handlers ?? {}),
+      ...(ctx.get('agentOnboardingAccess')?.handlers ?? {}),
       ...(ctx.get('selfServiceSchedulerAccess')?.handlers ?? {}),
       ...(ctx.get('selfOpsAccess')?.handlers ?? {}),
       ...(ctx.get('agentSessionMessagingAccess')?.handlers ?? {}),

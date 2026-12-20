@@ -57,7 +57,7 @@ import { manifest as calculatorManifest, handlers as calculatorHandlers } from '
 import {
   forumManifests, forumNormalManifests, forumModeratorManifests, workflowManifests, workflowDefinitionReadManifest,
   workflowAssistanceManifests, workflowCurrentTaskInputManifest, workflowCurrentTaskBodyCompleteManifest, okrManifests,
-  agentDefinitionManifests, schedulerManifests, selfOpsManifests, developmentExecuteManifest,
+  agentDefinitionManifests, agentOnboardingManifests, schedulerManifests, selfOpsManifests, developmentExecuteManifest,
   agentSessionMessagingManifests,
   agentPrincipalResolutionManifests, agentPrincipalReverseResolutionManifests, agentDirectoryManifests,
   workflowHumanPrincipalProjectionManifests, executionHistoryManifests, lifeWorkbenchManifests,
@@ -98,6 +98,7 @@ export const DEFAULT_MANIFESTS = [
   ...workflowAssistanceManifests,
   ...okrManifests,
   ...agentDefinitionManifests,
+  ...agentOnboardingManifests,
   ...schedulerManifests,
   ...selfOpsManifests,
   developmentExecuteManifest,

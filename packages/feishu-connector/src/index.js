@@ -348,6 +348,20 @@ export function buildFeishuHandle({ channel, cfg, log, connect }) {
     setIngressGate(fn) {
       cfg.ingressGate = typeof fn === 'function' ? fn : cfg.ingressGate
     },
+    /** Create a Feishu group chat via the underlying @larksuite/channel SDK. */
+    async createChat(opts) {
+      if (typeof channel.createChat !== 'function') {
+        throw new Error('feishu-connector: createChat is not supported by channel')
+      }
+      return channel.createChat(opts)
+    },
+    /** Fetch app metadata (e.g. ownerId) via the underlying @larksuite/channel SDK. */
+    async getAppInfo(opts) {
+      if (typeof channel.getAppInfo !== 'function') {
+        throw new Error('feishu-connector: getAppInfo is not supported by channel')
+      }
+      return channel.getAppInfo(opts)
+    },
     // keep a reference so callers can inspect the channel
     _channel: channel,
   }

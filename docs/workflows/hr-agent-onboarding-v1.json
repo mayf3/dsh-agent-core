@@ -1,0 +1,125 @@
+{
+  "definitionKey": "hr-agent-onboarding-v1",
+  "displayName": "新员工（Agent）入职与建群上线流程 v1",
+  "description": "由 HR 主导的标准新 Agent 入职工作流：查重与起草岗位 JD -> 老板审批 -> Agent Core 建档与 Auth 签发凭据 -> 单机器人拉飞书专属群并热绑定目录 -> 同步个人工作台白名单与 HR 花名册 -> 双端只读首测验收。",
+  "semanticModelVersion": 3,
+  "contextSchema": {
+    "type": "object",
+    "required": ["agent_id", "display_name", "role_summary", "responsibilities", "feishu_group_name"],
+    "properties": {
+      "agent_id": {
+        "type": "string",
+        "pattern": "^agt_[A-Za-z0-9_-]+$",
+        "description": "拟创建的新 Agent 唯一 ID，例如 agt_hardware-engineer"
+      },
+      "display_name": {
+        "type": "string",
+        "description": "新 Agent 展示名称，例如 硬件与嵌入式工程师"
+      },
+      "role_summary": {
+        "type": "string",
+        "description": "一句话岗位定位（写入 agents.json description）"
+      },
+      "responsibilities": {
+        "type": "string",
+        "description": "完整岗位职责、边界与工作规范（写入 workspace/AGENTS.md）"
+      },
+      "feishu_group_name": {
+        "type": "string",
+        "description": "飞书专属群名称，例如 硬件与嵌入式工程师"
+      },
+      "department": {
+        "type": "string",
+        "description": "所属部门（写入 HR employees.json）"
+      },
+      "covered_tasks": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "首批承接的个人工作台任务标题或方向"
+      }
+    }
+  },
+  "nodes": [
+    {
+      "node_key": "hr_intake_and_jd",
+      "display_name": "1. HR 查重与岗位建档草案",
+      "order_index": 1,
+      "node_type": "DRAFT",
+      "assignee_ref_type": "WORKFLOW_CREATOR",
+      "primary_advance_transition_key": "submit_for_owner_approval",
+      "instructions": "调用 agent_definition_read(list) 确认拟建 agent_id 与现有 88+ 个 Agent 不冲突、职责不重叠；核对岗位 JD、边界与飞书群名后提交老板审批。"
+    },
+    {
+      "node_key": "owner_approval",
+      "display_name": "2. 老板审批（建岗与建群授权）",
+      "order_index": 2,
+      "node_type": "TASK",
+      "assignee_ref_type": "DOMAIN_OWNER",
+      "primary_advance_transition_key": "approve_onboarding",
+      "instructions": "请老板确认新 Agent 的 agent_id、岗位职责边界与飞书群名。批准后进入自动建档、签发凭据、拉群绑定与上线阶段；如需调整可退回 HR 修改。"
+    },
+    {
+      "node_key": "provision_core_and_feishu",
+      "display_name": "3. Agent Core 建档、拉群绑定与工作台注册",
+      "order_index": 3,
+      "node_type": "NORMAL",
+      "assignee_ref_type": "WORKFLOW_CREATOR",
+      "primary_advance_transition_key": "complete_provisioning",
+      "instructions": "按顺序执行（全部幂等）：\n1) 调用 agent_definition_write(create, { agentId, name: display_name, description: role_summary }) 写入 agents.json 并热重载；\n2) 调用 agent_onboarding(create_feishu_group_and_bind, { agentId, groupName: feishu_group_name, description: role_summary }) 使用统一飞书机器人拉群、初始化 workspace 目录并热写入 bindings.json；\n3) 调用 agent_onboarding(seed_workspace_agents_md, { agentId, content: responsibilities }) 写入岗位 AGENTS.md；\n4) 确认 Auth principal_id 与 MachineClient 凭据已由 ensureAgentCredential 签发；\n5) 调用 agent_onboarding(register_native_conversation_target, { agentId, principalId, bindingId }) 热注册个人工作台白名单（无需重启）；\n6) 同步更新 HR employees.json 花名册。"
+    },
+    {
+      "node_key": "verify_and_handoff",
+      "display_name": "4. 双端只读首测与交付",
+      "order_index": 4,
+      "node_type": "NORMAL",
+      "assignee_ref_type": "WORKFLOW_CREATOR",
+      "primary_advance_transition_key": "finish_onboarding",
+      "instructions": "验证三项通过后完结：\n1) agent_definition_read(get, { agentId }) 返回 enabled；\n2) 飞书新群 bindingId 与 workspace 目录就绪；\n3) 个人工作台 /api/core/agents 可见该新 Agent 且只读首测可响应。输出入职回执（agent_id、chat_id、workspace_path、principal_id）。"
+    },
+    {
+      "node_key": "onboarded",
+      "display_name": "5. 已正式入职上线",
+      "order_index": 5,
+      "node_type": "TERMINAL",
+      "assignee_ref_type": "WORKFLOW_CREATOR",
+      "instructions": "新 Agent 已完成建档、建群绑定、工作台白名单注册与首测验收。"
+    }
+  ],
+  "transitions": [
+    {
+      "transition_key": "submit_for_owner_approval",
+      "display_name": "提交老板审批",
+      "source_node_key": "hr_intake_and_jd",
+      "target_node_key": "owner_approval",
+      "transition_effect": "ADVANCE"
+    },
+    {
+      "transition_key": "request_jd_revision",
+      "display_name": "退回 HR 修改 JD",
+      "source_node_key": "owner_approval",
+      "target_node_key": "hr_intake_and_jd",
+      "transition_effect": "RETURN"
+    },
+    {
+      "transition_key": "approve_onboarding",
+      "display_name": "批准并开始入职建群",
+      "source_node_key": "owner_approval",
+      "target_node_key": "provision_core_and_feishu",
+      "transition_effect": "ADVANCE"
+    },
+    {
+      "transition_key": "complete_provisioning",
+      "display_name": "完成建档拉群与注册，进入首测",
+      "source_node_key": "provision_core_and_feishu",
+      "target_node_key": "verify_and_handoff",
+      "transition_effect": "ADVANCE"
+    },
+    {
+      "transition_key": "finish_onboarding",
+      "display_name": "首测通过，正式上线",
+      "source_node_key": "verify_and_handoff",
+      "target_node_key": "onboarded",
+      "transition_effect": "TERMINATE"
+    }
+  ]
+}

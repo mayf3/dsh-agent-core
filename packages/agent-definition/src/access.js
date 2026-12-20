@@ -83,11 +83,18 @@ export function createDefinitionAccessHandlers({ configFile, definition }) {
 
   /** WRITE — allowed only when the broker gateway obtained the scope grant. */
   const write = {
-    /** create {name, description?} -> mint one stable agt_* id, persist. */
+    /** create {agentId?, name, description?} -> create agent with explicit or minted agt_* id, persist. */
     async create(args) {
       try {
         const name = validateString(args?.name, 'name')
-        const agent = await createAgentInConfig(configFile, { name, description: args?.description ?? null })
+        const id = args?.agentId === undefined || args?.agentId === null
+          ? undefined
+          : validateString(args.agentId, 'agentId')
+        const agent = await createAgentInConfig(configFile, {
+          ...(id === undefined ? {} : { id }),
+          name,
+          description: args?.description ?? null,
+        })
         refresh()
         return { ok: true, result: { agent } }
       } catch (error) {

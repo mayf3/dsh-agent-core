@@ -243,17 +243,24 @@ export function convertRegistryStore(store) {
 // else ever writes the config at runtime.
 
 /**
- * Create ONE new agent in the config: mint a fresh opaque `agt_` id and
- * append the record. The default is preserved (a config with no default yet
- * takes the new agent). Renaming later never changes the minted id.
+ * Create ONE new agent in the config: use the caller-supplied `agt_*` id
+ * when provided (rejecting duplicates with VALIDATION_ERROR) or mint a fresh
+ * opaque `agt_` id, and append the record. The default is preserved (a config
+ * with no default yet takes the new agent). Renaming later never changes the
+ * id.
  * @param {string} configFile
- * @param {{name:string, description?:string|null}} input
+ * @param {{id?:string, name:string, description?:string|null}} input
  * @returns {Promise<{id:string,name:string,description:string|null,disabled:boolean}>} the new agent.
  */
 export async function createAgentInConfig(configFile, input) {
   const doc = readDefinition(configFile) ?? { version: CONFIG_VERSION, defaultAgentId: null, agents: [] }
-  const record = normalizeAgentEntry({ ...input, id: generateAgentId() }, 'new agent')
+  const explicitId = input?.id !== undefined && input?.id !== null && input?.id !== ''
+  const candidateId = explicitId ? input.id : generateAgentId()
+  const record = normalizeAgentEntry({ name: input?.name, description: input?.description, id: candidateId }, 'new agent')
   if (doc.agents.some((a) => a.id === record.id)) {
+    if (explicitId) {
+      throw Object.assign(new Error(`agent-definition: duplicate agent id ${record.id}`), { code: 'VALIDATION_ERROR' })
+    }
     // Astronomically rare; retry once with a fresh id.
     return createAgentInConfig(configFile, input)
   }

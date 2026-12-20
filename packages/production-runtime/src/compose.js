@@ -49,6 +49,7 @@ import { mountWorkflowCapabilityRuntime } from './workflow/capability-runtime.js
 // WPB R2-A port（B3）：恢复失败观察者（gate5b-redacted-facts/v1，evidence-only）。
 import { createRecoveryFailureObserver, recoveryFailureExportConfig } from './recovery-failure-observer.js'
 import { mountConversationRuntime } from '../../product-api/src/conversation/runtime.js'
+import { mountAgentOnboardingRuntime } from './agent-onboarding/runtime.js'
 import { apply as applyProductApi } from '../../product-api/src/index.js'
 import { mountProductApiAdmission } from './identity/product-api-admission.js'
 import { Scheduler } from '../../scheduler/src/index.js'
@@ -353,6 +354,7 @@ export async function composeProductionRuntime(options = {}) {
 
   await mountWebsiteInquiryRuntime({ ctx, config: opts.websiteInquiry, router, definition, workspaceBootstrap })
   mountConversationRuntime(ctx,{layout,router,definition,config:productApiCfg.conversation})
+  mountAgentOnboardingRuntime({ ctx, definition, router, feishu, workspaceBootstrap, nativeConversationAuthConfigFile: productApiCfg.conversation?.authConfigFile, log })
   installOwnerInquiry({ ctx, layout, definition, harness: opts.ownerInquiryHarness,
     gate: inquiryWindow, workspaceBootstrap, resolveProcessConfig })
   const productApi = applyProductApi(ctx, {

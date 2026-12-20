@@ -88,9 +88,10 @@ export const agentDefinitionWriteManifest = withTransportErrors({
   operations: [
     {
       name: 'create',
-      description: 'Create a new Agent: mint ONE stable agt_* id and persist it into the config.',
+      description: 'Create a new Agent: use optional agt_* agentId or mint ONE stable agt_* id and persist it into the config.',
       arguments: {
         properties: {
+          agentId: { type: 'string', description: 'Optional explicit agt_* id (e.g. agt_hardware-engineer); omitted mints a random agt_* id.' },
           name: { type: 'string', description: 'Display name (renaming later never changes the id).' },
           description: { type: 'string', description: 'Optional display metadata.' },
         },
