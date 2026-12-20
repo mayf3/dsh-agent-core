@@ -16,6 +16,7 @@
  *   node scripts/production-runtime.mjs [--root <dir>] [--tick-ms N]
  *       [--concurrency N] [--catchup 0|1]
  *       [--website-inquiry-enabled true|false] [--website-inquiry-config <private file>]
+ *       [--conversation-config <private file>]
  *
  * Env (all optional; see compose.js for the full list):
  *   PRODUCTION_RUNTIME_ROOT   persistent root (default ~/.agent-core)
@@ -44,7 +45,8 @@ import { resolveProductionLayout } from './paths.js'
 import { composeProductionRuntime } from './compose.js'
 import { websiteInquiryStartupConfig } from './agent-session/website-inquiry/startup-config.js'
 import { createLaunchdAdapter } from './scheduler/deployment-launchd.js'
-import { isAbsolute } from 'node:path'
+import { existsSync } from 'node:fs'
+import { isAbsolute, join } from 'node:path'
 
 function argValue(args, name, fallback) {
   const idx = args.indexOf(name)
@@ -98,8 +100,15 @@ export async function runProductionRuntime(argv = process.argv.slice(2), process
 
   const websiteInquiry = websiteInquiryStartupConfig(argv)
   const ownerInquiryHarness = argValue(argv, '--owner-inquiry-harness', undefined)
+  const conversationConfigArg = argValue(argv, '--conversation-config', undefined)
+  const defaultConversationConfig = join(layout.root, 'config', 'native-conversation.json')
+  const conversationConfigFile = conversationConfigArg ?? (existsSync(defaultConversationConfig) ? defaultConversationConfig : undefined)
+  if (conversationConfigArg !== undefined && !isAbsolute(conversationConfigArg)) {
+    throw Object.assign(new Error('production-runtime: --conversation-config must be an absolute path'), { code: 'CONVERSATION_CONFIG_INVALID' })
+  }
+  const productApi = conversationConfigFile ? { conversation: { enabled: true, authConfigFile: conversationConfigFile } } : undefined
   const runtime = await compose({ layout, tickMs, concurrency, catchup, log, schedulerReadinessRequired: true,
-    websiteInquiry, ...(ownerInquiryHarness ? { ownerInquiryHarness } : {}) })
+    websiteInquiry, ...(ownerInquiryHarness ? { ownerInquiryHarness } : {}), ...(productApi ? { productApi } : {}) })
   await runtime.start()
 
   // Keep the event loop alive (the scheduler timer is unref'd by design).
