@@ -60,6 +60,9 @@ import { handleSchedulerRequest } from './scheduler-routes.js'
 import { handleSchedulerHealthRequest } from './scheduler-health-routes.js'
 import { createVoiceTranscriptionHandler } from './voice-transcription.js'
 import { mountOptionalHistory } from './history-mount.js'
+import { normalizeWechatAppIds, verifyWechatReferer } from './wechat-guard.js'
+
+export { normalizeWechatAppIds, verifyWechatReferer }
 
 /** Stable plugin name referenced by bundle patches. */
 export const name = 'product-api'
@@ -81,7 +84,7 @@ export const Config = z.object({
   host: z.string().default('127.0.0.1'),
   /** Bind port; `adb reverse tcp:<port> tcp:<port>` maps the emulator to it. */
   port: z.number().default(8787),
-  /** Product Surface channel tag (surfaceType). Fixed 'mobile' in Gate 1. */
+  /** Default Product Surface channel tag (surfaceType). Fixed 'mobile' in Gate 1. */
   channel: z.string().default('mobile'),
   /**
    * PRODUCT_API_AUTHENTICATION_V1 / MOBILE_SESSION_HISTORY_V1: the dedicated
@@ -102,6 +105,10 @@ export const Config = z.object({
     tailscaledSocket: z.string().default(''),
     whoisTimeoutMs: z.number().default(1500),
   }),
+  /** Optional list of allowed surface channels (e.g. ['mobile', 'wechat_miniprogram']). */
+  allowedChannels: z.array(z.string()).default([]),
+  /** Optional WeChat Mini Program AppID allowlist for wechat_miniprogram requests. */
+  wechatAppIds: z.array(z.string()).default([]),
 })
 
 /** JSON reply helper. */
@@ -128,6 +135,7 @@ function errorBody(code, message, source) {
 
 /** Map a Router/Agent-Definition error to the contract's HTTP status. */
 function httpStatusFor(error) {
+  if (error?.code === 'FORBIDDEN_CLIENT') return 403
   if (error?.code === 'AGENT_NOT_FOUND') return 404
   if (error?.code === 'BINDING_NOT_FOUND') return 404
   if (error?.code === 'VALIDATION_ERROR') return 400
@@ -174,11 +182,20 @@ function requireString(body, field) {
 export function apply(ctx, config = {}) {
   // Schema defaults are applied explicitly (a raw spread of the schema
   // object does not coerce defaults — same pattern as the router).
+  const defaultChannel = config.channel ?? 'mobile'
+  const allowedChannelSet = new Set(
+    Array.isArray(config.allowedChannels) && config.allowedChannels.length > 0
+      ? [defaultChannel, ...config.allowedChannels]
+      : [defaultChannel]
+  )
+  const wechatAppIdSet = new Set(normalizeWechatAppIds(config.wechatAppIds))
   const cfg = {
     enabled: config.enabled ?? true,
     host: config.host ?? '127.0.0.1',
     port: Number.isFinite(config.port) ? config.port : 8787,
-    channel: config.channel ?? 'mobile',
+    channel: defaultChannel,
+    allowedChannels: [...allowedChannelSet],
+    wechatAppIds: [...wechatAppIdSet],
   }
   const log = {
     log: (...args) => process.stderr.write(`[product-api] ${args.join(' ')}\n`),
@@ -202,12 +219,36 @@ export function apply(ctx, config = {}) {
    * invents a convention of its own (sibling packages talk through
    * services, not module imports).
    */
-  const ccIdFor = (surfaceId) => router.channelConversationId(cfg.channel, surfaceId)
+  const resolveChannel = (rawSurfaceType) => {
+    if (rawSurfaceType === undefined || rawSurfaceType === null || rawSurfaceType === '') {
+      return cfg.channel
+    }
+    if (typeof rawSurfaceType !== 'string' || !allowedChannelSet.has(rawSurfaceType)) {
+      throw Object.assign(new TypeError(`product-api: unsupported surfaceType: ${rawSurfaceType}`), {
+        code: 'VALIDATION_ERROR',
+      })
+    }
+    return rawSurfaceType
+  }
 
-  /** GET /v1/binding?surfaceId= — current Binding or 404. */
-  function getBinding(query) {
+  const enforceWechatGuard = (channel, headers) => {
+    if (channel === 'wechat_miniprogram' && wechatAppIdSet.size > 0) {
+      if (!verifyWechatReferer(headers, wechatAppIdSet)) {
+        throw Object.assign(new Error('product-api: WeChat Mini Program Referer not allowlisted'), {
+          code: 'FORBIDDEN_CLIENT',
+        })
+      }
+    }
+  }
+
+  const ccIdFor = (surfaceId, channel = cfg.channel) => router.channelConversationId(channel, surfaceId)
+
+  /** GET /v1/binding?surfaceId=[&surfaceType=] — current Binding or 404. */
+  function getBinding(query, headers) {
     const surfaceId = query?.get?.('surfaceId') ?? ''
-    const binding = router.getBinding(ccIdFor(surfaceId))
+    const channel = resolveChannel(query?.get?.('surfaceType'))
+    if (headers) enforceWechatGuard(channel, headers)
+    const binding = router.getBinding(ccIdFor(surfaceId, channel))
     if (binding === undefined) {
       throw Object.assign(new Error(`no binding for surface: ${surfaceId}`), { code: 'BINDING_NOT_FOUND' })
     }
@@ -221,30 +262,34 @@ export function apply(ctx, config = {}) {
    * sessionId: the Router's internal explicit-targetSession seam (DSH
    * switch tool) stays, but the Product API rejects it.
    */
-  async function switchAgent(body) {
+  async function switchAgent(body, headers) {
     const surfaceId = requireString(body, 'surfaceId')
     const targetAgentId = requireString(body, 'targetAgentId')
+    const channel = resolveChannel(body?.surfaceType)
+    if (headers) enforceWechatGuard(channel, headers)
     if (body?.sessionId !== undefined) {
       throw Object.assign(new TypeError('product-api: sessionId is not part of the Gate 1 switch-agent contract'), {
         code: 'VALIDATION_ERROR',
       })
     }
-    const binding = await router.switchAgent(ccIdFor(surfaceId), targetAgentId)
+    const binding = await router.switchAgent(ccIdFor(surfaceId, channel), targetAgentId)
     return binding
   }
 
   /** POST /v1/message — deliver into the surface's bound (agent, session). */
-  async function sendMessage(body) {
+  async function sendMessage(body, headers) {
     const surfaceId = requireString(body, 'surfaceId')
     const text = requireString(body, 'text')
+    const channel = resolveChannel(body?.surfaceType)
+    if (headers) enforceWechatGuard(channel, headers)
     // The SAME path every entry uses (onIngress): resolve -> binding ->
-    // ensureRunning -> turn -> reply. channel='mobile' keeps this surface
-    // out of the Feishu reply path.
+    // ensureRunning -> turn -> reply. Non-feishu channels stay out of the
+    // Feishu reply path.
     const result = await router.route({
-      channel: cfg.channel,
+      channel,
       chatId: surfaceId,
       conversationId: surfaceId,
-      sender: { openId: `mobile:${surfaceId.slice(0, 12)}` },
+      sender: { openId: `${channel}:${surfaceId.slice(0, 12)}` },
       text,
     })
     if (result?.error !== undefined) throw result.error
@@ -284,10 +329,13 @@ export function apply(ctx, config = {}) {
         return
       }
       if (req.method === 'GET' && url.pathname === '/v1/binding') {
-        json(res, 200, getBinding(url.searchParams))
+        json(res, 200, getBinding(url.searchParams, req.headers))
         return
       }
       if (req.method === 'GET' && url.pathname === '/v1/agents') {
+        if (cfg.channel === 'wechat_miniprogram' && wechatAppIdSet.size > 0) {
+          enforceWechatGuard('wechat_miniprogram', req.headers)
+        }
         // The wire contract keeps `avatar: null` as a CONSTANT (the old
         // registry's avatar field was dropped — no caller ever read it).
         const agents = definition.listAgents().map(a => ({
@@ -300,12 +348,12 @@ export function apply(ctx, config = {}) {
         return
       }
       if (req.method === 'POST' && url.pathname === '/v1/switch-agent') {
-        const binding = await switchAgent(await readBody(req))
+        const binding = await switchAgent(await readBody(req), req.headers)
         json(res, 200, binding)
         return
       }
       if (req.method === 'POST' && url.pathname === '/v1/message') {
-        const result = await sendMessage(await readBody(req))
+        const result = await sendMessage(await readBody(req), req.headers)
         json(res, 200, result)
         return
       }
@@ -432,6 +480,7 @@ export function apply(ctx, config = {}) {
     } catch (error) {
       log.error(`${req.method} ${url.pathname} failed: ${error?.message ?? error}`)
       json(res, httpStatusFor(error), errorBody(error?.status === 'outcome_unknown' ? 'AGENT_PROCESS_TURN_OUTCOME_UNKNOWN'
+        : error?.code === 'FORBIDDEN_CLIENT' ? 'FORBIDDEN_CLIENT'
         : error?.code === 'BINDING_NOT_FOUND' ? 'BINDING_NOT_FOUND'
         : error?.code === 'AGENT_NOT_FOUND' ? 'AGENT_NOT_FOUND'
         : error?.code === 'VALIDATION_ERROR' ? 'VALIDATION_ERROR'
@@ -441,7 +490,13 @@ export function apply(ctx, config = {}) {
 
   if (!cfg.enabled) {
     log.log('disabled; no HTTP server mounted')
-    return { enabled: false }
+    return {
+      enabled: false,
+      channelConversationIdOf: ccIdFor,
+      getBinding,
+      switchAgent,
+      sendMessage,
+    }
   }
 
   // Long turns: a message can take minutes (the router's own turn timeout
