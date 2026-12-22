@@ -108,8 +108,21 @@ export async function wakeDomainOwnerAssistance(payload) {
   }
 
   const ownerAgentId = resolved.result.agentId
-  const requestId = `wfassist-${assistanceCaseId}`
-  const correlation = `workflow-assistance:${assistanceCaseId}`
+  // T12 tiered wakes deliberately reuse the closed five-field ingress. The
+  // reason is the only tier marker, so the receiver must include it in the
+  // admission identity: an arbiter wake is a new round, not a duplicate of
+  // the original Domain Owner wake (and the fallback target may be the same
+  // principal).
+  const reassignedToArbiter = reason === 'REASSIGNED_TO_ARBITER_TTL'
+  const wakeTarget = reassignedToArbiter ? 'DOMAIN_ARBITER' : 'DOMAIN_OWNER'
+  const wakeRound = reassignedToArbiter ? 2 : 1
+  const wakeTier = reassignedToArbiter ? 'reassigned-to-arbiter' : 'owner'
+  const requestId = reassignedToArbiter
+    ? `wfassist-${assistanceCaseId}-${wakeTier}`
+    : `wfassist-${assistanceCaseId}`
+  const correlation = reassignedToArbiter
+    ? `workflow-assistance:${assistanceCaseId}:${wakeTier}`
+    : `workflow-assistance:${assistanceCaseId}`
   const existing = typeof router.resolveCallerCorrelation === 'function'
     ? router.resolveCallerCorrelation({ requestId })
     : undefined
@@ -120,8 +133,10 @@ export async function wakeDomainOwnerAssistance(payload) {
   const message = [
     '[WORKFLOW_OWNER_ASSISTANCE]',
     `Workflow ${workflowInstanceId} node visit ${nodeVisitId} is OWNER_PENDING (${reason ?? 'ATTENTION_REQUIRED'}).`,
-    `Assistance case: ${assistanceCaseId}.`,
-    'You are the enabled Domain Owner. Do not take over the original assignee execution by default.',
+    `Assistance case: ${assistanceCaseId}; wake target: ${wakeTarget}; assistance round: ${wakeRound}.`,
+    reassignedToArbiter
+      ? 'This is the bounded REASSIGNED_TO_ARBITER tier wake. Treat yourself as the current arbiter target; do not repeat the Domain Owner round or assume the case is resolved.'
+      : 'You are the enabled Domain Owner. Do not take over the original assignee execution by default.',
     'Use workflow_assistance_read owner_inbox/detail to inspect the case and existing evidence.',
     'If governance work is needed, inspect exact published Definition Context/terminal schemas and case facts with workflow_definition_read; select one same-Domain version and acceptance transition by acceptance-task fit, never names. Unresolved ambiguity stops before mutation. Use workflow_assistance_action create_and_bind_governance_child once atomically. On ambiguous response read the exact case detail and match child/version/binding/acceptance digest/prerequisite; unproven commit remains UNKNOWN with no replacement or new-key call.',
     'If you can remove the blocker, use workflow_assistance_action resolve. If Domain Owner handling is insufficient, explicitly use escalate_to_human.',

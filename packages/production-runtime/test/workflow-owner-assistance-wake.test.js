@@ -125,6 +125,32 @@ test('owner assistance wake resolves exact principal and uses stable inter-agent
   })
 })
 
+test('REASSIGNED_TO_ARBITER tier gets a distinct round and target wake identity', async () => {
+  const deliveries = []
+  const router = {
+    resolveCallerCorrelation: ({ requestId }) => deliveries.some(({ req }) => req.requestId === requestId)
+      ? { state: 'settled' } : { state: 'never_existed' },
+    deliver: async (req, control) => {
+      deliveries.push({ req, control })
+      return { sessionId: 'main' }
+    },
+  }
+  const result = await wakeDomainOwnerAssistance({
+    router, principalAccess: principalAccess(), pollerAgentId: POLLER,
+    workflowInstanceId: WORKFLOW_ID, nodeVisitId: VISIT_ID,
+    assistanceCaseId: CASE_ID, ownerPrincipalId: OWNER_PRINCIPAL,
+    reason: 'REASSIGNED_TO_ARBITER_TTL',
+  })
+  assert.equal(result.ok, true)
+  assert.equal(result.requestId, `wfassist-${CASE_ID}-reassigned-to-arbiter`)
+  assert.equal(deliveries.length, 1)
+  assert.match(deliveries[0].req.message, /wake target: DOMAIN_ARBITER/)
+  assert.match(deliveries[0].req.message, /assistance round: 2/)
+  assert.match(deliveries[0].req.message, /REASSIGNED_TO_ARBITER/)
+  assert.equal(deliveries[0].control.messageOrigin.correlation,
+    `workflow-assistance:${CASE_ID}:reassigned-to-arbiter`)
+})
+
 test('existing pending/settled caller correlation suppresses duplicate prompt', async () => {
   let deliveries = 0
   const router = {
