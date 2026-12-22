@@ -374,9 +374,28 @@ export function createWorkflowExecutionEngine({
     }
     // Re-read terminal delivery_unverified too: late original receipts remain
     // discoverable on every existing startup/poll, with no terminal writes.
-    summary.recoveries = await reconcileBlocked()
-    summary.readbacks = await readbacks.reconcile()
-    summary.deliveryReconciliation = await reconcileDeliveries()
+    summary.quarantinedErrors = []
+    try {
+      summary.recoveries = await reconcileBlocked()
+    } catch (error) {
+      summary.recoveries = []
+      summary.quarantinedErrors.push({ phase: 'reconcileBlocked', message: error?.message ?? String(error) })
+      log.error?.(`workflow-execution: quarantined reconcileBlocked error (healthy sweep continues): ${error?.message ?? error}`)
+    }
+    try {
+      summary.readbacks = await readbacks.reconcile()
+    } catch (error) {
+      summary.readbacks = []
+      summary.quarantinedErrors.push({ phase: 'readbacks.reconcile', message: error?.message ?? String(error) })
+      log.error?.(`workflow-execution: quarantined readbacks.reconcile error (healthy sweep continues): ${error?.message ?? error}`)
+    }
+    try {
+      summary.deliveryReconciliation = await reconcileDeliveries()
+    } catch (error) {
+      summary.deliveryReconciliation = []
+      summary.quarantinedErrors.push({ phase: 'reconcileDeliveries', message: error?.message ?? String(error) })
+      log.error?.(`workflow-execution: quarantined reconcileDeliveries error (healthy sweep continues): ${error?.message ?? error}`)
+    }
     return summary
   }
 

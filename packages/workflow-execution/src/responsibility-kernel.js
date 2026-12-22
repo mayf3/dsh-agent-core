@@ -78,11 +78,18 @@ export function toResponsibilityRegistration(attempt, decision) {
   if (!attempt || typeof attempt !== 'object') {
     throw new TypeError('workflow-execution: attempt projection is required')
   }
-  if (decision?.action !== 'open_durable_reconciliation_no_redispatch') {
-    throw new TypeError(`workflow-execution: registration only for durable reconciliation (got ${decision?.action})`)
+  const ALLOWED_ACTIONS = new Set([
+    'open_durable_reconciliation_no_redispatch',
+    'trusted_not_executed_terminal',
+  ])
+  if (!ALLOWED_ACTIONS.has(decision?.action)) {
+    throw new TypeError(`workflow-execution: registration only for durable reconciliation or trusted_not_executed_terminal (got ${decision?.action})`)
   }
-  if (decision?.evidence !== 'effect_unknown') {
+  if (decision?.action === 'open_durable_reconciliation_no_redispatch' && decision?.evidence !== 'effect_unknown') {
     throw new TypeError(`workflow-execution: registration requires effect_unknown evidence (got ${decision?.evidence})`)
+  }
+  if (decision?.action === 'trusted_not_executed_terminal' && decision?.evidence !== 'trusted_not_executed' && decision?.evidence !== 'effect_unknown') {
+    throw new TypeError(`workflow-execution: trusted terminal registration requires trusted_not_executed or effect_unknown evidence (got ${decision?.evidence})`)
   }
   return {
     workflow_instance_id: attempt.workflowInstanceId,
