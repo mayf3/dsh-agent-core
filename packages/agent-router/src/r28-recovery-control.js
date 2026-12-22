@@ -18,8 +18,10 @@ export class RecoveryRecurrenceMonitor {
     this.failures.set(key, fault)
     const ageMs = occurredAt - fault.firstSeenAt
     if (ageMs >= this.thresholdMs && !this.escalated.has(key)) {
-      this.escalated.add(key)
-      await this.escalate({ target: 'itops/HUMAN_GATE', agentId, generation, reason, count: fault.count, firstSeenAt: fault.firstSeenAt, ageMs })
+      const delivery = await this.escalate({ target: 'itops/HUMAN_GATE', agentId, generation, reason, count: fault.count, firstSeenAt: fault.firstSeenAt, ageMs })
+      if (delivery?.delivered !== false) {
+        this.escalated.add(key)
+      }
     }
     return { agentId, generation, count: fault.count, ageMs, escalated: this.escalated.has(key) }
   }

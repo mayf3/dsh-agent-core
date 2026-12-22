@@ -68,7 +68,10 @@ export function createReadbackOperations({ ledger, readInstanceDetail, resolvePr
     } catch { reason = 'read_dependency_unavailable' }
     const failures = result === 'unavailable' ? Math.min((attempt.readback?.failures ?? 0) + 1, 53) : 0
     const observedAtMs = observationBaseline?.observedAtMs ?? clock()
-    const retryDelayMs = Math.min(maxDelayMs, delayMs * 2 ** Math.min(failures, 30))
+    const stillCurrentExp = result === 'still_current' && attempt.readback?.lastResult === 'still_current'
+      ? Math.min(attempt.readback?.revision ?? 0, 5) : 0
+    const backoffExp = result === 'unavailable' ? Math.min(failures, 30) : stillCurrentExp
+    const retryDelayMs = Math.min(maxDelayMs, delayMs * 2 ** backoffExp)
     return ledger.recordReadback({ ...readbackIdentity(attempt), category, result, reason,
       failures, observedAtMs, retryDelayMs,
       ...(observationBaseline === undefined ? {} : { observationBaseline }) })
@@ -78,10 +81,16 @@ export function createReadbackOperations({ ledger, readInstanceDetail, resolvePr
     const results = []
     // Only the existing startup/poll calls this. A registration consumes the
     // same budget as a read; no local retry timer, no business delivery seam.
+    // Module 17 隔离检疫：恢复归档合并后可能存在历史事件与当前投影 CAS 不一致
+    // 的候选——单条隔离入 results 并如实计数，绝不毒化整个 poll tick。
     for (const attempt of await ledger.listReadbackCandidatesFresh(budget, clock())) {
-      const category = readbackCategory(attempt)
-      results.push(attempt.readback?.status === 'pending'
-        ? await check(attempt) : await schedule(attempt, category, `${category}_readback_required`))
+      try {
+        const category = readbackCategory(attempt)
+        results.push(attempt.readback?.status === 'pending'
+          ? await check(attempt) : await schedule(attempt, category, `${category}_readback_required`))
+      } catch (error) {
+        results.push({ nodeVisitId: attempt.nodeVisitId, isolated: true, error: String(error?.message ?? error) })
+      }
     }
     return results
   }
