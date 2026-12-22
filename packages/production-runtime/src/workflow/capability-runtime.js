@@ -91,7 +91,38 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
   // explicitly configured (default-off Phase 1 per CTR-WTE-008); startup
   // recovery scans accepted-undispatched records and continues them under the
   // single processor lock.
-  const hrConfig = opts?.hrEscalation ?? opts?.workflowExecution?.hrEscalation ?? null
+  const envHrTrustedSvc = (() => {
+    const principalId = String(
+      process.env.WORKFLOW_HR_ESCALATION_SVC_PRINCIPAL_ID
+      ?? process.env.HR_ESCALATION_SVC_PRINCIPAL_ID
+      ?? envTrustedWorkflowService?.servicePrincipalId
+      ?? '',
+    ).trim()
+    const clientId = String(
+      process.env.WORKFLOW_HR_ESCALATION_SVC_CLIENT_ID
+      ?? process.env.HR_ESCALATION_SVC_CLIENT_ID
+      ?? envTrustedWorkflowService?.serviceClientId
+      ?? '',
+    ).trim()
+    const principalType = String(
+      process.env.WORKFLOW_HR_ESCALATION_SVC_PRINCIPAL_TYPE
+      ?? process.env.HR_ESCALATION_SVC_PRINCIPAL_TYPE
+      ?? 'service',
+    ).trim() || 'service'
+    if (!principalId || !clientId) return null
+    return Object.freeze({ principalId, principalType, clientId })
+  })()
+
+  const envHrStoreDir = String(process.env.WORKFLOW_HR_ESCALATION_STORE_DIR ?? '').trim()
+  const envHrConfig = workflowTimerEscalationEnabled(opts) && envHrTrustedSvc !== null
+    ? {
+        enabled: true,
+        ...(envHrStoreDir ? { dir: envHrStoreDir } : {}),
+        trustedSvc: envHrTrustedSvc,
+      }
+    : null
+
+  const hrConfig = opts?.hrEscalation ?? opts?.workflowExecution?.hrEscalation ?? envHrConfig
   let hrEscalationAccess = null
   if (workflowTimerEscalationEnabled(opts) && hrConfig && typeof hrConfig === 'object' && hrConfig.enabled !== false) {
     const dir = typeof hrConfig.dir === 'string' && hrConfig.dir !== ''

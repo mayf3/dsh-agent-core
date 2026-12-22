@@ -180,3 +180,37 @@ test('production scheduler evidence includes only the fast-feedback audit summar
   assert.equal(evidence[0].executionUnrunnable.reason, 'AGENT_DISABLED')
   assert.doesNotMatch(JSON.stringify(evidence), /Bearer|secret|private chat|payload/)
 })
+
+test('env-backed HR escalation config mounts store and accepts wakes without explicit opts.hrEscalation', async t => {
+  const { mount, dir } = fixture(t)
+  const saved = {
+    WORKFLOW_TIMER_ESCALATION_ENABLED: process.env.WORKFLOW_TIMER_ESCALATION_ENABLED,
+    WORKFLOW_HR_ESCALATION_SVC_PRINCIPAL_ID: process.env.WORKFLOW_HR_ESCALATION_SVC_PRINCIPAL_ID,
+    WORKFLOW_HR_ESCALATION_SVC_CLIENT_ID: process.env.WORKFLOW_HR_ESCALATION_SVC_CLIENT_ID,
+    WORKFLOW_HR_ESCALATION_SVC_PRINCIPAL_TYPE: process.env.WORKFLOW_HR_ESCALATION_SVC_PRINCIPAL_TYPE,
+    WORKFLOW_HR_ESCALATION_STORE_DIR: process.env.WORKFLOW_HR_ESCALATION_STORE_DIR,
+  }
+  t.after(() => {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+  })
+  const storeDir = join(dir, 'workflow', 'hr-escalation-wakes')
+  process.env.WORKFLOW_TIMER_ESCALATION_ENABLED = 'true'
+  process.env.WORKFLOW_HR_ESCALATION_SVC_PRINCIPAL_ID = svc.principalId
+  process.env.WORKFLOW_HR_ESCALATION_SVC_CLIENT_ID = svc.clientId
+  process.env.WORKFLOW_HR_ESCALATION_SVC_PRINCIPAL_TYPE = svc.principalType
+  delete process.env.WORKFLOW_HR_ESCALATION_STORE_DIR
+
+  const mounted = mount(undefined, {})
+  t.after(() => mounted.runtime.stop())
+  const access = mounted.services.get('hrEscalationWakeAccess')
+  assert.ok(access, 'expected hrEscalationWakeAccess to be mounted from env')
+  assert.deepEqual(mounted.services.get('hrEscalationTrustedSvc'), svc)
+  assert.equal(access.store.dir, storeDir)
+  const accepted = await access.hrEscalationWake(wake, { service: svc })
+  assert.equal(accepted.ok, true)
+  assert.equal(accepted.accepted, true)
+  assert.equal(accepted.requestId, wake.requestId)
+})
