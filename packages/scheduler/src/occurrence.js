@@ -149,7 +149,8 @@ export async function invokeWithDeadline(record, job) {
 
 /** D-007 §11.4: delivery is separate and cannot rewrite execution success. */
 export async function deliverOccurrence(job, classification) {
-  if (job.delivery.mode === 'none') return 'not-requested'
+  const deliveryMode = job?.delivery?.mode ?? 'none'
+  if (deliveryMode === 'none') return 'not-requested'
   if (classification.state !== 'succeeded') {
     return classification.state === 'outcome_unknown' ? 'unknown' : 'not-delivered'
   }
