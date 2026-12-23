@@ -203,7 +203,13 @@ test('env-backed HR escalation config mounts store and accepts wakes without exp
   process.env.WORKFLOW_HR_ESCALATION_SVC_PRINCIPAL_TYPE = svc.principalType
   delete process.env.WORKFLOW_HR_ESCALATION_STORE_DIR
 
-  const mounted = mount(undefined, {})
+  const deliveries = []
+  const mounted = mount(undefined, {}, {
+    deliver: async (req, meta) => {
+      deliveries.push({ req, meta })
+      return { sessionId: 'main', messageId: 'msg-hr-1' }
+    },
+  })
   t.after(() => mounted.runtime.stop())
   const access = mounted.services.get('hrEscalationWakeAccess')
   assert.ok(access, 'expected hrEscalationWakeAccess to be mounted from env')
@@ -213,4 +219,62 @@ test('env-backed HR escalation config mounts store and accepts wakes without exp
   assert.equal(accepted.ok, true)
   assert.equal(accepted.accepted, true)
   assert.equal(accepted.requestId, wake.requestId)
+  // Wait for async dispatch queue to drain and verify ACCEPTED -> DISPATCHED
+  for (let i = 0; i < 40; i++) {
+    const rec = await access.readRecord(wake.requestId)
+    if (rec.ok && rec.record.state === 'DISPATCHED') break
+    await new Promise(r => setTimeout(r, 15))
+  }
+  const finalRec = await access.readRecord(wake.requestId)
+  assert.equal(finalRec.ok, true)
+  assert.equal(finalRec.record.state, 'DISPATCHED')
+  assert.equal(typeof finalRec.record.dispatchedAtMs, 'number')
+  assert.equal(deliveries.length, 1)
+  assert.equal(deliveries[0].req.agentId, 'agt_hr-agent')
+  assert.equal(deliveries[0].req.requestId, wake.requestId)
+  assert.equal(deliveries[0].meta.messageOrigin.kind, 'inter_agent')
+})
+
+test('env-backed HR escalation default processor fences terminal/superseded instances without waking HR', async t => {
+  const { mount, dir } = fixture(t)
+  const storeDir = join(dir, 'workflow', 'hr-escalation-wakes')
+  const store = createHrEscalationWakeStore({ dir: storeDir })
+  const staleWake = {
+    ...wake,
+    nodeVisitId: '00000000-0000-4000-8000-000000000999',
+  }
+  staleWake.requestId = hrEscalationRequestId(staleWake)
+  await store.accept(staleWake, { service: svc })
+
+  const saved = {
+    WORKFLOW_TIMER_ESCALATION_ENABLED: process.env.WORKFLOW_TIMER_ESCALATION_ENABLED,
+    WORKFLOW_HR_ESCALATION_SVC_PRINCIPAL_ID: process.env.WORKFLOW_HR_ESCALATION_SVC_PRINCIPAL_ID,
+    WORKFLOW_HR_ESCALATION_SVC_CLIENT_ID: process.env.WORKFLOW_HR_ESCALATION_SVC_CLIENT_ID,
+    WORKFLOW_HR_ESCALATION_SVC_PRINCIPAL_TYPE: process.env.WORKFLOW_HR_ESCALATION_SVC_PRINCIPAL_TYPE,
+    WORKFLOW_HR_ESCALATION_STORE_DIR: process.env.WORKFLOW_HR_ESCALATION_STORE_DIR,
+  }
+  t.after(() => {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+  })
+  process.env.WORKFLOW_TIMER_ESCALATION_ENABLED = 'true'
+  process.env.WORKFLOW_HR_ESCALATION_SVC_PRINCIPAL_ID = svc.principalId
+  process.env.WORKFLOW_HR_ESCALATION_SVC_CLIENT_ID = svc.clientId
+  process.env.WORKFLOW_HR_ESCALATION_SVC_PRINCIPAL_TYPE = svc.principalType
+  process.env.WORKFLOW_HR_ESCALATION_STORE_DIR = storeDir
+
+  const deliveries = []
+  const mounted = mount(undefined, {}, {
+    deliver: async (req) => { deliveries.push(req); return { sessionId: 'main' } },
+  })
+  t.after(() => mounted.runtime.stop())
+  const access = mounted.services.get('hrEscalationWakeAccess')
+  const recovered = await access.startupRecovery
+  assert.equal(recovered.ok, true)
+  assert.equal(recovered.dispatched, 1)
+  assert.equal(deliveries.length, 0, 'superseded visit must NOT wake HR agent')
+  const rec = await access.readRecord(staleWake.requestId)
+  assert.equal(rec.record.state, 'DISPATCHED')
 })

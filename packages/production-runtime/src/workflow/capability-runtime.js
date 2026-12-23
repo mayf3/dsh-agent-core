@@ -10,6 +10,7 @@ import { projectExecutionTrace } from '../../../workflow-execution/src/projectio
 import { projectExecutionAttention } from '../../../workflow-execution/src/attention.js'
 import { workflowTimerEscalationEnabled } from '../../../workflow-execution/src/recovery/timer-escalation.js'
 import { createHrEscalationProcessor } from './hr-escalation-guard.js'
+import { createDefaultHrEscalationDeliver } from './hr-escalation-deliver.js'
 import { createHrEscalationWakeAccess } from '../../../product-api/src/hr-escalation-store.js'
 
 /** Mount the existing execution capabilities and their Workflow projections. */
@@ -134,12 +135,17 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
       try {
         // A host may inject an already guarded processor, or the authorized
         // readback/action seams. Fresh wakes and recovery use the same path.
+        // When mounted from env without custom seams, bind the default
+        // Svc-readback-fenced Router deliverer so accepted wakes never sit
+        // undispatched in ACCEPTED state.
         const deliver = typeof hrConfig.readback === 'function'
           ? createHrEscalationProcessor({
               ...hrConfig, workflowTimerEscalationEnabled: true, log,
               deliver: hrConfig.deliver ?? (hrConfig.notificationDelivery ? feishuDeliver : undefined),
             }).process
-          : hrConfig.deliver ?? hrConfig.recover
+          : (hrConfig.deliver ?? hrConfig.recover ?? createDefaultHrEscalationDeliver({
+              ctx, router, workflowExecution, hrConfig, feishuDeliver, log,
+            }))
         hrEscalationAccess = createHrEscalationWakeAccess({
           workflowTimerEscalationEnabled: true, dir, deliver, log,
           trustedSvc: hrConfig.trustedSvc ?? (hrConfig.servicePrincipalId ? hrConfig : null),
