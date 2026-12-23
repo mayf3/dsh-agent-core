@@ -9,7 +9,7 @@ import { createWebsiteInquiryAdmission } from '../process/website-inquiry-admiss
 export function composeRoutes({
   cfg, log, registry, recoveryFile, storeFile, resolveCallerWaitMs, reconciliationStore,
   feishu, workspaceBootstrap, store, bindingResolution, agentDefinition, authenticatedIngressOpts,
-  maybeRolloverStaleMain,
+  maybeRolloverStaleMain, admitDelivery,
 }) {
   // AGT_CTO_AGENT_ORDERED_ROUTE_CHAIN_IMPL_V2 CTR-I2-005. Ingress, Delivery
   // and scheduler share an immutable chain. Missing overrides preserve the
@@ -44,6 +44,7 @@ export function composeRoutes({
     reportRecoveryIngressFailure: cfg.reportRecoveryIngressFailure,
     resolveCallerWaitMs,
     maybeRolloverStaleMain,
+    admitDelivery,
   })
 
   cfg.inquiryWindow?.track(routeChain, ingressDelivery)

@@ -17,6 +17,7 @@
     "verify:agent-credential-provisioning": "node scripts/agent-credential-provisioning-v1-verify.mjs",
     "migrate:fleet-shared-codex-auth": "node packages/production-runtime/src/shared-codex-migration-cli.js",
     "test:token-budget": "node --test packages/token-budget/test/*.test.js",
+    "check:token-budget": "python3 scripts/check_token_budget_gate.py",
     "import:openclaw-jobs": "node scripts/openclaw-job-import.mjs"
   },
   "license": "UNLICENSED",

@@ -88,6 +88,7 @@ import { operatorExactGenerationRecovery } from './operator-exact-generation-rec
 import { RecoveryRecurrenceMonitor, createSafeRecoveryCallback } from './r28-recovery-control.js'
 import { executeR28Recovery, R28_STATES } from './r28-recovery-state-machine.js'
 import { createFileRecoveryHistoryStore, GovernanceEscalationDispatcher } from './r30-escalation.js'
+import { TokenBudgetGate } from '../../token-budget/src/index.js'
 
 /** Stable plugin name referenced by bundle patches. */
 export const name = 'agent-router'
@@ -352,11 +353,25 @@ export function apply(ctx, config) {
       },
     })
   }
+  const tokenBudget = cfg.tokenBudgetGate instanceof TokenBudgetGate
+    ? cfg.tokenBudgetGate
+    : new TokenBudgetGate({ now: () => Date.now() })
+  function admitDelivery(req, agentId) {
+    return tokenBudget.admit({
+      agentId,
+      agentClass: req?.agentClass ?? 'regular',
+      isCron: req?.isCron === true,
+      turnTokens: req?.turnTokens ?? 0,
+      contextTokens: req?.contextTokens ?? 0,
+      runTokens: req?.runTokens ?? 0,
+      runSteps: req?.runSteps ?? 0,
+      tokens: req?.tokens,
+    })
+  }
   const { routeChain, ingressDelivery, product, admitWebsiteInquiry } = composeRoutes({
     cfg, log, registry, recoveryFile, storeFile, resolveCallerWaitMs, reconciliationStore,
     feishu, workspaceBootstrap, store, bindingResolution, agentDefinition, authenticatedIngressOpts,
-    maybeRolloverStaleMain,
-
+    maybeRolloverStaleMain, admitDelivery,
   })
   log.log(`binding store loaded: ${store.list().length} binding(s) from ${storeFile}`)
   log.log(`delivery v0 fresh mapping table loaded: ${store.freshSessionsSnapshot().length} mapping(s)`)
@@ -496,6 +511,9 @@ export function apply(ctx, config) {
     staleSlotAuditsSnapshot: () => registry.staleSlotAuditsSnapshot(),
     /** Test/ops surface: one Agent's lifecycle slot view (EMPTY|STARTUP|READY|REAP). */
     lifecycleSlotSnapshot: (agentId) => registry.lifecycleSlotSnapshot(agentId),
+    /** Hard admission ledger and read-only usage for ops/observer surfaces. */
+    admitBudget: (request) => admitDelivery(request, bindingResolution.resolveAgentRef(request?.agentId).id),
+    budgetUsage: (query) => tokenBudget.usage(query),
   }
 
   // Publish the router as an in-process service ('agentRouter') so the Feishu

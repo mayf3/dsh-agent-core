@@ -42,6 +42,7 @@ export function createIngressDelivery({
   // WPB R2-A port（B3）：未绑定/无凭据 ingress 失败的恢复观察信号（evidence-only）。
   reportRecoveryIngressFailure,
   maybeRolloverStaleMain,
+  admitDelivery,
 
 }) {
   const deliveries = []
@@ -424,6 +425,8 @@ export function createIngressDelivery({
         throw error
       }
     }
+    // Three-layer token budget admission happens before process start or inbox mutation.
+    const admission = typeof admitDelivery === 'function' ? admitDelivery(req, agent.id) : { tokens: 0 }
     // HR_RESET_AND_RESUME_V1: managed background delivery checks all fences.
     recoveryAdmission.assertUnfenced(agent.id, { plane: 'managed_tx' })
     // CLAUSE-PROC-BOUNDED rule 8: reconciliation capacity is checked BEFORE
@@ -479,6 +482,7 @@ export function createIngressDelivery({
       messageId: receipt.messageId,
       acceptedAt: new Date().toISOString(),
       ms: Date.now() - started,
+      admittedTokens: admission.tokens,
     })
     log.log(`deliver accepted: agent ${agent.id} session ${sessionId} requestId ${requestId.slice(0, 24)}... (${receipt.messageId}) in ${Date.now() - started}ms`)
     return {
