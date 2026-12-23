@@ -77,6 +77,8 @@ import { BindingStore } from './binding-store.js'
 import { createProcessRegistry } from './process-registry.js'
 import { composeRoutes } from './conversation/routes.js'
 import { createBindingResolution } from './binding-resolution.js'
+import { maybeRolloverStaleMain as runMainSessionReset } from './main-session-reset.js'
+
 import { channelConversationId } from './channel-conversation.js'
 import { SWITCH_RPC_METHOD, BROKER_RPC_METHOD } from './parent-rpc-relay.js'
 import { provisionAgentHome } from '../../agent-provisioning/src/index.js'
@@ -330,9 +332,31 @@ export function apply(ctx, config) {
     processHealthWatch.check().catch(error => log.error(`agent process health check failed ${error?.message ?? error}`))
   }, processHealthIntervalMs)
   processHealthTimer.unref?.()
+  // MAIN_SESSION_RESET_V1: lazy daily rollover hook handed to ingress
+  // delivery; invoked before logical-main turns for agents configured with
+  // mainSessionReset.mode === 'daily'.
+  const maybeRolloverStaleMain = async (agentId) => {
+    const agent = agentDefinition.getAgent(agentId)
+    if (!agent?.mainSessionReset || agent.mainSessionReset.mode !== 'daily') return
+    const procCfg = resolveProcessConfig(agentId)
+    const agentHomeDir = procCfg?.dshHome ?? (typeof cfg.productionRoot === 'string' && cfg.productionRoot !== '' ? join(cfg.productionRoot, 'homes', agentId) : undefined)
+    await runMainSessionReset({
+      agent,
+      agentHomeDir,
+      log,
+      stopLiveProcess: async (id) => {
+        const slot = registry.lifecycleSlots.get(id)
+        if (slot?.process && typeof slot.process.stop === 'function') {
+          await slot.process.stop()
+        }
+      },
+    })
+  }
   const { routeChain, ingressDelivery, product, admitWebsiteInquiry } = composeRoutes({
     cfg, log, registry, recoveryFile, storeFile, resolveCallerWaitMs, reconciliationStore,
     feishu, workspaceBootstrap, store, bindingResolution, agentDefinition, authenticatedIngressOpts,
+    maybeRolloverStaleMain,
+
   })
   log.log(`binding store loaded: ${store.list().length} binding(s) from ${storeFile}`)
   log.log(`delivery v0 fresh mapping table loaded: ${store.freshSessionsSnapshot().length} mapping(s)`)

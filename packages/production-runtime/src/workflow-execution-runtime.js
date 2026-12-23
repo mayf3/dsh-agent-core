@@ -36,6 +36,17 @@ const isAgentId = (value) => typeof value === 'string' && /^agt_[A-Za-z0-9_-]+$/
 export const WORKFLOW_STALE_NO_PROGRESS_MS_ENV = 'DSH_WORKFLOW_STALE_NO_PROGRESS_MS'
 export const WORKFLOW_MAX_ATTEMPTS_PER_VISIT_ENV = 'DSH_WORKFLOW_MAX_ATTEMPTS_PER_VISIT'
 export const WORKFLOW_RETRY_DELAY_MS_ENV = 'DSH_WORKFLOW_RETRY_DELAY_MS'
+export const WORKFLOW_EXECUTION_SESSION_MODE_ENV = 'WORKFLOW_EXECUTION_SESSION_MODE'
+
+function resolveWorkflowSessionMode(config) {
+  const raw = config?.sessionMode ?? process.env[WORKFLOW_EXECUTION_SESSION_MODE_ENV] ?? 'fresh'
+  if (raw !== 'fresh' && raw !== 'main') {
+    throw new TypeError(`workflow-execution-runtime: sessionMode must be 'fresh' or 'main' (got ${JSON.stringify(raw)})`)
+  }
+  return raw
+}
+
+
 const DUE_FEED_LIMIT = 100 // svc-workflow hard cap (1..100)
 
 /** Positive-integer env resolution; undefined/'' → fallback, garbage → fail loud. */
@@ -214,6 +225,8 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
       childSubmissionDigest: payload.childSubmissionDigest,
     })
   }
+  const sessionMode = resolveWorkflowSessionMode(config)
+
 
   const engine = createWorkflowExecutionEngine({
     ledger,
@@ -271,6 +284,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
       if (!Array.isArray(items) || items.length > DUE_FEED_LIMIT
         || items.some(item => item?.readinessStatus !== 'READY')) {
         return { ok: false, code: 'invalid_ready_projection' }
+
       }
       const dueItems = items.map(({ readinessStatus, ...due }) => due)
       const tuples = new Set()
@@ -289,7 +303,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
     ...(useSystemPoller ? {
       resolveRecoveryPrincipalToAgent: (principalId) => legacyEnabled ? resolveFor(pollerAgentId, principalId) : errors,
     } : {}),
-    deliverRun: createWorkflowRunDelivery({ router, workflowExecutionContextAccess, config, log }),
+    deliverRun: createWorkflowRunDelivery({ router, workflowExecutionContextAccess, config, log, sessionMode }),
     getTurnReconciliation: (handle) => router.getTurnReconciliation(handle),
     ...(typeof router.resolveCallerCorrelation === 'function'
       ? { resolveCallerCorrelation: ({ requestId }) => router.resolveCallerCorrelation({ requestId }) }

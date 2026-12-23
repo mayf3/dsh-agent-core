@@ -144,11 +144,79 @@ export function normalizeAgentId(id) {
  * @param {string} [context] - human-readable location for error messages.
  * @returns {{id:string, name:string, description:string|null, disabled:boolean}}
  */
+const HH_MM_RE = /^([01]\d|2[0-3]):([0-5]\d)$/
+
+function isValidIanaTimeZone(tz) {
+  if (typeof tz !== 'string' || tz.trim() === '' || tz !== tz.trim()) return false
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Validate optional AgentDefinition.agents[].mainSessionReset per MAIN_SESSION_RESET_V1:
+ *   - absent / undefined => omitted (equivalent to mode: 'never')
+ *   - { mode: 'never' } (no at/timezone/unknown keys)
+ *   - { mode: 'daily', at: 'HH:MM', timezone: '<IANA>' } (all 3 explicit & required)
+ */
+export function normalizeMainSessionReset(raw, context = 'agent') {
+  if (raw === undefined) return undefined
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    throw Object.assign(
+      new TypeError(`agent-definition: ${context}.mainSessionReset must be an object`),
+      { code: VALIDATION_ERROR },
+    )
+  }
+  const mode = raw.mode
+  if (mode !== 'daily' && mode !== 'never') {
+    throw Object.assign(
+      new TypeError(`agent-definition: ${context}.mainSessionReset.mode must be 'daily' or 'never' (got ${JSON.stringify(mode)})`),
+      { code: VALIDATION_ERROR },
+    )
+  }
+  if (mode === 'never') {
+    for (const key of Object.keys(raw)) {
+      if (key !== 'mode') {
+        throw Object.assign(
+          new TypeError(`agent-definition: ${context}.mainSessionReset with mode='never' must not carry field ${JSON.stringify(key)}`),
+          { code: VALIDATION_ERROR },
+        )
+      }
+    }
+    return { mode: 'never' }
+  }
+  const allowedDaily = new Set(['mode', 'at', 'timezone'])
+  for (const key of Object.keys(raw)) {
+    if (!allowedDaily.has(key)) {
+      throw Object.assign(
+        new TypeError(`agent-definition: ${context}.mainSessionReset carries unsupported field ${JSON.stringify(key)}`),
+        { code: VALIDATION_ERROR },
+      )
+    }
+  }
+  if (typeof raw.at !== 'string' || !HH_MM_RE.test(raw.at)) {
+    throw Object.assign(
+      new TypeError(`agent-definition: ${context}.mainSessionReset.at must be explicit 'HH:MM' (00:00-23:59) when mode='daily'`),
+      { code: VALIDATION_ERROR },
+    )
+  }
+  if (!isValidIanaTimeZone(raw.timezone)) {
+    throw Object.assign(
+      new TypeError(`agent-definition: ${context}.mainSessionReset.timezone must be a valid IANA timezone when mode='daily' (got ${JSON.stringify(raw.timezone)})`),
+      { code: VALIDATION_ERROR },
+    )
+  }
+  return { mode: 'daily', at: raw.at, timezone: raw.timezone }
+}
+
 export function normalizeAgentEntry(entry, context = 'agent') {
   if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
     throw Object.assign(new TypeError(`agent-definition: ${context} must be an object`), { code: VALIDATION_ERROR })
   }
-  const allowed = new Set(['id', 'name', 'description', 'disabled'])
+  const allowed = new Set(['id', 'name', 'description', 'disabled', 'mainSessionReset'])
   for (const key of Object.keys(entry)) {
     if (!allowed.has(key)) {
       throw Object.assign(
@@ -157,11 +225,13 @@ export function normalizeAgentEntry(entry, context = 'agent') {
       )
     }
   }
+  const mainSessionReset = normalizeMainSessionReset(entry.mainSessionReset, context)
   return {
     id: normalizeAgentId(entry.id),
     name: normalizeName(entry.name),
     description: normalizeDescription(entry.description),
     disabled: normalizeDisabled(entry.disabled),
+    ...(mainSessionReset === undefined ? {} : { mainSessionReset }),
   }
 }
 

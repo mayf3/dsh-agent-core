@@ -2,12 +2,21 @@ import {
   createExecutionUnrunnableFeedback, isDeterministicUnrunnableError,
 } from '../../../scheduler-router/src/execution-unrunnable.js'
 
+import { createHash } from 'node:crypto'
+
+/** Deterministic fresh-session coordinate for a (agentId, requestId) pair —
+ *  must match the minting rule used at admission time (MAIN_SESSION_RESET_V1). */
+function deriveDeterministicFreshSessionId(agentId, requestId) {
+  const digest = createHash('sha256').update(`${agentId}\u0000${requestId}`).digest('hex')
+  return `fresh-${digest.slice(0, 32)}`
+}
+
 /** Deliver each managed attempt on the existing Router seam. */
-export function createWorkflowRunDelivery({ router, workflowExecutionContextAccess, config, log }) {
+export function createWorkflowRunDelivery({ router, workflowExecutionContextAccess, config, log, sessionMode = 'main' }) {
   const feedback = createExecutionUnrunnableFeedback({ ...config, log })
   return async ({ requestId, agentId, message, messageOrigin }) => {
     try {
-      const receipt = await router.deliver({ requestId, agentId, sessionMode: 'main', message }, { messageOrigin })
+      const receipt = await router.deliver({ requestId, agentId, sessionMode, message }, { messageOrigin })
       if (
         messageOrigin?.kind === 'workflow_execution'
         && typeof receipt?.turnExecutionId === 'string' && receipt.turnExecutionId !== ''
@@ -40,7 +49,15 @@ export function createWorkflowRunDelivery({ router, workflowExecutionContextAcce
       // lost. No replay is attempted.
       if ((error?.envelope === 'outcome_unknown' || error?.status === 'outcome_unknown')
         && typeof error?.reconciliationHandle === 'string' && error.reconciliationHandle !== '') {
-        return { ok: true, sessionId: 'main', reconciliationHandle: error.reconciliationHandle }
+        // MAIN_SESSION_RESET_V1: in 'fresh' mode the possibly-running Run is
+        // NOT on canonical `main`; fall back to the receipt's own session
+        // coordinate, else the deterministic fresh-session derivation (the
+        // same rule the admission path used), so reconciliation never
+        // points at a session the attempt never used.
+        const fallbackSessionId = typeof error?.sessionId === 'string' && error.sessionId !== ''
+          ? error.sessionId
+          : (sessionMode === 'main' ? 'main' : deriveDeterministicFreshSessionId(agentId, requestId))
+        return { ok: true, sessionId: fallbackSessionId, reconciliationHandle: error.reconciliationHandle }
       }
       if (messageOrigin?.kind === 'workflow_execution' && isDeterministicUnrunnableError(error)) {
         // Report only runtime-owned coordinates. The result cannot change

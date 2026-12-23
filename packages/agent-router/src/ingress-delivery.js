@@ -41,6 +41,8 @@ export function createIngressDelivery({
   resolveCallerWaitMs,
   // WPB R2-A port（B3）：未绑定/无凭据 ingress 失败的恢复观察信号（evidence-only）。
   reportRecoveryIngressFailure,
+  maybeRolloverStaleMain,
+
 }) {
   const deliveries = []
   function noteUnboundFailure(authenticatedFeishu) {
@@ -109,6 +111,10 @@ export function createIngressDelivery({
       const { workspaceId, workspacePath } = resolveEffectiveWorkspace(binding)
       if (workspaceId !== null) {
         await workspaceBootstrap.ensureWorkspace(workspaceId)
+      }
+      // MAIN_SESSION_RESET_V1 §3.1: entry-agnostic lazy daily rollover before logical-main turn.
+      if (binding.activeSessionId === 'main' && typeof maybeRolloverStaleMain === 'function') {
+        await maybeRolloverStaleMain(binding.activeAgentId)
       }
       // CLAUSE-PROC-BOUNDED rule 8: capacity precheck before spawn/write.
       reconciliationStore.assertMintCapacity(binding.activeAgentId)
@@ -423,6 +429,9 @@ export function createIngressDelivery({
     // CLAUSE-PROC-BOUNDED rule 8: reconciliation capacity is checked BEFORE
     // spawn/write — an exhausted store must never cost a spawn or a prompt
     // byte (§10.3 ROUTER_GLOBAL_RECONCILIATION_CAP: S/W = 0/0).
+    if (sessionMode === 'main' && typeof maybeRolloverStaleMain === 'function') {
+      await maybeRolloverStaleMain(agent.id)
+    }
     reconciliationStore.assertMintCapacity(agent.id)
     // Session resolution: 'main' is the fixed V0 cross-job session; 'fresh'
     // maps (agentId, requestId) -> a minted native session id, durably. The
