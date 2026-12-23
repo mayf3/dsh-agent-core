@@ -233,6 +233,8 @@ test('env-backed HR escalation config mounts store and accepts wakes without exp
   assert.equal(deliveries[0].req.agentId, 'agt_hr-agent')
   assert.equal(deliveries[0].req.requestId, wake.requestId)
   assert.equal(deliveries[0].meta.messageOrigin.kind, 'inter_agent')
+  assert.equal(typeof deliveries[0].meta.messageOrigin.correlation, 'string')
+  assert.equal(deliveries[0].meta.messageOrigin.correlation, `hr-escalation:${wake.requestId}`)
 })
 
 test('env-backed HR escalation default processor fences terminal/superseded instances without waking HR', async t => {

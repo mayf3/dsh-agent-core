@@ -151,18 +151,14 @@ export function createDefaultHrEscalationDeliver({
           messageOrigin: Object.freeze({
             kind: 'inter_agent',
             sourceAgentId,
-            correlation: Object.freeze({
-              kind: 'hr_escalation_wake',
-              requestId: payload.requestId,
-              workflowInstanceId: payload.workflowInstanceId,
-              nodeVisitId: payload.nodeVisitId,
-            }),
+            correlation: `hr-escalation:${payload.requestId}`,
           }),
         },
       )
     } catch (error) {
       const code = error?.code ?? 'hr_deliver_failed'
-      log?.warn?.(`workflow-execution: HR escalation deliver failed for ${payload.requestId} (${code})`)
+      const detail = String(error?.message ?? error).slice(0, 160)
+      log?.warn?.(`workflow-execution: HR escalation deliver failed for ${payload.requestId} (${code}: ${detail})`)
       auditTimerEscalation(log, 'hr_escalation_guard', payload, 'STOP_BOUNDED', { code })
       return { ok: false, code }
     }
