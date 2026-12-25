@@ -43,6 +43,14 @@ DEFAULT_LEASE_GRACE_SECONDS = 300  # 5 min active write grace window
 BOOT_FILES = ("AGENTS.md", "SOUL.md", "TOOLS.md", "IDENTITY.md", "USER.md")
 DOC_REF_PATTERN = re.compile(r"(?:Reference:\s*|`)((?:docs|references)/[A-Za-z0-9_./-]+\.md)`?")
 SESSION_EXTENSIONS = (".jsonl", ".json", ".log")
+PROTECTED_CONFIG_FILENAMES = frozenset({
+    "models.json",
+    "auth-profiles.json",
+    "sessions.json",
+    "openclaw.json",
+    "exec-approvals.json",
+    "employees.json",
+})
 
 
 def estimate_tokens(text: str) -> int:
@@ -188,7 +196,7 @@ def gc_sessions(
     for dirpath, dirnames, filenames in os.walk(sessions_root, followlinks=False):
         dirnames[:] = [d for d in dirnames if d != "_archived_sessions" and not d.startswith(".")]
         for fname in sorted(filenames):
-            if fname.endswith(".lock") or fname.endswith(".lease"):
+            if fname.endswith(".lock") or fname.endswith(".lease") or fname in PROTECTED_CONFIG_FILENAMES:
                 continue
             if not any(fname.endswith(ext) for ext in SESSION_EXTENSIONS):
                 continue
