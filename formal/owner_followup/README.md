@@ -11,6 +11,25 @@ Pinned Lean 4.19.0 model and compiled-environment axiom audit for `OWNER_FOLLOWU
 5. **Managed Technical Custody Gate**: `MANAGED` `pre_resolve` requires `TECHNICAL` classification, valid disposition reference, `ACCEPTED` custody, no replay blockers and verified retest; `WAITING` custody always blocks.
 6. **Human Readback Stage Separation & Zero Generic Governance**: Write ACK alone never proves `HUMAN_REQUIRED`, delivery, answer, resolution or completion; no gate path creates a new generic governance system.
 
+## Write-time admission and return path (`DecisionAdmission.lean`)
+
+`prepare_exact` proves both directions for a restricted Owner write. The
+existing gate must pass, no earlier write or exclusive route can be pending,
+and a new service lookup for this write must match workflow, visit, case,
+Owner, request command, state version and the proposed revision and draft
+digest. A service evidence locator is necessary. Only Svc can verify its
+independent source and create the question. `observe` tracks request status
+separately. An unknown result or acknowledgement alone requires a read. If
+the submission is withheld or refused, a verified existing responsibility is
+retained, including prior operation, missing facts, deadline and next check.
+A missing or mismatched responsibility cannot stand in for a handoff.
+
+Equality tokens assume faithful decoding of authenticated reads. A snapshot
+is built from current detail and routing together. A responsibility is only
+supplied after authority and handoff validation. These are model assumptions
+to check separately against the runner and Svc. The proofs do not establish
+HTTP behavior, future handoff progress, delivery, signature or completion.
+
 ## Verification
 
 ```bash

@@ -6,6 +6,11 @@
       "module": "DispositionGate",
       "namespace": "OwnerFollowupDisposition",
       "imports": ["Std"]
+    },
+    {
+      "module": "DecisionAdmission",
+      "namespace": "OwnerDecision",
+      "imports": ["DispositionGate"]
     }
   ],
   "implementation_context": [
