@@ -1,0 +1,548 @@
+{
+  "note": "ENCODING ONLY. Unregistered routes, uncovered intervals and incomplete evidence MUST NOT qualify. Test keys MUST NOT be trusted.",
+  "context": {
+    "tenantId": "tenant-test",
+    "environmentId": "e2",
+    "actorPrincipalId": "00000000-0000-4000-8000-000000000003",
+    "clientId": "example-read",
+    "sourceClientId": "example-source",
+    "agentId": "agt_wti",
+    "recipient": "reader-test",
+    "channelId": "example-ipc",
+    "purpose": "debug",
+    "runId": "00000000-0000-4000-8000-000000000004",
+    "view": "FULL",
+    "authEpoch": "00000000-0000-4000-8000-000000000005",
+    "deliveryId": "00000000-0000-4000-8000-000000000006"
+  },
+  "raw": "AP8Q5rWLCg",
+  "sha256": "e576cf1991cdea97ed07926ca64f914873abbc7f098549b4d17c4ae9589fc068",
+  "handoff": {
+    "kind": "HANDOFF",
+    "signerKeyId": "example-send",
+    "body": {
+      "wireProfile": "WTI/1",
+      "schemaVersion": "1",
+      "tenantId": "tenant-test",
+      "environmentId": "e2",
+      "rootSet": [
+        [
+          "tenant-test",
+          "e2",
+          "00000000-0000-4000-8000-000000000001",
+          "1"
+        ]
+      ],
+      "parentEventIds": [],
+      "senderKey": [
+        "core",
+        "writer",
+        "1",
+        "1",
+        "0"
+      ],
+      "launchId": "00000000-0000-4000-8000-000000000007",
+      "operationId": "00000000-0000-4000-8000-000000000008",
+      "invocationId": "00000000-0000-4000-8000-000000000009",
+      "attemptOrdinal": "1",
+      "producerEpoch": "1",
+      "retryOf": null,
+      "sender": "core",
+      "recipient": "svc",
+      "routeId": "GET /internal/v1/dispatch-intents?limit=100",
+      "actorPrincipalId": "00000000-0000-4000-8000-000000000010",
+      "inputDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "issuedAt": "1798246800000",
+      "expiresAt": "1798247000000"
+    },
+    "signature": "01r6U0-TVxZ-o6tzD4AbCl8nAZQn7LpANWSVvDK-YhITAO8bBW0Gwyk9NLXWU0bpyFEwtPmvoMVEBbKb37TIBw"
+  },
+  "request": {
+    "kind": "REQUEST",
+    "signerKeyId": "example-control",
+    "body": {
+      "wireProfile": "WTI/1",
+      "action": "openInstanceSnapshot",
+      "sourceId": "svc",
+      "barrierId": "00000000-0000-4000-8000-000000000002",
+      "requestId": "00000000-0000-4000-8000-000000000011",
+      "context": {
+        "tenantId": "tenant-test",
+        "environmentId": "e2",
+        "actorPrincipalId": "00000000-0000-4000-8000-000000000003",
+        "clientId": "example-read",
+        "sourceClientId": "example-source",
+        "agentId": "agt_wti",
+        "recipient": "reader-test",
+        "channelId": "example-ipc",
+        "purpose": "debug",
+        "runId": "00000000-0000-4000-8000-000000000004",
+        "view": "FULL",
+        "authEpoch": "00000000-0000-4000-8000-000000000005",
+        "deliveryId": "00000000-0000-4000-8000-000000000006",
+        "releaseId": "00000000-0000-4000-8000-000000000012"
+      },
+      "issuedAt": "1798246800000",
+      "expiresAt": "1798247000000",
+      "args": {
+        "workflowInstanceId": "00000000-0000-4000-8000-000000000001",
+        "rootRevision": "CURRENT",
+        "mode": "LIVE",
+        "upstream": [
+          "8b27d68eefc36a5ba344766c75837d8d22e78ce9672bdad60cc76d54c2825a44"
+        ]
+      }
+    },
+    "signature": "vS0ftOJl2irroA29rMLl8Z4N35_TwD23VjJ9x7txNQ1DW0BgUDV8lwUNzA017oDkM2iJrppaC9Bbdb9hgDg7DQ"
+  },
+  "response": {
+    "kind": "RESPONSE",
+    "signerKeyId": "example-svc",
+    "body": {
+      "wireProfile": "WTI/1",
+      "action": "openInstanceSnapshot",
+      "sourceId": "svc",
+      "barrierId": "00000000-0000-4000-8000-000000000002",
+      "requestId": "00000000-0000-4000-8000-000000000011",
+      "requestDigest": "f3976dc6f2d5ec05b10aab5ed7576fc7ded2b91921394ac461404d7e62c91ec2",
+      "result": {
+        "candidate": {
+          "kind": "CANDIDATE",
+          "signerKeyId": "example-svc",
+          "body": {
+            "wireProfile": "WTI/1",
+            "sourceId": "svc",
+            "sourceSnapshotId": "00000000-0000-4000-8000-000000000018",
+            "barrierId": "00000000-0000-4000-8000-000000000002",
+            "roots": [
+              [
+                "tenant-test",
+                "e2",
+                "00000000-0000-4000-8000-000000000001",
+                "1"
+              ]
+            ],
+            "domainId": "00000000-0000-4000-8000-000000000019",
+            "mode": "LIVE",
+            "view": "FULL",
+            "purpose": "debug",
+            "catalogDigest": "92031c5e631b292ffee32a2acf1edc38f78ddf811922a3153e782e9b44d69714",
+            "cutDigest": "4a1f24266476d65db6d67524481202758cdbf531a0a9c1d9b00147ebaa3a891f",
+            "manifestDigest": "7b9bd1820c8a90c63bb720bb95aafb97212d58ff54fcd8a6cf5bc96a4a7d145c",
+            "policyVersion": "1",
+            "scopeDigest": "76ee6214c7c6a79d5c5584eeeb54599d59bec2208432506ac9d94991fb7b9e85",
+            "closed": false,
+            "issuedAt": "1798246800000",
+            "expiresAt": "1798247000000"
+          },
+          "signature": "ihcFdqHpLU4Fuz9AhidO1GHhSSmhQJwROy85sPbT7ZuKj7NepaFyvKyWWERrIK3VGKRGjbxHpmQq3Dxz4lagDg"
+        },
+        "manifest": {
+          "catalog": {
+            "version": "1",
+            "sourceVersion": "example",
+            "policyVersion": "1",
+            "producers": [
+              {
+                "routeId": "example",
+                "streamId": "stream-svc",
+                "writerEpoch": "1",
+                "allowedFactKinds": [
+                  "EXAMPLE"
+                ]
+              }
+            ]
+          },
+          "partitions": [
+            {
+              "streamId": "stream-svc",
+              "writerEpoch": "1",
+              "firstSeq": "1",
+              "lastSeq": "0",
+              "count": "0",
+              "membersDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+              "previousSealDigest": null,
+              "cursor": "00000000-0000-4000-8000-000000000015"
+            }
+          ],
+          "obligations": [],
+          "closure": {
+            "protectedFromStart": false,
+            "admissionClosed": false,
+            "drained": false,
+            "fenced": false,
+            "checkpointDigest": "053450624dae6b0a275a6814a18ff111e157e20806fa322625a3be985d931a70"
+          },
+          "gaps": [
+            "LEGACY_UNSEALED"
+          ]
+        }
+      }
+    },
+    "signature": "JNaAvTajiI-X1MepT8tLh7ztx5Ql0zNeDSF03D8q6NrInibDdQ9t7fyzgHFqWl-Zlj08eEbMHJVIqro-HslkBw"
+  },
+  "cases": [
+    {
+      "candidate": {
+        "kind": "CANDIDATE",
+        "signerKeyId": "example-core",
+        "body": {
+          "wireProfile": "WTI/1",
+          "sourceId": "core",
+          "sourceSnapshotId": "00000000-0000-4000-8000-000000000016",
+          "barrierId": "00000000-0000-4000-8000-000000000002",
+          "roots": [
+            [
+              "tenant-test",
+              "e2",
+              "00000000-0000-4000-8000-000000000001",
+              "1"
+            ]
+          ],
+          "domainId": "00000000-0000-4000-8000-000000000019",
+          "mode": "LIVE",
+          "view": "FULL",
+          "purpose": "debug",
+          "catalogDigest": "507fbe9bea41fc4bcc5a80833e38b445160f57a6d279170f157e9dd39ea9fb72",
+          "cutDigest": "1156f0148e5e395ab71838c7a295983d05cc95d8cefb1ad852086eaef6cac25f",
+          "manifestDigest": "a06ee97ca69c8769b414d0afa22b1330f7ed17a2bc59191df2b4ef11f43b5f59",
+          "policyVersion": "1",
+          "scopeDigest": "76ee6214c7c6a79d5c5584eeeb54599d59bec2208432506ac9d94991fb7b9e85",
+          "closed": false,
+          "issuedAt": "1798246800000",
+          "expiresAt": "1798247000000"
+        },
+        "signature": "U4rCQcSp0ZeKC-TA7ONIidX2TdX5FmExMjyyv1qmT0Tc_RvyUCLvO5vxNZrYK6kAt67dBzDFUTGySXDJx6XNCA"
+      },
+      "manifest": {
+        "catalog": {
+          "version": "1",
+          "sourceVersion": "example",
+          "policyVersion": "1",
+          "producers": [
+            {
+              "routeId": "example",
+              "streamId": "stream-core",
+              "writerEpoch": "1",
+              "allowedFactKinds": [
+                "EXAMPLE"
+              ]
+            }
+          ]
+        },
+        "partitions": [
+          {
+            "streamId": "stream-core",
+            "writerEpoch": "1",
+            "firstSeq": "1",
+            "lastSeq": "0",
+            "count": "0",
+            "membersDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "previousSealDigest": null,
+            "cursor": "00000000-0000-4000-8000-000000000013"
+          }
+        ],
+        "obligations": [],
+        "closure": {
+          "protectedFromStart": false,
+          "admissionClosed": false,
+          "drained": false,
+          "fenced": false,
+          "checkpointDigest": "cdf7311af70441479d620f5844c8232949d402e66a5f6916b543edad4a9d4bb2"
+        },
+        "gaps": [
+          "LEGACY_UNSEALED"
+        ]
+      },
+      "localProofDigest": "df9c7d07f8a4d645d4c94b531b8314d2424d02ebef2caa600ca6ca77eaf4ff84"
+    },
+    {
+      "candidate": {
+        "kind": "CANDIDATE",
+        "signerKeyId": "example-harness",
+        "body": {
+          "wireProfile": "WTI/1",
+          "sourceId": "harness",
+          "sourceSnapshotId": "00000000-0000-4000-8000-000000000017",
+          "barrierId": "00000000-0000-4000-8000-000000000002",
+          "roots": [
+            [
+              "tenant-test",
+              "e2",
+              "00000000-0000-4000-8000-000000000001",
+              "1"
+            ]
+          ],
+          "domainId": "00000000-0000-4000-8000-000000000019",
+          "mode": "LIVE",
+          "view": "FULL",
+          "purpose": "debug",
+          "catalogDigest": "90b56df5f409734454a5e897df330f7101ae60e91d6ce6fac8d4d2829178b232",
+          "cutDigest": "f4d6478fb849559982ebd46aba649ba89171395999a77f8c6216f1ef9ef75d3f",
+          "manifestDigest": "958d6caa8f2a743150845246522e8e56635d75b995f23d08452076bce403d4ff",
+          "policyVersion": "1",
+          "scopeDigest": "76ee6214c7c6a79d5c5584eeeb54599d59bec2208432506ac9d94991fb7b9e85",
+          "closed": false,
+          "issuedAt": "1798246800000",
+          "expiresAt": "1798247000000"
+        },
+        "signature": "4YizlkPJoSQQ6DLe3ZO2aZ0hoyAQ8tiYPKMJXTmln4HMYLfHY-UM6yvKe7B9314EpLDw54txHf2H6GFJESxdBA"
+      },
+      "manifest": {
+        "catalog": {
+          "version": "1",
+          "sourceVersion": "example",
+          "policyVersion": "1",
+          "producers": [
+            {
+              "routeId": "example",
+              "streamId": "stream-harness",
+              "writerEpoch": "1",
+              "allowedFactKinds": [
+                "EXAMPLE"
+              ]
+            }
+          ]
+        },
+        "partitions": [
+          {
+            "streamId": "stream-harness",
+            "writerEpoch": "1",
+            "firstSeq": "1",
+            "lastSeq": "0",
+            "count": "0",
+            "membersDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "previousSealDigest": null,
+            "cursor": "00000000-0000-4000-8000-000000000014"
+          }
+        ],
+        "obligations": [],
+        "closure": {
+          "protectedFromStart": false,
+          "admissionClosed": false,
+          "drained": false,
+          "fenced": false,
+          "checkpointDigest": "771bfbf4dcdbc7fb34695afcefcd8e889e6d683f228507099d1b47b49c839a06"
+        },
+        "gaps": [
+          "LEGACY_UNSEALED"
+        ]
+      },
+      "localProofDigest": "017427c5581c61be21740719dd319fb19c78ec23839b2174b6f116547c4651da"
+    },
+    {
+      "candidate": {
+        "kind": "CANDIDATE",
+        "signerKeyId": "example-svc",
+        "body": {
+          "wireProfile": "WTI/1",
+          "sourceId": "svc",
+          "sourceSnapshotId": "00000000-0000-4000-8000-000000000018",
+          "barrierId": "00000000-0000-4000-8000-000000000002",
+          "roots": [
+            [
+              "tenant-test",
+              "e2",
+              "00000000-0000-4000-8000-000000000001",
+              "1"
+            ]
+          ],
+          "domainId": "00000000-0000-4000-8000-000000000019",
+          "mode": "LIVE",
+          "view": "FULL",
+          "purpose": "debug",
+          "catalogDigest": "92031c5e631b292ffee32a2acf1edc38f78ddf811922a3153e782e9b44d69714",
+          "cutDigest": "4a1f24266476d65db6d67524481202758cdbf531a0a9c1d9b00147ebaa3a891f",
+          "manifestDigest": "7b9bd1820c8a90c63bb720bb95aafb97212d58ff54fcd8a6cf5bc96a4a7d145c",
+          "policyVersion": "1",
+          "scopeDigest": "76ee6214c7c6a79d5c5584eeeb54599d59bec2208432506ac9d94991fb7b9e85",
+          "closed": false,
+          "issuedAt": "1798246800000",
+          "expiresAt": "1798247000000"
+        },
+        "signature": "ihcFdqHpLU4Fuz9AhidO1GHhSSmhQJwROy85sPbT7ZuKj7NepaFyvKyWWERrIK3VGKRGjbxHpmQq3Dxz4lagDg"
+      },
+      "manifest": {
+        "catalog": {
+          "version": "1",
+          "sourceVersion": "example",
+          "policyVersion": "1",
+          "producers": [
+            {
+              "routeId": "example",
+              "streamId": "stream-svc",
+              "writerEpoch": "1",
+              "allowedFactKinds": [
+                "EXAMPLE"
+              ]
+            }
+          ]
+        },
+        "partitions": [
+          {
+            "streamId": "stream-svc",
+            "writerEpoch": "1",
+            "firstSeq": "1",
+            "lastSeq": "0",
+            "count": "0",
+            "membersDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "previousSealDigest": null,
+            "cursor": "00000000-0000-4000-8000-000000000015"
+          }
+        ],
+        "obligations": [],
+        "closure": {
+          "protectedFromStart": false,
+          "admissionClosed": false,
+          "drained": false,
+          "fenced": false,
+          "checkpointDigest": "053450624dae6b0a275a6814a18ff111e157e20806fa322625a3be985d931a70"
+        },
+        "gaps": [
+          "LEGACY_UNSEALED"
+        ]
+      },
+      "localProofDigest": "bd66e91e4d1bed671ac954ed4f27ea354c80f30d175290a1ae6a90bc173d8d94"
+    }
+  ],
+  "vector": [
+    "WTI/1",
+    "00000000-0000-4000-8000-000000000002",
+    [
+      [
+        "tenant-test",
+        "e2",
+        "00000000-0000-4000-8000-000000000001",
+        "1"
+      ]
+    ],
+    [
+      [
+        "core",
+        "00000000-0000-4000-8000-000000000016",
+        "df9c7d07f8a4d645d4c94b531b8314d2424d02ebef2caa600ca6ca77eaf4ff84"
+      ],
+      [
+        "harness",
+        "00000000-0000-4000-8000-000000000017",
+        "017427c5581c61be21740719dd319fb19c78ec23839b2174b6f116547c4651da"
+      ],
+      [
+        "svc",
+        "00000000-0000-4000-8000-000000000018",
+        "bd66e91e4d1bed671ac954ed4f27ea354c80f30d175290a1ae6a90bc173d8d94"
+      ]
+    ]
+  ],
+  "barrierVectorDigest": "ae41f52d8b0fbb59e9956ec6b557a5e4b998cc94abeda1c54500fb41cf5a8258",
+  "members": [
+    [
+      [
+        "harness",
+        "test",
+        "1",
+        "1",
+        "0"
+      ],
+      "b0d325de6451e5302342ebdeb36a6a9d8768365c6fdc292604f0d15deeab5898"
+    ],
+    [
+      [
+        "harness",
+        "test",
+        "1",
+        "2",
+        "0"
+      ],
+      "9c8b945c7bfecedb4dd891bef49b0fce4158266d8da0fa93f36059989cccd2f2"
+    ],
+    [
+      [
+        "harness",
+        "test",
+        "1",
+        "3",
+        "0"
+      ],
+      "38a25b65556fa0dd576fe76d1c0f650f3a2fd84d592b206443160adcb6bf1c3e"
+    ],
+    [
+      [
+        "harness",
+        "test",
+        "1",
+        "4",
+        "0"
+      ],
+      "1b4ae2126ef6134fa756ef0daa66e2c94190e399331df369f51d05ba0df38410"
+    ],
+    [
+      [
+        "harness",
+        "test",
+        "1",
+        "5",
+        "0"
+      ],
+      "d1c913567f1ab68e18ef0e92e1698d514db85acb5d9f43ef8cb5fb45cc0df069"
+    ],
+    [
+      [
+        "harness",
+        "test",
+        "1",
+        "6",
+        "0"
+      ],
+      "9172013f812a0f8e99bdaf3f30dd0277851161c429d704981fecdbb251013def"
+    ],
+    [
+      [
+        "harness",
+        "test",
+        "1",
+        "7",
+        "0"
+      ],
+      "ec4bd494ac59dcdebc0541ac1b141d692266061507e2d05aaa46fab013e9f949"
+    ],
+    [
+      [
+        "harness",
+        "test",
+        "1",
+        "8",
+        "0"
+      ],
+      "2614fb98f966c235dee492de2b71cf1ac4e95489be51a790099f545abb36e5c1"
+    ],
+    [
+      [
+        "harness",
+        "test",
+        "1",
+        "9",
+        "0"
+      ],
+      "9a3515497ade0afccb94647f00f762ca311ead0c802b316a8812d4680776ca4c"
+    ],
+    [
+      [
+        "harness",
+        "test",
+        "1",
+        "10",
+        "0"
+      ],
+      "1928439d3082e5ca90d6932cfe1ae9a29c02395b2d08314aaa859062641ed8b9"
+    ]
+  ],
+  "membersDigest": "1bbc6da4d85b996002905e1df7b372290ed8565e3d03db68847fbad7ebc584df",
+  "publicKeys": {
+    "example-send": "oj9esSrNf9rekYZyDOQ_PheCOSZ_hY6tUPZiRIMswQ8",
+    "example-control": "qKB6UA6HZOZpqxpU_DxZxbG4PnfkqOK3Caz5oZeryuk",
+    "example-core": "7ZgubKw6aYuaBBns9XGKfD87A5JBxEhAJN4QQz9oN98",
+    "example-harness": "tXhJ6Ekhnw6XelhRnM4m_uoJ1JKRFBUcEIyy9uNBRgw",
+    "example-svc": "wilREHRtG8CU_FQ6yt_Jl23QDZujtYDel2x4b641e7I"
+  }
+}
