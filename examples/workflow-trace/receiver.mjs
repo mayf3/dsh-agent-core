@@ -24,11 +24,14 @@ export async function startReceiver(lab) {
   let closed = false
   let pending = null
   const diagnostics = []
-  function issue(row) {
+  function issue(row,beforeWrite) {
     check(!closed && !pending && alive() && fd.writable && !fd.destroyed,'INTERRUPTED')
     const data = encode(row)
     check(data.length <= 2 * 1024 * 1024,'RESOURCE_LIMIT')
-    fd.write(Buffer.concat([data,Buffer.from('\n')]))
+    const frame = Buffer.concat([data,Buffer.from('\n')])
+    check(alive() && !pending && fd.writable && !fd.destroyed,'INTERRUPTED')
+    if (beforeWrite) beforeWrite()
+    fd.write(frame)
   }
   async function install({ keys, record, permits, installed }) {
     check(!ready)
@@ -40,10 +43,15 @@ export async function startReceiver(lab) {
     check((await next()).installed === hash(binding),'UNFENCED_ROUTE')
     ready = true
   }
-  function accept(envelope) {
-    check(ready)
+  function accept(envelope,deadline,beforeWrite) {
+    check(ready && Number.isSafeInteger(deadline) && typeof beforeWrite === 'function')
     const releaseId = uuid(envelope.releaseId)
-    issue({op:'accept',envelope})
+    issue({op:'accept',envelope,deadline},() => {
+      // Refuse near-expiry frames before the final synchronous policy check.
+      // The recipient independently rejects late reads, including IPC backlog.
+      check(Date.now()+50 < deadline,'SNAPSHOT_EXPIRED')
+      beforeWrite()
+    })
     pending = releaseId
     return releaseId
   }

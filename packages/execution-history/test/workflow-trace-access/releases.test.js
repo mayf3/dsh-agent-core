@@ -54,7 +54,11 @@ async function environment() {
       holds.delete(id)
     }
   }
-  state.commit = (callback,override) => grant.deliver({...detail,expiresAt:state.now+9000,...override},callback)
+  state.stage = (callback,override) => grant.deliver({...detail,expiresAt:state.now+9000,...override},callback)
+  state.commit = (callback,override) => state.stage((id,until,authorize) => {
+    authorize()
+    return callback(id)
+  },override)
   return state
 }
 
@@ -132,6 +136,27 @@ test('a missing ACK or asynchronous commit fences the entire epoch',async () => 
     assert.ok(s.access.blocked())
     assert.equal(s.actions.at(-1).outcome,'UNKNOWN')
     assert.equal(s.access.inFlight(),0)
+  }
+})
+
+test('serialization crossing the last permitted millisecond, quiescence or policy change never writes a frame',async () => {
+  for (const cause of ['expires','drains','revokes','omitted']) {
+    const s = await environment()
+    await s.all()
+    let after
+    let sent = false
+    await assert.rejects(s.stage((id,deadline,authorize) => {
+      after = authorize
+      if (cause === 'omitted') return
+      if (cause === 'expires') s.now = deadline
+      if (cause === 'drains') s.access.quiesce()
+      if (cause === 'revokes') s.allow = false
+      authorize()
+      sent = true
+    },{expiresAt:s.now+1}))
+    assert.equal(sent,false)
+    assert.equal(s.actions.at(-1).outcome,'ABORTED')
+    assert.throws(after)
   }
 })
 

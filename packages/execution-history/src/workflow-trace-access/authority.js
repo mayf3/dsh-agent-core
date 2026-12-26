@@ -134,6 +134,7 @@ export function createAccess({ binding, acquire, current, writeAudit, clock = Da
     async function deliver(detail, commit) {
       const releaseId = randomUUID()
       let issued = false
+      let preparing = true
       check(!pending && typeof commit === 'function')
       try {
         await prepare(releaseId, 'RECEIVER', detail)
@@ -143,13 +144,19 @@ export function createAccess({ binding, acquire, current, writeAudit, clock = Da
         check(!draining && state.target === hash([detail.snapshotId,detail.manifestDigest]) &&
           state.holds.length === SOURCES.length && state.holds.every(h =>
             !h.issued && same(h.range,detail.range) && detail.expiresAt <= h.expiresAt),denied)
-        check(live() < detail.expiresAt, 'SNAPSHOT_EXPIRED')
-        state.holds.forEach(h => { h.issued = true })
-        issued = true
-        // Synchronous transfer to a provisioned receiver. Never await an
-        // application callback in the checked-to-released interval.
-        const result = commit(releaseId)
-        check(!result?.then && live() < detail.expiresAt, 'INTERRUPTED')
+        const deadline = Math.min(expiresAt,detail.expiresAt,state.ticket.expiresAt)
+        check(live() < deadline, 'SNAPSHOT_EXPIRED')
+        // The managed transport encodes first. It must re-enter this
+        // single-use gate synchronously adjacent to the descriptor write.
+        // A reservation or serialization can never authorize a later send.
+        const result = commit(releaseId,deadline,() => {
+          check(preparing && !issued && !draining,denied)
+          authorized('RECEIVER',detail)
+          check(!draining && live() < deadline,'SNAPSHOT_EXPIRED')
+          for (const hold of state.holds) hold.issued = true
+          issued = true
+        })
+        check(issued && !result?.then && live() < deadline, 'INTERRUPTED')
         audit('RECEIVER', releaseId, subject, 'DELIVERED')
         authorized('RECEIVER', detail)
         return result
@@ -157,7 +164,10 @@ export function createAccess({ binding, acquire, current, writeAudit, clock = Da
         if (issued) stop()
         audit('RECEIVER', releaseId, subject, issued ? 'UNKNOWN' : 'ABORTED')
         throw error
-      } finally { if (pending) exit() }
+      } finally {
+        preparing = false
+        if (pending) exit()
+      }
     }
     const first = randomUUID()
     try {

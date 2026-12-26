@@ -52,11 +52,15 @@ export async function deliver(state, grant, config, page) {
       expiresAt = Math.min(expiresAt,Number(ordinal(until,1)))
       acquiring = false
     }
-    const releaseId = await grant.deliver({...detail,expiresAt}, id => {
+    const releaseId = await grant.deliver({...detail,expiresAt}, (id,deadline,authorize) => {
       trust.assertCurrent()
       check(receiver.alive() && grant.active() && cut.clock() < expiresAt,'INTERRUPTED')
-      attempted = true
-      return receiver.accept({scope:grant.scope,releaseId:id,...detail,cursor,payload})
+      return receiver.accept({scope:grant.scope,releaseId:id,...detail,cursor,payload},deadline,() => {
+        trust.assertCurrent()
+        check(receiver.alive() && grant.active() && cut.clock()+50 < deadline,'INTERRUPTED')
+        authorize()
+        attempted = true
+      })
     })
     const reply = await receiver.confirm(releaseId)
     check(cut.clock() < expiresAt && receiver.alive(),'INTERRUPTED')

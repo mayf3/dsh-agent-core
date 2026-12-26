@@ -39,9 +39,13 @@ try {
       continue
     }
     check(request.op === 'accept')
-    fields(request,'op envelope')
+    fields(request,'op envelope deadline')
     try {
-      send(recipient.accept(request.envelope))
+      const { deadline } = request
+      check(Number.isSafeInteger(deadline) && Date.now() < deadline,'SNAPSHOT_EXPIRED')
+      const result = recipient.accept(request.envelope)
+      check(Date.now() < deadline,'SNAPSHOT_EXPIRED')
+      send(result)
     } catch {
       rejected = true
       recipient.stop()
