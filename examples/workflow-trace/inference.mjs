@@ -43,8 +43,8 @@ function local(socketPath, body) {
 }
 
 export async function startInference({ lab, weights, weightsDigest, executable, model = 'wti-local-qwen',
-  failures = [1], exhaust = false, beforeExhaustion }) {
-  const attempts = schedule(failures,exhaust)
+  failures = [1], exhaust = false, beforeExhaustion, retryDelayMs }) {
+  const attempts = schedule(failures,exhaust,retryDelayMs)
   const replies = []
   check(await fileDigest(weights) === weightsDigest, 'UNFENCED_ROUTE')
   const runtimeDigest = await fileDigest(executable)
@@ -115,7 +115,8 @@ export async function startInference({ lab, weights, weightsDigest, executable, 
   })
   return {
     credentials: { model, modelCaFile: listener.caFile, modelKey, baseURL: listener.origin + '/v1' },
-    build: { weightsDigest, runtimeDigest, caDigest: listener.caDigest, route: listener.origin + '/v1', model, failures, exhaust },
+    build: { weightsDigest, runtimeDigest, caDigest: listener.caDigest, route: listener.origin + '/v1', model, failures, exhaust,
+      ...(retryDelayMs ? { retryDelayMs } : {}) },
     install(checkStart) {
       check(!permit && !busy && !failed && !calls.length && typeof checkStart === 'function')
       permit = checkStart

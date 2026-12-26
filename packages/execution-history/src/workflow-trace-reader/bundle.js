@@ -31,7 +31,9 @@ export function bundle(manifest, sources, live) {
       live()
       const {step,turn,attemptOrdinal,retryOf,callId} = rows[0].native
       const stage = name => original(one(rows,r => r.stage === name),name)
-      const common = {invocationId,step,turn,attemptOrdinal,retryOf,outcome:rows.at(-1).native.outcome}
+      const ticket = one(participant.turns,t => t.turn === turn)
+      const common = {invocationId,step,turn,attemptOrdinal,retryOf,outcome:rows.at(-1).native.outcome,
+        turnExecutionId:ticket.turnExecutionId,attemptId:ticket.attemptId,generation:ticket.generation}
       if (kind === 'MODEL') yield {
         ...common,statusCode:rows.at(-1).native.statusCode,
         request:() => stage('SEND'),responseHeader:() => stage('RECEIVE'),
@@ -45,7 +47,7 @@ export function bundle(manifest, sources, live) {
         returned:() => stage('RETURN'),presented:() => stage('PRESENT'),
         *transports() {
           const matches = e => e.kind === 'TRANSFER' && e.native.callId === callId &&
-            e.native.turnExecutionId === participant.turnExecutionId && e.handoff.body.recipient === 'svc'
+            e.native.turnExecutionId === ticket.turnExecutionId && e.handoff.body.recipient === 'svc'
           const frames = [...members('core',matches)]
           for (const send of frames.filter(e => e.stage === 'SEND')) {
             live()
@@ -67,6 +69,14 @@ export function bundle(manifest, sources, live) {
       const messages = () => members('harness',e => match(e) && e.kind === 'SESSION' && ['OPEN','EVENT'].includes(e.stage))
       yield { agentId,sessionId,trajectoryEpoch,participant,events:() => members('harness',match),
         messages,history:() => history(messages),modelAttempts:() => calls(match,'MODEL',participant),
+        *attempts() {
+          for (const t of participant.turns) {
+            live()
+            const within = e => match(e) && e.native.turn === t.turn
+            yield { ...t, nodeVisitId:participant.nodeVisitId,dispatchIntentId:participant.dispatchIntentId,
+              modelAttempts:() => calls(within,'MODEL',participant),toolCalls:() => calls(within,'TOOL',participant) }
+          }
+        },
         toolCalls:() => calls(match,'TOOL',participant),
         tools:() => members('harness',e => match(e) && e.kind === 'TOOL') }
     }
@@ -125,6 +135,14 @@ export function exerciseBundle(view) {
   }
   for (const s of view.sessions()) {
     const participant = one(view.participants,p => s.trajectoryEpoch === p.trajectoryEpoch)
+    const turns = [...s.attempts()]
+    check(turns.length === participant.turns.length)
+    for (const t of turns) {
+      const models = [...t.modelAttempts()]
+      check(models.length && models.every(m => m.attemptId === t.attemptId && m.turnExecutionId === t.turnExecutionId))
+      const tools = [...t.toolCalls()]
+      check(t.callId === null ? !tools.length : tools.length === 1 && t.callId === tools[0].callId)
+    }
     let seq = -1
     let last
     for (const e of s.messages()) {
@@ -137,7 +155,10 @@ export function exerciseBundle(view) {
     check(last === 'turn/end' && seq > 0)
     for (const e of s.events()) {
       check(e.native.agentId === s.agentId)
-      if (e.kind === 'TRANSFER') check(e.native.turnExecutionId === participant.turnExecutionId && e.native.messageId === participant.messageId)
+      if (e.kind === 'TRANSFER') {
+        const t = one(turns,t => t.turnExecutionId === e.native.turnExecutionId)
+        check(e.native.messageId === t.messageId)
+      }
       members++
     }
     const history = createHash('sha256')
@@ -157,9 +178,9 @@ export function exerciseBundle(view) {
       prior = attempt
     }
     for (const tool of s.toolCalls()) {
-      check(tool.callId === participant.callId)
+      check(tool.callId === one(turns,t => t.attemptId === tool.attemptId).callId)
       const call = JSON.parse(Buffer.concat([...tool.input()]))
-      check(call.turnExecutionId === participant.turnExecutionId && call.params.args.workflowInstanceId === view.manifest.root[2])
+      check(call.turnExecutionId === tool.turnExecutionId && call.params.args.workflowInstanceId === view.manifest.root[2])
       check(JSON.parse(Buffer.concat([...tool.output()])).ok === true)
       check(JSON.parse(Buffer.concat([...tool.arguments()])).operation === 'transition')
       check(Buffer.concat([...tool.returned()]).length && Buffer.concat([...tool.presented()]).length)

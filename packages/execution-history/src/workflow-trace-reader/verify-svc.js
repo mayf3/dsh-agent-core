@@ -168,7 +168,7 @@ function checkTraffic(s, cp, pairs, local, record) {
           const [item] = array(response.items,1)
           check(n.outcome === 'APPLIED' && item.readinessStatus === 'READY' && item.workflowInstanceId === cp.workflowInstanceId &&
             item.dispatchIntentId === n.activationId && item.nodeVisitId === n.nodeVisitId && item.ownerPrincipalId === n.assigneePrincipalId)
-          dues.push({item, decision, result})
+          dues.push({item, decision, result, send})
         } else check(n.outcome === 'NOOP' && !n.activationId)
       } else {
         check(record.agents.some(a => a.principalId === actorPrincipalId && a.agentId === send.native.agentId))
@@ -277,14 +277,14 @@ export function verifyService(cut, pairs, { record, svcCheckpoint: cp, local }) 
         submission.native.nodeVisitId === sourceId && submission.native.commandId === n.commandId && submission.native.eventId === n.eventId)
       identical(command.request, { transitionDefinitionId:sub.transition_id, expectedWorkflowStateVersion:i, submissionPayload:sub.payload })
       const reads = dues.filter(d => d.item.dispatchIntentId === activationId)
-      for (const read of array(reads,2)) {
+      for (const read of array(reads,record.model.retryDelayMs && i === 1 ? 4 : 2)) {
         via(read.decision, activation)
         check(read.item.nodeVisitId === sourceId && read.item.ownerPrincipalId === actor)
       }
       jobs.push({ command, activationId, reads, sourceId, actor, version:i })
     }
   }
-  check(dues.length === jobs.length * 2 && jobs.length === record.agents.length && array(record.transitions,2))
+  check(dues.length === jobs.reduce((n,j) => n+j.reads.length,0) && jobs.length === record.agents.length && array(record.transitions,2))
   checkOutbox(s,cp,events,chain,active,record.transitions)
   const [checkpoint] = array(s.select('SVC_CHECKPOINT'),1)
   check(checkpoint.native.recordId === root && checkpoint.native.workflowStateVersion === '3')

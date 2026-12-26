@@ -28,12 +28,16 @@ export function verifyClosure(cut, witnesses) {
   const comparison = differences(sources,original,witnesses)
   const jobs = verifyCore(cut,pairs,service,witnesses,original)
   verifyHarness(cut,jobs,witnesses)
-  const participants = jobs.map(({sourceId,activationId,actor,attempt,prompt,tool}) => ({
-    nodeVisitId:sourceId, dispatchIntentId:activationId, actorPrincipalId:actor, agentId:prompt.agentId,
-    attemptId:attempt.plan.attemptId, generation:String(attempt.generation), requestId:attempt.last.delivered.requestId,
-    turnExecutionId:prompt.turnExecutionId, messageId:prompt.messageId, sessionId:'main',
-    trajectoryEpoch:prompt.trajectoryEpoch, callId:tool.callId,
-  }))
+  const participants = jobs.map(job => {
+    const {sourceId,activationId,actor,prompt} = job
+    const turns = (job.previous ? [job.previous,job] : [job]).map(({attempt,prompt,tool},i) => ({
+      turn:String(i+1), attemptId:attempt.plan.attemptId, generation:String(attempt.generation),
+      requestId:attempt.last.delivered.requestId, turnExecutionId:prompt.turnExecutionId,
+      messageId:prompt.messageId, callId:tool?.callId ?? null,
+    }))
+    return {nodeVisitId:sourceId, dispatchIntentId:activationId, actorPrincipalId:actor, agentId:prompt.agentId,
+      sessionId:'main',trajectoryEpoch:prompt.trajectoryEpoch,turns,...turns.at(-1)}
+  })
   const coverage = {
     structure:'VERIFIED', attribution:'VERIFIED', content:'VERIFIED', finality:'FINAL', disclosure:'FULL',
     business:'TRANSITIONS_COMMITTED', gaps:[], obligations:'SETTLED',
@@ -44,7 +48,7 @@ export function verifyClosure(cut, witnesses) {
     modelRetries:String(witnesses.record.model.failures.length),
     modelFailures:String(witnesses.local.model.filter(r=>r.status !== '200').length),
     toolTransports:String(witnesses.local.broker.reduce((n,b) => n+b.frames.length,0)),
-    workflowAttempts:String(jobs.length),sessions:String(participants.length),
+    workflowAttempts:String(participants.reduce((sum,p) => sum+p.turns.length,0)),sessions:String(participants.length),
     sessionRows:String(witnesses.harnessCheckpoint.streams.reduce((n,s) => n+s.rows.length+1,0)),
     differences:comparison,
   }

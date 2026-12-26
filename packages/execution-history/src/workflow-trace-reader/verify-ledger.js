@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { applyLedgerEvent } from '../../../workflow-execution/src/ledger-events.js'
 import { attemptIdFor } from '../../../workflow-execution/src/attempt-identity.js'
-import { array, check, hashBytes, same, unique, uuid } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
+import { array, check, hashBytes, same, uuid } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 
 /** Replay the owner's WAL with the owning reducer. Keep every generation and
  * every observation separately. Never reconstruct a delivery from a plan. */
@@ -45,27 +45,59 @@ export function replay(rows, expected, workflowInstanceId) {
   return all
 }
 
-export function checkLedger(c, local, jobs, root) {
+function admitted(item,job,generation) {
+  const {plan,rows,last} = item
+  check(item.generation === generation && plan.dispatchIntentId === job.activationId &&
+    plan.ownerPrincipalId === job.actor && plan.preDeliveryWorkflowStateVersion === job.version &&
+    plan.nodeVisitId === job.sourceId && plan.deliveryProtocol === 'write_ahead_v1','ATTEMPT_MISMATCH')
+  check(same(rows.slice(0,3).map(e => e.kind), ['attempt_planned','delivery_started','run_delivered']))
+  check(last.attemptId === last.delivered?.requestId && last.delivered.reconciliationHandle && last.delivered.messageId)
+  check(generation === 1 ? !Object.hasOwn(plan,'generation') && !plan.retryReason :
+    generation === 2 && plan.retryReason === 'stale_no_progress')
+  check(last.state === 'SETTLED','OUTCOME_UNKNOWN')
+}
+
+/** Only the WEC1-004 decision over a known completed, unsubmitted first turn
+ * can precede the second plan. Ownership and the business revision stay fixed. */
+export function verifyContinuation(first,next,job,delay) {
+  check([1500,60000].includes(delay) && job.version === 1,'UNFENCED_ROUTE')
+  admitted(first,job,1)
+  admitted(next,job,2)
+  const {rows,last} = first
+  check(same(rows.slice(3).map(e => e.kind),['reconciled','stale_superseded']))
+  const [decision,reentry] = rows.slice(3)
+  check(decision.verdict === 'NEEDS_REVIEW' && decision.judgment === 'run_ended_no_submission' &&
+    Number.isSafeInteger(decision.atMs) && Number.isSafeInteger(reentry.atMs) && Number.isSafeInteger(next.plan.atMs) &&
+    reentry.atMs >= decision.atMs + delay && reentry.atMs <= next.plan.atMs &&
+    last.phase === 'stale_superseded' && last.judgment === 'stale_no_progress' &&
+    last.workflowStateVersionAtDispatch === job.version && last.observedWorkflowStateVersion === job.version &&
+    next.last.previousAttemptId === last.attemptId && last.delivered.agentId === next.last.delivered.agentId &&
+    last.delivered.sessionId === next.last.delivered.sessionId &&
+    last.delivered.messageId !== next.last.delivered.messageId &&
+    last.delivered.reconciliationHandle !== next.last.delivered.reconciliationHandle,'ATTEMPT_MISMATCH')
+}
+
+export function checkLedger(c, local, jobs, root, delay) {
   const ledger = c.select('EXECUTION').map(row => {
     array(row.objects,1)
     return { bytes:c.bytes(row,'LEDGER'), native:row.native }
   })
   const attempts = replay(ledger, local.ledger, root)
-  // This installed profile has no recovery authority. A second generation
-  // remains in the replay and invalidates this profile's closure claim.
-  check(attempts.size === jobs.length, 'ATTEMPT_MISMATCH')
-  const index = unique([...attempts.values()], item => item.plan.nodeVisitId)
+  const order = []
   for (const job of jobs) {
-    const item = index.get(job.sourceId)
-    check(item && item.generation === 1 && item.plan.dispatchIntentId === job.activationId &&
-      item.plan.ownerPrincipalId === job.actor && item.plan.preDeliveryWorkflowStateVersion === job.version)
-    const { rows, last } = item
-    check(same(rows.slice(0,3).map(e => e.kind), ['attempt_planned','delivery_started','run_delivered']))
+    const repeat = delay !== undefined && job.version === 1
+    const planned = [...attempts.values()].filter(a => a.plan.nodeVisitId === job.sourceId)
+    const item = array(planned,repeat ? 2 : 1).at(-1)
+    if (repeat) {
+      verifyContinuation(planned[0],item,job,delay)
+      job.previous = { ...job, attempt:planned[0] }
+    } else admitted(item,job,1)
+    const {rows,last} = item
     check(rows.length > 3 && rows.slice(3).every(e => ['readback_checked','reconciled'].includes(e.kind)))
-    check(last.state === 'SETTLED' && (last.phase === 'reconciled' || last.readback?.status === 'closed'),
-      'OUTCOME_UNKNOWN')
-    check(last.attemptId === last.delivered?.requestId && last.delivered.reconciliationHandle && last.delivered.messageId)
+    check(last.phase === 'reconciled' || last.readback?.status === 'closed','OUTCOME_UNKNOWN')
     job.attempt = item
+    order.push(...planned.flatMap(a => a.rows))
   }
+  check(same(order,ledger.map(row => JSON.parse(row.bytes))), 'ATTEMPT_MISMATCH')
   return attempts
 }

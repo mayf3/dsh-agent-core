@@ -66,7 +66,7 @@ export function providerReply(raw) {
   return { id, name, args, content, finish, fragments, usage }
 }
 
-function dispatch(h, group, observed, build, prompt) {
+function dispatch(h, group, observed, build, prompt, {prior,defer}) {
   check(group.length > 4)
   const [prepare, send, receive] = group
   const settlement = group.at(-1)
@@ -79,7 +79,7 @@ function dispatch(h, group, observed, build, prompt) {
   for (const [i,e] of group.entries()) {
     const m = e.native
     check(m.invocationId === n.invocationId && m.attemptOrdinal === n.attemptOrdinal && m.retryOf === n.retryOf &&
-      m.turn === '1' && m.step === n.step && m.seq === n.seq && m.model === build.model && m.provider === 'deepseek-official' &&
+      m.turn === (prior ? '2' : '1') && m.step === n.step && m.seq === n.seq && m.model === build.model && m.provider === 'deepseek-official' &&
       m.statusCode === (i > 1 ? status : null) && (e.stage === 'CHUNK' || m.offset === null) &&
       m.outcome === (e !== settlement ? 'OPEN' : status === '200' ? 'OK' : 'ERROR'))
   }
@@ -89,7 +89,7 @@ function dispatch(h, group, observed, build, prompt) {
   const input = h.json(send,'SEND')
   check(input.model === build.model && input.stream === true && input.thinking.type === 'disabled' &&
     array(input.tools,1)[0].function.name === 'workflow_execute' &&
-    one(input.messages,m => m.role === 'user').content === prompt.message)
+    input.messages.findLast(m => m.role === 'user')?.content === prompt.message)
   const headers = h.json(receive,'RECEIVE')
   check(headers.status === Number(status) && headers.headers['content-type'].startsWith(
     status === '200' ? 'text/event-stream' : 'application/json'))
@@ -103,21 +103,22 @@ function dispatch(h, group, observed, build, prompt) {
   }))
   check(String(size) === outputLength && hashBytes(raw) === response, 'DIGEST_MISMATCH')
   const value = status === '200' ? providerReply(raw) : null
-  if (value) check(value.finish === (n.step === '1' ? 'tool_calls' : 'stop'))
+  if (value) check(value.finish === (n.step === '1' && !defer ? 'tool_calls' : 'stop'))
   else check(JSON.parse(raw).error.message === 'retry once')
   identical(h.json(settlement,'SETTLE'),{eof:true, byteLength:outputLength, done:!!value, finish:value?.finish ?? null})
   return { input, request, value, native:n, status, rows:group }
 }
 
-export function verifyModels(h, stream, events, job, build, observations) {
+export function verifyModels(h, stream, events, job, build, observations, context) {
+  const {offset,defer} = context
   const models = stream.filter(e => e.kind === 'MODEL')
   const starts = models.filter(e => e.stage === 'PREPARE')
   const ids = unique(starts,e => uuid(e.native.invocationId))
   check(models.every(e => ids.has(e.native.invocationId)))
   unique(array(build.failures))
-  check(build.failures.every(k => Number.isInteger(k) && k >= 1 && k <= 4))
-  const planOfSteps = [1,2].flatMap(step =>
-    build.failures.includes(2*(job.version-1)+step) ? [[step,1,'503'],[step,2,'200']] : [[step,1,'200']])
+  check(build.failures.every(k => Number.isInteger(k) && k >= 1 && k <= (build.retryDelayMs ? 5 : 4)))
+  const planOfSteps = (defer ? [1] : [1,2]).flatMap(step =>
+    build.failures.includes(offset+step) ? [[step,1,'503'],[step,2,'200']] : [[step,1,'200']])
   array(starts,planOfSteps.length)
   const calls = starts.map((start,i) => {
     const id = start.native.invocationId
@@ -126,7 +127,7 @@ export function verifyModels(h, stream, events, job, build, observations) {
     check(group.every((e,j) => stream[from+j] === e))
     const expected = observations.shift()
     check(expected,'INDEX_LAG')
-    const attempt = dispatch(h,group,expected,build,job.prompt)
+    const attempt = dispatch(h,group,expected,build,job.prompt,context)
     const { native:n, status } = attempt
     const [step,ordinal,expectedStatus] = planOfSteps[i]
     check(n.step === String(step) && n.attemptOrdinal === String(ordinal) &&
@@ -137,13 +138,18 @@ export function verifyModels(h, stream, events, job, build, observations) {
   for (const [i,c] of calls.entries()) {
     if (c.status === '503') check(calls[i+1].request === c.request)
   }
-  verifyNativeSequence(stream,events,calls,build)
+  verifyNativeSequence(stream,events,calls,build,context)
+  if (defer) {
+    const [reply] = array(calls.filter(c => c.status === '200'),1)
+    check(reply.value.content === job.prompt.reply && !job.tool)
+    return {attempts:calls.map(c => c.native.invocationId)}
+  }
   const [planner,final] = array(calls.filter(c => c.status === '200'),2)
   const plan = planner.value
   check(plan.id === job.tool.callId && final.value.content === job.prompt.reply)
   const result = one(final.input.messages,m => m.role === 'tool')
   check(result.tool_call_id === plan.id)
-  const [mention] = array(one(final.input.messages,m => m.role === 'assistant').tool_calls,1)
+  const [mention] = array(final.input.messages.findLast(m => m.role === 'assistant').tool_calls,1)
   check(mention.id === plan.id && mention.function.name === plan.name && mention.function.arguments === plan.args)
   return { plan, shown:result.content, attempts:calls.map(c => c.native.invocationId) }
 }

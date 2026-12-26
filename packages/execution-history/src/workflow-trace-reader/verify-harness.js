@@ -12,7 +12,8 @@ function readNative(stream, h, process, job) {
   let step = null
   let seq = null
   let flushed = 0
-  const { messageId, reply, cwd } = job.prompt
+  const { reply, cwd } = job.prompt
+  let messageId
   array(stream, objects.length)
   for (const [i,e] of stream.entries()) {
     const n = e.native
@@ -25,6 +26,11 @@ function readNative(stream, h, process, job) {
     check(sha256 === hashBytes(bytes))
     const data = chunkMap.map(p => ({...p,data:bytes.subarray(Number(p.offset),Number(p.offset)+Number(p.byteLength)).toString('base64url')}))
     ledger.push([e.eventKey,hash({...e, objects:[{...rest, byteLength, sha256, chunkMap:data}]})])
+    if (kind === 'TRANSFER' && stage === 'RECEIVE') {
+      if (i) check(events.length === flushed && events.at(-1)?.type === 'turn/end')
+      messageId = string(n.messageId)
+      turn = step = null
+    }
     if (kind === 'SESSION') {
       const item = h.json(e,stage)
       const ids = []
@@ -64,12 +70,12 @@ function readNative(stream, h, process, job) {
   return events
 }
 
-function session(events, job) {
+function session(events, job, {prior,defer}) {
   const of = type => events.filter(e => e.type === type)
   const order = events.map(e => e.type).filter(t => !['assistant/chunk','llm/retry','llm/retry-started'].includes(t))
   identical(order, ['agent/inbox/spliced','turn/start','agent/inbox/spliced','step/start','user/message',
-    'request/header','request/context','assistant/message','tool/call','tool/result',
-    'step/end','step/start','assistant/message','step/end','turn/end'])
+    ...(prior ? [] : ['request/header','request/context']),'assistant/message',
+    ...(defer ? [] : ['tool/call','tool/result','step/end','step/start','assistant/message']),'step/end','turn/end'])
   const [inbox, taken] = of('agent/inbox/spliced').map(e => e.data)
   check(inbox.target === 'next-turn' && !inbox.removedCount && taken.target === 'next-turn' &&
     taken.removedCount === 1 && !taken.inserted.length && !taken.outcome)
@@ -79,6 +85,13 @@ function session(events, job) {
   check(user.id === job.prompt.messageId && user.role === 'user')
   identical(user.content,[{type:'text',text:job.prompt.message}])
   const [first,second] = of('assistant/message').map(e => e.data.message)
+  for (const type of ['step/start','step/end']) identical(of(type).map(e => e.data.step),defer ? [1] : [1,2])
+  check(of('turn/end')[0].data.reason.kind === 'completed')
+  if (defer) {
+    const [block] = array(first.content,1)
+    check(block.type === 'text' && block.text === job.prompt.reply)
+    return
+  }
   const call = of('tool/call')[0].data
   const planned = one(first.content,b => b.type === 'tool-call')
   check(planned.id === job.tool.callId && planned.name === 'workflow_execute' && planned.id === call.callId &&
@@ -87,8 +100,7 @@ function session(events, job) {
     check(b.type === 'text')
     return b.text
   }).join('')
-  check(output === job.prompt.reply && of('turn/end')[0].data.reason.kind === 'completed')
-  for (const type of ['step/start','step/end']) identical(of(type).map(e => e.data.step),[1,2])
+  check(output === job.prompt.reply)
   return { call, message:of('tool/result')[0].data.message }
 }
 
@@ -133,12 +145,12 @@ function tools(h, stream, job, native, model) {
 
 function verifyTransfers(stream, job) {
   const { prompt, tool } = job
-  const expected = [prompt.pair.receive,tool.pair.send,tool.pair.reply,prompt.pair.result]
+  const expected = [prompt.pair.receive,...(tool ? [tool.pair.send,tool.pair.reply] : []),prompt.pair.result]
   const actual = stream.filter(e => e.kind === 'TRANSFER')
-  array(actual,4)
+  array(actual,expected.length)
   for (const [i,e] of actual.entries()) {
     check(e === expected[i] && e.native.messageId === prompt.messageId && e.native.turnExecutionId === prompt.turnExecutionId &&
-      e.native.outcome === (i === 1 ? 'OPEN' : 'OK'))
+      e.native.outcome === (tool && i === 1 ? 'OPEN' : 'OK'))
   }
   check(stream[0] === actual[0] && stream.at(-1) === actual.at(-1))
 }
@@ -156,6 +168,7 @@ export function verifyHarness(cut, jobs, { harnessCheckpoint: cp, record, permit
   const observations = [...local.model]
   const invocations = h.select('TRANSFER').filter(e => e.stage !== 'SETTLE').map(e => e.native.invocationId)
   array(jobs,ids.length)
+  let offset = 0
   for (const [i,job] of jobs.entries()) {
     const worker = streams.get(ids[i])
     const part = parts.get(ids[i])
@@ -166,11 +179,26 @@ export function verifyHarness(cut, jobs, { harnessCheckpoint: cp, record, permit
       allowed.trajectoryEpoch === job.prompt.trajectoryEpoch &&
       worker.agentId === job.prompt.agentId && worker.agentId === allowed.agentId && worker.trajectoryEpoch === allowed.trajectoryEpoch)
     check(worker.censusDigest === part.membersDigest && part.count === String(stream.length))
-    verifyTransfers(stream,job)
     const events = readNative(stream,h,worker,job)
-    const native = session(events,job)
-    const model = verifyModels(h,stream,events,job,record.model,observations)
-    invocations.push(...model.attempts,tools(h,stream,job,native,model))
+    const starts = stream.flatMap((row,i) => row.kind === 'TRANSFER' && row.stage === 'RECEIVE' ? [i] : [])
+    const turns = job.previous ? [job.previous,job] : [job]
+    check(starts[0] === 0 && starts.length === turns.length)
+    const header = one(events,e => e.type === 'request/header').data.header
+    let cursor = 0
+    for (const [j,task] of turns.entries()) {
+      const segment = stream.slice(starts[j],starts[j+1])
+      verifyTransfers(segment,task)
+      const count = segment.filter(e => e.kind === 'SESSION' && e.stage === 'EVENT').length
+      const rows = events.slice(cursor,cursor+count)
+      cursor += count
+      const context = {defer:task !== job,prior:task.previous?.prompt,offset,header}
+      const native = session(rows,task,context)
+      const model = verifyModels(h,segment,rows,task,record.model,observations,context)
+      invocations.push(...model.attempts)
+      if (task.tool) invocations.push(tools(h,segment,task,native,model))
+      offset += context.defer ? 1 : 2
+    }
+    check(cursor === events.length)
   }
   check(!observations.length,'INDEX_LAG')
   unique(invocations)

@@ -64,6 +64,7 @@ export async function startHarness({ lab, cwd, identity, model, core, domainId, 
   lab.add(close)
   const until = core.authority.requireStart()
   const start = await deadline(client.start({
+    ...(model.build.retryDelayMs ? {continuation:'WEC1-004'} : {}),
     root, domainId, coreRoot, buildDigest, store, agents, ...model.credentials, coreKeys: core.coreKeys,
     context: readerContext(lab, identity), policyVersion: 'wti1-harness-v1', expiresAt: String(until),
   }))
@@ -74,7 +75,8 @@ export async function startHarness({ lab, cwd, identity, model, core, domainId, 
     checkBuild: () => available() && !closed && buildDigest === measureBuild(coreRoot) }
 }
 
-export function instruction(transition) {
+export function instruction(transition,defer = false) {
+  if (defer) return 'Do not call tools on this turn. Reply with exactly WAIT and stop.'
   const args = { operation: 'transition', ...transition }
   return [
     'Call workflow_execute exactly once and finish. Arguments:',

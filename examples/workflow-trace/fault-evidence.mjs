@@ -3,7 +3,11 @@
 import { check, digest, hashBytes, same, uuid, unique } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
 import { providerReply } from '../../packages/execution-history/src/workflow-trace-reader/verify-model.js'
 
-export function schedule(failures, exhaust) {
+export function schedule(failures, exhaust, retryDelayMs) {
+  if (retryDelayMs !== undefined) {
+    check(!exhaust && [1500,60_000].includes(retryDelayMs) && same(failures,[1,2]))
+    return [503,200,503,200,200,200,200]
+  }
   check(typeof exhaust === 'boolean' && Array.isArray(failures) &&
     new Set(failures).size === failures.length && failures.every(n => Number.isSafeInteger(n) && n >= 1 && n <= 4))
   if (exhaust) {

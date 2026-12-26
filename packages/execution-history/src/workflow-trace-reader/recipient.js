@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { PROFILE, SOURCES, check, fields, array, string, uuid, same, hash, canonical, ordered, unique,
   ordinal, PAGE_BYTES, encode } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
+import { attemptIdFor } from '../../../workflow-execution/src/attempt-identity.js'
 import { validateVector, pageRange } from '../../../broker/src/capabilities/workflow/trace-wire/protocol.js'
 import { verifyCandidate } from './snapshots.js'
 import { verifyGraph, verifyTransfers } from './graph.js'
@@ -40,9 +41,21 @@ function validateManifest(manifest, binding, scope, trust, clock) {
   }
   check(snapshotId === hash([vector,closureDigest,entries.map(e => hash(e.seal))]))
   array(participants,permits.sessions.length)
-  unique(participants,p => p.turnExecutionId)
+  unique(participants,p => p.nodeVisitId)
+  unique(participants,p => p.dispatchIntentId)
+  unique(participants,p => p.trajectoryEpoch)
+  const turns = participants.flatMap(p => p.turns)
+  check(coverage.workflowAttempts === String(turns.length))
+  for (const field of ['turnExecutionId','attemptId','messageId']) unique(turns,t => string(t[field]))
   for (const [i,p] of participants.entries()) {
     const permitted = permits.sessions[i]
+    const count = record.model.retryDelayMs && i === 0 ? 2 : 1
+    for (const [j,t] of array(p.turns,count).entries()) {
+      fields(t,'turn generation attemptId requestId turnExecutionId messageId callId')
+      check(t.turn === String(j+1) && t.generation === t.turn && t.requestId === t.attemptId &&
+        t.attemptId === attemptIdFor(p.nodeVisitId,j+1) && (j+1 === count ? string(t.callId) : t.callId === null))
+    }
+    for (const [key,value] of Object.entries(p.turns.at(-1))) check(p[key] === value)
     check(p.agentId === permitted.agentId && p.sessionId === permitted.sessionId &&
       p.trajectoryEpoch === permitted.trajectoryEpoch && p.actorPrincipalId === record.agents[i].principalId)
   }
@@ -53,17 +66,28 @@ function verifyIdentities(manifest, sources) {
   const core = [...sources.core.events.values()]
   const sessions = [...sources.harness.events.values()]
   const actual = core.filter(e => e.kind === 'ROUTER' && e.stage === 'RESULT')
-  array(actual,manifest.participants.length)
+  const plans = core.filter(e => e.kind === 'EXECUTION' && e.native.eventType === 'attempt_planned')
+  array(actual,Number(manifest.coverage.workflowAttempts))
+  array(plans,actual.length)
   for (const p of manifest.participants) {
-    const row = one(actual,e => e.native.turnExecutionId === p.turnExecutionId)
-    for (const k of ['agentId','nodeVisitId','actorPrincipalId','requestId','attemptId','messageId','trajectoryEpoch','sessionId']) {
-      check(row.native[k] === p[k])
-    }
-    const plan = one(core, e => e.kind === 'EXECUTION' && e.native.attemptId === p.attemptId && e.native.eventType === 'attempt_planned')
-    check(plan.native.generation === p.generation && plan.native.dispatchIntentId === p.dispatchIntentId)
     const session = sessions.filter(e => e.native.trajectoryEpoch === p.trajectoryEpoch)
     check(session.length && session.every(e => e.native.agentId === p.agentId && e.native.sessionId === p.sessionId))
-    check(one(session,e => e.kind === 'TOOL' && e.stage === 'INPUT').native.callId === p.callId)
+    const prompts = array(session.filter(e => e.kind === 'TRANSFER' && e.stage === 'RECEIVE'),p.turns.length)
+    const actions = array(session.filter(e => e.kind === 'TOOL' && e.stage === 'INPUT'),1)
+    for (const [i,turn] of p.turns.entries()) {
+      const t = {...p,...turn}
+      const row = one(actual,e => e.native.turnExecutionId === t.turnExecutionId)
+      for (const k of ['agentId','nodeVisitId','actorPrincipalId','requestId','attemptId','messageId','trajectoryEpoch','sessionId']) {
+        check(row.native[k] === t[k])
+      }
+      const plan = one(plans,e => e.native.attemptId === t.attemptId)
+      check(plan.native.generation === t.generation && plan.native.dispatchIntentId === t.dispatchIntentId &&
+        plan.native.nodeVisitId === t.nodeVisitId && plan.native.ownerPrincipalId === t.actorPrincipalId)
+      check(prompts[i].native.turnExecutionId === t.turnExecutionId && prompts[i].native.messageId === t.messageId &&
+        prompts[i].handoff.body.operationId === t.attemptId)
+      const matches = actions.filter(e => e.native.turn === t.turn)
+      check(t.callId === null ? !matches.length : array(matches,1)[0].native.callId === t.callId)
+    }
   }
 }
 

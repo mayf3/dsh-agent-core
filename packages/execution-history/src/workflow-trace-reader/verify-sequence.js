@@ -1,18 +1,24 @@
 import { array, check, string, uuid } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 import { identical } from './facts.js'
 
-function requireInput(header, request, build, step) {
+function requireInput(header, request, build, step, prior) {
   const { config, system, tools } = header
   check(config.model === build.model && config.provider === 'deepseek-official' && config.maxTokens === 2048)
   check(request.model === config.model && request.max_tokens === config.maxTokens && request.stream_options.include_usage)
-  identical(request.messages.map(m => m.role),step === 1
-    ? ['system','user'] : ['system','user','assistant','tool'])
+  const roles = ['system',...(prior ? ['user','assistant'] : []),'user']
+  if (step === 2) roles.push('assistant','tool')
+  identical(request.messages.map(m => m.role),roles)
+  if (prior) {
+    identical(request.messages.slice(1,3),[
+      {role:'user',content:prior.message},{role:'assistant',content:prior.reply},
+    ])
+  }
   check(request.messages[0].content === string(system))
   const [{ name,description,parameters }] = array(tools,1)
   identical(request.tools,[{ type:'function',function:{ name,description,parameters } }])
 }
 
-function verifyRetry(take,step,retries) {
+function verifyRetry(take,step,retries,turn) {
   const failure = take('assistant/chunk').chunk
   check(failure.type === 'finish' && failure.reason.kind === 'error' &&
     failure.reason.failure.code === 'SERVER' && failure.reason.failure.status === 503)
@@ -23,12 +29,12 @@ function verifyRetry(take,step,retries) {
     schedule.maxRetries === 1 && schedule.retry === 1 && Number.isFinite(schedule.delayMs) && schedule.delayMs >= 0)
   retries.add(retryId)
   identical(schedule.failure,failure.reason.failure)
-  identical(resume,{ retryId,turn:1,step,retry:1 })
+  identical(resume,{ retryId,turn,step,retry:1 })
 }
 
-function verifySuccess(take,value,build,step) {
+function verifySuccess(take,value,build,step,defer) {
   const chunk = () => take('assistant/chunk').chunk
-  const first = step === 1
+  const first = step === 1 && !defer
   const block = first
     ? { type:'tool-call',id:value.id,name:value.name,arguments:value.args }
     : { type:'text',text:value.content }
@@ -48,8 +54,10 @@ function verifySuccess(take,value,build,step) {
 /** Compare the ordered native stream to the physical adapter boundaries.
  * A fresh JSONL digest alone would not detect a mutually consistent but
  * misattributed message, an early tool result, or one missing model delta.
- * This grammar is deliberately restricted to the installed two-step route. */
-export function verifyNativeSequence(stream, events, calls, build) {
+ * One first turn without a tool may precede the installed two-step route. */
+export function verifyNativeSequence(stream, events, calls, build, context = {}) {
+  const { prior, defer } = context
+  const turn = prior ? 2 : 1
   let offset = 0
   let position = 0
   let step = 1
@@ -64,33 +72,37 @@ export function verifyNativeSequence(stream, events, calls, build) {
     const row = events[position++]
     check(row?.type === type && native.eventType === type && native.seq === String(row.seq))
     if (!['agent/inbox/spliced','request/header','request/context','user/message'].includes(type)) {
-      check(row.data.turn === 1 && (type.startsWith('turn/') || row.data.step === step))
+      check(row.data.turn === turn && (type.startsWith('turn/') || row.data.step === step))
     }
     return row.data
   }
   expect('TRANSFER','RECEIVE')
-  expect('SESSION','OPEN')
+  if (!prior) expect('SESSION','OPEN')
   take('agent/inbox/spliced')
   take('turn/start')
   take('agent/inbox/spliced')
   take('step/start')
   take('user/message')
-  const { header,reason } = take('request/header')
-  const context = take('request/context')
-  check(reason === 'initial' && context.model === build.model && context.provider === 'deepseek-official')
+  let header = context.header
+  if (!prior) {
+    const first = take('request/header')
+    const initial = take('request/context')
+    check(first.reason === 'initial' && initial.model === build.model && initial.provider === 'deepseek-official')
+    header = first.header
+  }
   expect('SESSION','FLUSH')
   for (const attempt of calls) {
     check(attempt.native.step === String(step))
-    requireInput(header,attempt.input,build,step)
+    requireInput(header,attempt.input,build,step,prior)
     for (const row of attempt.rows) check(expect('MODEL',row.stage) === row)
     if (attempt.status === '503') {
-      verifyRetry(take,step,retries)
+      verifyRetry(take,step,retries,turn)
       expect('SESSION','FLUSH')
       continue
     }
-    if (step === 1) expect('TOOL','ARGUMENTS')
-    verifySuccess(take,attempt.value,build,step)
-    if (step === 1) {
+    if (step === 1 && !defer) expect('TOOL','ARGUMENTS')
+    verifySuccess(take,attempt.value,build,step,defer)
+    if (step === 1 && !defer) {
       take('tool/call')
       expect('SESSION','FLUSH')
       for (const stage of ['POLICY','ENTER','INPUT']) expect('TOOL',stage)
@@ -112,7 +124,7 @@ export function verifyNativeSequence(stream, events, calls, build) {
       step = 3
     }
   }
-  expect('SESSION','CLOSE')
+  if (!defer) expect('SESSION','CLOSE')
   expect('TRANSFER','SETTLE')
   check(step === 3 && offset === stream.length && position === events.length)
 }
