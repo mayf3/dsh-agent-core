@@ -1,0 +1,374 @@
+{
+  "schema": "WTI1-CONDITIONAL-COMPOSITION/1",
+  "toolchain": "leanprover/lean4:v4.19.0",
+  "node": "26.7.0",
+  "modules": {
+    "Closure": {
+      "imports": [
+        "Std"
+      ],
+      "theorems": [
+        "every_descendant",
+        "no_orphan",
+        "local_checks_iff_native",
+        "count_from_keys",
+        "two_verified_reads",
+        "missing_branch_rejected",
+        "wrong_bytes_rejected",
+        "different_occurrences_preserved"
+      ]
+    },
+    "Journal": {
+      "imports": [
+        "Closure"
+      ],
+      "theorems": [
+        "journal_order",
+        "no_blind_resend",
+        "unresolved_prevents_seal",
+        "seal_matches_physical",
+        "compose_sources",
+        "lost_reply_is_not_absence"
+      ]
+    },
+    "Pages": {
+      "imports": [
+        "Std"
+      ],
+      "theorems": [
+        "received_prefix",
+        "frame_bound",
+        "page_witness",
+        "eof_exact",
+        "no_premature_eof",
+        "finite_transport"
+      ]
+    },
+    "Authorization": {
+      "imports": [
+        "Journal"
+      ],
+      "theorems": [
+        "actual_recheck",
+        "nondecreasing",
+        "release_before_expiry",
+        "retirement_permanent",
+        "stopped_epoch_never_releases",
+        "stop_cancels_buffer",
+        "spent_permanent",
+        "release_id_once"
+      ]
+    },
+    "Handoffs": {
+      "imports": [
+        "Authorization",
+        "Pages"
+      ],
+      "theorems": [
+        "fetch_precedes",
+        "previously_held_append",
+        "source_before_hold",
+        "two_checked_hops",
+        "closed_with_evidence",
+        "lost_drain_blocks_renewal",
+        "no_clearance_no_send",
+        "authorized_receipt",
+        "every_page_authorized"
+      ]
+    },
+    "Composition": {
+      "imports": [
+        "Handoffs"
+      ],
+      "theorems": [
+        "assembled",
+        "four_service_exactness",
+        "no_cross_root_extra",
+        "physical_retries",
+        "unresolved_source_rejects",
+        "every_action_confirmed",
+        "no_authorized_receipt_no_verdict",
+        "whole_ordered_session",
+        "repeat_same_cut"
+      ]
+    },
+    "Intervals": {
+      "imports": [
+        "Composition"
+      ],
+      "theorems": [
+        "follow_chain",
+        "interval_reachable",
+        "slot_unique",
+        "no_skipped_generation",
+        "ordered_interval",
+        "all_original_bytes",
+        "no_truncated_output"
+      ]
+    },
+    "Projection": {
+      "imports": [
+        "Intervals"
+      ],
+      "theorems": [
+        "same_strict_sequence",
+        "enumerated_ordinals",
+        "iterator_exact",
+        "exact_iff_native_order",
+        "iterator_bytes",
+        "sibling_independent",
+        "single_field_exact",
+        "fields_in_requested_order",
+        "order_matters",
+        "swapped_values_visible",
+        "independent_native_orders"
+      ]
+    },
+    "Retries": {
+      "imports": [
+        "Intervals"
+      ],
+      "theorems": [
+        "distinct_sends",
+        "same_request",
+        "earlier_declined",
+        "no_second_applied",
+        "no_retry_on_unknown",
+        "exact_generation",
+        "delivered_attempts"
+      ]
+    },
+    "Limits": {
+      "imports": [
+        "Composition"
+      ],
+      "theorems": [
+        "lone_checked",
+        "register_self",
+        "blind_branch",
+        "reader_alone_insufficient",
+        "equal_counts_wrong_key",
+        "self_link_is_not_provenance",
+        "effect_unknown_can_persist",
+        "expired_at_handoff",
+        "post_audit_expiry",
+        "outdated_source_blocks_release",
+        "source_expires_after_audit",
+        "tick_regression",
+        "invalidates_split_approval"
+      ]
+    },
+    "Progress": {
+      "imports": [
+        "Limits"
+      ],
+      "theorems": [
+        "fetch_all",
+        "one_release_possible",
+        "possible_pages",
+        "finite_delivery_possible",
+        "sample_qualified",
+        "verified_example"
+      ]
+    },
+    "Census": {
+      "imports": [
+        "Composition"
+      ],
+      "theorems": [
+        "unique_lookup",
+        "census_reflects_equality",
+        "transfer_checks",
+        "final_census",
+        "substitute_equal_count_rejected"
+      ]
+    },
+    "Schedule": {
+      "imports": [
+        "Census"
+      ],
+      "theorems": [
+        "key_iff",
+        "schedule_and_inventory",
+        "executable_to_cut",
+        "graph_controls",
+        "census_controls"
+      ]
+    },
+    "Verdict": {
+      "imports": [
+        "Schedule"
+      ],
+      "theorems": [
+        "stale_or_early",
+        "delta_zero",
+        "paired_conservation",
+        "balanced_rows_indistinguishable",
+        "no_receipt_stays_partial",
+        "before_every_hold",
+        "actual_handoff_margin"
+      ]
+    }
+  },
+  "provenance": {
+    "sources": {
+      "core": {
+        "commit": "32f9ea60eee84d71e5eacfead0b13e146c44981b",
+        "tree": "482cc3e733040fbf6b4305d5adfaae2c0286d2c6"
+      },
+      "auth": {
+        "commit": "dc25846d9093e848b664707a1a21109fa96759f9",
+        "tree": "3d954cfa6ceb8d22bcde32e704d41fedc0128688"
+      },
+      "svc": {
+        "commit": "70c5afee41e5f4144ebff4def92a4cfd4e1e1542",
+        "tree": "8d8dbb162ef67b254e699a3a931f614ef32aaf7f"
+      },
+      "harness": {
+        "commit": "e502ae9f14ec5855cf3bf50eae7619a98a2e5d7a",
+        "tree": "ecda1cbd52857514f515ec1bc5a8d295fd768f2c"
+      }
+    },
+    "artifacts": {
+      "authContractDigest": "ac2bc8c45ef4ef01eaa319da139133ef2ce7e1f503c931c43243eb4a6db3bd9d",
+      "svcDigest": "62b05fc8050ee0f8b6f1b50bb7c07e01191834bcc84d21d2bdfb2c3d5405727a",
+      "modelRuntime": "98a87a22a77f58696a5dc416f10b828d161fc01bdac5298bc0d4e6227f1d710c",
+      "weights": "5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6",
+      "harnessBuild": "3a6e97a454eb85f48130b330f1011e08f7cac1cbbdda482e583c4e9495e3ead6",
+      "policyVersion": "1"
+    }
+  },
+  "reports": {
+    "retry-index.json": "13990451be231d875c3b9b0a7f22444f4733c60433c94ce9acaea205ca980c1c",
+    "retry-observations.ndjson": "64867b43e7f322c43a0bb78d9f32996df8c07436c1058f7689afc4b5ce69f05f",
+    "components.json": "71ba59de141639505747d3289588eeec01a3164ee2e53d9cc5582facc92ba8c5"
+  },
+  "implementation": {
+    "core": {
+      "docs/contracts/workflow-trace-v1/WIRE.md": "d48babd9e40622c31eb86d28b7a73da7ab6a9ec14007e868c36cdab62ccf5329",
+      "docs/contracts/workflow-trace-v1/vectors.json": "2aefe91e8b27d9141d9fcaa95b9679317eddd38031080a71442088b315bfe9df",
+      "docs/specs/AGENT_CORE_WORKFLOW_TRACE_IMPLEMENTATION_V1.md": "82ba122529a625faefc2218ff03f2b9efede8f4fde17617791f79179563b668c",
+      "docs/specs/AGENT_CORE_WORKFLOW_TRACE_INFRASTRUCTURE_V1.md": "e3757976c52e2a004084b2a5f2a6c5d6abee8bddf1dbc0559a17a81928555e3b",
+      "examples/workflow-trace/audit.mjs": "245067bf3540c5571908b4a900757ecb91a231f5ff8b8bb55cbc97aa987537ba",
+      "examples/workflow-trace/continuation.mjs": "6d1ca257b2aa2a0133b169c76694c8d81cfa4c34e8465be9e75d1213fcac46d1",
+      "examples/workflow-trace/drills.mjs": "b68946d627b84ecf7cbf4684cdce14f24d8628b5a46730aee4ee21e2304a5b44",
+      "examples/workflow-trace/execution.mjs": "d953ad3909711f5fefcd559353357a01033858b5e544a579d64fdabae6eab8cf",
+      "examples/workflow-trace/fault-evidence.mjs": "0461677d99ef4549e7c8049e3124a384a9223ffb990c8d9078f2890753f6d092",
+      "examples/workflow-trace/harness.mjs": "6d5f0c1febe6e4774a772f882127ab3ab6e46935fb0881dbf683d3bca261b1c7",
+      "examples/workflow-trace/identity.mjs": "f82e01aeafc799c38f8d592b75921e7b25b32d778c37bde79a1bff67331ed0b0",
+      "examples/workflow-trace/inference.mjs": "6c34ec33e6cc4cfd365625fa0911d45604c6c065f21ce3352d50e33a5f7f507b",
+      "examples/workflow-trace/install.mjs": "882d8b264c4f121727b03d6d55e15c9906ee8604af90889a7cf9c7ff434d13a1",
+      "examples/workflow-trace/joint-run.mjs": "eab16a7090878f39bfd1acc7d56305ae27e83ce790d40ddaabdf6b69c275b332",
+      "examples/workflow-trace/joint.mjs": "3a62e7bf4940660d7e3a6c7cd8c7e310423fed2c0c04e173811e4310d57e241f",
+      "examples/workflow-trace/lab.mjs": "839b5d45261ccac8259c9b94931e1a25efddd871b645f6f498382e1a4d8d2fd2",
+      "examples/workflow-trace/preflight.mjs": "d0a12ca0f068156a88478c8c45f55e49b4682aa1cfe828818b0ad208bdc37220",
+      "examples/workflow-trace/receiver-worker.mjs": "31fcdd416cc2afbb1082f69613dc0d4fba6332c205270c81d5e38da5d2ebb3f1",
+      "examples/workflow-trace/receiver.mjs": "84cd4e12119b4e99d6559d42392f5475c98183a26b2ec632bae85a489eafb6a6",
+      "examples/workflow-trace/revocation.mjs": "fcafbcea30ea94d896eda86afc8e40371376f58d2bc7e3d2360dd0dd9ebaca29",
+      "examples/workflow-trace/service.mjs": "a185e25ade9ed2e9e68e30520a694a3cb0bb698536a5a0a3074319d380b55066",
+      "examples/workflow-trace/transport.mjs": "32e8a49a0cc325e1fe0667991e4d4d4f3d34bbf05364e6be5e0819037172c105",
+      "formal/owner_followup/verify.py": "05ac7c74cc3f368bcb104f9524c9f7a9fa1fdb5244f6cbbc745bb212a7ba877e",
+      "packages/broker/src/capabilities/workflow/trace-access/authority.js": "7104a46603005a6169a6fe0e6ef528c70cf70c652e240b8aa705d1be3747fabe",
+      "packages/broker/src/capabilities/workflow/trace-access/index.js": "92dc6dc25b7a6cb19ae1646da329e773c88201b9d841790a32448b842298c190",
+      "packages/broker/src/capabilities/workflow/trace-access/tickets.js": "4e0414a31d048bdfcdcfa2b9841427022a57d808188562e2ed95d0499c5ce0ad",
+      "packages/broker/src/capabilities/workflow/trace-wire/objects.js": "81d92bf7ae7c4b1f9dc1cdd04cc08158940d47a6d2d743b75c45e20d82c3aa17",
+      "packages/broker/src/capabilities/workflow/trace-wire/protocol.js": "4d398a9e1fbb75f414c0409a4fc7010ec43339d35b68177c1fe589919b316789",
+      "packages/broker/src/capabilities/workflow/trace-wire/trust.js": "471f34074348807c2c34b72bb7167e0fbde3cbf4a6ce582f0069eef8d5ef6e79",
+      "packages/broker/src/capabilities/workflow/trace-wire/wire.js": "59a0aec79c239f04a789184e26f40e65a587b0be8e70f9ac4045ae32457fc36d",
+      "packages/broker/src/capabilities/workflow/trace.js": "93207e4739c1995594f77541fa175580b7ae4a05d95f4c3166dbe7ec1e4ed5fb",
+      "packages/execution-history/src/workflow-trace-consumer/accounting.js": "62c1b927fe34a7ea05051aa29d5f0e4fd595afdfd359966b01a5389b29a4b7eb",
+      "packages/execution-history/src/workflow-trace-consumer/managed.js": "29ca74b8c86b0d422066ac7b7850c008a9f76b4d787aba9c11c69b90d407c3ae",
+      "packages/execution-history/src/workflow-trace-consumer/submissions.js": "bb2e19a3e04f89726088add851b3e351ca7bd5ab6b53a422c3932020dc4cf40b",
+      "packages/execution-history/src/workflow-trace-consumer/verdict.js": "0d87aa64baf5caac0ab33b16f895bd267258f147f3cb6deada0e6d9334747d94",
+      "packages/execution-history/src/workflow-trace-reader/bundle.js": "9c7bfe0fb9ce27900fd5cad477c35df88fe87196f15973bdfc9fe1aab9baef70",
+      "packages/execution-history/src/workflow-trace-reader/census.js": "e425e3d07572885d1dfcd7fb64fed852e6a1db79d84fb70d5d6bda5a25df1374",
+      "packages/execution-history/src/workflow-trace-reader/closure.js": "0f4df3d3ce53ef902170eec3cf2f02c617716cb31af5ec98e1c833621b513108",
+      "packages/execution-history/src/workflow-trace-reader/content.js": "e51d7a0168437d1d279b5f08eb4e15e1b4cd2dd11d9e3ec15bfda8e17b4b4010",
+      "packages/execution-history/src/workflow-trace-reader/delivery.js": "27c153260fc2198448efd284edbbfad4be569e4b853fd303351530e5086321eb",
+      "packages/execution-history/src/workflow-trace-reader/facts.js": "47646dbd96e80ff7f45f324cd191d3ef3a618d31f7ac212e9a2812910cb5923f",
+      "packages/execution-history/src/workflow-trace-reader/graph.js": "9b748c3f14c00529779b4ca68a5e272583d2e24ac162ed21a09461b2f70e7dfd",
+      "packages/execution-history/src/workflow-trace-reader/index.js": "a93fa47fd25875e979630f4e57e54463b62cd2e702263cff14053c40114960cd",
+      "packages/execution-history/src/workflow-trace-reader/legacy.js": "7f4ca35157d4fd261dafddf6d20682014383866096ac55ce9ee727ee6ba6bb61",
+      "packages/execution-history/src/workflow-trace-reader/pages.js": "bf228cd8c24c23d44edc29585ac302a54f0553576f3ce3e6b72b1326519e7e9a",
+      "packages/execution-history/src/workflow-trace-reader/received-source.js": "a0f66f85d3353cbb035941e2a57d4f2454868a947d7124ee2a6a559f28c0b8a0",
+      "packages/execution-history/src/workflow-trace-reader/recipient.js": "ebd830ab7aec6dd4b19bdb83b3ca0ad99357481f4b328113163819d39c7978cb",
+      "packages/execution-history/src/workflow-trace-reader/snapshots.js": "3f83ff3cbd862ad9c0be20b07fb294e0517b8817975e7b001fd6260aabc8c516",
+      "packages/execution-history/src/workflow-trace-reader/verify-core.js": "2c0af13769e360875665fb57f933ba7906114b46f0e93a2cdab0f3602ab876f5",
+      "packages/execution-history/src/workflow-trace-reader/verify-harness.js": "c2b4d3b3fd645b29ccca055c7db9176878506ee10a6d2fab77a72919e1e74cae",
+      "packages/execution-history/src/workflow-trace-reader/verify-ledger.js": "a6e8ee1a8bc41500ed9f3184b36a17e08e3ec6b7fa320b370347db8fe1526cc6",
+      "packages/execution-history/src/workflow-trace-reader/verify-model.js": "d358d503c8e7483259b76bb338719738e354ad05c99197424faa031f8a9d3dbc",
+      "packages/execution-history/src/workflow-trace-reader/verify-sequence.js": "9810d8e2357482d7b6c7aac17bfa9660c42f47559cc7846698a37b0f53285790",
+      "packages/execution-history/src/workflow-trace-reader/verify-svc.js": "62bd4f9cfa86f310e1fe81b6887fc07e2684791622cbd6d1ef3c60f9cb20a04b",
+      "packages/execution-history/src/workflow-trace-reader/verify-transport.js": "32b2a9c4145a5b9b878129c54ed8e753b11db6593bc4e7289bd46d4ab7e0d2c7",
+      "packages/production-runtime/src/workflow/trace-source/admission.js": "963516e8b8650135f6c61f1907ed20fd32c540556db7709d44b24397c536cce7",
+      "packages/production-runtime/src/workflow/trace-source/index.js": "2b94213638f27e21ff0c2ed1fbc5f4f80fee0d6d3bfe1d9e891c35819bfc32f9",
+      "packages/production-runtime/src/workflow/trace-source/journal-state.js": "25579f51645580136f3dfab11619c325e20e7dde3c1e1ea13978cdd6ec2642b8",
+      "packages/production-runtime/src/workflow/trace-source/journal.js": "b0a4a6b823cb5c8b5b80b2c6b023268e020bdf07b5ff8ab7bd8d224a1a5faa1d",
+      "packages/production-runtime/src/workflow/trace-source/port.js": "fdbfb9266f50250fd17dda19be710ab3fa173cb348417830237c98a09c794250",
+      "packages/production-runtime/src/workflow/trace-source/resolution.js": "4be239cf3d13d19ed502e40d91c74970c7066fb2a65452069f4a6ca51e9d0f72",
+      "packages/production-runtime/src/workflow/trace-source/storage.js": "55397e819a3c731278904aa16c044f40f0e4060ebb7ea803915adcef5a8fcaa1",
+      "packages/production-runtime/src/workflow/trace/agent.js": "187f62395fe65eb5b3141f101fc852a6a630b552dfc957c1d21b9ded06401e67",
+      "packages/production-runtime/src/workflow/trace/ledger.js": "19428476c69afce40693edbec9c5d52af759ee9b293296d64e252a35f207d996",
+      "packages/production-runtime/src/workflow/trace/router.js": "7d36d19d10ec23e1b2cc967a626d6b34fc4121f9ca6583844c759e52d6005eba",
+      "packages/workflow-execution/src/attempt-identity.js": "59f5d7d5a02fca8227f598314bce470f77106a66cdda275c4744a874488c3a2b"
+    },
+    "svc": {
+      "Cargo.lock": "9697aa8c4f4e8e72285943f9609b4408bc438c9f2960c5602c785ffbd965d7f4",
+      "Cargo.toml": "3a809a862b8b155884eb93e89f8483d12baf4b196f9c1b6744b3ee70b01cf2fd",
+      "docs/specs/SVC_WORKFLOW_TRACE_SOURCE_V1.md": "ab0bea4a6fddd462ec39657526c3cdf2fd02471d06d12bba588b3e52fcc71c84",
+      "src/auth/admission.rs": "ec18058f83ac51b89dcfd8cb78ebcdc2b399209a0e0648a67e453cc56c3a9c66",
+      "src/auth/jwks_verifier.rs": "90309c16cb6c86ce8dd733b8d7907b32eb16f52296a1f6ae7b92992b143bcf3b",
+      "src/forum_sync.rs": "9b0d0fd5b828bf5b84201765108f0baba617d2b1c20c8738ebc3a0c831a3f6e8",
+      "src/lib.rs": "a1c93a177a5c4f989a0d4ffacf21467cf737dedd622227a74807a5e2dca2e57a",
+      "src/wti/census.rs": "f828c4785c3e1a809aa8105254aea4dbc48a749407311dde5104a7822c2bd77f",
+      "src/wti/classify.rs": "da07a57f0f8b873a1b91062ef43c38d176cf2168ef66e04c52ebff9544bf56d5",
+      "src/wti/database.rs": "74758596da8caffae3f4c0da4231671611a0d5419da3656013af6df4ac690a08",
+      "src/wti/facts.rs": "305f0c1cad2b9b7a410c09ed2ef25b69f48dcb06ff6f48ce41b9541613f66784",
+      "src/wti/ingress.rs": "411115e8d01b287f40a81bc367a4a3e4c6b8b2b67c002e24a7e84872fdc2d799",
+      "src/wti/ipc.rs": "75716314667547ed2f26e7109782cc0ee5a90c107aee97228357e43ad3788bf7",
+      "src/wti/ledger.sql": "18fd685ad5632357c550be904e9341fcef70f2a88277fdd7ffbbb4af6d719567",
+      "src/wti/mod.rs": "cf4bb6bfc1e775eb99904c23a304dbdf50af766cc3e08d5dca57c1dea3ac7e58",
+      "src/wti/outbox.rs": "587d6a271a1f93ba8d7ae93ea256cc02cb83ad9253b2324915bd9fff753bdd55",
+      "src/wti/retry.rs": "7bd46726c1999d931514d0d4fc4266aa189036e805be4c37c8ceb78a5dd9230b",
+      "src/wti/schema.sql": "aa9b817f4492e60bcccb90868495015b9830682d8e0302b8cdc4cd32c7c3a8e9",
+      "src/wti/snapshot.rs": "db5818898a4e59ecf13db2619df634d801f7c7119dae42167eb1f7ab4da6ad01",
+      "src/wti/verify.rs": "8d157c8fa579bf85f59b4f6e239567b5208ddc22b65fbd522b030e176f02f4cd",
+      "src/wti/wire.rs": "1769ff3281cccc760907621c248865286a8612f7b54f825b90f9f116dcabe5d6",
+      "src/wti_isolated.rs": "f7d7d502f5f4a0c17e6b9ebd7deb416035c4e4e54d037540aa1778468a0d30c2"
+    },
+    "harness": {
+      ".agents/notes/proposed/architecture/2026-12-26-workflow-trace-capture.md": "89d691a53c6bfa37024d13392ce1ab6c22cc8fe290f5c89801c2f4e5898db777",
+      ".agents/notes/proposed/architecture/2026-12-26-workflow-trace-capture.zh.md": "9d5c4056f3cd8ae44cb2b81079e341159ae4229d1d02f784a4e47fd2c4a9e34a",
+      "apps/cli/private/workflow-trace/cli.mjs": "2be912478f2c29a4fe41078a2c3ffbf3ad6d71d8352a54419bdb2be7180186a4",
+      "packages/llm/llm-deepseek/src/adapter.ts": "30d4e55d66f4832ef8b13987222a03c7e4a2231d842a804bfde8f764bf0da5b9",
+      "scripts/workflow-trace/build.mjs": "aacb9d55d7a9f4690b4bdb7e2b0684f61744e8b8e72ce10243385fa0c865fc8e",
+      "scripts/workflow-trace/client.mjs": "7a44535ba115d111a5ad5d79ab906d3fe7a896a82b192ca11d858837188d7b59",
+      "scripts/workflow-trace/evidence.mjs": "4936236c0b07065630eddb0d20ea4a5776f714d90dec6591f41d657b4fe9fa8c",
+      "scripts/workflow-trace/execute.mjs": "c66c95bb57e2c42a4085e634e4f4e46a3f82d245c161f38e8b92f2d475ebc435",
+      "scripts/workflow-trace/installation.mjs": "ec78ea44d02318f33ebd338be74852e19b85e39d4311a6e251c08eb7c1ac1ec0",
+      "scripts/workflow-trace/ipc.mjs": "a5f16ca76111e75c75c04323c77cd9dd0d586bb75d69c683bf00906824aee09d",
+      "scripts/workflow-trace/owner.mjs": "671b2adefbb65ea8fade2a8b8528bae05a05a64a54d906d4fc45cdff9312b5ff",
+      "scripts/workflow-trace/paired-check.sh": "37023253d7a39763c6cb3ed7eef8c483a7aec4af8a020355ba867c2b722dca3f",
+      "scripts/workflow-trace/reader.mjs": "b851888a890ad12ea433bec3c90ee9dd86fce70f8c1af388025421969bf9437a",
+      "scripts/workflow-trace/transport.mjs": "7f0ed949c12fd46255015e84b0623e7b969ac890c0e6441e941331dadfffaa72",
+      "scripts/workflow-trace/wire.mjs": "850b67251fc2c99c78f64a8b2c1d146d3ca6642efbaacdc072f00010b425cc8c",
+      "scripts/workflow-trace/worker.mjs": "8020c9f8f5098456b288a3cc7f7569ee79b72cd8b3a8ed04583025801aab660b"
+    },
+    "auth": {
+      "contract-bundles/minimal-auth-v1/audience-registry.json": "b738f6b71e297b466007dd6569a3b65e18b8dd6efaebdbdea2ee7178c945cc79",
+      "contract-bundles/minimal-auth-v1/contract-manifest.json": "c4cf7390d7c264aeb2b121025bc81583515affaae5c61e9d9d19b4bdd253d8ee",
+      "docs/specs/AUTH_WORKFLOW_TRACE_ACCESS_V1.md": "5fd6dbfbf18084588f81c4c2556a8548d66ebece426084dceef692f33373c1aa",
+      "src/lib/oauth/token-issuance.ts": "bf9399d7a38fa78fb046306facb8f4cd7d1ea7096fd0f9a9bbd6f5de838a6f42",
+      "src/lib/oauth/v1/direct.ts": "cddc72b42698bb76d2c304a4ec4887d15863f34747430537576a0d3c367e3ce0",
+      "src/lib/oauth/v1/exchange.ts": "6926f981142da0273ebf37d81a3752f2d822f7ddebcfd577c86c5d8f9c3aac78",
+      "src/lib/oauth/v1/signer.ts": "825e4f3c5e14588c3fca540570d46caec882c5d8797d578e96773294406c4247",
+      "src/lib/oauth/v1/trace-channel.ts": "d01d34684bee8c797172dd69bc8f4236f0317611960a6dd7576791b7d7b60646",
+      "src/lib/oauth/v1/trace-fence.ts": "97e3cfec1386050f7ea4aae15955b5f1b2258edd30804e012d64998caac9377a",
+      "src/lib/oauth/v1/trace-migration.ts": "8a6f5636310a2e72b9821ecefbbf5ea1a9365f987c777558c0916ca73911652c",
+      "src/routes/oauth.ts": "3c5630892fc1d2e901563b9637a2239d8600b181d89b1c0fc7d83eb366d8cc19",
+      "tests/isolated/trace-lab.ts": "c92430ffd75064cfc406a788dc1d8f37590f6c7f00df4fd8be7c7bb5a8778c3b",
+      "tests/isolated/trace-provision.ts": "decb4efac0a4954613ea6defe3646b6436ca569bcb233e8c8e5ac664660c24ad",
+      "tests/isolated/workflow-trace-auth-v1.ts": "2eb210ff049e1b824dff0bb8f634925cf5e637ebe38a08847f89750fb9789522"
+    }
+  }
+}
