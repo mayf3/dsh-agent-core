@@ -73,3 +73,14 @@ This is a mathematical proof slice plus bounded executable conformance and sourc
 `Audit.lean` enumerates declarations by compiled module ownership, including generated/private names outside the public namespace. Every safe declaration's transitive axioms are printed and checked against only Lean's standard `propext`, `Quot.sound` and `Classical.choice`. Source-owned axioms, proof holes, `native_decide`, user unsafe/partial declarations and skipped kernel checking are rejected. Compiler-generated unsafe/partial implementation helpers are listed separately and never used as proof evidence. The exclusion branch explicitly rejects a theorem. A hand-picked theorem list does not replace module-wide coverage.
 
 `evidence/` carries the complete-result receipt and selected audit/conformance/negative logs. Full outputs are at the receipt paths and reproducible through the CLI. The receipt binds exact content hashes; its observed Git HEAD is the pre-commit parent, not a claim that the parent contained these new files. Review uses the final committed content set.
+
+### Source requalification at ec4ff1733
+
+The parent of 9499f390e matches the previous occurrence.js pin. The only
+change in that file handles an absent delivery mode in deliverOccurrence.
+The reservation import and method attachment are unchanged. Re-extracting
+the helper, tick, startup and reservation slices from both revisions gives
+identical results. The updated binding is limited to admission ordering.
+Delivery behavior remains outside this proof and has a separate
+deliver-occurrence-null-safe regression. The earlier evidence directory
+records the original run. Re-run the command above for this revision.
