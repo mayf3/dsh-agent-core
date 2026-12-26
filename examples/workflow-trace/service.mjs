@@ -101,7 +101,7 @@ export function registerCore(lab, identity) {
     stop: () => { on = false; journal.close() } }
 }
 
-export async function startService({ lab, identity, directory, core, cwd, count = 2 }) {
+export async function startService({ lab, identity, directory, core, cwd, count = 2, transportCase }) {
   const executable = join(cwd, 'target/debug/wti-svc-isolated')
   const build = hashBytes(readFileSync(executable))
   const { child, result, alive } = launch(lab, {
@@ -117,7 +117,8 @@ export async function startService({ lab, identity, directory, core, cwd, count 
   const available = connected(alive,{duplex:[stream,child.stdio[4]]})
   const next = mailbox(stream)
   const ipc = privateHttp(child.stdio[4])
-  tell(stream, { op: 'boot', parentPid: process.pid, ...lab.context, ...forService(identity.state, count),
+  check(transportCase === undefined || (transportCase === 'FirstTransition' && count === 2))
+  tell(stream, { ...(transportCase ? {transportCase} : {}), op: 'boot', parentPid: process.pid, ...lab.context, ...forService(identity.state, count),
     coreOrigin: directory.origin, coreCaFile: directory.caFile, coreKeys: core.coreKeys })
   const ready = await next(65_000)
   check(ready.op === 'ready' && ready.ok, 'SVC_STARTUP')
@@ -188,5 +189,5 @@ export async function startService({ lab, identity, directory, core, cwd, count 
     check(reply.status === 200, 'NOT_FOUND_OR_DENIED')
     return parse(reply.body)
   }
-  return { ready, alive, available, invoke, create, call, sendProof, control, build, witness, diagnostics, pid: child.pid }
+  return { transportCase, ready, alive, available, invoke, create, call, sendProof, control, build, witness, diagnostics, pid: child.pid }
 }

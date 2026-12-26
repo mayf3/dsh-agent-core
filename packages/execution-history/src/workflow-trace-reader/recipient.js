@@ -5,6 +5,7 @@ import { attemptIdFor } from '../../../workflow-execution/src/attempt-identity.j
 import { validateVector, pageRange } from '../../../broker/src/capabilities/workflow/trace-wire/protocol.js'
 import { verifyCandidate } from './snapshots.js'
 import { verifyGraph, verifyTransfers } from './graph.js'
+import { verifyToolTransfers } from './verify-transport.js'
 import { receiveSource } from './received-source.js'
 import { bundle, exerciseBundle } from './bundle.js'
 import { identical, one } from './facts.js'
@@ -153,6 +154,8 @@ export function createRecipient({ binding, trust, signer, clock = Date.now }) {
     const digest = hash([manifest.barrierVectorDigest,manifest.entries.map(e => hash(e.manifest)),ordered(edges)])
     check(digest === manifest.closureDigest,'DIGEST_MISMATCH')
     verifyIdentities(manifest,sources)
+    const transmissions = verifyToolTransfers(binding.record.svc.transportCase,manifest.root,manifest.participants,handoffs,sources.svc)
+    check(String(transmissions) === manifest.coverage.toolTransports)
     const counts = exerciseBundle(bundle(manifest,sources,live))
     const identity = contentIdentity(manifest)
     check(!previousContent || previousContent === identity, 'DIGEST_MISMATCH')

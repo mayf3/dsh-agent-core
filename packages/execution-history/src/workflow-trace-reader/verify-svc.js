@@ -145,6 +145,11 @@ function checkTraffic(s, cp, pairs, local, record) {
     if (routeId.startsWith('POST ')) {
       const creation = routeId === 'POST ' + base
       check(creation || routeId === 'POST ' + instance + '/transitions')
+      if (statusCode === '401') {
+        check(!creation && record.svc.transportCase === 'FirstTransition' &&
+          actorPrincipalId === record.agents[0].principalId && n.outcome === 'REJECTED')
+        continue // verifyToolTransfers pairs this refusal with its sole authorized retry.
+      }
       check(n.outcome === 'APPLIED' && statusCode === (creation ? '201' : '200'))
       check(result.native.commandId === uuid(n.commandId) && !writes.has(n.commandId))
       requireMaterials(decision,'RECEIPT')

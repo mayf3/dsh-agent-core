@@ -29,8 +29,32 @@ export function replyClass(doc, data) {
     const prompt = typeof content === 'string' ? content : content.map(p => p.text).join('')
     const line = prompt.split('\n').find(s => s.startsWith('{"operation":"transition",'))
     if (!line) return 'NO_COMPARISON'
-    return same(JSON.parse(reply.args),JSON.parse(line)) ? 'MATCH' : 'MISMATCH'
+    const got = JSON.parse(reply.args)
+    const issued = JSON.parse(line)
+    if (same(got,issued)) return 'MATCH'
+    const keys = ['operation','workflowInstanceId','transitionDefinitionId','expectedWorkflowStateVersion','submissionPayload']
+    if (!same(Object.keys(issued).sort(),[...keys].sort())) return 'MISMATCH'
+    if (!got || typeof got !== 'object' || !same(Object.keys(got).sort(),[...keys].sort())) return 'MISMATCH_FIELDS'
+    const wrong = keys.filter(k => !same(got[k],issued[k]))
+    return wrong.length === 1 ? ['MISMATCH_OPERATION','MISMATCH_INSTANCE','MISMATCH_TRANSITION',
+      'MISMATCH_VERSION','MISMATCH_SUBMISSION'][keys.indexOf(wrong[0])] : 'MISMATCH_MULTIPLE'
   } catch { return 'UNCLASSIFIED' }
+}
+
+// Allow-listed counters only, never proof of coverage or evidence that
+// absent effects could be safely retried. Diagnostics cannot reopen a cut.
+export function observedPrefix(core) {
+  try {
+    const {closed,pending,events} = core.observe()
+    if (typeof closed !== 'boolean' || !Number.isSafeInteger(pending) || pending < 0 || !Array.isArray(events)) return null
+    const send = events.filter(e => e.kind === 'TRANSFER' && e.stage === 'SEND')
+    return {closed,pending,
+      plans:events.filter(e => e.kind === 'EXECUTION' && e.native.eventType === 'attempt_planned').length,
+      prompts:send.filter(e => e.handoff.body.recipient === 'harness').length,
+      tools:events.filter(e => e.kind === 'BROKER' && e.stage === 'INVOKE').length,
+      toolTransports:send.filter(e => e.native.callId && e.handoff.body.recipient === 'svc').length,
+      transitions:send.filter(e => e.native.routeId?.endsWith('/transitions')).length}
+  } catch { return null }
 }
 
 function transitionProof(source, svc, transport) {

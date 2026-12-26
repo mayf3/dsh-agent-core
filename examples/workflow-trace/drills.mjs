@@ -57,6 +57,16 @@ export function compareInventories(cut, expected) {
     w => { w.local.model.splice(0,2) },
     w => { w.local.broker[0].turnExecutionId = w.local.prompts[0].turnExecutionId },
   )
+  if (expected.record.svc.transportCase) cases.push(
+    w => { w.local.broker[0].frames.splice(1,1) },
+    w => { w.local.broker[0].frames[2].operationId = w.local.broker[0].frames[0].operationId },
+    w => { w.local.broker[0].frames[1].status = '200' },
+    w => { const prior = w.local.svc.find(x => x.status === 401)
+      prior.response = w.local.svc.find(x => x.status === 200 && x.request === prior.request).response },
+    w => { const first = w.svcCheckpoint.calls.find(x => x.statusCode === '401')
+      const next = w.svcCheckpoint.calls.find(x => x.statusCode === '200' && x.requestDigest === first.requestDigest)
+      ;[first.launchId,next.launchId] = [next.launchId,first.launchId] },
+  )
   const {inspect,...rest} = expected
   for (const edit of cases) {
     const value = structuredClone(rest)

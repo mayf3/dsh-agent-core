@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { hashBytes } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
-import { schedule, replyClass, verifyEffectWindow } from './fault-evidence.mjs'
+import { schedule, replyClass, verifyEffectWindow, observedPrefix } from './fault-evidence.mjs'
 
 test('exhaust the native single-retry budget only at the two registered boundaries', () => {
   assert.deepEqual(schedule([1],true),[503,503])
@@ -32,11 +32,32 @@ test('diagnostics contain only reply classes, including malformed or unmatched c
   assert.equal(replyClass(input,tool(issued)),'MATCH')
   assert.equal(replyClass(input,tool('{}')),'MISMATCH')
   assert.equal(replyClass(input,tool('{')),'UNCLASSIFIED')
+  const fields = {operation:'transition',workflowInstanceId:randomUUID(),transitionDefinitionId:randomUUID(),
+    expectedWorkflowStateVersion:1,submissionPayload:{result:'ok'}}
+  input.messages[0].content = JSON.stringify(fields)
+  for (const [i,k] of Object.keys(fields).entries()) {
+    const value = tool(JSON.stringify({...fields,[k]:randomUUID()}))
+    assert.equal(replyClass(input,value),'MISMATCH_'+['OPERATION','INSTANCE','TRANSITION','VERSION','SUBMISSION'][i])
+  }
+  assert.equal(replyClass(input,tool('{}')),'MISMATCH_FIELDS')
+  assert.equal(replyClass(input,tool(JSON.stringify({...fields,operation:null,submissionPayload:null}))),'MISMATCH_MULTIPLE')
   assert.equal(replyClass(input,text),'TEXT_BEFORE_TOOL')
   input.messages.push({role:'tool',content:randomUUID()})
   assert.equal(replyClass(input,text),'FINAL_TEXT')
   assert.equal(replyClass(input,tool(issued)),'ADDITIONAL_TOOL')
   assert.equal(replyClass(input,Buffer.from(randomUUID())),'UNCLASSIFIED')
+})
+
+test('diagnostic prefix counts only the observed attempts and can be unknown', () => {
+  const send = {kind:'TRANSFER',stage:'SEND',native:{callId:randomUUID(),routeId:'POST /test/transitions'},
+    handoff:{body:{recipient:'svc'}}}
+  const events = [{kind:'EXECUTION',native:{eventType:'attempt_planned'}},
+    {kind:'TRANSFER',stage:'SEND',native:{},handoff:{body:{recipient:'harness'}}},
+    {kind:'BROKER',stage:'INVOKE'},send,send,{kind:'BROKER',stage:'RETURN'}]
+  assert.deepEqual(observedPrefix({observe:()=>({events,pending:1,closed:false})}),
+    {closed:false,pending:1,plans:1,prompts:1,tools:1,toolTransports:2,transitions:2})
+  assert.equal(observedPrefix({observe:()=>({closed:false,pending:1})}),null)
+  assert.equal(observedPrefix({observe:()=>{throw new Error(randomUUID())}}),null)
 })
 
 function sample() {

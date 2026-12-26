@@ -42,7 +42,8 @@ export async function admit({ lab, identity, directory, core, service, model, cw
     definitionVersionId: uuid(definitionVersionId), transitions: transitionDefinitionIds, definitionDigest,
     identitySource: identity.source, contractDigest: digest(identity.runtimeDigest), model: model.build,
     core: { revision: revision(coreRoot), catalog: core.journal.catalog, keys: core.coreKeys },
-    svc: { build: service.build, keys: service.ready.svcKeys, catalog, pid: service.pid },
+    svc: { build: service.build, keys: service.ready.svcKeys, catalog, pid: service.pid,
+      ...(service.transportCase ? {transportCase:service.transportCase} : {}) },
     harness: { revision: revision(cwd), build: measureBuild(coreRoot) }, agents, reader: ctx, parentPid: process.pid,
     createdAt: String(Date.now()), expiresAt: String(Date.now() + 1_800_000),
   }
