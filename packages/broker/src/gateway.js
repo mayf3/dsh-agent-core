@@ -39,6 +39,8 @@ import { loadCredentialFor } from './credential-store.js'
 import { validateSchedulerTrustedContext } from './scheduler-validation.js'
 import { prepareWorkflowDraft } from './capabilities/workflow/linear-authoring.js'
 import { routeOwnerObligation } from './capabilities/workflow/owner-obligation-guard.js'
+import { workflowExecuteManifest } from './capabilities/workflow/execute.js'
+import { workflowOwnerObligationManifest } from './capabilities/workflow/owner-obligation.js'
 import { workflowReadAction } from './capabilities/workflow/delegated-read.js'
 
 /**
@@ -77,7 +79,26 @@ import { workflowReadAction } from './capabilities/workflow/delegated-read.js'
  * @returns {{ execute(call: {capabilityId:string, operation:string,
  *   args:object}, ctx: {agentId:string}): Promise<object> }}
  */
-export function createBrokerGateway({
+export function createBrokerGateway(options) {
+  return assembleGateway(options)
+}
+
+/** Dedicated parent-only composition. No credentialsFile, fallback transports,
+ * dynamic route registry, local handlers, or request-selected dependencies.
+ * Keep validation, authorization, Owner preflight and retry behavior shared.
+ */
+export function createIsolatedWorkflowGateway({ authServiceOrigin, resolveWorkflowProvenance, credential, fetchImpl }) {
+  if (![resolveWorkflowProvenance, credential, fetchImpl].every(f => typeof f === 'function') ||
+      !/^https:\/\/127\.0\.0\.1:[0-9]+$/.test(authServiceOrigin)) throw new TypeError('isolated gateway')
+  const only = (m, name) => ({ ...m, operations: m.operations.filter(o => o.name === name) })
+  return assembleGateway({
+    manifests: [only(workflowExecuteManifest, 'transition'), only(workflowOwnerObligationManifest, 'read')],
+    targets: [{ targetId: 'svc-workflow', allowedOrigin: 'https://svc.private', audience: 'svc-workflow' }],
+    authServiceOrigin, resolveWorkflowProvenance,
+  }, { credential, fetchImpl })
+}
+
+function assembleGateway({
   manifests,
   targets,
   authServiceOrigin,
@@ -89,8 +110,9 @@ export function createBrokerGateway({
   workflowReadGuard,
   t3Guard,
   log = () => {},
-}) {
+}, isolated) {
   const targetMap = buildTargetMap(targets)
+  const resolveCredential = isolated?.credential ?? (agentId => loadCredentialFor(credentialsFile, agentId))
   const byCapability = new Map()
   for (const manifest of manifests) {
     const hasHttp = Array.isArray(manifest.operations) && manifest.operations.some((o) => o && o.http)
@@ -213,9 +235,9 @@ export function createBrokerGateway({
     let transport = transports.get(agentId)
     if (transport === undefined) {
       const credentialProvider = {
-        getCredential: async () => loadCredentialFor(credentialsFile, agentId),
+        getCredential: async () => resolveCredential(agentId),
       }
-      transport = createHttpTransport({ credentialProvider, targets, authServiceOrigin })
+      transport = createHttpTransport({ credentialProvider, targets, authServiceOrigin, fetchImpl: isolated?.fetchImpl })
       transports.set(agentId, transport)
     }
     return transport
@@ -353,7 +375,7 @@ export function createBrokerGateway({
     // with no HTTP downstream — they never touch the credential store.
     const credentialFreeCapability = manifest.id === 'self_ops' || manifest.id === 'fixed_operation'
     try {
-      credential = credentialFreeCapability ? undefined : loadCredentialFor(credentialsFile, agentId)
+      credential = credentialFreeCapability ? undefined : resolveCredential(agentId)
     } catch (error) {
       // A broken credential store must never crash the parent RPC; fail the
       // call closed with the store error detail (never the secret).

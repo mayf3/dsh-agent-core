@@ -43,10 +43,12 @@ export const SESSION_WORKSPACE_MISMATCH = 'SESSION_WORKSPACE_MISMATCH'
  *   'agentLoop' | 'sessionPersistence' | 'agents').
  * @param {{cwd:string, provider:string, model:string,
  *   maxTokens?:number}} options.settings - initialize-time values (getters).
+ * @param {Function} [options.beforeFollowup] - Installed only by a protected
+ *   workflow host. Persist the minted identity before followup can wake the loop.
  * @returns {{handles:Map, pendingCreations:Map, getOrCreateSession, prompt,
  *   assertSessionCwd}}
  */
-export function createSessionSeam({ ctx, settings, websiteAdmission, conversationSource = createConversationSource({directory:process.env.DSH_CONVERSATION_SOURCE_DIR,agentId:process.env.DSH_AGENT_ID}) }) {
+export function createSessionSeam({ ctx, settings, websiteAdmission, beforeFollowup, conversationSource = createConversationSource({directory:process.env.DSH_CONVERSATION_SOURCE_DIR,agentId:process.env.DSH_AGENT_ID}) }) {
   const sessionOrigins = new WeakMap()
   // Preparing a handle is not an admitted prompt: keep its native resolution
   // provenance until the first followup succeeds, then genuine reuse is hot.
@@ -224,6 +226,10 @@ export function createSessionSeam({ ctx, settings, websiteAdmission, conversatio
 
   /** Queue one user prompt on a session, creating or resuming it first. */
   async function prompt(sessionId, contentBlocks, resolvedCwd, messageOrigin = undefined, conversation = undefined, websiteCarrier = undefined) {
+    if (beforeFollowup !== undefined && (typeof beforeFollowup !== 'function' || sessionId !== 'main'
+      || messageOrigin?.kind !== 'workflow_execution' || conversation !== undefined || websiteCarrier !== undefined)) {
+      throw new TypeError('protected workflow admission unavailable')
+    }
     if (conversation !== undefined && websiteCarrier !== undefined) throw new TypeError('mixed product surface admission')
     const carrier = websiteCarrier === undefined ? undefined : validateWebsiteAdmission(websiteCarrier)
     if (carrier && (sessionId !== 'main' || messageOrigin !== undefined || typeof websiteAdmission !== 'function')) throw new TypeError('website admission unavailable')
@@ -240,6 +246,7 @@ export function createSessionSeam({ ctx, settings, websiteAdmission, conversatio
       retention = conversationSource.reserve({requestId:conversation.requestId,session:handle.agent.session,message,mainResolution})
     }
     if (carrier) await websiteAdmission(carrier, message, handle.agent.session)
+    if (beforeFollowup !== undefined) await beforeFollowup({ session: handle.agent.session, message })
     handle.agent.followup(message)
     promptedHandles.add(handle)
     return { messageId: message.id, ...(retention ?? {}) }

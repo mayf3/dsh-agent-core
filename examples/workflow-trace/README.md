@@ -1,0 +1,103 @@
+# 通过实例 ID 读取受保护的 Workflow Trace
+
+本目录给出了 WTI/1 首个可运行的隔离配置。它通过已安装的读端取得完整的应用层执行历史。程序只在一个新建域中接受已登记的双任务工作流。每个 TASK 由不同的 MachineClient、Principal 和 Agent 完成。每位 Agent 从空白的 canonical main 开始，执行一次工具并读取其结果。两次模型步骤分别适用原生的单次 SERVER 重试上限。
+
+## 已经得到执行和读取许可的程序怎样使用
+
+`examples/workflow-trace/joint-run.mjs` 在服务启动、执行封存、来源认证和受管接收器安装后绑定 `workflowTrace`（本例局部变量 `api`）。调用方只需提供实例 ID。
+
+```js
+const {coverage,finished} = await workflowTrace.read({workflowInstanceId})
+if (!coverage.complete) throw new Error('incomplete workflow trace')
+```
+
+也可以按 `open({workflowInstanceId}) → inspect(handle) → consume(handle)` 操作。目录预览返回 PENDING，只有接收方完成逐件核验并签收后，调用方才能得到 VERIFIED。重复预览需要新许可。句柄用过、超时或者失去授权后不可恢复。接收器与读取服务是不同进程。
+
+已安装的接收器内部可以像下面这样消费 `view`。实际入口见 [recipient.js](../../packages/execution-history/src/workflow-trace-reader/recipient.js) 和 [bundle.js](../../packages/execution-history/src/workflow-trace-reader/bundle.js)。每个正文方法都迭代原始字节。调用方不能指定回调、文件、目标、代理身份或另一实例的会话。
+
+```js
+for (const row of view.execution()) {
+  // Iterate every Core and Svc event with parents and typed object descriptors.
+  for (const object of row.objects) {
+    for (const bytes of view.original(row,object.stage)) { /* local consumer */ }
+  }
+}
+for (const session of view.sessions()) {
+  // The participant links the native session to Visit, Intent, attempt and turn.
+  const {nodeVisitId,dispatchIntentId,attemptId,generation} = session.participant
+  for (const bytes of session.history()) { /* original JSONL including header */ }
+  for (const request of session.modelAttempts()) {
+    // Inspect attemptOrdinal, retryOf, statusCode and outcome.
+    for (const bytes of request.request()) { /* exact serialized request */ }
+    for (const bytes of request.response()) { /* original response chunks */ }
+  }
+  for (const tool of session.toolCalls()) {
+    // arguments(), input(), output(), returned() and presented() remain separate.
+    for (const bytes of tool.input()) { /* RPC input */ }
+    for (const bytes of tool.output()) { /* RPC output */ }
+    for (const send of tool.transports()) {
+      // Each underlying request and response has separate launch and invocation IDs.
+      for (const bytes of send.response()) { /* original application response */ }
+    }
+  }
+}
+```
+
+只有预先审定并安装在隔离接收器内的程序能访问这些字节。本例固定消费程序读取全部对象、工具呈现和模型流，重新计算每场会话的原始摘要，向父进程返回计数和签名。普通 Agent、浏览器、模型和命令行不能拿走原文。禁止把消息内容当作命令执行。认证头、密钥、令牌以及模型不可见内部状态在采集域外。
+
+## 如何判断结果
+
+- `coverage` 分列来源、披露、交付、最终性、业务结果、差集和缺口。模型请求数包括 503。模型重试数只计真实再次发出的请求。工作流 attempt 按 WEC 计划数单列，工具与实际发出的下游请求也分别计数。
+- `differences` 的 `expected` 和 `observed` 分别来自独立清册和收到的记录，`members` 逐源统计事件数。Core 按事件键核原账，Harness 按进程流顺序核原生对象。Svc 以分区为单位核对数量和有序成员摘要，包含零成员分区，另对照原生事件、请求、提交和发件义务。
+- 每次执行都核对原生工作流事实、按事件生成的通知义务、Core 写前记录和真实账本、身份解析、Router、Harness JSONL、TLS 网关观察、Broker 记录及受管接收方。跨域关联使用签名交接、实际消息 ID、进程代和轨迹代。不按时间相近、文本或 main 名称猜测。
+- 目录或正文不一致、丢页、过期、确认未知以及授权中断不能签出完整结果。未知根和权限不足统一拒绝。读请求不重做业务动作。接收器验证两个独立交付的原始成员承诺相同。两份交付使用新的快照、许可、签名和回执。
+- 旧 EH 只读投影始终保持 BEST_EFFORT。受保护入口没有历史回填、隐式降级、用户入口或导出。多代会话、共享或混合会话、子工作流、恢复代次、任意工具和其他提供方需要分别准入。此例不证明这些路径、线上投递或规模目标。
+
+
+## 在独立的本机环境复现
+
+使用没有业务数据的新检出目录。此运行器需要非 root 的 macOS、sandbox-exec、Node 26.7.0、pnpm 11.7.0、PostgreSQL 16、OpenSSL、Rust 工具链和可离线运行的 llama-server。本次采用 llama.cpp 10210、Qwen2.5 3B Instruct 的本地 GGUF 权重，以及 Harness 的 deepseek-official 兼容适配器。推理在本机 Unix socket 上运行。测试代理按所选场景返回受控 503，正常请求才进入推理。全程使用合成工作流、临时 TLS、真实数据库和临时客户。非 WTI 的 Forum 和执行唤醒使用受管隔离 HTTPS 接收方，不代表外部业务完成。
+
+| 输入 | 固定版本 | 构建 |
+|---|---|---|
+| mayf3/auth-service | `dc25846d9093e848b664707a1a21109fa96759f9` | `npm ci --ignore-scripts --no-audit --no-fund && ./node_modules/.bin/prisma generate && npm run contract:v1:prepare` |
+| mayf3/svc-workflow | `9ae1b7a333b614a0824449cf566dadff0b6c0481` | 在运行目录内执行 `cargo build --locked --features wti-isolated --bin wti-svc-isolated`。迁移目录随构建固定 |
+| mayf3/deepseek-harness | `6eef7ca32fff49a38114341a0066136eca6d98e7` | `pnpm install --frozen-lockfile --ignore-scripts && pnpm run build:lib:host && node scripts/workflow-trace/build.mjs` |
+| mayf3/dsh-agent-core | 含本目录的已审源码 | `pnpm install --frozen-lockfile`，在该隔离副本中连到同一 Harness 的 tools 和 llm 模块 |
+
+在 Core 根目录运行。前三个目录为对应仓库的绝对路径。三个 SHA256 值须来自受信构建和模型清册。预检核对伙伴 Git 树、安装路径和制品，启动前及清理前复核四个工作树。没有授权使用的模型或审核过的构建时不要运行。禁止把现有账户、服务地址、工作流或数据目录传入。
+
+```sh
+# Only in a fresh, disposable Core checkout
+ln -s "$HARNESS/packages/core/tools" node_modules/@deepseek-ai/dsh-tools
+ln -s "$HARNESS/packages/llm/llm" node_modules/@deepseek-ai/dsh-llm
+node --test 'packages/execution-history/test/workflow-trace-*/*.test.js'
+
+env -i PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin LANG=C \
+  node examples/workflow-trace/joint.mjs --case joint \
+  --auth "$AUTH" --svc "$SVC" --harness "$HARNESS" \
+  --weights "$GGUF" --weights-sha "$GGUF_SHA256" \
+  --llama "$LLAMA_SERVER" --llama-sha "$LLAMA_SHA256" --svc-sha "$SVC_SHA256"
+```
+
+每次运行会新建一个实例并用它的 ID 发起读取。不要将输出写入工作树。命令只输出去正文的 JSON。检查 `accepted`、`cleanup`、`live` 和 `result`。负例的 accepted 表示拒绝符合预期，完整性必须单看 `result.coverage.complete`。模型未遵循已登记动作、执行未核实、版本变化或清理不确定都会停止本轮。不得为弥补证据缺失重放原业务请求。
+
+| --case | 预期 |
+|---|---|
+| joint | 首个物理请求 503，随后成功。签收两轮，撤销后拒绝 |
+| no-retry | 4 次成功，0 次重试 |
+| all-retries | 两个 Agent 各两步，每步首次 503，重试成功，共 8 次请求 |
+| cutoff | 第四次三源保留期间停发，已确认三次，第四次中止，不出回执，验证撤销 |
+| lost | 重读同一页后丢末页。接收器拒绝，交付未确认，不能宣称完整或撤权成功 |
+| source-exit | 目录交付后退出 Harness，已缓存正文不得继续流出 |
+| receiver-exit | 目录交付后接收器退出，持有的句柄不能换一个接收方 |
+| exhausted | 首步两次 503，用尽本代预算。保留原计划和未决交接，零工具、零签收 |
+| corrupt | 重读时改一字节。接收器拒绝，交付未确认，不能宣称完整或撤权成功 |
+
+`lost` 和 `corrupt` 还会分别改动独立核验材料，逐项确认闭包无法成立。已进入读取阶段的用例均从磁盘复查放行记录和进度文件，`auditProof` 记录核对结果。正常用例的 `directoryMs` 是第二次获取从 read 到首轮 inspect 的本机耗时。首屏和整包耗时分别记录。它们是合成单实例样本，无法代替 [Program 的负载验收](../../docs/specs/AGENT_CORE_WORKFLOW_TRACE_INFRASTRUCTURE_V1.md)。
+
+## 停用与边界
+
+停止新许可，排空各来源与接收器，核实执行隔离和签发停止，再提交权限变化。确认不明保留 UNKNOWN。已有回执不能恢复读取权限。此命令清理其自建的临时进程和目录。生产客户端、凭据、开关、默认 Broker 清单和旧工作流不受影响。禁止将本例的测试客户、数据或启动器直接部署到生产。
+
+[实施约束](../../docs/specs/AGENT_CORE_WORKFLOW_TRACE_IMPLEMENTATION_V1.md) · [线规](../../docs/contracts/workflow-trace-v1/WIRE.md) · [旧历史覆盖调查](../../docs/investigations/WORKFLOW_TRACE_COVERAGE_20261226.md)

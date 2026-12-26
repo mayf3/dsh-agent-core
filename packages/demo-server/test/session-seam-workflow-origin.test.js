@@ -67,6 +67,30 @@ test('workflow_execution origin: valid provenance becomes the durable message so
   assert.deepEqual(calls.followups[0].message.source, VALID_WORKFLOW_ORIGIN)
 })
 
+test('protected admission binds the exact native message before it can wake the agent', async () => {
+  const { ctx, calls } = fakeCtx()
+  const seen = []
+  const s = createSessionSeam({ ctx, settings: { cwd: WS_A, provider: 'p', model: 'm' },
+    async beforeFollowup({ session, message }) {
+      assert.equal(session.id, 'main')
+      assert.deepEqual(message.source, VALID_WORKFLOW_ORIGIN)
+      assert.equal(calls.followups.length, 0)
+      if (!seen.length) {
+        seen.push(message)
+        throw new Error('unavailable')
+      }
+      seen.push(message)
+    } })
+  const blocks = [{ type: 'text', text: 'workflow task' }]
+  await assert.rejects(s.prompt('main', blocks, WS_A), /protected workflow/)
+  assert.equal(calls.create.length, 0)
+  await assert.rejects(s.prompt('main', blocks, WS_A, VALID_WORKFLOW_ORIGIN), /unavailable/)
+  assert.equal(calls.followups.length, 0)
+  const receipt = await s.prompt('main', blocks, WS_A, VALID_WORKFLOW_ORIGIN)
+  assert.equal(receipt.messageId, seen[1].id)
+  assert.equal(calls.followups[0].message, seen[1])
+})
+
 test('workflow_execution origin: validateMessageOrigin contract checks', () => {
   const { ctx } = fakeCtx()
   const s = seam(ctx)
