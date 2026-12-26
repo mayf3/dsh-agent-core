@@ -30,6 +30,18 @@ supplied after authority and handoff validation. These are model assumptions
 to check separately against the runner and Svc. The proofs do not establish
 HTTP behavior, future handoff progress, delivery, signature or completion.
 
+## Executable comparison
+
+The verifier requires Node.js 26 (the existing formal CI version). It runs a
+14-row comparison of Lean decisions against the actual restricted round and
+its temporary durable acceptance store. The synthetic host supplies independent
+detail, routing and inbox responses, including routing changes between reads,
+a refusal and a response received without a matching service read. In
+`verification.json`, each `owner_decision_rows` value records four bits in
+order: escalation submitted, human request verified, write still uncertain,
+and matching Owner reconciliation located. This is a finite comparison, not
+a proof of the JavaScript runtime or end-to-end delivery.
+
 ## Verification
 
 ```bash

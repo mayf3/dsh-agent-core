@@ -16,6 +16,14 @@
   "implementation_context": [
     "packages/production-runtime/src/workflow/owner-assistance-followup-disposition.js",
     "packages/production-runtime/src/workflow/owner-assistance-followup-retest.js",
-    "packages/production-runtime/src/workflow/owner-assistance-followup-runner.js"
+    "packages/production-runtime/src/workflow/owner-assistance-followup-runner.js",
+    "packages/production-runtime/src/workflow/owner-assistance-followup-contract.js",
+    "packages/production-runtime/src/workflow/owner-assistance-followup-acceptance.js",
+    "packages/production-runtime/src/workflow/owner-followup-consumer.js",
+    "packages/production-runtime/src/workflow/owner-round/suggestion.js",
+    "packages/production-runtime/src/workflow/owner-round/gate.js",
+    "packages/production-runtime/src/workflow/owner-round/decision.js",
+    "packages/production-runtime/test/fixtures/owner-followup-round.js",
+    "packages/production-runtime/test/fixtures/owner-decision.js"
   ]
 }

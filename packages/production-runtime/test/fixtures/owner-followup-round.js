@@ -147,6 +147,11 @@ export function makeIo({ detail, onDetail, onRouting, onInbox, onWrite, personal
         disposition: { assistanceCaseId: CASE_ID, requestCommandId: BASIS.requestCommandId },
       }
       if (personal) {
+        routing.workflowInstanceId = WORKFLOW_ID
+        routing.nodeVisitId = VISIT_ID
+        routing.questionDraftDigest = DRAFT_DIGEST
+        routing.evidenceRefs = [{ sourceType: 'sample', id: 'sample-choice' }]
+        routing.disposition = { kind: 'PERSONAL_DECISION', responsiblePrincipalId: designation }
         routing.questionDraft = {
           prompt: 'Select an option',
           options: [{ optionId: 'opt-a', label: 'Option A', consequence: 'Apply option A' }],
@@ -231,8 +236,25 @@ export function resolvePayload(overrides = {}) {
   return { expectedWorkflowStateVersion: 5, resolution: { message: 'blocker fixed' }, ...overrides }
 }
 
+export const DRAFT_DIGEST = 'a'.repeat(64)
+
 export function escalatePayload(overrides = {}) {
-  return { expectedWorkflowStateVersion: 5, escalation: { message: 'owner handling insufficient' }, ...overrides }
+  return {
+    expectedWorkflowStateVersion: 5,
+    escalation: {
+      message: 'Select an option',
+      supportingPayload: { decisionRouting: { decisionRevision: 2, questionDraftDigest: DRAFT_DIGEST } },
+    },
+    ...overrides,
+  }
+}
+
+export function humanReadback(overrides = {}) {
+  return makeDetail({
+    status: 'HUMAN_REQUIRED', workflowStateVersion: 6,
+    escalatedByPrincipalId: OWNER_PRINCIPAL,
+    escalation: escalatePayload().escalation, ...overrides,
+  })
 }
 
 export function never() {

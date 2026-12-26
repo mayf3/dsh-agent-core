@@ -158,7 +158,15 @@ export function createOwnerFollowupConsumer({
         nextSuggestion: context => guarded(() => host.nextSuggestion(context)),
         retestGate: context => guarded(() => typeof gate === 'function' ? gate(context) : gate.verify(context)),
       })
-      if (!outcome.ok) await note(record.requestId, 'OWNER_ROUND', outcome.code)
+      if (!outcome.ok) {
+        await note(record.requestId, 'OWNER_ROUND', outcome.code)
+        if (outcome.handoffRequired) {
+          const action = outcome.handoff?.nextAction
+          const code = outcome.unclosed || !action ? 'owner_followup_handoff_unclosed'
+            : 'owner_check_' + action.toLowerCase()
+          await note(record.requestId, 'OWNER_RETURN', code)
+        }
+      }
     } finally {
       active = false
     }
