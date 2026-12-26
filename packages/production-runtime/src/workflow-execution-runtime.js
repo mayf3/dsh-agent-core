@@ -22,7 +22,7 @@ import { AdmissionPauseControl, createDependencyBackoff, ExecutionLedger, create
 import { resolveCredentialMetadata } from '../../broker/src/credential-store.js'
 import { normalizeDueIntent } from '../../workflow-execution/src/judgment.js'
 import { wakeDomainOwnerAssistanceReview } from './workflow/owner-assistance-review-wake.js'
-import { deliverOwnerAssistanceFollowup, wakeDomainOwnerAssistanceInitial } from './workflow/owner-assistance-followup.js'
+import { resolveOwnerFollowupTrustedConfig, wakeDomainOwnerAssistanceInitial } from './workflow/owner-assistance-followup.js'
 import { createOwnerFollowupAcceptance } from './workflow/owner-assistance-followup-acceptance.js'
 
 export const WORKFLOW_EXECUTION_POLLER_AGENT_ID_ENV = 'WORKFLOW_EXECUTION_POLLER_AGENT_ID'
@@ -162,39 +162,25 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
     if (typeof ownerFollowupConfig !== 'object' || Array.isArray(ownerFollowupConfig)) {
       throw new TypeError('workflow-execution-runtime: ownerFollowup config must be an object')
     }
-    const followupCallerAgentId = isAgentId(dueCaller)
-      ? dueCaller
-      : (isAgentId(pollerAgentId) ? pollerAgentId : undefined)
-    if (followupCallerAgentId !== undefined) {
+    const trusted = resolveOwnerFollowupTrustedConfig(ownerFollowupConfig)
+    // Explicit service pairing cannot stand in for an installed Owner
+    // channel. Never deliver a follow-up via the first-wake Router.
+    const channelEnabled = ownerFollowupConfig.enabled === undefined || ownerFollowupConfig.enabled === true
+    if (trusted.ok && channelEnabled && ownerFollowupConfig.ownerChannels != null
+      && enabled && isAgentId(dueCaller)) {
       const dir = typeof ownerFollowupConfig.dir === 'string' && ownerFollowupConfig.dir !== ''
         ? ownerFollowupConfig.dir
         : `${layout.workflowExecutionDir}/owner-followup`
       ownerFollowup = Object.freeze({
-        config: Object.freeze({
-          servicePrincipalId: ownerFollowupConfig.servicePrincipalId,
-          servicePrincipalType: ownerFollowupConfig.servicePrincipalType,
-          serviceClientId: ownerFollowupConfig.serviceClientId,
-          restrictedOwnerChannel: ownerFollowupConfig.restrictedOwnerChannel,
+        config: trusted.config,
+        accept: createOwnerFollowupAcceptance({
+          dir,
+          principalAccess,
+          pollerAgentId: dueCaller,
+          ownerChannels: ownerFollowupConfig.ownerChannels,
+          clock: ownerFollowupConfig.clock,
+          processorLockTimeoutMs: ownerFollowupConfig.processorLockTimeoutMs,
         }),
-        accept: ownerFollowupConfig.ownerChannels !== undefined
-          ? createOwnerFollowupAcceptance({
-              dir,
-              principalAccess,
-              pollerAgentId: followupCallerAgentId,
-              ownerChannels: ownerFollowupConfig.ownerChannels,
-              ...(ownerFollowupConfig.clock === undefined ? {} : { clock: ownerFollowupConfig.clock }),
-              ...(ownerFollowupConfig.processorLockTimeoutMs === undefined
-                ? {}
-                : { processorLockTimeoutMs: ownerFollowupConfig.processorLockTimeoutMs }),
-            })
-          : ({ packet, requestId, requestDigest }) => deliverOwnerAssistanceFollowup({
-              router,
-              principalAccess,
-              pollerAgentId: followupCallerAgentId,
-              packet,
-              requestId,
-              requestDigest,
-            }),
       })
     }
   }

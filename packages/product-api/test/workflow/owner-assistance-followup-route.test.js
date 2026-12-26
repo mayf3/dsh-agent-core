@@ -155,31 +155,31 @@ test('CTR-OF-004 route: unauthorized and malformed follow-up requests fail close
   const accept = recordingAccept()
   const { base } = await mount(t, { ownerFollowup: { config: CONFIG, accept } })
 
-  let res = await call(base, OWNER_ASSISTANCE_WAKE_PATH, { body: PACKET })
+  let res = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { body: PACKET })
   assert.equal(res.status, 401)
   assert.equal(res.body.error.code, 'unauthenticated')
 
-  res = await call(base, OWNER_ASSISTANCE_WAKE_PATH, { token: 'unknown', body: PACKET })
+  res = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: 'unknown', body: PACKET })
   assert.equal(res.status, 401)
 
-  res = await call(base, OWNER_ASSISTANCE_WAKE_PATH, { token: WRONG_PRINCIPAL_TOKEN, body: PACKET })
+  res = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: WRONG_PRINCIPAL_TOKEN, body: PACKET })
   assert.equal(res.status, 403)
   assert.equal(res.body.error.code, 'forbidden')
 
-  res = await call(base, OWNER_ASSISTANCE_WAKE_PATH, { token: WRONG_CLIENT_TOKEN, body: PACKET })
+  res = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: WRONG_CLIENT_TOKEN, body: PACKET })
   assert.equal(res.status, 403)
 
-  res = await call(base, OWNER_ASSISTANCE_WAKE_PATH, { token: NOSCOPE_TOKEN, body: PACKET })
+  res = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: NOSCOPE_TOKEN, body: PACKET })
   assert.equal(res.status, 403)
 
-  res = await call(base, OWNER_ASSISTANCE_WAKE_PATH, { token: SVC_TOKEN, method: 'GET' })
+  res = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: SVC_TOKEN, method: 'GET' })
   assert.equal(res.status, 404)
 
-  res = await call(base, `${OWNER_ASSISTANCE_WAKE_PATH}?round=1`, { token: SVC_TOKEN, body: PACKET })
+  res = await call(base, `${OWNER_ASSISTANCE_FOLLOWUP_PATH}?round=1`, { token: SVC_TOKEN, body: PACKET })
   assert.equal(res.status, 400)
   assert.equal(res.body.error.code, 'invalid_arguments')
 
-  res = await call(base, OWNER_ASSISTANCE_WAKE_PATH, {
+  res = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, {
     token: SVC_TOKEN,
     body: { ...PACKET, extra: true },
   })
@@ -189,14 +189,14 @@ test('CTR-OF-004 route: unauthorized and malformed follow-up requests fail close
   assert.equal(accept.calls.length, 0)
 
   const unconfigured = await mount(t, { ownerFollowup: null })
-  res = await call(unconfigured.base, OWNER_ASSISTANCE_WAKE_PATH, { token: SVC_TOKEN, body: PACKET })
+  res = await call(unconfigured.base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: SVC_TOKEN, body: PACKET })
   assert.equal(res.status, 503)
   assert.equal(res.body.error.code, 'not_ready')
 
   const invalidConfig = await mount(t, {
     ownerFollowup: { config: { ...CONFIG, servicePrincipalType: 'agent' }, accept },
   })
-  res = await call(invalidConfig.base, OWNER_ASSISTANCE_WAKE_PATH, { token: SVC_TOKEN, body: PACKET })
+  res = await call(invalidConfig.base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: SVC_TOKEN, body: PACKET })
   assert.equal(res.status, 503)
   assert.equal(res.body.error.code, 'not_ready')
   assert.equal(accept.calls.length, 0)
@@ -206,7 +206,7 @@ test('CTR-OF-004 route: valid verified packet dispatches through handler into du
   const accept = recordingAccept()
   const { base } = await mount(t, { ownerFollowup: { config: CONFIG, accept } })
 
-  const res = await call(base, OWNER_ASSISTANCE_WAKE_PATH, { token: SVC_TOKEN, body: PACKET })
+  const res = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: SVC_TOKEN, body: PACKET })
   assert.equal(res.status, 200)
   assert.deepEqual(res.body, { ok: true, requestId: EXPECTED_KEY })
   assert.equal(accept.calls.length, 1)
@@ -224,7 +224,7 @@ test('CTR-OF-004 route: valid verified packet dispatches through handler into du
     return { ok: false, conflict: true, code: 'owner_followup_conflict' }
   }
   const conflicting = await mount(t, { ownerFollowup: { config: CONFIG, accept: conflictAccept } })
-  const conflict = await call(conflicting.base, OWNER_ASSISTANCE_WAKE_PATH, {
+  const conflict = await call(conflicting.base, OWNER_ASSISTANCE_FOLLOWUP_PATH, {
     token: SVC_TOKEN,
     body: { ...PACKET, reason: 'OWNER_CHANGED' },
   })
@@ -232,8 +232,20 @@ test('CTR-OF-004 route: valid verified packet dispatches through handler into du
   assert.equal(conflict.body.error.code, 'owner_followup_conflict')
 })
 
-test('retired /workflow-execution/owner-assistance-followups route returns 404', async (t) => {
-  const { base } = await mount(t)
-  const res = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: SVC_TOKEN, body: PACKET })
-  assert.equal(res.status, 404)
+test('CTR-OF-004: mandatory pairing and durable receipt, no legacy fallback', async (t) => {
+  const accept = recordingAccept()
+  const { base } = await mount(t, { ownerFollowup: { config: CONFIG, accept } })
+  const legacy = await call(base, OWNER_ASSISTANCE_WAKE_PATH, { token: SVC_TOKEN, body: PACKET })
+  assert.equal(legacy.status, 400)
+  assert.equal(accept.calls.length, 0)
+  const wrongPhase = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, {
+    token: SVC_TOKEN, body: { ...PACKET, phase: 'GOVERNANCE_CHILD_REVIEW' },
+  })
+  assert.equal(wrongPhase.status, 400)
+  assert.equal(accept.calls.length, 0)
+  const incomplete = await mount(t, {
+    ownerFollowup: { config: CONFIG, accept: async () => ({ ok: true, accepted: true }) },
+  })
+  const response = await call(incomplete.base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: SVC_TOKEN, body: PACKET })
+  assert.equal(response.status, 503)
 })

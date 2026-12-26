@@ -47,14 +47,26 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
     })
   })()
 
-  const envOwnerFollowup = (() => {
-    const enabled = String(process.env.WORKFLOW_OWNER_FOLLOWUP_ENABLED ?? '').trim().toLowerCase() === 'true'
-    if (!enabled || envTrustedWorkflowService === undefined) return undefined
-    return {
-      ...envTrustedWorkflowService,
-      restrictedOwnerChannel: true,
-    }
-  })()
+  // Only the host can supply the Owner registry. Environment credentials
+  // and a feature flag by themselves grant no restricted channel.
+  const installed = opts.workflowExecution?.ownerFollowup
+  // Disabling a channel must not remove the service identity gate from
+  // kicks or initial wakes. Export only the pairing, never the registry.
+  const trustedWorkflowService = envTrustedWorkflowService ?? (installed == null
+    ? undefined
+    : Object.freeze({
+        servicePrincipalId: installed.servicePrincipalId,
+        servicePrincipalType: installed.servicePrincipalType,
+        serviceClientId: installed.serviceClientId,
+      }))
+  const flag = process.env.WORKFLOW_OWNER_FOLLOWUP_ENABLED?.trim().toLowerCase()
+  const ownerFollowup = installed == null || (flag !== undefined && flag !== 'true')
+    ? undefined
+    : {
+        ...envTrustedWorkflowService,
+        ...(flag === 'true' ? { restrictedOwnerChannel: true } : {}),
+        ...installed,
+      }
 
   const workflowExecution = mountWorkflowExecutionRuntime({
     ctx,
@@ -62,8 +74,8 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
     router,
     log,
     config: {
-      ...(envOwnerFollowup === undefined ? {} : { ownerFollowup: envOwnerFollowup }),
       ...opts.workflowExecution,
+      ownerFollowup,
       workflowTimerEscalationEnabled: workflowTimerEscalationEnabled(opts),
       executionUnrunnable: opts.executionUnrunnable ?? opts.workflowExecution?.executionUnrunnable,
     },
@@ -180,9 +192,7 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
       hrEscalationWake: (payload, context) => hrEscalationAccess.hrEscalationWake(payload, context),
       hrEscalationTrustedSvc: hrEscalationAccess.trustedSvc,
     }),
-    ...(envTrustedWorkflowService === undefined
-      ? {}
-      : { trustedWorkflowService: envTrustedWorkflowService }),
+    ...(trustedWorkflowService === undefined ? {} : { trustedWorkflowService }),
     ...(workflowExecution.ownerFollowup === undefined
       ? {}
       : { ownerFollowup: workflowExecution.ownerFollowup }),

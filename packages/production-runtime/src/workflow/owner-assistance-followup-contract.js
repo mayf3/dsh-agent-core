@@ -41,31 +41,6 @@ function plainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-function detailAccessAllows(value) {
-  if (value === undefined || value === null || value === '' || value === false) return false
-  if (value === true) return true
-  if (typeof value === 'string') {
-    return !['none', 'denied', 'disabled', 'revoked', 'forbidden', 'inactive'].includes(value.toLowerCase())
-  }
-  if (plainObject(value)) {
-    if (Object.keys(value).length === 0) return false
-    if (value.allowed === false || value.granted === false || value.enabled === false
-      || value.active === false || value.visible === false || value.owner === false) {
-      return false
-    }
-    if (typeof value.status === 'string'
-      && ['NONE', 'DENIED', 'DISABLED', 'REVOKED', 'FORBIDDEN', 'INACTIVE'].includes(value.status.toUpperCase())) {
-      return false
-    }
-    return true
-  }
-  return false
-}
-
-function detailGrantAllows(value) {
-  return detailAccessAllows(value)
-}
-
 /**
  * Validate the exact closed `POST /workflow-execution/owner-assistance-followups`
  * object. Returns the canonical (lowercased-UUID) packet; the supplemental key
@@ -158,13 +133,19 @@ export function validateOwnerFollowupDetail(response, expected, { nowMs = Date.n
   if (!sameUuid(body.nodeVisitId, expected.nodeVisitId)) {
     return fail('detail_visit_mismatch', 'detail nodeVisitId does not match the accepted visit')
   }
-  const access = body.currentAccess ?? body.access
-    ?? (body.visibility === 'full' || body.visibility === 'owner' ? body.visibility : undefined)
-  if (!detailAccessAllows(access)) {
-    return fail('detail_access_missing', 'current access is missing or not owner-visible')
+  if (!sameUuid(body.currentNodeVisitId, expected.nodeVisitId)) {
+    return fail('detail_current_visit_mismatch', 'the accepted visit is not the current visit')
+  }
+  // Svc get_assistance_case also admits a requester. Only the enabled
+  // current Owner receives all three owner-only fields in that snapshot.
+  // Preserve explicit denials from a channel even on an otherwise valid read.
+  for (const key of ['currentAccess', 'access', 'visibility']) {
+    if (Object.hasOwn(body, key) && body[key] !== 'owner') {
+      return fail('detail_access_missing', 'current access is not owner-visible')
+    }
   }
   for (const grantField of ['currentGrant', 'ownerGrant']) {
-    if (Object.hasOwn(body, grantField) && !detailGrantAllows(body[grantField])) {
+    if (Object.hasOwn(body, grantField) && body[grantField] !== true) {
       return fail('detail_grant_missing', `${grantField} does not grant current authority`)
     }
   }
@@ -180,10 +161,10 @@ export function validateOwnerFollowupDetail(response, expected, { nowMs = Date.n
     && body.workflowStateVersion !== expected.expectedWorkflowStateVersion) {
     return fail('detail_version_changed', 'workflowStateVersion no longer matches the suggestion basis')
   }
-  if (typeof body.requestCommandId !== 'string' || body.requestCommandId === '') {
+  if (!isCanonicalUuid(body.requestCommandId)) {
     return fail('detail_request_command_missing', 'requestCommandId is required')
   }
-  if (body.decisionCohort === undefined || body.decisionCohort === null || body.decisionCohort === '') {
+  if (!['MANAGED', 'LEGACY', 'UNKNOWN'].includes(body.decisionCohort)) {
     return fail('detail_cohort_missing', 'decisionCohort is required')
   }
   if (body.decisionRevision !== undefined && body.decisionRevision !== null
@@ -227,14 +208,14 @@ export function validateOwnerFollowupDetail(response, expected, { nowMs = Date.n
     return fail('owner_followup_next_check_invalid', 'ownerFollowup.nextCheckAt must be RFC3339 or null')
   }
   const deadlineMs = Date.parse(followup.deadlineAt)
+  if (body.status !== 'OWNER_PENDING') {
+    return fail('detail_status_not_owner_pending', 'case is not OWNER_PENDING')
+  }
   if (expected.reason === 'DEADLINE') {
-    if (body.status !== 'GOV_REQUIRED' || followup.state !== 'GOV_REQUIRED') {
-      return fail('owner_followup_not_gov_required', 'DEADLINE requires matching case and follow-up GOV_REQUIRED state')
+    if (followup.state !== 'GOV_REQUIRED' || followup.nextCheckAt !== null) {
+      return fail('owner_followup_not_gov_required', 'DEADLINE requires GOV_REQUIRED and no next check')
     }
   } else {
-    if (body.status !== 'OWNER_PENDING') {
-      return fail('detail_status_not_owner_pending', 'case is not OWNER_PENDING')
-    }
     if (followup.state !== 'PENDING' && followup.state !== 'WAITING') {
       return fail('owner_followup_state_not_executable', `ownerFollowup.state ${followup.state} is not PENDING/WAITING`)
     }
@@ -244,7 +225,8 @@ export function validateOwnerFollowupDetail(response, expected, { nowMs = Date.n
   }
   return {
     ok: true,
-    detail: body,
+    // Local access fact for the downstream disposition checks. Keep the wire DTO intact.
+    detail: { ...body, currentAccess: 'owner' },
     basis: Object.freeze({
       workflowStateVersion: body.workflowStateVersion,
       requestCommandId: body.requestCommandId,

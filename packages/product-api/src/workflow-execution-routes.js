@@ -37,7 +37,7 @@
 // WPB R2-A port（B3 F12 触发面）：loopback-only + token 摘要鉴权的 dueWake。
 import { createHash, timingSafeEqual } from 'node:crypto'
 import {
-  acceptOwnerFollowupPacket,
+  OWNER_ASSISTANCE_FOLLOWUP_PATH,
   authorizeOwnerFollowupPrincipal,
   handleOwnerAssistanceFollowupRequest,
   resolveOwnerFollowupTrustedConfig,
@@ -199,19 +199,34 @@ export async function handleWorkflowExecutionRequest({
   access,
   verifier,
   wakeTokenSha256,
-  ownerFollowup = null,
-  ownerFollowupHandler = handleOwnerAssistanceFollowupRequest,
 }) {
   const path = url.pathname.replace(/\/+$/, '') || url.pathname
   // WPB R2-A port：due-wake 先于 Bearer 闸（自带 loopback+digest 鉴权，no-payload）。
   if (req.method === 'POST' && url.pathname === WORKFLOW_DUE_WAKE_PATH) {
     return handleWorkflowDueWakeRequest({ req, url, access, wakeTokenSha256 })
   }
+  if (path === OWNER_ASSISTANCE_FOLLOWUP_PATH) {
+    if (!loopbackAddress(req.socket?.remoteAddress)) {
+      throw new HttpError(403, 'forbidden', 'owner follow-up requires a local peer')
+    }
+    const seam = access?.ownerFollowup
+    // Both the installation's paired service and the narrower channel
+    // must agree. A configuration mismatch cannot open a second identity.
+    if (access?.trustedWorkflowService != null) {
+      const paired = resolveTrustedWorkflowServiceConfig(access.trustedWorkflowService)
+      const channel = resolveOwnerFollowupTrustedConfig(seam?.config)
+      if (!paired.ok || !channel.ok
+        || paired.config.servicePrincipalId !== channel.config.servicePrincipalId
+        || paired.config.serviceClientId !== channel.config.serviceClientId) {
+        throw new HttpError(503, 'not_ready', 'owner follow-up pairing is unavailable')
+      }
+    }
+    return handleOwnerAssistanceFollowupRequest({
+      req, url, verifier, config: seam?.config, accept: seam?.accept,
+    })
+  }
   const principal = await verifyToken(verifier, req)
-  const rawTrustedService = access?.trustedWorkflowService
-    ?? ownerFollowup?.config
-    ?? access?.ownerFollowup?.config
-    ?? null
+  const rawTrustedService = access?.trustedWorkflowService ?? access?.ownerFollowup?.config ?? null
   const requirePairedWorkflowService = () => {
     if (rawTrustedService === null || rawTrustedService === undefined) return null
     const resolved = resolveTrustedWorkflowServiceConfig(rawTrustedService)
@@ -274,24 +289,8 @@ export async function handleWorkflowExecutionRequest({
   if (req.method === 'POST' && path === '/workflow-execution/owner-assistance-wakes') {
     requirePairedWorkflowService()
     const body = await readJsonBody(req)
-    if (body?.phase === 'OWNER_FOLLOWUP') {
-      if (url.search !== '') {
-        throw new HttpError(400, 'invalid_arguments', 'owner follow-up endpoint takes no query parameters')
-      }
-      const seam = ownerFollowup ?? access?.ownerFollowup ?? null
-      const trusted = resolveOwnerFollowupTrustedConfig(seam?.config ?? null)
-      if (!trusted.ok) {
-        throw new HttpError(503, 'not_ready', 'owner follow-up ingress is not configured')
-      }
-      const authorized = authorizeOwnerFollowupPrincipal(principal, trusted.config)
-      if (!authorized.ok) {
-        throw new HttpError(authorized.status, authorized.code, authorized.message)
-      }
-      return acceptOwnerFollowupPacket({
-        body,
-        service: authorized.service,
-        accept: seam?.accept ?? null,
-      })
+    if (body?.phase !== undefined && body.phase !== REVIEW_WAKE_PHASE) {
+      throw new HttpError(400, 'invalid_arguments', 'unsupported owner wake phase')
     }
     const store = requireAccess(access)
     if (typeof store.ownerAssistanceWake !== 'function') {
