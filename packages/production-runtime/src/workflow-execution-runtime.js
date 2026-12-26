@@ -38,10 +38,12 @@ export const WORKFLOW_MAX_ATTEMPTS_PER_VISIT_ENV = 'DSH_WORKFLOW_MAX_ATTEMPTS_PE
 export const WORKFLOW_RETRY_DELAY_MS_ENV = 'DSH_WORKFLOW_RETRY_DELAY_MS'
 export const WORKFLOW_EXECUTION_SESSION_MODE_ENV = 'WORKFLOW_EXECUTION_SESSION_MODE'
 
+// PPR V2 CTR-WAE-004 and E6 bind every admission and recovery to main.
+// Never move an explicitly configured non-main target into another session.
 function resolveWorkflowSessionMode(config) {
-  const raw = config?.sessionMode ?? process.env[WORKFLOW_EXECUTION_SESSION_MODE_ENV] ?? 'fresh'
-  if (raw !== 'fresh' && raw !== 'main') {
-    throw new TypeError(`workflow-execution-runtime: sessionMode must be 'fresh' or 'main' (got ${JSON.stringify(raw)})`)
+  const raw = config?.sessionMode ?? process.env[WORKFLOW_EXECUTION_SESSION_MODE_ENV] ?? 'main'
+  if (raw !== 'main') {
+    throw new TypeError(`workflow-execution-runtime: sessionMode must be 'main' (got ${JSON.stringify(raw)})`)
   }
   return raw
 }
