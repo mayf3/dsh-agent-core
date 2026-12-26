@@ -1,7 +1,12 @@
 ---
 spec_id: AGENT_CORE_WORKFLOW_CHAIN_EVIDENCE_V1
 title: 工作流原案、跟进、处置与恢复的 Core 证据投影
-status: proposed
+status: accepted
+accepted_by: "Codex as expressly delegated maintainer"
+accepted_at: "2026-12-26T01:22:16.040756+00:00"
+accepted_proposal_head: 7f82de4eed28a4b9cb77fd0c819921305b79c7ba
+independent_review_sha256: 0097df0d4b597cdd637e467b9cb5b52c2d47e70a1004f903330592d18ebcbb28
+acceptance_scope: "Owner-delegated acceptance after independent review. Effective on main only. No deployment or operational authority."
 spec_kind: implementation
 authority_level: governing_spec
 implementation_authority: contracts
@@ -50,7 +55,7 @@ owners:
 
 # Core 如何证明一张求助单走到了哪一步
 
-**配套规范草案 · 未接受 · 无生产授权。** 目标仓库为 `mayf3/dsh-agent-core`，规范路径为 `docs/specs/AGENT_CORE_WORKFLOW_CHAIN_EVIDENCE_V1.md`。只有规格进入实施基线且获得相应任务授权后，才可能实现下述只读投影。
+**配套验收规范 · 合入主线生效 · 无生产授权。** 目标仓库为 `mayf3/dsh-agent-core`，规范路径为 `docs/specs/AGENT_CORE_WORKFLOW_CHAIN_EVIDENCE_V1.md`。仅在本规范进入实施基线且有相应任务授权后，可实现下述只读投影。
 
 ## 1. Goal
 
@@ -112,7 +117,7 @@ Core 和 Svc 的提交分别固定在前言的 authoring_base 与 external_autho
 
 ## 8. Decisions
 
-两项决定均待 Core 仓库所有者或获授权维护者接受。
+本次接受只覆盖以下两项证据投影决定。
 
 - **DEC-CORE-001** 按事实来源和因果关联输出相互独立的结论。拒绝用单一进度级别推导前后步骤，以免将消息受理解释成责任接手或交付。
 - **DEC-CORE-002** 每项正结论均提供可独立回查的精确见证。重复采集相同证据保持结果不变。证据遗漏或相互冲突时保留缺口，禁止报告产生控制效果。
@@ -234,7 +239,7 @@ AUTHORITY_ACTION = NEW
 AUTHORITY_OWNERSHIP = resolved
 ROUTE_STAGE = AUTHORITY_AUTHORING
 SPEC_ID = AGENT_CORE_WORKFLOW_CHAIN_EVIDENCE_V1
-STATUS = proposed
+STATUS = accepted
 PRIMARY_PARENT_AUTHORITY = AGENT_CORE_WORKFLOW_OWNER_FOLLOWUP_V1
 EXTERNAL_AUTHORITIES = frontmatter.external_authorities
 PLAN_LEVEL = EXEC_PLAN
@@ -253,5 +258,5 @@ AUTHORING_READY_FOR_REVIEW = YES
 IMPLEMENTATION_ALLOWED = NO
 MERGE_READY = NO
 OPERATION_ALLOWED = NO
-NEXT_ACTION = REVIEW
+NEXT_ACTION = FINAL_HEAD_REVIEW
 ```
