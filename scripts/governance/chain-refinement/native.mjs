@@ -1,8 +1,8 @@
 // Synthetic data only. Get the durable projections from the unmodified JS reducer.
 import assert from 'node:assert/strict'
-import { applyLedgerEvent } from '../../packages/workflow-execution/src/ledger-events.js'
-import { attemptIdFor } from '../../packages/workflow-execution/src/attempt-identity.js'
-import { readbackIdentity } from '../../packages/workflow-execution/src/recovery/readback-ledger.js'
+import { applyLedgerEvent } from '../../../packages/workflow-execution/src/ledger-events.js'
+import { attemptIdFor } from '../../../packages/workflow-execution/src/attempt-identity.js'
+import { readbackIdentity } from '../../../packages/workflow-execution/src/recovery/readback-ledger.js'
 
 const id = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0')
 const key = { nodeVisitId: id(1), workflowInstanceId: id(2) }

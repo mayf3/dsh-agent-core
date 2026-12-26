@@ -10,7 +10,8 @@ import subprocess
 import tempfile
 
 HERE = Path(__file__).resolve().parent
-SOURCE = HERE / "CoreRefinement.lean"
+ROOT = HERE.parents[2]
+SOURCE = ROOT / "formal/chain_refinement/CoreRefinement.lean"
 THEOREMS = ("forward", "restart", "simulation", "conserve", "finite_authorizations",
             "append_preserves_consumption", "generations", "exact_permit", "check_sound")
 AXIOMS = {"propext", "Quot.sound", "Classical.choice"}
@@ -160,7 +161,7 @@ def main():
                    verdict="PROVEN", cut="fixed synthetic test inputs only", missing=[], conflicts=[],
                    witnessRefs={str(p.name): hashlib.sha256(p.read_bytes()).hexdigest() for p in
                                 (SOURCE, HERE / "native.mjs", Path(__file__),
-                                 HERE.parents[1] / "packages/workflow-execution/src/ledger-events.js")},
+                                 ROOT / "packages/workflow-execution/src/ledger-events.js")},
                    toolchain=invoke([args.lean, "--version"]).strip(), node=invoke([args.node, "--version"]).strip(),
                    theorems=list(THEOREMS), observed=dict(zip(cases, observed, strict=True)))
     if args.out:

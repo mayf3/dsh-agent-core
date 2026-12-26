@@ -32,7 +32,7 @@
 使用仓库 CI 固定的 Lean 4.19、Node 26 和 Python 3.12 或更新版本。在仓库根运行以下命令，可另用组合联验的 Lean 4.36 复算。
 
 ```sh
-python3 formal/chain_refinement/verify.py --lean lean --node node
+python3 scripts/governance/chain-refinement/verify.py --lean lean --node node
 ```
 
-可传 `--out` 指向试验专用目录，保存仅含合成判据、版本、输入摘要和结果的回执。测试不使用真实账本或线上身份。[合成生成器](native.mjs)直接调用原生解释器逐段写入和重建投影，另验 A、B 已消费后，新序号也不能复用 A，未消费的 C 可开启下一代。[验证器](verify.py) 审计定理依赖，将有无延时回读的两组原生投影交给同一份 Lean 代码，并检验时间线、跨案、错代次、权威记录相互矛盾、原件截断和多处同步篡改等反例。
+可传 `--out` 指向试验专用目录，保存仅含合成判据、版本、输入摘要和结果的回执。测试不使用真实账本或线上身份。[合成生成器](../../scripts/governance/chain-refinement/native.mjs)直接调用原生解释器逐段写入和重建投影，另验 A、B 已消费后，新序号也不能复用 A，未消费的 C 可开启下一代。[验证器](../../scripts/governance/chain-refinement/verify.py) 审计定理依赖，将有无延时回读的两组原生投影交给同一份 Lean 代码，并检验时间线、跨案、错代次、权威记录相互矛盾、原件截断和多处同步篡改等反例。
