@@ -10,13 +10,15 @@ import { receiveSource } from './received-source.js'
 import { bundle, exerciseBundle } from './bundle.js'
 import { identical, one } from './facts.js'
 import { verifyCensus } from './census.js'
+import { accountForCut, verifyEvidenceView } from '../workflow-trace-consumer/accounting.js'
+import { requirePending, verifyAccounting } from '../workflow-trace-consumer/verdict.js'
 import { submissionIndex } from '../workflow-trace-consumer/submissions.js'
 import { bindReceivedTrace, consumeDebugTrace } from '../workflow-trace-consumer/managed.js'
 
 function validateManifest(manifest, binding, scope, trust, clock) {
   const { record, permits, installed } = binding
   const { entries, vector, snapshotId, root, expiresAt, closureDigest, coverage, participants } = fields(manifest,
-    'wireProfile snapshotId expiresAt root vector closureDigest barrierVectorDigest entries participants coverage policyDigest')
+    'wireProfile snapshotId expiresAt root vector closureDigest barrierVectorDigest entries participants coverage evidenceDigest policyDigest')
   const { deliveryId, ...reader } = scope
   check(uuid(deliveryId) && same(reader,record.reader) && same(root,permits.root) && scope.view === 'FULL' &&
     scope.purpose === 'workflow-debug' &&
@@ -25,8 +27,7 @@ function validateManifest(manifest, binding, scope, trust, clock) {
   const barrierId = uuid(vector[1])
   const until = ordinal(expiresAt,1)
   check(until > BigInt(clock()) && until <= ordinal(record.expiresAt))
-  check(coverage.finality === 'FINAL' && coverage.disclosure === 'FULL' && coverage.obligations === 'SETTLED' &&
-    array(coverage.gaps,0) && coverage.structure === 'VERIFIED' && coverage.attribution === 'VERIFIED' && coverage.content === 'VERIFIED')
+  requirePending(coverage)
   array(entries,SOURCES.length)
   const reads = new Map()
   for (const [i,entry] of entries.entries()) {
@@ -164,8 +165,11 @@ export function createRecipient({ binding, trust, signer, clock = Date.now }) {
       live()
       check(current === delivery && clock() < deadline,'SNAPSHOT_EXPIRED')
     }
-    const view = bundle(manifest,sources,bound)
+    const proof = accountForCut(cut,edges,handoffs)
+    verifyAccounting(manifest,sources,proof)
+    const view = Object.freeze({...bundle(manifest,sources,bound),evidence:proof.bind(bound)})
     const counts = exerciseBundle(view)
+    verifyEvidenceView(view)
     const index = submissionIndex(view,bound)
     const identity = contentIdentity(manifest)
     check(!previousContent || previousContent === identity, 'DIGEST_MISMATCH')

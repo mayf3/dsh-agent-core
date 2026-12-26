@@ -9,6 +9,8 @@ import { verifyService } from './verify-svc.js'
 import { verifyCore } from './verify-core.js'
 import { verifyHarness } from './verify-harness.js'
 import { differences } from './census.js'
+import { accountForCut } from '../workflow-trace-consumer/accounting.js'
+import { pendingCoverage } from '../workflow-trace-consumer/verdict.js'
 
 /** Neither the request nor a producer can set sourceOK. Compute the entire
  * closure in the coordinator, using the private inventory for this run. */
@@ -41,9 +43,8 @@ export function verifyClosure(cut, witnesses) {
   })
   const transmissions = verifyToolTransfers(witnesses.record.svc.transportCase,root,participants,pairs,sources.svc)
   check(transmissions === witnesses.local.broker.reduce((n,b) => n+b.frames.length,0))
-  const coverage = {
-    structure:'VERIFIED', attribution:'VERIFIED', content:'VERIFIED', finality:'FINAL', disclosure:'FULL',
-    business:'TRANSITIONS_COMMITTED', gaps:[], obligations:'SETTLED',
+  const proof = accountForCut(cut,edges,pairs)
+  const coverage = pendingCoverage(sources,proof,{
     edges:String(edges.length), handoffs:String(pairs.length),
     members:String(nodes.size), objects:String(SOURCES.reduce((n,id) => n + sources[id].objects.size,0)),
     bytes:String(SOURCES.reduce((n,id) => n + sources[id].verifiedBytes,0n)),
@@ -54,8 +55,8 @@ export function verifyClosure(cut, witnesses) {
     workflowAttempts:String(participants.reduce((sum,p) => sum+p.turns.length,0)),sessions:String(participants.length),
     sessionRows:String(witnesses.harnessCheckpoint.streams.reduce((n,s) => n+s.rows.length+1,0)),
     differences:comparison,
-  }
-  return { edges, participants, coverage }
+  })
+  return { edges, participants, coverage, evidenceDigest:proof.digest }
 }
 
 function lineage(partitions, seal) {
@@ -70,7 +71,7 @@ export async function openFinal(config, grant, store) {
   const cut = await openSources({ workflowInstanceId:grant.selected.workflowInstanceId, scope:grant.scope,
     trust, installed, store, signer, guard:grant.guard })
   const { root, barrierId, mode, sources, clock } = cut
-  const { edges, participants, coverage } = verifyClosure(cut,witnesses)
+  const { edges, participants, coverage, evidenceDigest } = verifyClosure(cut,witnesses)
   const rows = ordered(SOURCES.map(id => [id, sources[id].sourceSnapshotId, hash(sources[id].candidate)]))
   unique(rows, row => row[1])
   const vector = [PROFILE, barrierId, [root], rows]
@@ -101,7 +102,7 @@ export async function openFinal(config, grant, store) {
     })
     const snapshotId = hash([vector,closureDigest,seals.map(hash)])
     const manifest = { wireProfile:PROFILE, snapshotId, expiresAt:String(expiresAt), root, vector, closureDigest,
-      barrierVectorDigest, entries, participants, coverage, policyDigest:config.policyDigest }
+      barrierVectorDigest, entries, participants, coverage, evidenceDigest, policyDigest:config.policyDigest }
     const manifestDigest = hash(manifest)
     return { cut, manifest, manifestDigest, snapshotId, expiresAt }
   } catch (error) {

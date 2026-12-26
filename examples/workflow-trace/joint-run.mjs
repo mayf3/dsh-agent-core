@@ -29,6 +29,17 @@ async function readTwice(api,workflowInstanceId,run) {
   await denied(() => api.inspect(handle))
   await denied(() => api.consume(handle))
   check(same(a.coverage,b.coverage) && a.coverage.complete)
+  for (const full of [a,b]) {
+    const c = full.coverage
+    check(full.complete && full.denominatorKnown && full.verifiedThroughCut && full.profile === 'PROTECTED' &&
+      full.requestedView === 'FULL' && full.disclosure === 'FULL' && full.finality === 'FINAL' &&
+      full.delivery === 'VERIFIED' && c.attribution === 'EXACT' && c.sourceOK && c.viewOK &&
+      full.businessOutcome.source === 'svc' && full.businessOutcome.workflowStateVersion === '3' &&
+      full.businessOutcome.eventSequence === '3' && full.businessOutcome.fact === 'TRANSITIONS_COMMITTED')
+    check(Number(c.accounting.partitions) === run.frozen.catalog.producers.length +
+      run.harnessCheckpoint.streams.length + run.svcCheckpoint.census.length)
+    check(Number(c.accounting.obligations) === Number(c.handoffs) + run.svcCheckpoint.calls.length)
+  }
   const first = run.trust.verify('receiver','RECEIPT',a.finished)
   const second = run.trust.verify('receiver','RECEIPT',b.finished)
   check(preview.snapshotId === second.snapshotId && first.EOF && second.EOF)
