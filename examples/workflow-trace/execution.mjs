@@ -6,12 +6,14 @@ import { check, encode, hash, same, string, uuid } from '../../packages/broker/s
 import { createPrivate } from '../../packages/production-runtime/src/workflow/trace-source/storage.js'
 import { createTrust } from '../../packages/broker/src/capabilities/workflow/trace-wire/trust.js'
 import { createWorkflowExecutionEngine } from '../../packages/workflow-execution/src/engine.js'
+import { attemptIdFor } from '../../packages/workflow-execution/src/attempt-identity.js'
 import { protectedRouter } from '../../packages/production-runtime/src/workflow/trace/router.js'
 import { protectedLedger } from '../../packages/production-runtime/src/workflow/trace/ledger.js'
 import { createAgentBridge } from '../../packages/production-runtime/src/workflow/trace/agent.js'
 import { DUE } from './service.mjs'
 import { startHarness, instruction } from './harness.mjs'
 import { safePosition } from './lab.mjs'
+import { validateIdleTurn } from './continuation.mjs'
 
 export async function runWorkflow({ lab, identity, directory, core, service, model, cwd, resolve, progress = () => {} }) {
   const { journal } = core
@@ -23,6 +25,8 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
   const turns = []
   const pending = new Map()
   const observed = []
+  const { retryDelayMs } = model.build
+  const deferred = (id,attemptId) => Boolean(retryDelayMs && id === observed[0]?.nodeVisitId && attemptId === attemptIdFor(id))
   let active
   let trust
   let failure
@@ -79,7 +83,8 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
     async prepare({ agentId, message, messageOrigin, principalId }) {
       const { nodeVisitId } = messageOrigin
       const job = pending.get(nodeVisitId)
-      check(job?.principalId === principalId && job.agentId === agentId && instruction(job.transition) === message)
+      check(job?.principalId === principalId && job.agentId === agentId &&
+        instruction(job.transition,deferred(nodeVisitId,messageOrigin.attemptId)) === message)
       const now = await detail(agentId)
       check(same(transitionFor(now.detail, nodeVisitId), job.transition))
       return job
@@ -91,7 +96,7 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
     try { return await fn() } catch (error) { fault(error); throw error }
   }
   const engine = createWorkflowExecutionEngine({
-    ledger, ...router, config: { readbackRetryDelayMs: 100 },
+    ledger, ...router, config: { readbackRetryDelayMs: 100, retryDelayMs },
     fetchDuePage: () => guarded(async () => {
       const response = await service.call('scheduler', DUE)
       check(response.status === 200 && response.body.items?.length <= 1)
@@ -141,21 +146,30 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
     buildInstruction: item => {
       const job = pending.get(item.nodeVisitId)
       check(job && item.workflowInstanceId === workflowInstanceId)
-      return instruction(job.transition)
+      return instruction(job.transition,deferred(item.nodeVisitId,item.attemptId))
     },
   })
-  for (const [n, agent] of harness.agents.entries()) {
+  let continuation
+  const deliveries = retryDelayMs ? [harness.agents[0],...harness.agents] : harness.agents
+  for (const [n, agent] of deliveries.entries()) {
     progress({ stage: 'POLL', n })
     const poll = await engine.pollOnce()
     if (failure) throw failure
     progress({ stage: 'ADMISSION', actions: poll.admissions?.map(a => a.action), count: turns.length })
     check(poll.admissions?.length === 1 && poll.admissions[0].action === 'admitted' &&
-      poll.admissions[0].agentId === agent.agentId && !active && calls.length === n + 1 && turns.length === n + 1,
+      poll.admissions[0].agentId === agent.agentId && !active && calls.length === (retryDelayMs ? n : n + 1) && turns.length === n + 1,
     'ADMISSION_UNCONFIRMED')
     await engine.reconcileOnce()
     if (failure) throw failure
-    const { nodeVisitId } = observed[n]
+    const { nodeVisitId } = observed[retryDelayMs && n ? n-1 : n]
     let attempt = ledger.get(nodeVisitId)
+    if (retryDelayMs && !n) {
+      progress({ stage: 'CONTINUATION' })
+      continuation = await validateIdleTurn({ attempt,engine,ledger,service,model,core,turns,calls,retryDelayMs })
+      if (failure) throw failure
+      continue
+    }
+    check(attempt.generation === (retryDelayMs && n === 1 ? 2 : 1))
     // Historical-participant visibility can require WEC's own scheduled readback.
     // A closed visit does not assert who completed it. Never reissue a prompt.
     if (attempt.readback?.status === 'pending') {
@@ -192,7 +206,7 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
   check(frozen.closed && proof.checkpointDigest === frozen.checkpointDigest)
   progress({ stage: 'CAPTURED', invocations: transport.length, local: frozen.events.length, rows: local.ledger.lines.length,
     dispatches: local.dispatch.length, calls: local.broker.length, turns: local.prompts.length })
-  return { trust, harness, root, keys, local, frozen, harnessCheckpoint, svcCheckpoint,
+  return { trust, harness, root, keys, local, frozen, harnessCheckpoint, svcCheckpoint, continuation,
     close: () => { registered = false },
     inspect() {
       check(same(inventory(), local.ledger) && harness.checkBuild() && !active)

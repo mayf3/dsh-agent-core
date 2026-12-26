@@ -1,6 +1,6 @@
 # 通过实例 ID 读取受保护的 Workflow Trace
 
-本目录给出了 WTI/1 首个可运行的隔离配置。它通过已安装的读端取得完整的应用层执行历史。程序只在一个新建域中接受已登记的双任务工作流。每个 TASK 由不同的 MachineClient、Principal 和 Agent 完成。每位 Agent 从空白的 canonical main 开始，执行一次工具并读取其结果。两次模型步骤分别适用原生的单次 SERVER 重试上限。
+本目录给出了 WTI/1 首个可运行的隔离配置。它通过已安装的读端取得完整的应用层执行历史。程序只在一个新建域中接受已登记的双任务工作流。每个 TASK 由不同的 MachineClient、Principal 和 Agent 完成。每位 Agent 从空白的 canonical main 开始，执行一次工具并读取其结果。每个模型步骤分别适用原生的单次 SERVER 重试上限。专门的 continuation 配置另验证同一个 Visit 发生真实执行续办时的完整历史。
 
 ## 已经得到执行和读取许可的程序怎样使用
 
@@ -23,25 +23,28 @@ for (const row of view.execution()) {
   }
 }
 for (const session of view.sessions()) {
-  // The participant links the native session to Visit, Intent, attempt and turn.
-  const {nodeVisitId,dispatchIntentId,attemptId,generation} = session.participant
-  for (const bytes of session.history()) { /* original JSONL including header */ }
-  for (const request of session.modelAttempts()) {
-    // Inspect attemptOrdinal, retryOf, statusCode and outcome.
-    for (const bytes of request.request()) { /* exact serialized request */ }
-    for (const bytes of request.response()) { /* original response chunks */ }
-  }
-  for (const tool of session.toolCalls()) {
-    // arguments(), input(), output(), returned() and presented() remain separate.
-    for (const bytes of tool.input()) { /* RPC input */ }
-    for (const bytes of tool.output()) { /* RPC output */ }
-    for (const send of tool.transports()) {
-      // Each underlying request and response has separate launch and invocation IDs.
-      for (const bytes of send.response()) { /* original application response */ }
+  for (const bytes of session.history()) { /* original JSONL including the single header */ }
+  for (const attempt of session.attempts()) {
+    const {nodeVisitId,dispatchIntentId,attemptId,generation,turnExecutionId,messageId} = attempt
+    for (const request of attempt.modelAttempts()) {
+      // Inspect attemptOrdinal, retryOf, statusCode and outcome.
+      for (const bytes of request.request()) { /* exact serialized request */ }
+      for (const bytes of request.response()) { /* original response chunks */ }
+    }
+    for (const tool of attempt.toolCalls()) {
+      // arguments(), input(), output(), returned() and presented() remain separate.
+      for (const bytes of tool.input()) { /* RPC input */ }
+      for (const bytes of tool.output()) { /* RPC output */ }
+      for (const send of tool.transports()) {
+        // Each underlying request and response has separate launch and invocation IDs.
+        for (const bytes of send.response()) { /* original application response */ }
+      }
     }
   }
 }
 ```
+
+`session.participant` 顶层的尝试字段指向最后一代，`participant.turns` 和 `session.attempts()` 保留全部代次，包括工具数为零的首轮。`session.modelAttempts()` 和 `session.toolCalls()` 分别遍历整场会话中的请求和工具。
 
 只有预先审定并安装在隔离接收器内的程序能访问这些字节。本例固定消费程序读取全部对象、工具呈现和模型流，重新计算每场会话的原始摘要，向父进程返回计数和签名。普通 Agent、浏览器、模型和命令行不能拿走原文。禁止把消息内容当作命令执行。认证头、密钥、令牌以及模型不可见内部状态在采集域外。
 
@@ -51,7 +54,7 @@ for (const session of view.sessions()) {
 - `differences` 的 `expected` 和 `observed` 分别来自独立清册和收到的记录，`members` 逐源统计事件数。Core 按事件键核原账，Harness 按进程流顺序核原生对象。Svc 以分区为单位核对数量和有序成员摘要，包含零成员分区，另对照原生事件、请求、提交和发件义务。
 - 每次执行都核对原生工作流事实、按事件生成的通知义务、Core 写前记录和真实账本、身份解析、Router、Harness JSONL、TLS 网关观察、Broker 记录及受管接收方。跨域关联使用签名交接、实际消息 ID、进程代和轨迹代。不按时间相近、文本或 main 名称猜测。
 - 目录或正文不一致、丢页、过期、确认未知以及授权中断不能签出完整结果。未知根和权限不足统一拒绝。读请求不重做业务动作。接收器验证两个独立交付的原始成员承诺相同。两份交付使用新的快照、许可、签名和回执。
-- 旧 EH 只读投影始终保持 BEST_EFFORT。受保护入口没有历史回填、隐式降级、用户入口或导出。多代会话、共享或混合会话、子工作流、恢复代次、任意工具和其他提供方需要分别准入。此例不证明这些路径、线上投递或规模目标。
+- 旧 EH 只读投影始终保持 BEST_EFFORT。受保护入口没有历史回填、隐式降级、用户入口或导出。仅支持同一在世进程、同一会话内下述一次 WEC1-004 续办。更换进程或轨迹代、共享或混合会话、子工作流、求助恢复、其他重试原因、任意工具和其他提供方需要分别准入。此例不证明这些路径、线上投递或规模目标。
 
 
 ## 旧历史的边界
@@ -70,7 +73,7 @@ for (const session of view.sessions()) {
 |---|---|---|
 | mayf3/auth-service | `dc25846d9093e848b664707a1a21109fa96759f9` | `npm ci --ignore-scripts --no-audit --no-fund && ./node_modules/.bin/prisma generate && npm run contract:v1:prepare` |
 | mayf3/svc-workflow | `9ae1b7a333b614a0824449cf566dadff0b6c0481` | 在运行目录内执行 `cargo build --locked --features wti-isolated --bin wti-svc-isolated`。迁移目录随构建固定 |
-| mayf3/deepseek-harness | `6eef7ca32fff49a38114341a0066136eca6d98e7` | `pnpm install --frozen-lockfile --ignore-scripts && pnpm run build:lib:host && node scripts/workflow-trace/build.mjs` |
+| mayf3/deepseek-harness | `e006e6ba78a937f76b66cfcc4ab15c350715c99d` | `pnpm install --frozen-lockfile --ignore-scripts && pnpm run build:lib:host && node scripts/workflow-trace/build.mjs` |
 | mayf3/dsh-agent-core | 含本目录的已审源码 | `pnpm install --frozen-lockfile`，在该隔离副本中连到同一 Harness 的 tools 和 llm 模块 |
 
 在 Core 根目录运行。前三个目录为对应仓库的绝对路径。三个 SHA256 值须来自受信构建和模型清册。预检核对伙伴 Git 树、安装路径和制品，启动前及清理前复核四个工作树。没有授权使用的模型或审核过的构建时不要运行。禁止把现有账户、服务地址、工作流或数据目录传入。
@@ -95,6 +98,9 @@ env -i PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin LANG=
 | joint | 首个物理请求 503，随后成功。签收两轮，撤销后拒绝 |
 | no-retry | 4 次成功，0 次重试 |
 | all-retries | 两个 Agent 各两步，每步首次 503，重试成功，共 8 次请求 |
+| continuation | 首个 Agent 的第一轮结束且未提交。等待 WEC 默认的 60 秒，复查后按同一 Visit 续办。两场会话、三次尝试、七次物理模型请求、两次工具和两次提交，双签并验证撤权 |
+| continuation-fast | 相同路径使用 1500 毫秒测试等待，独立记录实测间隔 |
+| continuation-lost | 短等待续办，验证无首轮、错序、错归属、缺失账本前缀等反例，并在丢页后拒绝签收 |
 | cutoff | 第四次三源保留期间停发，已确认三次，第四次中止，不出回执，验证撤销 |
 | lost | 重读同一页后丢末页。接收器拒绝，交付未确认，不能宣称完整或撤权成功 |
 | source-exit | 目录交付后退出 Harness，已缓存正文不得继续流出 |
@@ -103,7 +109,9 @@ env -i PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin LANG=
 | after-commit | 两个工具都完成业务提交后，在最后一次模型步骤返回两次 503。Svc 事前事后核对三条事件和两次提交，末次会话交接未知，禁止签收 |
 | corrupt | 重读时改一字节。接收器拒绝，交付未确认，不能宣称完整或撤权成功 |
 
-`lost` 和 `corrupt` 还会分别改动独立核验材料，逐项确认闭包无法成立。已进入读取阶段的用例均从磁盘复查放行记录和进度文件，`auditProof` 记录核对结果。正常用例的 `directoryMs` 是第二次获取从 open 到首轮 inspect 的本机耗时。首屏和整包耗时分别记录。它们是合成单实例样本，无法代替 [Program 的负载验收](../../docs/specs/AGENT_CORE_WORKFLOW_TRACE_INFRASTRUCTURE_V1.md)。
+续办由 WEC 的 `reconcileOnce` 和 `pollOnce` 决定。工具提交前先核查 Svc 的命令、事件、提交、实际查询增量及 Core 账本前缀。复用同一个原生 `main`，第二轮带入第一轮用户消息和答复。校验新代次、请求、消息、执行标识和新的带签名交接，以及原生序列、两轮模型重试和每次输入输出。`witness.attemptHistory` 为各次实际请求的无正文投影，不构成完整性判定。测试不改时钟、不写入合成账本。
+
+`lost`、`continuation-lost` 和 `corrupt` 还会分别改动独立核验材料，逐项确认闭包无法成立。已进入读取阶段的用例均从磁盘复查放行记录和进度文件，`auditProof` 记录核对结果。正常用例的 `directoryMs` 是第二次获取从 open 到首轮 inspect 的本机耗时。首屏和整包耗时分别记录。它们是合成单实例样本，无法代替 [Program 的负载验收](../../docs/specs/AGENT_CORE_WORKFLOW_TRACE_INFRASTRUCTURE_V1.md)。
 
 `after-commit` 在发出第一次故障响应前调用 Svc 内域核对，停发后再次读取。同一实例的命令、事件、提交、请求、响应和检查点必须一致。核对不排空通知，不补发工具，也不把业务提交算作会话签收。若在预定检查点之前中断，`accepted` 为 false。此时 `failure.observation` 仅包含合成推理请求数、响应分类和网关状态。分类来自应用层响应与本次指令的比对，不代表 Harness 拒绝原因，不作为签收依据。
 

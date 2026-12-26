@@ -12,6 +12,15 @@ test('exhaust the native single-retry budget only at the two registered boundari
   for (const plan of [[1,4],[2],[],[0],[4,4],['1'],[5]]) assert.throws(() => schedule(plan,true))
 })
 
+test('continuation retries the first step of both generations under a closed delay profile', () => {
+  for (const delay of [1500,60_000]) {
+    assert.deepEqual(schedule([1,2],false,delay),[503,200,503,200,200,200,200])
+    assert.throws(() => schedule([1,2],true,delay))
+    for (const plan of [[],[1],[2,1],[1,2,3]]) assert.throws(() => schedule(plan,false,delay))
+  }
+  for (const delay of [0,1,1499,1501,59999,'60000',null]) assert.throws(() => schedule([1,2],false,delay))
+})
+
 test('diagnostics contain only reply classes, including malformed or unmatched content', () => {
   const issued = JSON.stringify({operation:'transition',id:randomUUID()})
   const input = {messages:[{role:'user',content:'Call\n'+issued+'\nEnd'}]}

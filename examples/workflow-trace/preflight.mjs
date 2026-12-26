@@ -6,13 +6,14 @@ import { fileURLToPath } from 'node:url'
 import { check, digest, hashBytes, string } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
 import { verifyProfile } from '../../packages/broker/src/capabilities/workflow/trace-wire/trust.js'
 import { cleanPath,coreRoot } from './lab.mjs'
+import { DEFAULT_RETRY_DELAY_MS } from '../../packages/workflow-execution/src/engine.js'
 
 // Independently reviewed integration inputs. An accepted merge can have a
 // different commit ID only if its complete source tree is identical.
 const trees = Object.freeze({
   auth:'3d954cfa6ceb8d22bcde32e704d41fedc0128688',
   svc:'3faca6a24d25cbf60655080a3990efafa050abad',
-  harness:'7db4ce56f2e3244617dd708bddad027e49bd2947',
+  harness:'d0934e38f2a7e4a92b7b46211558b1ec4770744b',
 })
 function git(cwd,...args) {
   return execFileSync('git',['--no-optional-locks',...args],{cwd,env:{PATH:cleanPath},encoding:'utf8',stdio:'pipe'}).trim()
@@ -34,7 +35,7 @@ export function preflight() {
   check(process.env.PATH === cleanPath)
   const scenario = values.case ?? 'joint'
   check(['joint','cutoff','lost','corrupt','no-retry','all-retries','source-exit','receiver-exit',
-    'exhausted','after-commit'].includes(scenario))
+    'exhausted','after-commit','continuation','continuation-fast','continuation-lost'].includes(scenario))
   const dirs = {core:coreRoot}
   for (const k of Object.keys(trees)) dirs[k] = realpathSync(string(values[k]))
   check(new Set(Object.values(dirs)).size === 4)
@@ -51,8 +52,9 @@ export function preflight() {
   check(hashBytes(readFileSync(join(dirs.svc,'target/debug/wti-svc-isolated'))) === svcDigest &&
     hashBytes(readFileSync(executable)) === runtimeDigest, 'UNPAIRED_BUILD')
   const model = { executable, weights:realpathSync(string(values.weights)),weightsDigest:digest(values['weights-sha']),
+    ...(scenario.startsWith('continuation') ? {retryDelayMs:scenario === 'continuation' ? DEFAULT_RETRY_DELAY_MS : 1500} : {}),
     exhaust:['exhausted','after-commit'].includes(scenario),
-    failures:scenario === 'no-retry' ? [] : scenario === 'all-retries' ? [1,2,3,4] :
+    failures:scenario.startsWith('continuation') ? [1,2] : scenario === 'no-retry' ? [] : scenario === 'all-retries' ? [1,2,3,4] :
       scenario === 'after-commit' ? [4] : [1] }
   return { dirs,scenario,model,svcDigest,runtimeDigest,provenance }
 }

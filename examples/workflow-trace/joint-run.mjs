@@ -10,6 +10,7 @@ import { runWorkflow } from './execution.mjs'
 import { corruption, denied, invalidSelectors } from './drills.mjs'
 import { revoke } from './revocation.mjs'
 import { verifyEffectWindow } from './fault-evidence.mjs'
+import { attemptHistory } from './continuation.mjs'
 
 const elapsed = since => Math.round(performance.now() - since)
 
@@ -57,7 +58,7 @@ export async function joint(lab,opts,step,observeFailure = () => {}) {
   const registration = await admit(bundle)
   step('execution')
   const progress = event => {
-    if (['ORIGIN','HARNESS','POLL','ADMISSION','RECONCILIATION','DRAIN','CAPTURED'].includes(event.stage)) {
+    if (['ORIGIN','HARNESS','POLL','ADMISSION','RECONCILIATION','CONTINUATION','DRAIN','CAPTURED'].includes(event.stage)) {
       step('execution-'+event.stage+(Number.isInteger(event.n) ? '-'+event.n : ''))
     }
   }
@@ -81,9 +82,10 @@ export async function joint(lab,opts,step,observeFailure = () => {}) {
     sessionRows:harnessCheckpoint.streams.map(s => s.rows.length+1),
     modelStatus:local.model.map(m => m.status),modelDigest:hash(local.model),brokerDigest:hash(local.broker),
     commits:svcCheckpoint.eventIds.length,submissions:svcCheckpoint.submissionIds.length,
-    participants:local.prompts.length,tools:local.broker.length,
+    participants:run.harness.agents.length,tools:local.broker.length,
+    ...(run.continuation ? {continuation:run.continuation,turns:local.prompts.length,attemptHistory:attemptHistory(run)} : {}),
   }
-  const expectedStatus = local.prompts.flatMap((_,i) => [1,2].flatMap(step =>
+  const expectedStatus = input.retryDelayMs ? ['503','200','503','200','200','200','200'] : local.prompts.flatMap((_,i) => [1,2].flatMap(step =>
     input.failures.includes(2*i+step) ? ['503','200'] : ['200']))
   check(same(witness.modelStatus,expectedStatus))
   const pinned = {authContractDigest:identity.runtimeDigest,svcDigest,modelRuntime:runtimeDigest,
@@ -104,6 +106,12 @@ export async function joint(lab,opts,step,observeFailure = () => {}) {
   const api = bindWorkflowTrace({ reader,verifyCaller:registration.current })
   const refusedSelectors = await invalidSelectors(api,workflowInstanceId)
   let result
+  if (input.retryDelayMs) {
+    check(run.continuation && local.prompts.length === 3 && witness.tools === 2 && witness.submissions === 2 &&
+      local.prompts[0].trajectoryEpoch === local.prompts[1].trajectoryEpoch &&
+      new Set(local.prompts.map(p => p.turnExecutionId)).size === 3 &&
+      new Set(local.prompts.map(p => p.messageId)).size === 3)
+  }
   if (['source-exit','receiver-exit'].includes(scenario)) {
     const handle = await api.open({workflowInstanceId})
     check((await api.inspect(handle)).delivery === 'PENDING')
@@ -118,8 +126,8 @@ export async function joint(lab,opts,step,observeFailure = () => {}) {
     const counts = config.audit.counts()
     check(counts.RECEIVER_DELIVERED === 1 && counts.RECEIVER_COMMITTED === 1 && !counts.VERIFIED)
     result = {status,complete:false,previewOnly:true,receipt:false,revocation:'UNCONFIRMED'}
-  } else if (['lost','corrupt'].includes(scenario)) {
-    result = await corruption(config,workflowInstanceId,scenario)
+  } else if (['lost','corrupt','continuation-lost'].includes(scenario)) {
+    result = await corruption(config,workflowInstanceId,scenario === 'continuation-lost' ? 'lost' : scenario)
   } else {
     if (scenario === 'cutoff') {
       const status = await api.read({workflowInstanceId}).catch(error => error.code)
@@ -129,6 +137,7 @@ export async function joint(lab,opts,step,observeFailure = () => {}) {
       result = await readTwice(api,workflowInstanceId,run)
       const {coverage} = result
       check(Number(coverage.modelRequests) === local.model.length && Number(coverage.toolCalls) === witness.tools &&
+        Number(coverage.workflowAttempts) === local.prompts.length &&
         Number(coverage.sessions) === witness.participants && Number(coverage.sessionRows) === witness.sessionRows.reduce((a,b)=>a+b))
     }
     step('revoke')
