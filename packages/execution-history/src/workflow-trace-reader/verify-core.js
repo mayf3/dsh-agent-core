@@ -81,6 +81,8 @@ function checkPrompt(c, job, pair, prompt, snapshot) {
   const request = c.json(send,'REQUEST')
   const response = c.json(reply,'RESPONSE')
   const origin = admission.opts.messageOrigin
+  identical(origin,{ kind:'workflow_execution',workflowInstanceId:job.transition.workflowInstanceId,
+    nodeVisitId:sourceId,attemptId })
   check(origin.workflowInstanceId === job.transition.workflowInstanceId && origin.nodeVisitId === sourceId &&
     origin.attemptId === attemptId && admission.opts.callerCorrelation.requestId === attemptId &&
     admission.turnExecutionId === turnExecutionId && admission.agentId === agentId && admission.sessionId === 'main')
@@ -92,7 +94,7 @@ function checkPrompt(c, job, pair, prompt, snapshot) {
     snapshot.handle === turnExecutionId && snapshot.turnExecutionId === turnExecutionId && snapshot.messageId === messageId &&
     snapshot.outcome === 'completed' && snapshot.finalAssistantOutput.text === response.reply &&
     snapshot.finalAssistantOutput.truncated === false)
-  return { ...prompt, message:admission.message, reply:response.reply, cwd:admission.opts.cwd, pair }
+  return { ...prompt, message:admission.message, origin, reply:response.reply, cwd:admission.opts.cwd, pair }
 }
 
 function checkBroker(c, job, pair, witness, svc) {

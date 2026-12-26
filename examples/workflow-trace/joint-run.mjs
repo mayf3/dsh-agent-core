@@ -62,7 +62,9 @@ export async function joint(lab,opts,step) {
     commits:svcCheckpoint.eventIds.length,submissions:svcCheckpoint.submissionIds.length,
     participants:local.prompts.length,tools:local.broker.length,
   }
-  check(same(witness.modelStatus,input.retry ? ['503','200','200','200','200'] : ['200','200','200','200']))
+  const expectedStatus = local.prompts.flatMap((_,i) => [1,2].flatMap(step =>
+    input.failures.includes(2*i+step) ? ['503','200'] : ['200']))
+  check(same(witness.modelStatus,expectedStatus))
   const pinned = {authContractDigest:identity.runtimeDigest,svcDigest,modelRuntime:runtimeDigest,
     weights:input.weightsDigest,harnessBuild:run.harness.buildDigest,policyVersion:run.frozen.catalog.policyVersion}
   let reader

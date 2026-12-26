@@ -41,7 +41,10 @@ function local(socketPath, body) {
   })
 }
 
-export async function startInference({ lab, weights, weightsDigest, executable, model = 'wti-local-qwen', retry = true }) {
+export async function startInference({ lab, weights, weightsDigest, executable, model = 'wti-local-qwen', failures = [1] }) {
+  check(Array.isArray(failures) && new Set(failures).size === failures.length &&
+    failures.every(n => Number.isSafeInteger(n) && n >= 1 && n <= 4))
+  const attempts = [1,2,3,4].flatMap(step => failures.includes(step) ? [503,200] : [200])
   check(await fileDigest(weights) === weightsDigest, 'UNFENCED_ROUTE')
   const runtimeDigest = await fileDigest(executable)
   const socket = join(lab.dir, 'inference.sock')
@@ -78,7 +81,7 @@ export async function startInference({ lab, weights, weightsDigest, executable, 
   let failed = false
   const listener = await serveTLS(lab, 'inference', async (req, res) => {
     if (!alive() || busy || failed || req.url !== '/v1/chat/completions' || req.method !== 'POST' ||
-        req.headers.authorization !== 'Bearer ' + modelKey || calls.length >= (retry ? 5 : 4)) {
+        req.headers.authorization !== 'Bearer ' + modelKey || calls.length >= attempts.length) {
       failed = true
       res.writeHead(403)
       return res.end()
@@ -92,7 +95,7 @@ export async function startInference({ lab, weights, weightsDigest, executable, 
         doc.tools?.length === 1 && doc.tools[0].function?.name === 'workflow_execute')
       const row = { request: hashBytes(body), inputLength: String(body.length) }
       calls.push(row)
-      const fault = retry && calls.length === 1
+      const fault = attempts[calls.length - 1] === 503
       const { data, type, status } = fault
         ? { status: 503, type: 'application/json', data: Buffer.from('{"error":{"message":"retry once"}}') }
         : await local(socket, body)
@@ -105,10 +108,10 @@ export async function startInference({ lab, weights, weightsDigest, executable, 
   })
   return {
     credentials: { model, modelCaFile: listener.caFile, modelKey, baseURL: listener.origin + '/v1' },
-    build: { weightsDigest, runtimeDigest, caDigest: listener.caDigest, route: listener.origin + '/v1', model, retry },
+    build: { weightsDigest, runtimeDigest, caDigest: listener.caDigest, route: listener.origin + '/v1', model, failures },
     observe() { return { calls: structuredClone(calls), failed, busy } },
     async drain() {
-      check(alive() && !busy && !failed && calls.length === (retry ? 5 : 4))
+      check(alive() && !busy && !failed && calls.length === attempts.length)
       await stop()
       return structuredClone(calls)
     },

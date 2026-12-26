@@ -75,6 +75,7 @@ function session(events, job) {
     taken.removedCount === 1 && !taken.inserted.length && !taken.outcome)
   const [{data:user}] = of('user/message')
   identical(inbox.inserted,[user])
+  identical(user.source,job.prompt.origin)
   check(user.id === job.prompt.messageId && user.role === 'user')
   identical(user.content,[{type:'text',text:job.prompt.message}])
   const [first,second] = of('assistant/message').map(e => e.data.message)
@@ -160,7 +161,9 @@ export function verifyHarness(cut, jobs, { harnessCheckpoint: cp, record, permit
     const part = parts.get(ids[i])
     const stream = h.list.filter(e => e.eventKey[1] === ids[i])
     const allowed = permits.sessions[i]
-    check(allowed.workerId === worker.workerId && allowed.trajectoryEpoch === job.prompt.trajectoryEpoch &&
+    check(allowed.workerId === worker.workerId && worker.processGeneration === '1' &&
+      worker.processGeneration === job.prompt.pair.send.native.processGeneration &&
+      allowed.trajectoryEpoch === job.prompt.trajectoryEpoch &&
       worker.agentId === job.prompt.agentId && worker.agentId === allowed.agentId && worker.trajectoryEpoch === allowed.trajectoryEpoch)
     check(worker.censusDigest === part.membersDigest && part.count === String(stream.length))
     verifyTransfers(stream,job)

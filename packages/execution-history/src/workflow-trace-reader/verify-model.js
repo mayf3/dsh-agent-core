@@ -1,5 +1,13 @@
 import { array, check, hashBytes, string, unique, uuid } from '../workflow-trace-source/wire.js'
 import { identical, one } from './facts.js'
+import { verifyNativeSequence } from './verify-sequence.js'
+
+function usageOf(u) {
+  const cached = u.prompt_tokens_details?.cached_tokens ?? u.prompt_cache_hit_tokens
+  check([u.prompt_tokens,u.completion_tokens,cached].every(i => Number.isSafeInteger(i) && i >= 0))
+  check(u.prompt_tokens >= cached && u.total_tokens === u.prompt_tokens + u.completion_tokens)
+  return { inputTokens:u.prompt_tokens-cached, outputTokens:u.completion_tokens, cacheReadTokens:cached }
+}
 
 /** Parse the actual provider bytes separately from the adapter and the
  * conversation. No inferred request or reconstructed tool arguments. */
@@ -11,6 +19,8 @@ export function providerReply(raw) {
   let id = null
   let name = null
   let args = ''
+  let usage
+  const fragments = []
   for (const line of text.split(/\r?\n/)) {
     if (!line.trim()) continue
     check(!done && line.startsWith('data:'), 'INTERRUPTED')
@@ -19,13 +29,18 @@ export function providerReply(raw) {
       done = true
       continue
     }
-    const { choices } = JSON.parse(value)
+    const { choices,usage:totals } = JSON.parse(value)
+    if (totals) {
+      check(!usage)
+      usage = usageOf(totals)
+    }
     if (array(choices).length === 0) continue
     const [choice] = array(choices,1)
     check(!finish && !choice.delta?.reasoning_content && choice.index === 0)
     if (choice.delta?.content != null) {
       check(typeof choice.delta.content === 'string')
       content += choice.delta.content
+      if (choice.delta.content.length) fragments.push({type:'text-delta',index:0,text:choice.delta.content})
     }
     for (const item of array(choice.delta?.tool_calls ?? [])) {
       check(item.index === 0)
@@ -39,14 +54,16 @@ export function providerReply(raw) {
       }
       const part = item.function?.arguments ?? ''
       check(typeof part === 'string')
+      check(id && name)
+      fragments.push({type:'tool-call-delta',index:0,id,name,argumentsDelta:part})
       args += part
     }
     if (choice.finish_reason) finish = choice.finish_reason
   }
   check(done && ['tool_calls','stop'].includes(finish), 'INTERRUPTED')
   if (finish === 'stop') check(!id && !name && !args && content)
-  else check(id && name === 'workflow_execute' && args)
-  return { id, name, args, content, finish }
+  else check(id && name === 'workflow_execute' && args && !content)
+  return { id, name, args, content, finish, fragments, usage }
 }
 
 function dispatch(h, group, observed, build, prompt) {
@@ -89,7 +106,7 @@ function dispatch(h, group, observed, build, prompt) {
   if (value) check(value.finish === (n.step === '1' ? 'tool_calls' : 'stop'))
   else check(JSON.parse(raw).error.message === 'retry once')
   identical(h.json(settlement,'SETTLE'),{eof:true, byteLength:outputLength, done:!!value, finish:value?.finish ?? null})
-  return { input, request, value, native:n, status }
+  return { input, request, value, native:n, status, rows:group }
 }
 
 export function verifyModels(h, stream, events, job, build, observations) {
@@ -97,8 +114,11 @@ export function verifyModels(h, stream, events, job, build, observations) {
   const starts = models.filter(e => e.stage === 'PREPARE')
   const ids = unique(starts,e => uuid(e.native.invocationId))
   check(models.every(e => ids.has(e.native.invocationId)))
-  const retry = build.retry && job.version === 1
-  array(starts,retry ? 3 : 2)
+  unique(array(build.failures))
+  check(build.failures.every(k => Number.isInteger(k) && k >= 1 && k <= 4))
+  const planOfSteps = [1,2].flatMap(step =>
+    build.failures.includes(2*(job.version-1)+step) ? [[step,1,'503'],[step,2,'200']] : [[step,1,'200']])
+  array(starts,planOfSteps.length)
   const calls = starts.map((start,i) => {
     const id = start.native.invocationId
     const group = models.filter(e => e.native.invocationId === id)
@@ -108,23 +128,18 @@ export function verifyModels(h, stream, events, job, build, observations) {
     check(expected,'INDEX_LAG')
     const attempt = dispatch(h,group,expected,build,job.prompt)
     const { native:n, status } = attempt
-    const step2 = i === starts.length - 1
-    const retried = retry && i === 1
-    check(n.step === (step2 ? '2' : '1') && n.attemptOrdinal === (retried ? '2' : '1') &&
-      n.retryOf === (retried ? starts[0].native.invocationId : null) && status === (i === 0 && retry ? '503' : '200'))
-    check(step2 || !attempt.input.messages.some(m => m.role === 'tool'))
+    const [step,ordinal,expectedStatus] = planOfSteps[i]
+    check(n.step === String(step) && n.attemptOrdinal === String(ordinal) &&
+      n.retryOf === (ordinal > 1 ? starts[i-1].native.invocationId : null) && status === expectedStatus)
+    check(step === 2 || !attempt.input.messages.some(m => m.role === 'tool'))
     return attempt
   })
-  const of = type => events.filter(e => e.type === type)
-  const [scheduled] = array(of('llm/retry'),Number(retry))
-  const [resumed] = array(of('llm/retry-started'),Number(retry))
-  if (retry) {
-    check(calls[0].request === calls[1].request && string(scheduled.data.retryId) === resumed.data.retryId &&
-      scheduled.data.step === 1 && scheduled.seq < resumed.seq && resumed.seq <= Number(calls[1].native.seq))
+  for (const [i,c] of calls.entries()) {
+    if (c.status === '503') check(calls[i+1].request === c.request)
   }
-  array(of('assistant/chunk').filter(e => e.data.chunk.type === 'finish'),starts.length)
-  const plan = calls.at(-2).value
-  const final = calls.at(-1)
+  verifyNativeSequence(stream,events,calls,build)
+  const [planner,final] = array(calls.filter(c => c.status === '200'),2)
+  const plan = planner.value
   check(plan.id === job.tool.callId && final.value.content === job.prompt.reply)
   const result = one(final.input.messages,m => m.role === 'tool')
   check(result.tool_call_id === plan.id)

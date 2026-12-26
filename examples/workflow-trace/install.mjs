@@ -91,10 +91,10 @@ export function authorize({ registration, lab, identity, core, service, run, res
   const evidence = frozen.events.flatMap(e => e.objects.filter(o => o.stage === 'RESOLUTION').map(o =>
     hash(JSON.parse(frozen.getObject(o.objectId, o.sourceVersion)))))
   check(evidence.length >= record.agents.length && same(evidence, resolver.inventory()))
-  const sessions = harnessCheckpoint.streams.map(({agentId,streamId,trajectoryEpoch,workerId,ownerPid,pid,ownerGeneration}, i) => {
+  const sessions = harnessCheckpoint.streams.map(({agentId,streamId,trajectoryEpoch,workerId,ownerPid,pid,ownerGeneration,processGeneration}, i) => {
     const actual = harness.workers[i]
     check(pid > 0 && pid !== ownerPid && ownerPid === harness.pid && ownerGeneration === harness.ownerGeneration)
-    check(same({ agentId, streamId, trajectoryEpoch, workerId, processGeneration:'1' }, actual))
+    check(processGeneration === '1' && same({ agentId, streamId, trajectoryEpoch, workerId, processGeneration }, actual))
     check(agentId === record.agents[i].agentId && trajectoryEpoch === run.local.prompts[i].trajectoryEpoch)
     return { agentId, streamId, trajectoryEpoch, workerId, sessionId: 'main' }
   })
