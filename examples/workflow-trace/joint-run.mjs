@@ -9,6 +9,7 @@ import { admit, authorize } from './install.mjs'
 import { runWorkflow } from './execution.mjs'
 import { corruption, denied, invalidSelectors } from './drills.mjs'
 import { revoke } from './revocation.mjs'
+import { verifyEffectWindow } from './fault-evidence.mjs'
 
 const elapsed = since => Math.round(performance.now() - since)
 
@@ -34,7 +35,7 @@ async function readTwice(api,workflowInstanceId,run) {
     distinctDeliveries:true,sameContent:true,staleHandleDenied:true}
 }
 
-export async function joint(lab,opts,step) {
+export async function joint(lab,opts,step,observeFailure = () => {}) {
   const { dirs,scenario,model:input,svcDigest,runtimeDigest } = opts
   step('identity')
   const identity = await startIdentity(lab,dirs.auth)
@@ -45,7 +46,12 @@ export async function joint(lab,opts,step) {
   const service = await startService({lab,identity,directory,core,cwd:dirs.svc})
   check(service.build === svcDigest)
   step('inference')
-  const model = await startInference({lab,...input})
+  let before
+  const beforeExhaustion = scenario === 'after-commit' ? async () => {
+    check(!before)
+    before = await service.control('verify')
+  } : undefined
+  const model = await startInference({lab,...input,beforeExhaustion})
   check(model.build.runtimeDigest === runtimeDigest)
   const bundle = {lab,identity,directory,core,service,model,cwd:dirs.harness}
   const registration = await admit(bundle)
@@ -56,8 +62,15 @@ export async function joint(lab,opts,step) {
     }
   }
   const args = {...bundle,resolve:resolver.resolve,progress}
-  if (scenario === 'exhausted') return exhausted(args,scenario)
-  const run = await runWorkflow(args)
+  let run
+  try {
+    if (input.exhaust) return await exhausted(args,scenario,() => before)
+    run = await runWorkflow(args)
+  } catch (error) {
+    core.authority.stop()
+    observeFailure(model.diagnostics())
+    throw error
+  }
   const workflowInstanceId = run.root[2]
   const {local,svcCheckpoint,harnessCheckpoint} = run
   const witness = {
@@ -130,14 +143,30 @@ export async function joint(lab,opts,step) {
   return { profile:'WTI/1 isolated two-agent',scenario,pinned,witness,refusedSelectors,result,audit:config.audit.counts(),auditProof }
 }
 
-async function exhausted(args,scenario) {
+async function exhausted(args,scenario,prior) {
   const {core,identity,service,model} = args
   let rejected = false
   try { await runWorkflow(args) } catch { rejected = true }
+  core.authority.stop()
   const {calls,busy,failed} = model.observe()
-  check(rejected && !busy && !failed && same(calls.map(c=>c.status),['503','503']))
-  check(calls[0].request === calls[1].request && calls[0].response === calls[1].response)
+  const late = scenario === 'after-commit'
+  const modelStatus = calls.map(c=>c.status)
+  check(rejected && !busy && !failed && same(modelStatus,late ? ['200','200','200','503','503'] : ['503','503']))
+  check(calls.at(-2).request === calls.at(-1).request && calls.at(-2).response === calls.at(-1).response)
   const source = core.observe()
+  const witness = late
+    ? verifyEffectWindow({source,before:prior(),after:await service.control('verify'),transport:service.witness})
+    : firstStep(source)
+  check(core.observe().checkpointDigest === source.checkpointDigest && same(calls,model.observe().calls) &&
+    !service.diagnostics.length && core.journal.pending() === source.pending)
+  return { profile:'WTI/1 isolated two-agent',scenario,
+    pinned:{authContractDigest:identity.runtimeDigest,svcDigest:service.build,modelRuntime:model.build.runtimeDigest,
+      weights:model.build.weightsDigest},
+    witness:{workflowDigest:hash(source.root[2]),modelStatus,modelDigest:hash(calls),...witness},
+    result:{complete:false,receipt:false,status:'OUTCOME_UNKNOWN',pending:source.pending,revocation:'UNCONFIRMED'} }
+}
+
+function firstStep(source) {
   const launches = source.obligations.filter(o=>o.status === 'UNKNOWN')
   check(!source.closed && source.pending === 1 && launches.length === 1 && source.gaps.includes('OUTCOME_UNKNOWN'))
   const prompts = source.events.filter(e=>e.stage === 'SEND' && e.handoff.body.recipient === 'harness')
@@ -145,11 +174,5 @@ async function exhausted(args,scenario) {
   check(!source.events.some(e=>e.kind === 'BROKER' || e.kind === 'CHECKPOINT' ||
     e.native.routeId?.endsWith('/transitions')))
   check(source.events.filter(e=>e.native.eventType === 'attempt_planned').length === 1)
-  check(same(calls,model.observe().calls) && !service.diagnostics.length)
-  return { profile:'WTI/1 isolated two-agent',scenario,
-    pinned:{authContractDigest:identity.runtimeDigest,svcDigest:service.build,modelRuntime:model.build.runtimeDigest,
-      weights:model.build.weightsDigest},
-    witness:{workflowDigest:hash(source.root[2]),checkpointDigest:source.checkpointDigest,modelStatus:['503','503'],
-      modelDigest:hash(calls),plans:1,prompts:1,tools:0},
-    result:{complete:false,receipt:false,status:'OUTCOME_UNKNOWN',pending:1,revocation:'UNCONFIRMED'} }
+  return {checkpointDigest:source.checkpointDigest,plans:1,prompts:1,tools:0}
 }

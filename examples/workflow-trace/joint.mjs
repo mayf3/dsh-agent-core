@@ -11,17 +11,18 @@ let lab
 let failure
 let versions
 let scenario
+let observation
 const startedAt = new Date().toISOString()
 try {
   const options = preflight()
   scenario = options.scenario
   versions = options.provenance()
   lab = laboratory()
-  report = await joint(lab,options,value => { stage = value })
+  report = await joint(lab,options,value => { stage = value },summary => { observation = summary })
   stage = 'versions'
   check(same(versions,options.provenance()), 'UNPAIRED_BUILD')
   report = { versions,...report }
-} catch (error) { failure = { stage,...safePosition(error) } }
+} catch (error) { failure = { stage,...safePosition(error),observation } }
 let cleanup = 'NOT_STARTED'
 if (lab) {
   try { await lab.cleanup(); cleanup = 'CLEAN' }

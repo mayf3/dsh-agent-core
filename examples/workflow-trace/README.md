@@ -92,9 +92,12 @@ env -i PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin LANG=
 | source-exit | 目录交付后退出 Harness，已缓存正文不得继续流出 |
 | receiver-exit | 目录交付后接收器退出，持有的句柄不能换一个接收方 |
 | exhausted | 首步两次 503，用尽本代预算。保留原计划和未决交接，零工具、零签收 |
+| after-commit | 两个工具都完成业务提交后，在最后一次模型步骤返回两次 503。Svc 事前事后核对三条事件和两次提交，末次会话交接未知，禁止签收 |
 | corrupt | 重读时改一字节。接收器拒绝，交付未确认，不能宣称完整或撤权成功 |
 
-`lost` 和 `corrupt` 还会分别改动独立核验材料，逐项确认闭包无法成立。已进入读取阶段的用例均从磁盘复查放行记录和进度文件，`auditProof` 记录核对结果。正常用例的 `directoryMs` 是第二次获取从 read 到首轮 inspect 的本机耗时。首屏和整包耗时分别记录。它们是合成单实例样本，无法代替 [Program 的负载验收](../../docs/specs/AGENT_CORE_WORKFLOW_TRACE_INFRASTRUCTURE_V1.md)。
+`lost` 和 `corrupt` 还会分别改动独立核验材料，逐项确认闭包无法成立。已进入读取阶段的用例均从磁盘复查放行记录和进度文件，`auditProof` 记录核对结果。正常用例的 `directoryMs` 是第二次获取从 open 到首轮 inspect 的本机耗时。首屏和整包耗时分别记录。它们是合成单实例样本，无法代替 [Program 的负载验收](../../docs/specs/AGENT_CORE_WORKFLOW_TRACE_INFRASTRUCTURE_V1.md)。
+
+`after-commit` 在发出第一次故障响应前调用 Svc 内域核对，停发后再次读取。同一实例的命令、事件、提交、请求、响应和检查点必须一致。核对不排空通知，不补发工具，也不把业务提交算作会话签收。若在预定检查点之前中断，`accepted` 为 false。此时 `failure.observation` 仅包含合成推理请求数、响应分类和网关状态。分类来自应用层响应与本次指令的比对，不代表 Harness 拒绝原因，不作为签收依据。
 
 ## 停用与边界
 
