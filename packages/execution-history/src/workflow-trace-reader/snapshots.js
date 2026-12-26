@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto'
 import {
   PROFILE, fields, check, array, string, digest, rootKey, eventKey,
   canonical, same, hash, ordinal, unique, withinWindow,
-} from '../workflow-trace-source/wire.js'
+} from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 import {
   requestFor, verifyResponse, summarizeManifest, validateCatalog, validatePage, pageRange,
-} from '../workflow-trace-source/protocol.js'
+} from '../../../broker/src/capabilities/workflow/trace-wire/protocol.js'
 import { objectKey, objectVerifier, chunkBytes } from './content.js'
 
 const stream = p => canonical([p.streamId, p.writerEpoch])

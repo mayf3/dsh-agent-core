@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { check, hash, same, clone, string, uuid, digest, fields, SOURCES, TraceError } from '../workflow-trace-source/wire.js'
-import { validateContext, scopeOf } from '../workflow-trace-source/protocol.js'
+import { check, hash, same, clone, string, uuid, digest, fields, SOURCES, TraceError } from '../trace-wire/wire.js'
+import { validateContext, scopeOf } from '../trace-wire/protocol.js'
 
 const denied = 'NOT_FOUND_OR_DENIED'
 const oneDay = 86_400_000

@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import {
   PROFILE, PAGE_BYTES, encode, fields, check, hash, clone, digest, hashBytes, same, canonical,
-} from './wire.js'
-import { summarizeManifest, validateRequest, responseFor, scopeOf, pageRange, validateVector } from './protocol.js'
+} from '../../../../broker/src/capabilities/workflow/trace-wire/wire.js'
+import { summarizeManifest, validateRequest, responseFor, scopeOf, pageRange, validateVector } from '../../../../broker/src/capabilities/workflow/trace-wire/protocol.js'
 
 /** Build an immutable cursor map. Object bytes are re-read from custody by id
  * only after validating the page authorization. Retain neither paths nor cleartext in cursors.

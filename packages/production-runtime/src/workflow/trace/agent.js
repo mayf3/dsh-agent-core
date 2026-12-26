@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { createIsolatedWorkflowGateway } from '../../../../broker/src/gateway.js'
-import { check, fields, hashBytes, encode, same, string } from '../../../../execution-history/src/workflow-trace-source/wire.js'
+import { check, fields, hashBytes, encode, same, string } from '../../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 
 const svcPrefix = 'https://svc.private/internal/v1/workflow-instances/'
 

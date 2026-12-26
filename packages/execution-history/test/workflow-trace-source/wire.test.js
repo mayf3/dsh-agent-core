@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import v from '../../../../docs/contracts/workflow-trace-v1/vectors.json' with { type: 'json' }
-import { canonical, encode, parse, hash, hashBytes, base64, ordinal } from '../../src/workflow-trace-source/wire.js'
-import { createSigner, createTrust, verifyWithKey } from '../../src/workflow-trace-source/trust.js'
+import { canonical, encode, parse, hash, hashBytes, base64, ordinal } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
+import { createSigner, createTrust, verifyWithKey } from '../../../broker/src/capabilities/workflow/trace-wire/trust.js'
 
 test('encoding vectors cross the Python and Node boundary, but cannot provision a runtime role', () => {
   assert.equal(hash(v.vector), v.barrierVectorDigest)

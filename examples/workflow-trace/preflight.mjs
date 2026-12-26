@@ -3,8 +3,8 @@ import { execFileSync } from 'node:child_process'
 import { parseArgs } from 'node:util'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { check, digest, hashBytes, string } from '../../packages/execution-history/src/workflow-trace-source/wire.js'
-import { verifyProfile } from '../../packages/execution-history/src/workflow-trace-source/trust.js'
+import { check, digest, hashBytes, string } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
+import { verifyProfile } from '../../packages/broker/src/capabilities/workflow/trace-wire/trust.js'
 import { cleanPath,coreRoot } from './lab.mjs'
 
 // Independently reviewed integration inputs. An accepted merge can have a

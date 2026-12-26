@@ -1,5 +1,5 @@
-import { selector } from '../../../../execution-history/src/workflow-trace-access/authority.js'
-import { check, uuid, TraceError } from '../../../../execution-history/src/workflow-trace-source/wire.js'
+import { selector } from './trace-access/authority.js'
+import { check, uuid, TraceError } from './trace-wire/wire.js'
 
 const denied = 'NOT_FOUND_OR_DENIED'
 

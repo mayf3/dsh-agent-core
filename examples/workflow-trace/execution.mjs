@@ -2,9 +2,9 @@
  * dedicated, newly created instance. No recovery replay on observation loss. */
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { check, encode, hash, same, string, uuid } from '../../packages/execution-history/src/workflow-trace-source/wire.js'
-import { createPrivate } from '../../packages/execution-history/src/workflow-trace-source/storage.js'
-import { createTrust } from '../../packages/execution-history/src/workflow-trace-source/trust.js'
+import { check, encode, hash, same, string, uuid } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
+import { createPrivate } from '../../packages/production-runtime/src/workflow/trace-source/storage.js'
+import { createTrust } from '../../packages/broker/src/capabilities/workflow/trace-wire/trust.js'
 import { createWorkflowExecutionEngine } from '../../packages/workflow-execution/src/engine.js'
 import { protectedRouter } from '../../packages/production-runtime/src/workflow/trace/router.js'
 import { protectedLedger } from '../../packages/production-runtime/src/workflow/trace/ledger.js'

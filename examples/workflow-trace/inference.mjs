@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { request } from 'node:http'
 import { setTimeout as delay } from 'node:timers/promises'
 import { serveTLS, launch, deadline } from './lab.mjs'
-import { check, hashBytes } from '../../packages/execution-history/src/workflow-trace-source/wire.js'
+import { check, hashBytes } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
 
 async function fileDigest(path) {
   check(statSync(path).isFile() && path === realpathSync(path))

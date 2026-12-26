@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { PROFILE, SOURCES, check, fields, array, string, uuid, same, hash, canonical, ordered, unique,
-  ordinal, PAGE_BYTES, encode } from '../workflow-trace-source/wire.js'
-import { validateVector, pageRange } from '../workflow-trace-source/protocol.js'
+  ordinal, PAGE_BYTES, encode } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
+import { validateVector, pageRange } from '../../../broker/src/capabilities/workflow/trace-wire/protocol.js'
 import { verifyCandidate } from './snapshots.js'
 import { verifyGraph, verifyTransfers } from './graph.js'
 import { receiveSource } from './received-source.js'

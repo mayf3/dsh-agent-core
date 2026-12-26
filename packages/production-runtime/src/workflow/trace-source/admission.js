@@ -1,4 +1,4 @@
-import { check, hash, ordinal } from './wire.js'
+import { check, hash, ordinal } from '../../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 
 /** The grant to start protected work and custody of work already in flight
  * are different lifetimes. Never revive a stale deployment within an epoch. */

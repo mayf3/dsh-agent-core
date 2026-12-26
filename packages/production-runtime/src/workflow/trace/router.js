@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { createRouteChainExecutor } from '../../../../agent-router/src/route-chain.js'
 import { TurnReconciliationStore } from '../../../../agent-router/src/reconciliation/store.js'
 import { createIngressDelivery } from '../../../../agent-router/src/ingress-delivery.js'
-import { check, hashBytes, encode, same, string } from '../../../../execution-history/src/workflow-trace-source/wire.js'
+import { check, hashBytes, encode, same, string } from '../../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 import { createWorkflowRunDelivery } from '../run-delivery.js'
 
 const log = Object.freeze({ log() {}, warn() {}, error() {} })

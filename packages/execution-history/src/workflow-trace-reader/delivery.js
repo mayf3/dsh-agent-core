@@ -1,6 +1,6 @@
 import {
   SOURCES, check, uuid, same, hash, fields, ordinal, clone, PAGE_BYTES, encode,
-} from '../workflow-trace-source/wire.js'
+} from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 import { receiptBody } from './recipient.js'
 
 export function documentPage(partition, payload) {

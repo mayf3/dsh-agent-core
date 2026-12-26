@@ -4,12 +4,12 @@ import { randomUUID } from 'node:crypto'
 import { realpathSync, mkdtempSync, rmSync, appendFileSync, readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createSigner } from '../../src/workflow-trace-source/trust.js'
-import { createPrivate, localWatermark, recoverFrames } from '../../src/workflow-trace-source/storage.js'
-import { createJournal, observeJournal } from '../../src/workflow-trace-source/journal.js'
-import { executionAuthority } from '../../src/workflow-trace-source/admission.js'
-import { reserveResolution } from '../../src/workflow-trace-source/resolution.js'
-import { hash,hashBytes } from '../../src/workflow-trace-source/wire.js'
+import { createSigner } from '../../../broker/src/capabilities/workflow/trace-wire/trust.js'
+import { createPrivate, localWatermark, recoverFrames } from '../../../production-runtime/src/workflow/trace-source/storage.js'
+import { createJournal, observeJournal } from '../../../production-runtime/src/workflow/trace-source/journal.js'
+import { executionAuthority } from '../../../production-runtime/src/workflow/trace-source/admission.js'
+import { reserveResolution } from '../../../production-runtime/src/workflow/trace-source/resolution.js'
+import { hash,hashBytes } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 
 function fixture(t, overrides = {}) {
   const base = mkdtempSync(join(realpathSync(tmpdir()), 'wti-core-journal-'))

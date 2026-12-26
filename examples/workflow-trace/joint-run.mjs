@@ -1,5 +1,5 @@
 import { performance } from 'node:perf_hooks'
-import { check, hash, same } from '../../packages/execution-history/src/workflow-trace-source/wire.js'
+import { check, hash, same } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
 import { createReader } from '../../packages/execution-history/src/workflow-trace-reader/index.js'
 import { bindWorkflowTrace } from '../../packages/broker/src/capabilities/workflow/trace.js'
 import { startIdentity, startDirectory, bindResolver } from './identity.mjs'

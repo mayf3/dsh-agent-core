@@ -1,7 +1,7 @@
 import {
   SOURCES, PROFILE, check, same, hash, clone, ordered, canonical, unique,
-} from '../workflow-trace-source/wire.js'
-import { validateVector } from '../workflow-trace-source/protocol.js'
+} from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
+import { validateVector } from '../../../broker/src/capabilities/workflow/trace-wire/protocol.js'
 import { openSources, verifyCandidate } from './snapshots.js'
 import { verifyGraph, verifyTransfers } from './graph.js'
 import { verifyService } from './verify-svc.js'

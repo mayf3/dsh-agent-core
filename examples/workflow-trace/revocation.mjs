@@ -1,4 +1,4 @@
-import { check } from '../../packages/execution-history/src/workflow-trace-source/wire.js'
+import { check } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
 import { setTimeout as delay } from 'node:timers/promises'
 
 /** Stop new disclosures first. All outstanding release records must settle.

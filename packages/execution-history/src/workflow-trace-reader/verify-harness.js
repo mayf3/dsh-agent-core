@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { check, array, hashBytes, hash, uuid, same, unique, string } from '../workflow-trace-source/wire.js'
+import { check, array, hashBytes, hash, uuid, same, unique, string } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 import { facts, one, byId, identical } from './facts.js'
 import { verifyModels } from './verify-model.js'
 

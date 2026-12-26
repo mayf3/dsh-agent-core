@@ -1,4 +1,4 @@
-import { array, check, hashBytes, string, unique, uuid } from '../workflow-trace-source/wire.js'
+import { array, check, hashBytes, string, unique, uuid } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 import { identical, one } from './facts.js'
 import { verifyNativeSequence } from './verify-sequence.js'
 

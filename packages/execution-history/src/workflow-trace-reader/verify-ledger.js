@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { applyLedgerEvent } from '../../../workflow-execution/src/ledger-events.js'
 import { attemptIdFor } from '../../../workflow-execution/src/attempt-identity.js'
-import { array, check, hashBytes, same, unique, uuid } from '../workflow-trace-source/wire.js'
+import { array, check, hashBytes, same, unique, uuid } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 
 /** Replay the owner's WAL with the owning reducer. Keep every generation and
  * every observation separately. Never reconstruct a delivery from a plan. */

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { check, uuid, same, string } from './wire.js'
+import { check, uuid, same, string } from '../../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 
 /** A directory GET is a physical request even if admission subsequently
  * refuses the actor. It has no WTI peer and cannot claim a peer signature. */

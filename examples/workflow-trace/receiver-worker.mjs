@@ -2,8 +2,8 @@
  * callbacks from callers or general signature facility. */
 import { Socket } from 'node:net'
 import { createInterface } from 'node:readline'
-import { createTrust, createSigner } from '../../packages/execution-history/src/workflow-trace-source/trust.js'
-import { check, fields, hash, same, parse, encode } from '../../packages/execution-history/src/workflow-trace-source/wire.js'
+import { createTrust, createSigner } from '../../packages/broker/src/capabilities/workflow/trace-wire/trust.js'
+import { check, fields, hash, same, parse, encode } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
 import { createRecipient } from '../../packages/execution-history/src/workflow-trace-reader/recipient.js'
 
 const peer = new Socket({fd:3,readable:true,writable:true})

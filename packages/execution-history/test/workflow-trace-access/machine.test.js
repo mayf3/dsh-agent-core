@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID, generateKeyPairSync, sign } from 'node:crypto'
-import { scopesFor, machineTickets, selector } from '../../src/workflow-trace-access/index.js'
+import { scopesFor, machineTickets, selector } from '../../../broker/src/capabilities/workflow/trace-access/index.js'
 import { bindWorkflowTrace } from '../../../broker/src/capabilities/workflow/trace.js'
 
 test('the single instance selector does not take caller-supplied trust or a partial projection',async () => {

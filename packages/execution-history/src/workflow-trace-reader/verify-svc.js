@@ -1,7 +1,7 @@
 /** Independent replay of the private two-transition installation. The DB
  * custodian supplies the denominator over its control channel. Never infer
  * empty sets from a missing page, a terminal node or an HTTP success. */
-import { array, check, string, uuid, unique } from '../workflow-trace-source/wire.js'
+import { array, check, string, uuid, unique } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 import { facts, one, byId, identical, via, requireMaterials, controlCensus } from './facts.js'
 
 // Generate obligations from committed events and effective activations.

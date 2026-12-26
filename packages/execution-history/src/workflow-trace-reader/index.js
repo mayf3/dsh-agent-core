@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { check, hash, TraceError, clone } from '../workflow-trace-source/wire.js'
+import { check, hash, TraceError, clone } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 import { openFinal } from './closure.js'
 import { openPageStore } from './pages.js'
 import { deliver, contentPages, documentPage } from './delivery.js'

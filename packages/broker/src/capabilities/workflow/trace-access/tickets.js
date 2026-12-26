@@ -1,5 +1,5 @@
-import { createJwksTokenVerifier } from '../../../product-api/src/scheduler-auth.js'
-import { base64, check, string, uuid } from '../workflow-trace-source/wire.js'
+import { createJwksTokenVerifier } from '../../../../../product-api/src/scheduler-auth.js'
+import { base64, check, string, uuid } from '../trace-wire/wire.js'
 
 const permissions = Object.freeze({
   FULL: 'trace.causal.read trace.inspect trace.payload.read trace.session.full',

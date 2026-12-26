@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
-import { check, array, unique, canonical, same, ordered } from '../workflow-trace-source/wire.js'
+import { check, array, unique, canonical, same, ordered } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 import { material } from './snapshots.js'
 
 export function facts(source) {

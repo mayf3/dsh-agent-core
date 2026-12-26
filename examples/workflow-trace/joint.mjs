@@ -3,7 +3,7 @@
 import { laboratory,safePosition } from './lab.mjs'
 import { preflight } from './preflight.mjs'
 import { joint } from './joint-run.mjs'
-import { check, same } from '../../packages/execution-history/src/workflow-trace-source/wire.js'
+import { check, same } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
 
 let stage = 'preflight'
 let report

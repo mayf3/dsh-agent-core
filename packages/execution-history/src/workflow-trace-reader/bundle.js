@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { check, same, string, SOURCES, canonical } from '../workflow-trace-source/wire.js'
+import { check, same, string, SOURCES, canonical } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 import { objectKey } from './content.js'
 import { one } from './facts.js'
 

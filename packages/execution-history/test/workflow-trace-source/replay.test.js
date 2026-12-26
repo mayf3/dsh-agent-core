@@ -4,10 +4,10 @@ import { spawnSync } from 'node:child_process'
 import { realpathSync, mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { observeJournal } from '../../src/workflow-trace-source/journal.js'
-import { journalState } from '../../src/workflow-trace-source/journal-state.js'
-import { hashBytes } from '../../src/workflow-trace-source/wire.js'
-import { recoverFrames } from '../../src/workflow-trace-source/storage.js'
+import { observeJournal } from '../../../production-runtime/src/workflow/trace-source/journal.js'
+import { journalState } from '../../../production-runtime/src/workflow/trace-source/journal-state.js'
+import { hashBytes } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
+import { recoverFrames } from '../../../production-runtime/src/workflow/trace-source/storage.js'
 
 // Crash a disposable writer without running any of its shutdown handlers.
 // The parent receives only independent progress points. A separate synthetic
@@ -18,8 +18,8 @@ const helper = String.raw`
   import { join } from 'node:path'
   import { createJournal } from './journal.js'
   import { createPrivate,localWatermark } from './storage.js'
-  import { createSigner } from './trust.js'
-  import { hashBytes } from './wire.js'
+  import { createSigner } from '../../../../broker/src/capabilities/workflow/trace-wire/trust.js'
+  import { hashBytes } from '../../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 
   const [base,at] = process.argv.slice(1)
   const epoch = randomUUID()
@@ -60,7 +60,7 @@ function run(t,stage) {
   const base = mkdtempSync(join(realpathSync(tmpdir()),'wti-loss-'))
   t.after(() => rmSync(base,{recursive:true,force:true}))
   const child = spawnSync(process.execPath,['--input-type=module','--eval',helper,base,stage],{
-    env:{},cwd:new URL('../../src/workflow-trace-source/',import.meta.url),encoding:'utf8',timeout:10000,
+    env:{},cwd:new URL('../../../production-runtime/src/workflow/trace-source/',import.meta.url),encoding:'utf8',timeout:10000,
   })
   assert.equal(child.status,stage==='end'?0:92,child.stderr)
   const points = child.stdout.trim().split('\n').map(line => JSON.parse(line))

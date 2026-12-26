@@ -1,4 +1,4 @@
-import { check, digest, fields, rootKey, same, uuid } from './wire.js'
+import { check, digest, fields, rootKey, same, uuid } from '../../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 import { resolutionState } from './resolution.js'
 
 const creation = 'POST /internal/v1/workflow-instances'

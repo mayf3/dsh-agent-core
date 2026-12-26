@@ -14,7 +14,7 @@ const roles = Object.freeze({
 })
 
 /** Hash installed files, never an appendix supplied in an exchange. */
-export function verifyProfile(read = file => readFileSync(new URL('../../../../docs/contracts/workflow-trace-v1/' + file, import.meta.url))) {
+export function verifyProfile(read = file => readFileSync(new URL('../../../../../../docs/contracts/workflow-trace-v1/' + file, import.meta.url))) {
   const wire = read('WIRE.md')
   const vectors = read('vectors.json')
   check(hashBytes(wire) === WIRE_DIGEST && hashBytes(vectors) === VECTORS_DIGEST, 'UNFENCED_ROUTE')

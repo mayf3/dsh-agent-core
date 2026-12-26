@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { createPrivate, createSegment, publish, recoverFrames, readObject } from './storage.js'
-import { packObject } from './objects.js'
+import { packObject } from '../../../../broker/src/capabilities/workflow/trace-wire/objects.js'
 import {
   check, string, hashBytes, hash, same, rootKey, uuid, canonical, clone, ordinal, PROFILE, unique,
-} from './wire.js'
-import { validateHandoff } from './trust.js'
+} from '../../../../broker/src/capabilities/workflow/trace-wire/wire.js'
+import { validateHandoff } from '../../../../broker/src/capabilities/workflow/trace-wire/trust.js'
 import { journalState } from './journal-state.js'
 
 export const kinds = Object.freeze(['ORIGIN', 'TRANSFER', 'DISPATCH', 'EXECUTION', 'ROUTER', 'BROKER', 'CHECKPOINT'])

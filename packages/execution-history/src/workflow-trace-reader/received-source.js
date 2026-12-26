@@ -1,8 +1,8 @@
 /** The managed reader builds an independent index, using the member lists in
  * the sealed source manifests. Only authenticated in-order pages can supply
  * bytes. Cursor EOF alone never certifies a member or an object. */
-import { check, array, fields, hash, same, string, canonical, unique, ordinal } from '../workflow-trace-source/wire.js'
-import { validatePage } from '../workflow-trace-source/protocol.js'
+import { check, array, fields, hash, same, string, canonical, unique, ordinal } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
+import { validatePage } from '../../../broker/src/capabilities/workflow/trace-wire/protocol.js'
 import { verifyMemberOrder, verifyMembers } from './snapshots.js'
 import { objectKey, objectVerifier } from './content.js'
 

@@ -1,4 +1,4 @@
-import { array, check, hash, same, string, uuid, unique, base64 } from '../workflow-trace-source/wire.js'
+import { array, check, hash, same, string, uuid, unique, base64 } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 import { facts, byId, one, via, identical, requireMaterials } from './facts.js'
 import { checkLedger } from './verify-ledger.js'
 

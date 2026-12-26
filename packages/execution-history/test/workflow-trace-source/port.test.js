@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { PROFILE, SOURCES, hash } from '../../src/workflow-trace-source/wire.js'
-import { createTrust, createSigner } from '../../src/workflow-trace-source/trust.js'
-import { requestFor, verifyResponse } from '../../src/workflow-trace-source/protocol.js'
-import { createCorePort } from '../../src/workflow-trace-source/port.js'
+import { PROFILE, SOURCES, hash } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
+import { createTrust, createSigner } from '../../../broker/src/capabilities/workflow/trace-wire/trust.js'
+import { requestFor, verifyResponse } from '../../../broker/src/capabilities/workflow/trace-wire/protocol.js'
+import { createCorePort } from '../../../production-runtime/src/workflow/trace-source/port.js'
 
 function provision() {
   const root = ['tenant','environment',randomUUID(),'1']

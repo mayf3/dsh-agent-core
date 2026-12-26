@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { appendFileSync, readFileSync } from 'node:fs'
 import { ExecutionLedger } from '../../../../workflow-execution/src/ledger.js'
-import { check, hashBytes } from '../../../../execution-history/src/workflow-trace-source/wire.js'
-import { sync } from '../../../../execution-history/src/workflow-trace-source/storage.js'
+import { check, hashBytes } from '../../../../broker/src/capabilities/workflow/trace-wire/wire.js'
+import { sync } from '../trace-source/storage.js'
 
 function coordinates(event) {
   const native = { eventType: event.kind }

@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { createAccess } from '../../src/workflow-trace-access/authority.js'
-import { SOURCES,hash } from '../../src/workflow-trace-source/wire.js'
+import { createAccess } from '../../../broker/src/capabilities/workflow/trace-access/authority.js'
+import { SOURCES,hash } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 
 async function environment() {
   const state = {now:1_000_000,allow:true,audit:true,actions:[],tickets:0}

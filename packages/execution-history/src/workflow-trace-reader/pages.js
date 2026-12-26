@@ -1,7 +1,7 @@
 import { openSync, closeSync, fstatSync, readSync, writeSync, unlinkSync, lstatSync } from 'node:fs'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { encode, parse, hashBytes, check, PAGE_BYTES } from '../workflow-trace-source/wire.js'
+import { encode, parse, hashBytes, check, PAGE_BYTES } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 
 function immutable(value) {
   if (value && typeof value === 'object') {

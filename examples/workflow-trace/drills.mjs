@@ -1,7 +1,7 @@
 /** Negative cases run solely on disposable data. No command is reissued
  * after a failed read. Nothing here is installed as a normal read path. */
 import { randomUUID } from 'node:crypto'
-import { check, hash, same, clone } from '../../packages/execution-history/src/workflow-trace-source/wire.js'
+import { check, hash, same, clone } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
 import { openPageStore } from '../../packages/execution-history/src/workflow-trace-reader/pages.js'
 import { openFinal,verifyClosure } from '../../packages/execution-history/src/workflow-trace-reader/closure.js'
 import { deliver,documentPage,contentPages } from '../../packages/execution-history/src/workflow-trace-reader/delivery.js'

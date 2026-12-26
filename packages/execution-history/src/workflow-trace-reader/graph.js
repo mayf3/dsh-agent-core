@@ -1,7 +1,7 @@
 import {
   check, fields, canonical, ordered, same, ordinal, string, array, uuid, eventKey, SOURCES, unique, hash,
-} from '../workflow-trace-source/wire.js'
-import { validateHandoff } from '../workflow-trace-source/trust.js'
+} from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
+import { validateHandoff } from '../../../broker/src/capabilities/workflow/trace-wire/trust.js'
 
 const coreFields = 'routeId actorPrincipalId statusCode outcome operationId invocationId attemptOrdinal retryOf entryId eventType commandId nodeVisitId dispatchIntentId ownerPrincipalId generation attemptId requestId agentId sessionId trajectoryEpoch turnExecutionId messageId processGeneration callId toolName reconciliationHandle'
 const svcFields = 'routeId entryId actorPrincipalId commandId commandType outcome statusCode eventId eventSequence eventType definitionVersionId nodeVisitId activationId assigneePrincipalId submissionId contextRevisionId workflowStateVersion outboxId outboxKind sendOrdinal invocationId launchId'

@@ -8,8 +8,8 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { createServer, request } from 'node:https'
 import { randomUUID } from 'node:crypto'
-import { check, hashBytes, TraceError } from '../../packages/execution-history/src/workflow-trace-source/wire.js'
-import { createPrivate, privateDirectory } from '../../packages/execution-history/src/workflow-trace-source/storage.js'
+import { check, hashBytes, TraceError } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
+import { createPrivate, privateDirectory } from '../../packages/production-runtime/src/workflow/trace-source/storage.js'
 
 export const coreRoot = realpathSync(fileURLToPath(new URL('../../', import.meta.url)))
 export const cleanPath = '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin'

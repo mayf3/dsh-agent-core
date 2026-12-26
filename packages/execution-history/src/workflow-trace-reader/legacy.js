@@ -1,5 +1,5 @@
 import { queryExecutionTrace } from '../index.js'
-import { check, fields, uuid, string, TraceError } from '../workflow-trace-source/wire.js'
+import { check, fields, uuid, string, TraceError } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 
 /**
  * Collect only a same-viewer legacy projection for the guarded reader. The installed

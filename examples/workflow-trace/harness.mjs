@@ -1,8 +1,8 @@
 import { join } from 'node:path'
 import { realpathSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { createPrivate } from '../../packages/execution-history/src/workflow-trace-source/storage.js'
-import { check, hashBytes } from '../../packages/execution-history/src/workflow-trace-source/wire.js'
+import { createPrivate } from '../../packages/production-runtime/src/workflow/trace-source/storage.js'
+import { check, hashBytes } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
 import { coreRoot, launch, deadline, connected } from './lab.mjs'
 
 function sandbox(paths, allowed) {

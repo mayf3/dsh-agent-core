@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import {
   CHUNK_BYTES, array, fields, ordinal, check, string, base64, digest, hashBytes, same, canonical,
-} from '../workflow-trace-source/wire.js'
+} from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 
 export function validateObject(object, now) {
   fields(object, 'objectId sourceVersion stage mediaType encoding byteLength sha256 chunkMap classification expiresAt')

@@ -1,4 +1,4 @@
-import { array, check, string, uuid } from '../workflow-trace-source/wire.js'
+import { array, check, string, uuid } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 import { identical } from './facts.js'
 
 function requireInput(header, request, build, step) {

@@ -4,7 +4,7 @@ import {
 } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { dirname, join, resolve } from 'node:path'
-import { check, encode, fields, hashBytes, parse, same, string, uuid, digest } from './wire.js'
+import { check, encode, fields, hashBytes, parse, same, string, uuid, digest } from '../../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 
 const marker = Buffer.from('WTI1\n')
 const frameLimit = 16 * 1024 * 1024

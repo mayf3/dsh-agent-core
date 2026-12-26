@@ -1,6 +1,6 @@
 import { realpathSync } from 'node:fs'
 import { join } from 'node:path'
-import { check, encode, hash, same, uuid, SOURCES } from '../../packages/execution-history/src/workflow-trace-source/wire.js'
+import { check, encode, hash, same, uuid, SOURCES } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
 import { coreRoot,launch,mailbox,deadline,connected } from './lab.mjs'
 
 export async function startReceiver(lab) {
