@@ -72,6 +72,7 @@ export async function deliver(state, grant, config, page, consumed) {
           'modelRetries','modelFailures','workflowAttempts','sessionRows','sessions']) {
           check(counts[k] === state.manifest.coverage[k],'DIGEST_MISMATCH')
         }
+        check(counts.submissionTraces === String(config.witnesses.svcCheckpoint.submissionIds.length),'INDEX_LAG')
         check(counts.sessions === String(state.manifest.participants.length) &&
           BigInt(counts.sessionRows) >= BigInt(counts.sessions))
         return {receipt:verified,counts}

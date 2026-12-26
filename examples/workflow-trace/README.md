@@ -13,7 +13,25 @@ if (!coverage.complete) throw new Error('incomplete workflow trace')
 
 也可以按 `open({workflowInstanceId}) → inspect(handle) → consume(handle)` 操作。目录预览返回 PENDING，只有接收方完成逐件核验并签收后，调用方才能得到 VERIFIED。重复预览需要新许可。句柄用过、超时或者失去授权后不可恢复。接收器与读取服务是不同进程。
 
-已安装的接收器内部可以像下面这样消费 `view`。实际入口见 [recipient.js](../../packages/execution-history/src/workflow-trace-reader/recipient.js) 和 [bundle.js](../../packages/execution-history/src/workflow-trace-reader/bundle.js)。每个正文方法都迭代原始字节。调用方不能指定回调、文件、目标、代理身份或另一实例的会话。
+只有已登记的受管进程能在本次交付期间访问原文。发起方的 `read` 仍然只返回覆盖结果与回执。受管进程内的 [Debug 读取方法](../../packages/execution-history/src/workflow-trace-consumer/managed.js) 绑定本次已核验的包。交接前核验签名、范围、时限和机器主体。这个本地对象只读一次，不受理用户提供的回调或处理脚本。它在本次交付结束时失效。内部的 `finished` 是接收器已核验字节的凭据，发起方要在释放结果和审计再次核对后才会报告完整。
+
+```js
+// Inside the installed workflow-debug program, in the current delivery only.
+const view = workflowTrace.read({workflowInstanceId})
+for (const {submissionId} of view.submissions()) {
+  const item = view.submission(submissionId)
+  for (const chunk of view.original(item.origin,'ORIGINAL')) { /* creation request */ }
+  for (const plan of item.plans) {
+    for (const chunk of view.original(plan,'LEDGER')) { /* each WEC plan */ }
+  }
+  for (const chunk of item.model.response()) { /* the stream that authored this tool */ }
+  for (const chunk of item.applied.response()) { /* the actual transition response */ }
+}
+```
+
+[提交反查](../../packages/execution-history/src/workflow-trace-consumer/submissions.js)以提交、事件、命令、实际发送、所属轮次和工具标识逐件连接。每一项包含原始请求 `origin`、发起 Visit `visit`、`activation`、`intent`、全代 `plans` 和本次 `plan`、整场 `session`、`attempt`、`tool` 及物理发送 `sends`。其中 `applied` 是实际完成该提交的发送，`generators` 保留产生工具调用的模型步骤及其失败重试，`model` 是生成该调用的那一次成功请求，`following` 是读取工具结果的成功请求。同一工具调用 ID 可以出现在不同轮次。提交的发起 Visit 来自提交原件，流转后进入的 Visit 则由业务事件记录。
+
+已安装的接收器内部还可以继续迭代同一个 `view`。实际入口见 [recipient.js](../../packages/execution-history/src/workflow-trace-reader/recipient.js) 和 [bundle.js](../../packages/execution-history/src/workflow-trace-reader/bundle.js)。每个正文方法都迭代原始字节。调用方不能指定回调、文件、目标、代理身份或另一实例的会话。
 
 ```js
 for (const row of view.execution()) {
