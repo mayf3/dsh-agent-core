@@ -9,7 +9,7 @@ import { createPrivate, localWatermark, recoverFrames } from '../../src/workflow
 import { createJournal, observeJournal } from '../../src/workflow-trace-source/journal.js'
 import { executionAuthority } from '../../src/workflow-trace-source/admission.js'
 import { reserveResolution } from '../../src/workflow-trace-source/resolution.js'
-import { hash } from '../../src/workflow-trace-source/wire.js'
+import { hash,hashBytes } from '../../src/workflow-trace-source/wire.js'
 
 function fixture(t, overrides = {}) {
   const base = mkdtempSync(join(realpathSync(tmpdir()), 'wti-core-journal-'))
@@ -127,6 +127,24 @@ function created(t,options) {
   p.settle({outcome:'RECEIVED',response:{workflowInstanceId},statusCode:201})
   return f
 }
+
+test('live fence waits for the exact WAL record and its commit before closing',t => {
+  const {journal,observe} = created(t)
+  const id = randomUUID()
+  const nodeVisitId = randomUUID()
+  const bytes = Buffer.from('{"synthetic":true}\n')
+  journal.append({type:'WAL_READY',id,nodeVisitId,attemptId:null,digest:hashBytes(bytes)})
+  assert.throws(()=>journal.fence({}),{code:'OUTCOME_UNKNOWN'})
+  const eventKey = journal.event({kind:'EXECUTION',stage:'LEDGER',native:{recordId:id,nodeVisitId},
+    materials:[{stage:'LEDGER',bytes}]})
+  assert.equal(journal.pending(),1)
+  assert.throws(()=>journal.fence({}),{code:'OUTCOME_UNKNOWN'})
+  assert.equal(observe().pending,1)
+  journal.append({type:'WAL_COMMIT',id,eventKey})
+  assert.equal(journal.pending(),0)
+  journal.fence({ledgerDigest:hashBytes(bytes)})
+  assert.equal(observe().closed,true)
+})
 
 test('the shorter deployment deadline applies to a new send and leaves earlier receipts writable',t => {
   let now = Date.now()

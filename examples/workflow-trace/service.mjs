@@ -68,7 +68,8 @@ export function registerCore(lab, identity) {
   const epoch = randomUUID()
   const authority = executionAuthority()
   const dir = createPrivate(join(lab.dir, 'journal'))
-  const watermark = localWatermark(createPrivate(join(lab.dir, 'watermark')), epoch)
+  const control = createPrivate(join(lab.dir, 'watermark'))
+  const watermark = localWatermark(control, epoch)
   const signers = Object.fromEntries(['REQUEST', 'HANDOFF', 'RESPONSE', 'SEAL', 'CANDIDATE']
     .map(name => [name, createSigner(name)]))
   const coreKeys = { REQUEST: signers.REQUEST.publicKey, HANDOFF: signers.HANDOFF.publicKey }
@@ -96,7 +97,7 @@ export function registerCore(lab, identity) {
     },
   })
   lab.add(() => { on = false; journal.close() })
-  return { signers, journal, coreKeys, authority, observe: () => observeJournal(dir, watermark.read()),
+  return { signers, journal, coreKeys, authority, observe: () => observeJournal(dir, watermark.read(), control),
     stop: () => { on = false; journal.close() } }
 }
 

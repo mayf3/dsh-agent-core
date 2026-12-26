@@ -71,15 +71,32 @@ function exactly(fd, count) {
   return data
 }
 
-/** Read only. A torn suffix, missing committed frame or lower checkpoint stops recovery. */
-export function recoverFrames(path, expected) {
+function pin(handle) {
+  const info = fstatSync(handle,{bigint:true})
+  check(info.isFile() && info.nlink === 1n && !(info.mode & 0o077n) && info.uid === BigInt(process.getuid()))
+  check(info.size <= BigInt(Number.MAX_SAFE_INTEGER),'RESOURCE_LIMIT')
+  return [String(info.dev),String(info.ino),Number(info.size),String(info.ctimeNs),String(info.mtimeNs)]
+}
+
+/** Read only. The caller supplies the owner's previously pinned point, not
+ * the highest frame found on the recovering volume. When provided, verify
+ * the independent progress log against every frame in the primary segment. */
+export function recoverFrames(path, expected, control) {
+  fields(expected,'epoch count digest')
+  check(Number.isSafeInteger(expected.count) && expected.count > 0 && digest(expected.digest))
   const fd = openSync(path, flags.O_RDONLY | flags.O_NOFOLLOW)
   const rows = []
   let previous = null
+  let anchor
   try {
-    const before = fstatSync(fd)
-    check(before.isFile() && before.nlink === 1 && !(before.mode & 0o077) && before.uid === process.getuid())
-    let remaining = before.size
+    const before = pin(fd)
+    let witness
+    let read = 0
+    if (control !== undefined) {
+      anchor = openSync(join(privateDirectory(control),'anchor-' + uuid(expected.epoch)),flags.O_RDONLY | flags.O_NOFOLLOW)
+      witness = pin(anchor)
+    }
+    let remaining = before[2]
     while (remaining) {
       const header = exactly(fd, headerSize)
       const size = header.readUInt32BE()
@@ -91,12 +108,21 @@ export function recoverFrames(path, expected) {
       check(item.seq === String(rows.length + 1) && item.epoch === expected.epoch && item.previous === previous)
       previous = hash
       rows.push(item)
+      if (witness) {
+        const piece = frame(encode({epoch:item.epoch,count:rows.length,digest:hash}))
+        check(exactly(anchor,piece.length).equals(piece),'INDEX_LAG')
+        read += piece.length
+      }
       remaining -= size + headerSize + marker.length
     }
-    check(fstatSync(fd).size === before.size && rows.length === expected.count
+    if (witness) check(witness[2] === read && same(pin(anchor),witness),'INDEX_LAG')
+    check(same(pin(fd),before) && rows.length === expected.count
       && previous === expected.digest, 'INDEX_LAG')
     return rows
-  } finally { closeSync(fd) }
+  } finally {
+    closeSync(fd)
+    if (anchor !== undefined) closeSync(anchor)
+  }
 }
 
 /** A segment has exactly one creator, and no append-open on existing files.

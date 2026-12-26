@@ -68,7 +68,7 @@ export function protectedRouter({ journal, persistenceFile, harness, definition,
       return { accepted: true, messageId: proof.messageId, turnExecutionId, reconciliationHandle: turnExecutionId }
     } catch (error) {
       onError(error)
-      if (journal.pending()) reservation.unknown()
+      if (reservation.pending()) reservation.unknown()
       throw Object.assign(new Error('outcome unknown'), { envelope: 'outcome_unknown', reconciliationHandle: turnExecutionId })
     }
   }
