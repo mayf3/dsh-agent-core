@@ -80,13 +80,13 @@ function makeMocks(deliverFn) {
   return { ctx, router, log }
 }
 
-test('WAE defaults to sessionMode=fresh instead of polluting main', async () => {
+test('WAE defaults to canonical main under CTR-WAE-004', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'wae-sm-'))
   try {
     const calls = []
     const { ctx, router, log } = makeMocks(async (req) => {
       calls.push(req)
-      return { accepted: true, sessionId: 'fresh-abc123', reconciliationHandle: 'rh-1' }
+      return { accepted: true, sessionId: 'main', reconciliationHandle: 'rh-1' }
     })
     const rt = mountWorkflowExecutionRuntime({
       ctx,
@@ -97,13 +97,13 @@ test('WAE defaults to sessionMode=fresh instead of polluting main', async () => 
     })
     await rt.engine.pollOnce()
     assert.equal(calls.length, 1)
-    assert.equal(calls[0].sessionMode, 'fresh')
+    assert.equal(calls[0].sessionMode, 'main')
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
 })
 
-test('WAE allows explicit sessionMode=main rollback and rejects invalid values fail-closed', async () => {
+test('WAE allows explicit sessionMode=main and rejects invalid values fail-closed', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'wae-opt-'))
   try {
     const calls = []
@@ -130,9 +130,29 @@ test('WAE allows explicit sessionMode=main rollback and rejects invalid values f
         log,
         config: { pollerAgentId: 'agt_hr-agent', sessionMode: 'bogus' },
       }),
-      /sessionMode must be 'fresh' or 'main'/,
+      /sessionMode must be 'main'/,
     )
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
+})
+
+test('WAE rejects non-main config and environment without rerouting a Run', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'wae-refuse-'))
+  const original = process.env.WORKFLOW_EXECUTION_SESSION_MODE
+  t.after(async () => {
+    if (original === undefined) delete process.env.WORKFLOW_EXECUTION_SESSION_MODE
+    else process.env.WORKFLOW_EXECUTION_SESSION_MODE = original
+    await rm(dir, { recursive: true, force: true })
+  })
+  const calls = []
+  const deps = makeMocks(async (req) => { calls.push(req) })
+  const mount = config => mountWorkflowExecutionRuntime({
+    ...deps, layout: { workflowExecutionDir: dir }, config: { pollerAgentId: 'agt_hr-agent', ...config },
+  })
+  delete process.env.WORKFLOW_EXECUTION_SESSION_MODE
+  assert.throws(() => mount({ sessionMode: 'fresh' }), /sessionMode must be 'main'/)
+  process.env.WORKFLOW_EXECUTION_SESSION_MODE = 'fresh'
+  assert.throws(() => mount({}), /sessionMode must be 'main'/)
+  assert.deepEqual(calls, [])
 })
