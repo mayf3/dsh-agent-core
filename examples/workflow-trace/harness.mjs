@@ -3,7 +3,7 @@ import { realpathSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { createPrivate } from '../../packages/execution-history/src/workflow-trace-source/storage.js'
 import { check, hashBytes } from '../../packages/execution-history/src/workflow-trace-source/wire.js'
-import { coreRoot, launch, deadline } from './lab.mjs'
+import { coreRoot, launch, deadline, connected } from './lab.mjs'
 
 function sandbox(paths, allowed) {
   const node = JSON.stringify(realpathSync(process.execPath))
@@ -48,6 +48,7 @@ export async function startHarness({ lab, cwd, identity, model, core, domainId, 
     stdio: ['ignore', 'ignore', 'ignore', 'pipe'],
     env: { HOME: lab.environment.HOME },
   })
+  const available = connected(alive,{duplex:[child.stdio[3]]})
   const client = connectHarness({ child, broker })
   let closed = false
   const close = async () => {
@@ -65,9 +66,9 @@ export async function startHarness({ lab, cwd, identity, model, core, domainId, 
     context: readerContext(lab, identity), policyVersion: 'wti1-harness-v1', expiresAt: String(Date.now() + 3_500_000),
   }))
   check(start.buildDigest === buildDigest)
-  return { ...start, client, agents, alive, pid: child.pid, close,
+  return { ...start, client, agents, alive, available, pid: child.pid, close,
     build: { buildDigest, sandbox: hashBytes(Buffer.from(policy)) },
-    checkBuild: () => alive() && !closed && buildDigest === measureBuild(coreRoot) }
+    checkBuild: () => available() && !closed && buildDigest === measureBuild(coreRoot) }
 }
 
 export function instruction(transition) {

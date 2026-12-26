@@ -1,7 +1,7 @@
 import { realpathSync } from 'node:fs'
 import { join } from 'node:path'
 import { check, encode, hash, same, uuid, SOURCES } from '../../packages/execution-history/src/workflow-trace-source/wire.js'
-import { coreRoot,launch,mailbox,deadline } from './lab.mjs'
+import { coreRoot,launch,mailbox,deadline,connected } from './lab.mjs'
 
 export async function startReceiver(lab) {
   const node = realpathSync(process.execPath)
@@ -17,6 +17,7 @@ export async function startReceiver(lab) {
     args:['-p',policy,node,join(coreRoot,'examples/workflow-trace/receiver-worker.mjs')],
     stdio:['ignore','ignore','ignore','pipe']})
   const fd = child.stdio[3]
+  const available = connected(alive,{duplex:[fd]})
   const next = mailbox(fd)
   const { publicKey, pid } = await next(15_000)
   check(pid === child.pid)
@@ -29,7 +30,7 @@ export async function startReceiver(lab) {
     const data = encode(row)
     check(data.length <= 2 * 1024 * 1024,'RESOURCE_LIMIT')
     const frame = Buffer.concat([data,Buffer.from('\n')])
-    check(alive() && !pending && fd.writable && !fd.destroyed,'INTERRUPTED')
+    check(available() && !pending,'INTERRUPTED')
     if (beforeWrite) beforeWrite()
     fd.write(frame)
   }
@@ -79,5 +80,5 @@ export async function startReceiver(lab) {
     check(!alive() && code === 0 && !pending,'RECEIVER_STOP')
   }
   lab.add(close)
-  return {pid,publicKey,install,accept,confirm,alive,close,diagnostics,inFlight:() => Number(!!pending)}
+  return {pid,publicKey,install,accept,confirm,alive,available,close,diagnostics,inFlight:() => Number(!!pending)}
 }

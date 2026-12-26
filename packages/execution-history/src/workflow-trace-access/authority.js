@@ -31,9 +31,9 @@ export function createAccess({ binding, acquire, current, writeAudit, clock = Da
   const blocked = () => draining || epoch === null
   const quiesce = () => { draining = true }
   const stop = () => { epoch = null }
-  function audit(action, releaseId, subject, outcome) {
+  function audit(action, releaseId, subject, outcome, relation = {}) {
     try {
-      check(writeAudit({ action, at: String(clock()), releaseId, subject, policyDigest, outcome }) === true, 'AUDIT_UNAVAILABLE')
+      check(writeAudit({ action, at: String(clock()), releaseId, subject, policyDigest, outcome, ...relation }) === true, 'AUDIT_UNAVAILABLE')
     } catch {
       stop()
       throw new TraceError('AUDIT_UNAVAILABLE')
@@ -131,15 +131,19 @@ export function createAccess({ binding, acquire, current, writeAudit, clock = Da
         throw error
       } finally { if (pending) exit() }
     }
-    async function deliver(detail, commit) {
+    const previous = new Map()
+    async function deliver(detail, commit, confirm) {
       const releaseId = randomUUID()
+      const rangeKey = hash([detail.snapshotId,detail.manifestDigest,detail.range])
+      const relation = { rangeKey, viewer:hash([scope.recipient,scope.channelId,scope.purpose,scope.view]),
+        replayOf:previous.get(rangeKey) ?? null }
       let issued = false
       let preparing = true
-      check(!pending && typeof commit === 'function')
+      check(!pending && typeof commit === 'function' && typeof confirm === 'function')
       try {
         await prepare(releaseId, 'RECEIVER', detail)
         authorized('RECEIVER', detail)
-        audit('RECEIVER',releaseId,subject,'READY')
+        audit('RECEIVER',releaseId,subject,'READY',relation)
         authorized('RECEIVER',detail)
         check(!draining && state.target === hash([detail.snapshotId,detail.manifestDigest]) &&
           state.holds.length === SOURCES.length && state.holds.every(h =>
@@ -156,13 +160,18 @@ export function createAccess({ binding, acquire, current, writeAudit, clock = Da
           for (const hold of state.holds) hold.issued = true
           issued = true
         })
+        preparing = false
         check(issued && !result?.then && live() < deadline, 'INTERRUPTED')
-        audit('RECEIVER', releaseId, subject, 'DELIVERED')
+        previous.set(rangeKey,releaseId)
+        audit('RECEIVER',releaseId,subject,'COMMITTED',relation)
+        const acknowledged = await confirm(result,releaseId)
+        check(live() < deadline,'INTERRUPTED')
         authorized('RECEIVER', detail)
-        return result
+        audit('RECEIVER',releaseId,subject,'DELIVERED',relation)
+        return acknowledged
       } catch (error) {
         if (issued) stop()
-        audit('RECEIVER', releaseId, subject, issued ? 'UNKNOWN' : 'ABORTED')
+        audit('RECEIVER', releaseId, subject, issued ? 'UNKNOWN' : 'ABORTED',relation)
         throw error
       } finally {
         preparing = false

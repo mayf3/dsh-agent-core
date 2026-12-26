@@ -94,6 +94,27 @@ export function mailbox(stream) {
   }
 }
 
+/** Pin the descriptors for the whole epoch. A process that outlives its
+ * channel may be stopped, but must never be used as a release witness. */
+export function connected(alive,{duplex = [],read = [],write = []}) {
+  const inputs = [...duplex,...read]
+  const outputs = [...duplex,...write]
+  let failed = false
+  const lose = () => { failed = true }
+  for (const fd of new Set([...inputs,...outputs])) {
+    fd.once('close',lose)
+    fd.on('error',lose)
+    if (inputs.includes(fd)) fd.once('end',lose)
+    if (outputs.includes(fd)) fd.once('finish',lose)
+  }
+  return () => {
+    const lost = fd => fd.destroyed || fd.closed || fd.errored
+    failed ||= !alive() || inputs.some(fd => lost(fd) || !fd.readable || fd.readableEnded) ||
+      outputs.some(fd => lost(fd) || !fd.writable || fd.writableEnded)
+    return !failed
+  }
+}
+
 export function tell(fd, value) {
   check(!fd.destroyed && fd.writable, 'INTERRUPTED')
   fd.write(JSON.stringify(value) + '\n')
@@ -154,5 +175,6 @@ export async function serveTLS(lab, name, handler) {
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   lab.add(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections() }))
-  return { origin: privateOrigin('https://127.0.0.1:' + server.address().port), caFile, caDigest: hashBytes(readFileSync(caFile)) }
+  return { origin: privateOrigin('https://127.0.0.1:' + server.address().port), caFile,
+    active:() => server.listening, caDigest: hashBytes(readFileSync(caFile)) }
 }

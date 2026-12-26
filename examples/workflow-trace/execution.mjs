@@ -48,7 +48,7 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
   const keys = { core: Object.fromEntries(Object.entries(core.signers).map(([k,s]) => [k,s.publicKey])),
     harness: harness.keys, svc: service.ready.svcKeys, receiver: { RECEIPT: core.receiver.publicKey } }
   trust = createTrust({ ...lab.context, generation: lab.id, keys, notBefore: start, expiresAt: start + 3_300_000,
-    active: () => registered && harness.alive() && service.alive() && identity.alive() })
+    active: () => registered && harness.available() && service.available() && identity.available() && core.receiver.available() })
 
   function assignee(agentId) {
     const name = ['assignee', 'assignee2'].find(k => clients[k].agentId === agentId)

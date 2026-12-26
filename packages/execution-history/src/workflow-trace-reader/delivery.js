@@ -30,7 +30,7 @@ export function verifyReceipt(receipt, state, scope, trust, consumed) {
 /** The only irreversible hop is a synchronous write to a registered private
  * descriptor. The signed holds outlive it; an uncertain write permanently
  * fences this installation. No application-supplied callback gets a page. */
-export async function deliver(state, grant, config, page) {
+export async function deliver(state, grant, config, page, consumed) {
   const { snapshotId,manifestDigest,cut } = state
   const { trust,receiver,access } = config
   const { range,cursor,payload } = page
@@ -52,20 +52,32 @@ export async function deliver(state, grant, config, page) {
       expiresAt = Math.min(expiresAt,Number(ordinal(until,1)))
       acquiring = false
     }
-    const releaseId = await grant.deliver({...detail,expiresAt}, (id,deadline,authorize) => {
+    const reply = await grant.deliver({...detail,expiresAt}, (id,deadline,authorize) => {
       trust.assertCurrent()
-      check(receiver.alive() && grant.active() && cut.clock() < expiresAt,'INTERRUPTED')
+      check(receiver.available() && grant.active() && cut.clock() < expiresAt,'INTERRUPTED')
       return receiver.accept({scope:grant.scope,releaseId:id,...detail,cursor,payload},deadline,() => {
         trust.assertCurrent()
-        check(receiver.alive() && grant.active() && cut.clock()+50 < deadline,'INTERRUPTED')
+        check(receiver.available() && grant.active() && cut.clock()+50 < deadline,'INTERRUPTED')
         authorize()
         attempted = true
       })
+    },async (sent,releaseId) => {
+      check(sent === releaseId)
+      const answer = await receiver.confirm(releaseId)
+      check(cut.clock() < expiresAt && receiver.available(),'INTERRUPTED')
+      if (range.partition === 'finished') {
+        const {receipt,counts} = fields(answer,'receipt counts')
+        const verified = verifyReceipt(receipt,state,grant.scope,trust,consumed)
+        for (const k of ['bytes','members','modelRequests','objects','toolCalls']) {
+          check(counts[k] === state.manifest.coverage[k],'DIGEST_MISMATCH')
+        }
+        check(counts.sessions === String(state.manifest.participants.length) &&
+          BigInt(counts.sessionRows) >= BigInt(counts.sessions))
+        return {receipt:verified,counts}
+      }
+      check(same(answer,{accepted:releaseId}),'INTERRUPTED')
+      return answer
     })
-    const reply = await receiver.confirm(releaseId)
-    check(cut.clock() < expiresAt && receiver.alive(),'INTERRUPTED')
-    if (range.partition === 'finished') fields(reply,'receipt counts')
-    else check(same(reply,{accepted:releaseId}),'INTERRUPTED')
     outcome = 'DELIVERED'
     return reply
   } catch (error) {

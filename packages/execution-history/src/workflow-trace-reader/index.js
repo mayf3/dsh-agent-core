@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { check, hash, same, TraceError, clone } from '../workflow-trace-source/wire.js'
+import { check, hash, TraceError, clone } from '../workflow-trace-source/wire.js'
 import { openFinal } from './closure.js'
 import { openPageStore } from './pages.js'
-import { deliver, contentPages, documentPage, verifyReceipt } from './delivery.js'
+import { deliver, contentPages, documentPage } from './delivery.js'
 
 /** Bound to a single installed machine client and managed receiver. Raw
  * source bytes only cross the receiver port. A returned handle grants no
@@ -93,12 +93,8 @@ export function createReader(config) {
         pages++
       }
       const end = documentPage('finished',{manifestDigest,snapshotId,EOF:true})
-      const result = await deliver(state,grant,config,end)
-      const finished = verifyReceipt(result.receipt,state,grant.scope,trust,consumed)
-      const {counts} = result
-      check(same(['bytes','members','modelRequests','objects','toolCalls'].map(k => counts[k]),
-        ['bytes','members','modelRequests','objects','toolCalls'].map(k => manifest.coverage[k])))
-      check(grant.active() && state.expiresAt > Date.now() && config.receiver.alive())
+      const {receipt:finished,counts} = await deliver(state,grant,config,end,consumed)
+      check(grant.active() && state.expiresAt > Date.now() && config.receiver.available())
       check(audit.writeAudit({action:'VERIFIED',receipt:hash(finished),deliveryId:grant.scope.deliveryId}) === true)
       grant.beforeSeal()
       check(Date.now() < state.expiresAt,'SNAPSHOT_EXPIRED')

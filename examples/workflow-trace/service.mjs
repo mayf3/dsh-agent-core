@@ -6,7 +6,7 @@ import { createPrivate, localWatermark } from '../../packages/execution-history/
 import { createJournal, observeJournal } from '../../packages/execution-history/src/workflow-trace-source/journal.js'
 import { createSigner } from '../../packages/execution-history/src/workflow-trace-source/trust.js'
 import { check, hashBytes, encode, parse, TraceError, uuid } from '../../packages/execution-history/src/workflow-trace-source/wire.js'
-import { deadline, launch, tell, mailbox, cleanPath } from './lab.mjs'
+import { deadline, launch, tell, mailbox, cleanPath, connected } from './lab.mjs'
 
 const exposed = ['reader', 'source', 'creator', 'assignee', 'scheduler', 'assignee2']
 const CREATE = '/internal/v1/workflow-instances'
@@ -110,6 +110,7 @@ export async function startService({ lab, identity, directory, core, cwd, count 
     }
   })
   const stream = child.stdio[3]
+  const available = connected(alive,{duplex:[stream,child.stdio[4]]})
   const next = mailbox(stream)
   const ipc = privateHttp(child.stdio[4])
   tell(stream, { op: 'boot', parentPid: process.pid, ...lab.context, ...forService(identity.state, count),
@@ -178,5 +179,5 @@ export async function startService({ lab, identity, directory, core, cwd, count 
     check(reply.status === 200, 'NOT_FOUND_OR_DENIED')
     return parse(reply.body)
   }
-  return { ready, alive, invoke, create, call, sendProof, control, build, witness, diagnostics, pid: child.pid }
+  return { ready, alive, available, invoke, create, call, sendProof, control, build, witness, diagnostics, pid: child.pid }
 }

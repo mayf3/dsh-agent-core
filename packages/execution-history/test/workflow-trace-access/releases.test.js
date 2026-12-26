@@ -54,7 +54,8 @@ async function environment() {
       holds.delete(id)
     }
   }
-  state.stage = (callback,override) => grant.deliver({...detail,expiresAt:state.now+9000,...override},callback)
+  state.stage = (callback,override,confirm = value => value) =>
+    grant.deliver({...detail,expiresAt:state.now+9000,...override},callback,confirm)
   state.commit = (callback,override) => state.stage((id,until,authorize) => {
     authorize()
     return callback(id)
@@ -165,4 +166,28 @@ test('another barrier or snapshot cannot obtain a permit by retaining the same a
   s.barrierId = randomUUID()
   await assert.rejects(s.hold('core'))
   assert.equal(s.access.inFlight(),0)
+})
+
+test('a frame placed on the channel is unconfirmed until the exact ACK or verified receipt arrives',async () => {
+  for (const fail of [false,true]) {
+    const s = await environment()
+    await s.all()
+    const send = s.stage((id,deadline,authorize) => {
+      authorize()
+      return id
+    },{},async (id,releaseId) => {
+      assert.equal(id,releaseId)
+      assert.equal(s.access.inFlight(),1)
+      assert.equal(s.actions.at(-1).outcome,'COMMITTED')
+      if (fail) throw new Error('ACK_LOST')
+      return true
+    })
+    if (fail) await assert.rejects(send)
+    else assert.equal(await send,true)
+    const records = s.actions.filter(r => r.action === 'RECEIVER')
+    assert.deepEqual(records.map(r => r.outcome),['READY','COMMITTED',fail ? 'UNKNOWN' : 'DELIVERED'])
+    assert.equal(new Set(records.map(r => r.releaseId)).size,1)
+    assert.equal(s.access.blocked(),fail)
+    assert.equal(s.access.inFlight(),0)
+  }
 })

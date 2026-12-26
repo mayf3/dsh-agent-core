@@ -50,7 +50,8 @@ export async function admit({ lab, identity, directory, core, service, model, cw
   const frozen = hash(record)
   function current() {
     return hash(record) === frozen && hashBytes(readFileSync(path)) === frozen && record.parentPid === process.pid &&
-      service.alive() && identity.alive() && receiver === core.receiver && receiver.alive() && Date.now() < Number(record.expiresAt) &&
+      service.available() && directory.active() && identity.available() && receiver === core.receiver &&
+      receiver.available() && Date.now() < Number(record.expiresAt) &&
       definitionDigest === hashBytes(readFileSync(join(lab.dir, 'definition'))) &&
       record.svc.pid === service.pid && same(record.svc.catalog, service.ready.catalog)
   }
@@ -111,7 +112,7 @@ export function authorize({ registration, lab, identity, core, service, run, res
       if (subject.workflowInstanceId !== root[2] || subject.view !== 'FULL' || subject.definitionVersionId !== definitionVersionId ||
           subject.policyDigest !== policyDigest || hashBytes(readFileSync(join(lab.dir,'policy'))) !== policyDigest) return false
       const { deliveryId, ...bound } = subject.scope
-      if (!same(bound, reader) || !harness.alive() || !current()) return false
+      if (!same(bound, reader) || !harness.available() || !current()) return false
       if (phase === 'SOURCE') {
         if (!same(scopeOf(detail.request.body.context), subject.scope)) return false
         if (detail.response && detail.action === 'readPartition') {

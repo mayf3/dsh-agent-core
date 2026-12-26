@@ -8,7 +8,7 @@ import { requestAccessToken } from '../../packages/broker/src/transport/token.js
 import { createWorkflowAdmissionHandler } from '../../packages/product-api/src/workflow-admission.js'
 import { AgentDefinition } from '../../packages/agent-definition/src/definition.js'
 import { createAgentPrincipalResolutionAccess } from '../../packages/agent-identity-capabilities/src/agent-principal-resolution.js'
-import { launch, deadline, mailbox, tell, privateOrigin, serveTLS, tlsFetch, revision } from './lab.mjs'
+import { launch, deadline, mailbox, tell, privateOrigin, serveTLS, tlsFetch, revision, connected } from './lab.mjs'
 
 export async function startIdentity(lab, cwd) {
   const source = revision(cwd)
@@ -20,6 +20,8 @@ export async function startIdentity(lab, cwd) {
     stdio: ['pipe', 'ignore', 'ignore', 'pipe', 'pipe'],
   })
   const handshake = mailbox(child.stdio[3])
+  // fd 3 is deliberately closed after the one-time bootstrap.
+  const available = connected(alive,{write:[child.stdin],read:[child.stdio[4]]})
   const listen = mailbox(child.stdio[4])
   const { tenantId, environmentId } = lab.context
   const control = value => tell(child.stdin, value)
@@ -72,7 +74,7 @@ export async function startIdentity(lab, cwd) {
       'REVOCATION_UNPROVEN')
     return { closed: true, issuerStopped: true, grantRemoved: true, directDenied: true }
   }
-  return { state, fetchImpl, credential, issue, revoke, alive, source, runtimeDigest: ready.runtimeDigest }
+  return { state, fetchImpl, credential, issue, revoke, alive, available, source, runtimeDigest: ready.runtimeDigest }
 }
 
 export async function startDirectory(lab, identity) {
