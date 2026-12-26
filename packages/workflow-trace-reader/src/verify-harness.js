@@ -1,0 +1,174 @@
+import { createHash } from 'node:crypto'
+import { check, array, hashBytes, hash, uuid, same, unique, string } from '../../workflow-trace-source/src/wire.js'
+import { facts, one, byId, identical } from './facts.js'
+import { verifyModels } from './verify-model.js'
+
+function readNative(stream, h, process, job) {
+  const { sessionSha256, rows, objects, ledgerDigest, censusDigest, ...worker } = process
+  const raw = createHash('sha256')
+  const ledger = []
+  const events = []
+  let turn = null
+  let step = null
+  let seq = null
+  let flushed = 0
+  const { messageId, reply, cwd } = job.prompt
+  array(stream, objects.length)
+  for (const [i,e] of stream.entries()) {
+    const n = e.native
+    const { kind, stage } = e
+    check(n.agentId === worker.agentId && n.trajectoryEpoch === worker.trajectoryEpoch && n.sessionId === 'main')
+    check(same(e.eventKey, ['harness',worker.streamId,'1',String(i+1),'0']))
+    const [{ byteLength, sha256, chunkMap, ...rest }] = array(e.objects,1)
+    identical(objects[i], {kind, stage, invocationId:n.invocationId, byteLength, sha256})
+    const bytes = h.bytes(e,stage)
+    check(sha256 === hashBytes(bytes))
+    const data = chunkMap.map(p => ({...p,data:bytes.subarray(Number(p.offset),Number(p.offset)+Number(p.byteLength)).toString('base64url')}))
+    ledger.push([e.eventKey,hash({...e, objects:[{...rest, byteLength, sha256, chunkMap:data}]})])
+    if (kind === 'SESSION') {
+      const item = h.json(e,stage)
+      const ids = []
+      check(n.outcome === 'OK' && n.invocationId === null)
+      if (stage === 'OPEN' || stage === 'EVENT') {
+        check(bytes.at(-1) === 10 && bytes.indexOf(10) === bytes.length-1)
+        raw.update(bytes)
+        if (stage === 'OPEN') {
+          check(i === 1 && item.type === 'session' && item.version === 0 && item.id === 'main' &&
+            item.cwd === cwd && !item.parentSession && !item.seedLength && n.eventType === 'session')
+        } else {
+          const {type,data} = item
+          check(item.seq === events.length && n.eventType === type)
+          seq = String(item.seq)
+          if (data.turn !== undefined) turn = String(data.turn)
+          if (data.step !== undefined) step = String(data.step)
+          if (type === 'agent/inbox/spliced') ids.push(...data.inserted.map(m => m.id))
+          else if (type === 'user/message') ids.push(data.id)
+          else if (data.message?.id) ids.push(data.message.id)
+          identical(rows[item.seq],{seq, eventType:type, sha256})
+          events.push(item)
+        }
+      } else if (stage === 'FLUSH') {
+        check(events.length > flushed && n.eventType === null)
+        flushed = events.length
+        identical(item,{rowDigest:raw.copy().digest('hex'),count:String(flushed),messageId})
+      } else {
+        check(stage === 'CLOSE' && i === stream.length-2 && n.eventType === null && flushed === events.length)
+        identical(item, { exitCode:0, signal:null, process:worker, replyDigest:hashBytes(Buffer.from(reply)) })
+      }
+      identical(n.messageIds,ids)
+    }
+    check(n.turn === turn && n.step === step && n.seq === seq)
+  }
+  check(stream[1].stage === 'OPEN' && stream.at(-2).stage === 'CLOSE')
+  check(hash(ledger) === ledgerDigest && raw.digest('hex') === sessionSha256 && events.length === rows.length, 'DIGEST_MISMATCH')
+  return events
+}
+
+function session(events, job) {
+  const of = type => events.filter(e => e.type === type)
+  const order = events.map(e => e.type).filter(t => !['assistant/chunk','llm/retry','llm/retry-started'].includes(t))
+  identical(order, ['agent/inbox/spliced','turn/start','agent/inbox/spliced','step/start','user/message',
+    'request/header','request/context','assistant/message','tool/call','tool/result',
+    'step/end','step/start','assistant/message','step/end','turn/end'])
+  const [inbox, taken] = of('agent/inbox/spliced').map(e => e.data)
+  check(inbox.target === 'next-turn' && !inbox.removedCount && taken.target === 'next-turn' &&
+    taken.removedCount === 1 && !taken.inserted.length && !taken.outcome)
+  const [{data:user}] = of('user/message')
+  identical(inbox.inserted,[user])
+  check(user.id === job.prompt.messageId && user.role === 'user')
+  identical(user.content,[{type:'text',text:job.prompt.message}])
+  const [first,second] = of('assistant/message').map(e => e.data.message)
+  const call = of('tool/call')[0].data
+  const planned = one(first.content,b => b.type === 'tool-call')
+  check(planned.id === job.tool.callId && planned.name === 'workflow_execute' && planned.id === call.callId &&
+    planned.arguments === call.arguments && call.name === planned.name)
+  const output = second.content.map(b => {
+    check(b.type === 'text')
+    return b.text
+  }).join('')
+  check(output === job.prompt.reply && of('turn/end')[0].data.reason.kind === 'completed')
+  for (const type of ['step/start','step/end']) identical(of(type).map(e => e.data.step),[1,2])
+  return { call, message:of('tool/result')[0].data.message }
+}
+
+function tools(h, stream, job, native, model) {
+  const { call, message } = native
+  const { callId, pair, response } = job.tool
+  const stages = ['ARGUMENTS','POLICY','ENTER','INPUT','OUTPUT','RETURN','PRESENT','SETTLE']
+  const outcomes = ['OPEN','OK','OPEN','OPEN','OK','OK','OK','OK']
+  const tools = stream.filter(e => e.kind === 'TOOL')
+  identical(tools.map(e => e.stage),stages)
+  const [args,policy,enter,input,output,result,present,end] = tools
+  const invocation = uuid(args.native.invocationId)
+  check(pair.body.operationId === invocation)
+  for (const [i,e] of tools.entries()) {
+    const n = e.native
+    const channel = e === input ? 'rpc.request' : e === output ? 'rpc.response' : null
+    check(n.outcome === outcomes[i] && n.invocationId === invocation && n.toolName === 'workflow_execute' &&
+      n.callId === callId && n.retryOf === null && n.attemptOrdinal === '1' &&
+      n.channel === channel && n.offset === (channel ? '0' : null))
+  }
+  check(call.arguments === model.plan.args && h.bytes(args,'ARGUMENTS').equals(Buffer.from(call.arguments)))
+  const parameters = h.json(args,'ARGUMENTS')
+  identical(parameters,{ operation:'transition',...job.transition })
+  identical(h.json(policy,'POLICY'), { allowed:true,callId })
+  identical(h.json(enter,'ENTER'),parameters)
+  check(input.objects[0].sha256 === pair.body.inputDigest && output.objects[0].sha256 === pair.reply.objects[0].sha256)
+  const value = h.json(result,'RETURN')
+  identical(value,response)
+  identical(h.json(present,'PRESENT'),message)
+  identical(h.json(end,'SETTLE'),{ callId,messageId:string(message.id) })
+  const [block] = array(message.content,1)
+  check(message.source.callId === callId && block.type === 'tool-result' && block.toolCallId === callId && !block.isError)
+  const content = block.content.map(s => { check(s.type === 'text'); return s.text }).join('')
+  // Recompute the installed Broker renderer without invoking a tool or any
+  // code contained in a message. The model sees this representation.
+  const rendered = Object.entries(parameters).filter(([k]) => k !== 'operation')
+    .map(([,v]) => typeof v === 'string' ? v : JSON.stringify(v)).join(', ')
+  check(content === model.shown && content === 'workflow_execute: transition(' + rendered + ') = ' +
+    JSON.stringify(value.result) + ' (ok: true)', 'DIGEST_MISMATCH')
+  return invocation
+}
+
+function verifyTransfers(stream, job) {
+  const { prompt, tool } = job
+  const expected = [prompt.pair.receive,tool.pair.send,tool.pair.reply,prompt.pair.result]
+  const actual = stream.filter(e => e.kind === 'TRANSFER')
+  array(actual,4)
+  for (const [i,e] of actual.entries()) {
+    check(e === expected[i] && e.native.messageId === prompt.messageId && e.native.turnExecutionId === prompt.turnExecutionId &&
+      e.native.outcome === (i === 1 ? 'OPEN' : 'OK'))
+  }
+  check(stream[0] === actual[0] && stream.at(-1) === actual.at(-1))
+}
+
+export function verifyHarness(cut, jobs, { harnessCheckpoint: cp, record, permits, local }) {
+  const source = cut.sources.harness
+  check(cp.checkpointDigest === source.manifest.closure.checkpointDigest)
+  const h = facts(source)
+  const ids = permits.sessions.map(s => s.streamId)
+  const streams = byId(cp.streams,ids,s => s.streamId)
+  const parts = byId(source.manifest.partitions,ids,p => p.streamId)
+  unique(cp.streams,s => s.pid)
+  unique(cp.streams,s => s.workerId)
+  unique(cp.streams,s => s.trajectoryEpoch)
+  const observations = [...local.model]
+  const invocations = h.select('TRANSFER').filter(e => e.stage !== 'SETTLE').map(e => e.native.invocationId)
+  array(jobs,ids.length)
+  for (const [i,job] of jobs.entries()) {
+    const worker = streams.get(ids[i])
+    const part = parts.get(ids[i])
+    const stream = h.list.filter(e => e.eventKey[1] === ids[i])
+    const allowed = permits.sessions[i]
+    check(allowed.workerId === worker.workerId && allowed.trajectoryEpoch === job.prompt.trajectoryEpoch &&
+      worker.agentId === job.prompt.agentId && worker.agentId === allowed.agentId && worker.trajectoryEpoch === allowed.trajectoryEpoch)
+    check(worker.censusDigest === part.membersDigest && part.count === String(stream.length))
+    verifyTransfers(stream,job)
+    const events = readNative(stream,h,worker,job)
+    const native = session(events,job)
+    const model = verifyModels(h,stream,events,job,record.model,observations)
+    invocations.push(...model.attempts,tools(h,stream,job,native,model))
+  }
+  check(!observations.length,'INDEX_LAG')
+  unique(invocations)
+}

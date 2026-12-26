@@ -1,0 +1,105 @@
+import { performance } from 'node:perf_hooks'
+import { check, hash, same } from '../../packages/workflow-trace-source/src/wire.js'
+import { createReader } from '../../packages/workflow-trace-reader/src/index.js'
+import { bindWorkflowTrace } from '../../packages/broker/src/workflow-trace/dispatcher.js'
+import { startIdentity, startDirectory, bindResolver } from './identity.mjs'
+import { registerCore, startService } from './service.mjs'
+import { startInference } from './inference.mjs'
+import { admit, authorize } from './install.mjs'
+import { runWorkflow } from './execution.mjs'
+import { corruption, denied, invalidSelectors } from './drills.mjs'
+import { revoke } from './revocation.mjs'
+
+const elapsed = since => Math.round(performance.now() - since)
+
+async function fetchTwice(api,workflowInstanceId,run) {
+  const before = performance.now()
+  const a = await api.fetch({workflowInstanceId})
+  const firstReadMs = elapsed(before)
+  const again = performance.now()
+  const handle = await api.read({workflowInstanceId})
+  const preview = await api.inspect(handle)
+  check(!preview.complete && preview.delivery === 'PENDING' && same(preview,await api.inspect(handle)))
+  const b = await api.consume(handle)
+  const secondReadMs = elapsed(again)
+  await denied(() => api.inspect(handle))
+  await denied(() => api.consume(handle))
+  check(same(a.coverage,b.coverage) && a.coverage.complete)
+  const first = run.trust.verify('receiver','RECEIPT',a.finished)
+  const second = run.trust.verify('receiver','RECEIPT',b.finished)
+  check(preview.snapshotId === second.snapshotId && first.EOF && second.EOF)
+  for (const field of ['receiptId','snapshotId','manifestDigest','deliveryId']) check(first[field] !== second[field])
+  return {coverage:a.coverage,firstReadMs,secondReadMs,previewComplete:false,receipts:[hash(a.finished),hash(b.finished)],
+    distinctDeliveries:true,sameContent:true,staleHandleDenied:true}
+}
+
+export async function joint(lab,opts,step) {
+  const { dirs,scenario,model:input,svcDigest,runtimeDigest } = opts
+  step('identity')
+  const identity = await startIdentity(lab,dirs.auth)
+  const directory = await startDirectory(lab,identity)
+  const resolver = bindResolver(identity,directory)
+  const core = registerCore(lab,identity)
+  step('service')
+  const service = await startService({lab,identity,directory,core,cwd:dirs.svc})
+  check(service.build === svcDigest)
+  step('inference')
+  const model = await startInference({lab,...input})
+  check(model.build.runtimeDigest === runtimeDigest)
+  const bundle = {lab,identity,directory,core,service,model,cwd:dirs.harness}
+  const registration = await admit(bundle)
+  step('execution')
+  const run = await runWorkflow({...bundle,resolve:resolver.resolve})
+  const workflowInstanceId = run.root[2]
+  const {local,svcCheckpoint,harnessCheckpoint} = run
+  const witness = {
+    workflowDigest:hash(workflowInstanceId),checkpointDigests:[svcCheckpoint.checkpointDigest,
+      run.frozen.checkpointDigest,harnessCheckpoint.checkpointDigest],
+    calls:svcCheckpoint.calls.length,outboxDeliveries:svcCheckpoint.deliveries.length,
+    dispatches:local.dispatch.length,walEntries:local.ledger.lines.length,walDigest:local.ledger.digest,
+    sessionRows:harnessCheckpoint.streams.map(s => s.rows.length+1),
+    modelStatus:local.model.map(m => m.status),modelDigest:hash(local.model),brokerDigest:hash(local.broker),
+    commits:svcCheckpoint.eventIds.length,submissions:svcCheckpoint.submissionIds.length,
+    participants:local.prompts.length,tools:local.broker.length,
+  }
+  check(same(witness.modelStatus,input.retry ? ['503','200','200','200','200'] : ['200','200','200','200']))
+  const pinned = {authContractDigest:identity.runtimeDigest,svcDigest,modelRuntime:runtimeDigest,
+    weights:input.weightsDigest,harnessBuild:run.harness.buildDigest,policyVersion:run.frozen.catalog.policyVersion}
+  let reader
+  let atStop = 0
+  let triggers = 0
+  const config = authorize({...bundle,registration,run,resolver,onStep:({sourceId,action}) => {
+    step(sourceId + '-' + action)
+    if (scenario === 'cutoff' && action === 'hold' && sourceId === 'svc' && ++triggers === 4) {
+      atStop = config.audit.counts().RECEIVER_DELIVERED
+      reader.stop()
+    }
+  }})
+  await config.receiver.install({...config,keys:run.keys})
+  reader = createReader(config)
+  lab.add(() => reader.stop())
+  const api = bindWorkflowTrace({ reader,verifyCaller:registration.current })
+  const refusedSelectors = await invalidSelectors(api,workflowInstanceId)
+  let result
+  if (['lost','corrupt'].includes(scenario)) {
+    result = await corruption(config,workflowInstanceId,scenario)
+  } else {
+    if (scenario === 'cutoff') {
+      const status = await api.fetch({workflowInstanceId}).catch(error => error.code)
+      check(status === 'INTERRUPTED' && atStop === 3 && !config.audit.counts().VERIFIED)
+      result = { complete:false,status,atStop,receipt:false }
+    } else {
+      result = await fetchTwice(api,workflowInstanceId,run)
+      const {coverage} = result
+      check(Number(coverage.modelRequests) === local.model.length && Number(coverage.toolCalls) === witness.tools &&
+        Number(coverage.sessions) === witness.participants && Number(coverage.sessionRows) === witness.sessionRows.reduce((a,b)=>a+b))
+    }
+    step('revoke')
+    result.revocation = await revoke({ identity,service,run,reader,config })
+    result.rejectedAfterRevocation = await denied(() => api.fetch({workflowInstanceId}))
+    check(!config.receiver.diagnostics.length && config.audit.counts().HELD === config.audit.counts().RELEASED)
+    if (scenario === 'cutoff') check(atStop === config.audit.counts().RECEIVER_DELIVERED && config.audit.counts().RELEASED_ABORTED === 1)
+  }
+  check(service.witness.length === witness.calls && hash(local.broker) === witness.brokerDigest && !service.diagnostics.length)
+  return { profile:'WTI/1 isolated two-agent',scenario,pinned,witness,refusedSelectors,result,audit:config.audit.counts() }
+}

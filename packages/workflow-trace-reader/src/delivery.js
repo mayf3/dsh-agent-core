@@ -1,0 +1,81 @@
+import {
+  SOURCES, check, uuid, same, hash, fields, ordinal, clone, PAGE_BYTES, encode,
+} from '../../workflow-trace-source/src/wire.js'
+import { receiptBody } from './recipient.js'
+
+export function documentPage(partition, payload) {
+  check(['manifest','finished'].includes(partition))
+  return { payload, cursor:null, range:{partition, firstOrdinal:'0', itemCount:'1', pageDigest:hash(payload)} }
+}
+
+export function* contentPages({ cut }) {
+  for (const id of SOURCES) {
+    for (const {range,cursor,id:location} of cut.sources[id].pages) {
+      yield {range, cursor, payload:cut.store.read(location)}
+    }
+  }
+}
+
+export function verifyReceipt(receipt, state, scope, trust, consumed) {
+  const { manifest, manifestDigest } = state
+  const value = trust.verify('receiver','RECEIPT',receipt)
+  check(manifestDigest === hash(manifest) && manifest.snapshotId === state.snapshotId &&
+    same(value,receiptBody(scope,manifest,manifestDigest,value.receiptId)), 'DIGEST_MISMATCH')
+  check(!consumed.has(value.receiptId) && !consumed.has(scope.deliveryId))
+  consumed.add(value.receiptId)
+  consumed.add(scope.deliveryId)
+  return clone(receipt)
+}
+
+/** The only irreversible hop is a synchronous write to a registered private
+ * descriptor. The signed holds outlive it; an uncertain write permanently
+ * fences this installation. No application-supplied callback gets a page. */
+export async function deliver(state, grant, config, page) {
+  const { snapshotId,manifestDigest,cut } = state
+  const { trust,receiver,access } = config
+  const { range,cursor,payload } = page
+  const holds = []
+  let attempted = false
+  let outcome = 'ABORTED'
+  let expiresAt = state.expiresAt
+  check(encode(payload).length <= PAGE_BYTES && grant.active())
+  const detail = { snapshotId,manifestDigest,range }
+  let acquiring = false
+  try {
+    for (const id of SOURCES) {
+      check(grant.active(),'INTERRUPTED')
+      const {sourceSnapshotId,request} = cut.sources[id]
+      acquiring = true
+      const result = await request('hold',{sourceSnapshotId,...detail})
+      const {holdId,expiresAt:until} = fields(result,'holdId expiresAt')
+      holds.push({sourceSnapshotId,request,holdId:uuid(holdId)})
+      expiresAt = Math.min(expiresAt,Number(ordinal(until,1)))
+      acquiring = false
+    }
+    const releaseId = await grant.deliver({...detail,expiresAt}, id => {
+      trust.assertCurrent()
+      check(receiver.alive() && grant.active() && cut.clock() < expiresAt,'INTERRUPTED')
+      attempted = true
+      return receiver.accept({scope:grant.scope,releaseId:id,...detail,cursor,payload})
+    })
+    const reply = await receiver.confirm(releaseId)
+    check(cut.clock() < expiresAt && receiver.alive(),'INTERRUPTED')
+    if (range.partition === 'finished') fields(reply,'receipt counts')
+    else check(same(reply,{accepted:releaseId}),'INTERRUPTED')
+    outcome = 'DELIVERED'
+    return reply
+  } catch (error) {
+    if (attempted) outcome = 'UNKNOWN'
+    throw error
+  } finally {
+    let failed = acquiring || outcome === 'UNKNOWN'
+    for (const {sourceSnapshotId,request,holdId} of holds.reverse()) {
+      try {
+        const result = await request('release',{sourceSnapshotId,holdId,outcome})
+        if (result.released !== true) failed = true
+      } catch { failed = true }
+    }
+    if (failed) access.stop()
+    check(!failed && grant.active(), 'INTERRUPTED')
+  }
+}
