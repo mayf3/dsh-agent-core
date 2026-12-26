@@ -3,6 +3,14 @@ import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { encode, parse, hashBytes, check, PAGE_BYTES } from '../workflow-trace-source/wire.js'
 
+function immutable(value) {
+  if (value && typeof value === 'object') {
+    for (const part of Object.values(value)) immutable(part)
+    Object.freeze(value)
+  }
+  return value
+}
+
 /** Scratch only. An unlinked descriptor cannot turn into a durable download URL. */
 export function openPageStore(privateDir, capacity) {
   const stat = lstatSync(privateDir)
@@ -20,6 +28,10 @@ export function openPageStore(privateDir, capacity) {
   let position = 0
   let closed = false
   const locations = new Map()
+  // Inspection often reads many objects in one page. Reuse only a few
+  // parsed, deeply immutable pages. Every lookup still checks the original
+  // scratch bytes, and every actual disclosure obtains a new authorization.
+  const parsed = new Map()
   return Object.freeze({
     put(page) {
       const bytes = encode(page)
@@ -46,11 +58,16 @@ export function openPageStore(privateDir, capacity) {
         read += n
       }
       check(hashBytes(bytes) === digest, 'DIGEST_MISMATCH')
-      return parse(bytes)
+      const page = parsed.get(id) ?? immutable(parse(bytes))
+      parsed.delete(id)
+      if (parsed.size === 3) parsed.delete(parsed.keys().next().value)
+      parsed.set(id,page)
+      return page
     },
     close() {
       if (closed) return
       closed = true
+      parsed.clear()
       locations.clear()
       closeSync(fd)
     },

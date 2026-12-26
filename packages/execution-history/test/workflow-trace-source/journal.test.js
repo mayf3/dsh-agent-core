@@ -90,6 +90,23 @@ test('detects shortened, torn and changed frames without any tail repair', t => 
   assert.throws(observe, /DIGEST_MISMATCH/)
 })
 
+test('changing a previous watermark at equal length invalidates the whole append-only prefix', t => {
+  const {packet,watermark,setup,dir} = fixture(t)
+  packet()
+  const file = join(dir,'..','control','anchor-'+setup.epoch)
+  const original = readFileSync(file)
+  const old = watermark.read()
+  const changed = Buffer.from(original)
+  changed[40] ^= 1
+  writeFileSync(file,changed)
+  assert.throws(watermark.read,/INDEX_LAG/)
+  writeFileSync(file,original)
+  assert.deepEqual(watermark.read(),old)
+  appendFileSync(file,'torn')
+  assert.throws(watermark.read,/INDEX_LAG/)
+  assert.throws(packet)
+})
+
 test('admission refuses an old writer, a restricted byte or a saturated journal', t => {
   let current = true
   const one = fixture(t, { current: () => current })

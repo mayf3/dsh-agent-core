@@ -2,7 +2,7 @@ import {
   constants as flags, closeSync, fsyncSync, fstatSync, mkdirSync, lstatSync, openSync,
   readFileSync, readSync, realpathSync, renameSync, writeFileSync, writeSync, statfsSync,
 } from 'node:fs'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { dirname, join, resolve } from 'node:path'
 import { check, encode, fields, hashBytes, parse, same, string, uuid, digest } from './wire.js'
 
@@ -158,29 +158,52 @@ export function createSegment({ dir, epoch, capacity, current, witness, clock = 
   }
 }
 
-/** A second custodian may be a service. This implementation persists a
- * per-epoch monotonic watermark in a separate private control directory. */
+/** A private, append-only control file for the independent watermark.
+ * The directory entry is synced once, then each new frame before release.
+ * After process loss this epoch is never reopened for writing. */
 export function localWatermark(dir, epoch) {
-  privateDirectory(dir)
-  const name = 'anchor-' + uuid(epoch)
-  const key = join(dir, name)
+  const key = join(privateDirectory(dir),'anchor-' + uuid(epoch))
   const fd = openSync(key, 'wx', 0o600)
+  const original = fstatSync(fd)
   closeSync(fd)
   sync(dir)
-  let expected = 0
+  const prefix = createHash('sha256')
+  let size = 0
+  let last
+  function validate(handle) {
+    const stat = fstatSync(handle)
+    check(stat.dev === original.dev && stat.ino === original.ino && stat.nlink === 1 &&
+      stat.isFile() && stat.size === size && stat.uid === process.getuid() && !(stat.mode & 0o077),'INDEX_LAG')
+  }
   function read() {
-    const saved = fields(parse(readFileSync(key)), 'epoch count digest')
-    check(saved.epoch === epoch && saved.count === expected)
-    digest(saved.digest)
-    return saved
+    const input = openSync(key,flags.O_RDONLY | flags.O_NOFOLLOW)
+    try {
+      validate(input)
+      check(last && hashBytes(readFileSync(input)) === prefix.copy().digest('hex'),'INDEX_LAG')
+      validate(input)
+      return {...last}
+    } finally { closeSync(input) }
   }
   return {
     read,
     record(point) {
-      check(point.epoch === epoch && point.count === expected + 1)
-      publish(dir, name, encode(point))
-      expected++
-      return same(point, read())
+      fields(point,'epoch count digest')
+      check(point.epoch === epoch && point.count === (last?.count ?? 0)+1 && digest(point.digest))
+      const next = frame(encode(point))
+      const file = openSync(key,flags.O_RDWR | flags.O_APPEND | flags.O_NOFOLLOW)
+      try {
+        validate(file)
+        check(writeSync(file,next) === next.length,'INTERRUPTED')
+        fsyncSync(file)
+        const offset = size
+        size += next.length
+        validate(file)
+        const bytes = Buffer.alloc(next.length)
+        check(readSync(file,bytes,0,bytes.length,offset) === next.length && next.equals(bytes),'INDEX_LAG')
+        prefix.update(next)
+        last = {...point}
+        return same(point,read())
+      } finally { closeSync(file) }
     },
   }
 }

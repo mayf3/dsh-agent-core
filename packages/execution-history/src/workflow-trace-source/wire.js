@@ -76,7 +76,8 @@ export function canonical(value, depth = 0) {
 export const encode = value => Buffer.from(canonical(value), 'utf8')
 export const hashBytes = bytes => createHash('sha256').update(bytes).digest('hex')
 export const hash = value => hashBytes(encode(value))
-export const ordered = values => [...values].sort((a, b) => Buffer.compare(encode(a), encode(b)))
+export const ordered = values => [...values].map(value => ({value,key:encode(value)}))
+  .sort((a,b) => Buffer.compare(a.key,b.key)).map(pair => pair.value)
 export const same = (a, b) => canonical(a) === canonical(b)
 export const clone = value => JSON.parse(canonical(value))
 

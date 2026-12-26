@@ -1,6 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
+import { mkdtempSync, rmSync, readdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { openPageStore } from '../../src/workflow-trace-reader/pages.js'
 import { packObject } from '../../src/workflow-trace-source/objects.js'
 import { CHUNK_BYTES, hash } from '../../src/workflow-trace-source/wire.js'
 import { verifyMembers, verifyMemberOrder } from '../../src/workflow-trace-reader/snapshots.js'
@@ -10,6 +14,26 @@ function pack(bytes, inline = true) {
   return packObject({ objectId: randomUUID(), sourceVersion: '1', stage: 'OUTPUT',
     mediaType: 'application/octet-stream', classification: 'CONTROLLED', expiresAt: String(Date.now() + 60000) }, bytes, inline)
 }
+
+test('parsed pages are immutable, bounded to the last three lookups and invalid after close', t => {
+  const dir = mkdtempSync(join(tmpdir(),'trace-page-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const store = openPageStore(dir,1024)
+  t.after(()=>store.close())
+  const row = {items:[{value:'first'}]}
+  const id = store.put(row)
+  row.items[0].value = 'changed'
+  const page = store.read(id)
+  assert.equal(page.items[0].value,'first')
+  assert.throws(()=>{ page.items[0].value = 'second' })
+  assert.equal(store.read(id),page)
+  for (let i=0;i<3;i++) store.read(store.put({index:i}))
+  assert.notEqual(store.read(id),page)
+  assert.deepEqual(store.read(id),page)
+  assert.deepEqual(readdirSync(dir),[])
+  store.close()
+  assert.throws(()=>store.read(id),/SNAPSHOT_EXPIRED/)
+})
 
 test('arbitrary tool bytes including empty results have an exact length, ordered chunks and an overall digest', () => {
   const raw = randomBytes(CHUNK_BYTES * 4 + 3)
