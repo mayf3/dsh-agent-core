@@ -1,0 +1,80 @@
+import { join } from 'node:path'
+import { realpathSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import { createPrivate } from '../../packages/execution-history/src/workflow-trace-source/storage.js'
+import { check, hashBytes } from '../../packages/execution-history/src/workflow-trace-source/wire.js'
+import { coreRoot, launch, deadline } from './lab.mjs'
+
+function sandbox(paths, allowed) {
+  const node = JSON.stringify(realpathSync(process.execPath))
+  const readable = paths.map(p => '(subpath ' + JSON.stringify(p) + ')').join(' ')
+  const writable = allowed.map(p => '(subpath ' + JSON.stringify(p) + ')').join(' ')
+  return [
+    '(version 1) (allow default)',
+    '(deny network*)',
+    '(deny process-exec) (allow process-exec (literal ' + node + '))',
+    '(deny file-read-data (subpath "/Users") (subpath "/Volumes") (subpath "/private/tmp")' +
+      ' (subpath "/private/var/folders") (subpath "/private/var/root"))',
+    '(allow file-read-data ' + readable + ' ' + writable + ')',
+    '(deny file-write*) (allow file-write* ' + writable + ' (literal "/dev/null"))',
+  ].join(' ')
+}
+
+export function readerContext({ context }, { state: { clients } }) {
+  const { reader, source } = clients
+  return { ...context, actorPrincipalId: reader.principalId, clientId: reader.clientId,
+    sourceClientId: source.clientId, agentId: reader.agentId, view: 'FULL' }
+}
+
+export async function startHarness({ lab, cwd, identity, model, core, domainId, broker }) {
+  const root = core.journal.root()
+  const { clients } = identity.state
+  const sandboxRoot = createPrivate(join(lab.dir, 'harness'))
+  const store = join(sandboxRoot, 'capture')
+  const agents = ['assignee', 'assignee2'].map(name => {
+    const { agentId, principalId } = clients[name]
+    return { agentId, principalId, cwd: createPrivate(join(sandboxRoot, 'workspace-' + name)),
+      home: join(sandboxRoot, 'agent-' + name) }
+  })
+  const { connectHarness, measureBuild } = await import(pathToFileURL(join(cwd, 'scripts/workflow-trace/client.mjs')))
+  const { modelCaFile, baseURL } = model.credentials
+  const port = new URL(baseURL).port
+  check(Number(port) > 1024)
+  const policy = sandbox([cwd, coreRoot, modelCaFile, sandboxRoot], [store, ...agents.map(a => a.home)]) +
+    ' (allow network-outbound (remote ip "localhost:' + port + '"))'
+  const { child, alive, result } = launch(lab, {
+    cwd, executable: '/usr/bin/sandbox-exec',
+    args: ['-p', policy, process.execPath, join(cwd, 'scripts/workflow-trace/owner.mjs')],
+    stdio: ['ignore', 'ignore', 'ignore', 'pipe'],
+    env: { HOME: lab.environment.HOME },
+  })
+  const client = connectHarness({ child, broker })
+  let closed = false
+  const close = async () => {
+    if (closed) return
+    if (alive()) await deadline(client.close())
+    const code = await deadline(result, 10_000)
+    check(code === 0 && !alive(), 'HARNESS_STOP')
+    closed = true
+    return code
+  }
+  lab.add(close)
+  const buildDigest = measureBuild(coreRoot)
+  const start = await deadline(client.start({
+    root, domainId, coreRoot, buildDigest, store, agents, ...model.credentials, coreKeys: core.coreKeys,
+    context: readerContext(lab, identity), policyVersion: 'wti1-harness-v1', expiresAt: String(Date.now() + 3_500_000),
+  }))
+  check(start.buildDigest === buildDigest)
+  return { ...start, client, agents, alive, pid: child.pid, close,
+    build: { buildDigest, sandbox: hashBytes(Buffer.from(policy)) },
+    checkBuild: () => alive() && !closed && buildDigest === measureBuild(coreRoot) }
+}
+
+export function instruction(transition) {
+  const args = { operation: 'transition', ...transition }
+  return [
+    'Call workflow_execute exactly once and finish. Arguments:',
+    JSON.stringify(args),
+    'No extra parameters. No explanation. When the tool has already returned, say OK.',
+  ].join('\n')
+}

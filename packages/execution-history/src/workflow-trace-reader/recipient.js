@@ -1,0 +1,174 @@
+import { randomUUID } from 'node:crypto'
+import { PROFILE, SOURCES, check, fields, array, string, uuid, same, hash, canonical, ordered, unique,
+  ordinal, PAGE_BYTES, encode } from '../workflow-trace-source/wire.js'
+import { validateVector, pageRange } from '../workflow-trace-source/protocol.js'
+import { verifyCandidate } from './snapshots.js'
+import { verifyGraph, verifyTransfers } from './graph.js'
+import { receiveSource } from './received-source.js'
+import { bundle, exerciseBundle } from './bundle.js'
+import { identical, one } from './facts.js'
+
+function validateManifest(manifest, binding, scope, trust, clock) {
+  const { record, permits, installed } = binding
+  const { entries, vector, snapshotId, root, expiresAt, closureDigest, coverage, participants } = fields(manifest,
+    'wireProfile snapshotId expiresAt root vector closureDigest barrierVectorDigest entries participants coverage policyDigest')
+  const { deliveryId, ...reader } = scope
+  check(uuid(deliveryId) && same(reader,record.reader) && same(root,permits.root) && scope.view === 'FULL' &&
+    manifest.policyDigest === hash(permits) && hash(record) === permits.record)
+  check(manifest.wireProfile === PROFILE && hash(vector) === manifest.barrierVectorDigest)
+  const barrierId = uuid(vector[1])
+  const until = ordinal(expiresAt,1)
+  check(until > BigInt(clock()) && until <= ordinal(record.expiresAt))
+  check(coverage.finality === 'FINAL' && coverage.disclosure === 'FULL' && coverage.obligations === 'SETTLED' &&
+    array(coverage.gaps,0) && coverage.structure === 'VERIFIED' && coverage.attribution === 'VERIFIED' && coverage.content === 'VERIFIED')
+  array(entries,SOURCES.length)
+  const reads = new Map()
+  for (const [i,entry] of entries.entries()) {
+    const { sourceId, seal } = fields(entry,'sourceId manifest seal')
+    check(sourceId === SOURCES[i])
+    const proof = trust.verify(sourceId,'SEAL',seal)
+    const { candidate } = fields(proof,'candidate localProofDigest barrierVectorDigest closureDigest')
+    validateVector(vector,barrierId,root,sourceId,candidate)
+    check(proof.barrierVectorDigest === manifest.barrierVectorDigest && proof.closureDigest === closureDigest &&
+      proof.localProofDigest === hash(candidate) && candidate.body.closed && until <= ordinal(candidate.body.expiresAt))
+    const info = installed[sourceId]
+    const { sourceSnapshotId } = verifyCandidate({ trust, sourceId, barrierId, scope, installed:info,
+      root,mode:'FINAL',now:clock() }, { candidate, manifest:entry.manifest })
+    reads.set(sourceId,receiveSource({ sourceId,sourceSnapshotId,manifest:entry.manifest, root,
+      expiresAt:Number(expiresAt),clock, classes:permits.classifications }))
+  }
+  check(snapshotId === hash([vector,closureDigest,entries.map(e => hash(e.seal))]))
+  array(participants,permits.sessions.length)
+  unique(participants,p => p.turnExecutionId)
+  for (const [i,p] of participants.entries()) {
+    const permitted = permits.sessions[i]
+    check(p.agentId === permitted.agentId && p.sessionId === permitted.sessionId &&
+      p.trajectoryEpoch === permitted.trajectoryEpoch && p.actorPrincipalId === record.agents[i].principalId)
+  }
+  return reads
+}
+
+function verifyIdentities(manifest, sources) {
+  const core = [...sources.core.events.values()]
+  const sessions = [...sources.harness.events.values()]
+  const actual = core.filter(e => e.kind === 'ROUTER' && e.stage === 'RESULT')
+  array(actual,manifest.participants.length)
+  for (const p of manifest.participants) {
+    const row = one(actual,e => e.native.turnExecutionId === p.turnExecutionId)
+    for (const k of ['agentId','nodeVisitId','actorPrincipalId','requestId','attemptId','messageId','trajectoryEpoch','sessionId']) {
+      check(row.native[k] === p[k])
+    }
+    const plan = one(core, e => e.kind === 'EXECUTION' && e.native.attemptId === p.attemptId && e.native.eventType === 'attempt_planned')
+    check(plan.native.generation === p.generation && plan.native.dispatchIntentId === p.dispatchIntentId)
+    const session = sessions.filter(e => e.native.trajectoryEpoch === p.trajectoryEpoch)
+    check(session.length && session.every(e => e.native.agentId === p.agentId && e.native.sessionId === p.sessionId))
+    check(one(session,e => e.kind === 'TOOL' && e.stage === 'INPUT').native.callId === p.callId)
+  }
+}
+
+function advance(installed, manifest) {
+  for (const { sourceId,seal,manifest:source } of manifest.entries) {
+    const digest = hash(seal)
+    installed[sourceId].predecessors = new Map(source.partitions.map(p => [canonical([p.streamId,p.writerEpoch]),digest]))
+  }
+}
+
+export function receiptBody(scope, manifest, manifestDigest, receiptId) {
+  return { wireProfile:PROFILE, receiptId:uuid(receiptId), deliveryId:scope.deliveryId, receiver:scope.recipient,
+    subject:scope.actorPrincipalId,authEpoch:scope.authEpoch,view:'FULL',snapshotId:manifest.snapshotId,manifestDigest,
+    verifiedBytes:manifest.coverage.bytes,verifiedMembers:manifest.coverage.members,EOF:true,expiresAt:manifest.expiresAt }
+}
+
+// A registered installation accepts exactly one closed root revision. Two
+// independent reads may differ in permissions, cursors and seal ancestry.
+// Their verified event sequences (including all original object commitments)
+// and participants must agree. This digest stays inside the receiver.
+export function contentIdentity(manifest) {
+  const streams = manifest.entries.flatMap(({sourceId,manifest:source}) =>
+    source.partitions.map(p => [sourceId,p.streamId,p.writerEpoch,p.firstSeq,p.lastSeq,p.count,p.membersDigest]))
+  return hash([manifest.root,manifest.participants,ordered(streams)])
+}
+
+/** One provisioned process, one protected root, many serial reads. A failed
+ * verification fences the process. No API exists to sign a caller's digest.
+ * The private signing key is generated in the recipient and never returned. */
+export function createRecipient({ binding, trust, signer, clock = Date.now }) {
+  const spent = new Set()
+  let current
+  let previousContent
+  let stopped = false
+  let total = 0
+  const live = () => {
+    trust.assertCurrent()
+    check(!stopped && current && clock() < Number(current.manifest.expiresAt), 'SNAPSHOT_EXPIRED')
+  }
+  function begin(scope,manifest,manifestDigest) {
+    if (current) {
+      live()
+      check(same(current.scope,scope) && current.manifestDigest === manifestDigest)
+      return
+    }
+    const reads = validateManifest(manifest,binding,scope,trust,clock)
+    check(!spent.has(scope.deliveryId) && !spent.has(manifest.snapshotId))
+    spent.add(scope.deliveryId)
+    spent.add(manifest.snapshotId)
+    current = { scope,manifest,manifestDigest,reads }
+    advance(binding.installed,manifest)
+  }
+  function finish(payload) {
+    live()
+    const { manifest,manifestDigest,scope,reads } = current
+    identical(payload,{snapshotId:manifest.snapshotId,manifestDigest,EOF:true})
+    const sources = Object.fromEntries(SOURCES.map(id => [id,reads.get(id).finish()]))
+    const cut = { root:manifest.root, sources, trust,clock }
+    const {nodes,edges} = verifyGraph(cut)
+    const handoffs = verifyTransfers(cut,nodes)
+    check(String(edges.length) === manifest.coverage.edges && String(handoffs.length) === manifest.coverage.handoffs)
+    const digest = hash([manifest.barrierVectorDigest,manifest.entries.map(e => hash(e.manifest)),ordered(edges)])
+    check(digest === manifest.closureDigest,'DIGEST_MISMATCH')
+    verifyIdentities(manifest,sources)
+    const counts = exerciseBundle(bundle(manifest,sources,live))
+    const identity = contentIdentity(manifest)
+    check(!previousContent || previousContent === identity, 'DIGEST_MISMATCH')
+    live()
+    const receipt = signer.sign(receiptBody(scope,manifest,manifestDigest,randomUUID()))
+    live()
+    previousContent = identity
+    current = undefined
+    total = 0
+    return { receipt,counts }
+  }
+  function accept(envelope) {
+    check(!stopped)
+    try {
+      const { scope, releaseId, range, snapshotId, manifestDigest, payload, cursor } =
+        fields(envelope,'scope releaseId range snapshotId manifestDigest payload cursor')
+      check(!spent.has(uuid(releaseId)) && encode(payload).length <= PAGE_BYTES)
+      spent.add(releaseId)
+      total += encode(payload).length
+      check(total <= 512 * 1024 * 1024,'RESOURCE_LIMIT')
+      if (typeof range.partition === 'string') {
+        check(cursor === null && range.itemCount === '1' && range.firstOrdinal === '0' && range.pageDigest === hash(payload))
+        if (range.partition === 'manifest') {
+          check(hash(payload) === manifestDigest && payload.snapshotId === snapshotId)
+          begin(scope,payload,manifestDigest)
+        } else check(range.partition === 'finished')
+      }
+      live()
+      check(same(scope,current.scope) && current.manifestDigest === manifestDigest && current.manifest.snapshotId === snapshotId)
+      if (range.partition === 'finished') return finish(payload)
+      if (range.partition !== 'manifest') {
+        const sourceId = range.partition[1]
+        check(SOURCES.includes(sourceId) && same(pageRange(sourceId,payload),range))
+        current.reads.get(sourceId).page(string(cursor),payload)
+      }
+      live()
+      return { accepted:releaseId }
+    } catch (error) {
+      stopped = true
+      current = undefined
+      throw error
+    }
+  }
+  return Object.freeze({accept,stop() { stopped = true; current = undefined }})
+}
