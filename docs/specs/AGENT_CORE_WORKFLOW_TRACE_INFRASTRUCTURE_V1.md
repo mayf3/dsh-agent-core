@@ -1,6 +1,12 @@
 ---
 spec_id: AGENT_CORE_WORKFLOW_TRACE_INFRASTRUCTURE_V1
-status: proposed
+status: accepted
+accepted_by: "Codex Root as expressly delegated maintainer for Workflow Trace"
+accepted_at: "2026-12-26T01:54:36.251963+00:00"
+accepted_proposal_head: 1da66f18db371108d4cf145f70c5123b6057e4bf
+independent_review_sha256: 0f25da5432c93d60f6f955ceb4b74b2465e0994f8a407c49dcfe60f76474c41a
+acceptance_base: d2d47a87ab2cf87e84dcbe107cfce29ff5c46bc4
+acceptance_scope: "Effective upon merger to main. Only contracts within this document's authority. No production apply, new live grants or private-history access."
 spec_kind: program
 authority_level: governing_spec
 implementation_authority: none
@@ -507,7 +513,7 @@ EMERGENCY_CONTAINMENT = 撤销访问、冻结受影响快照、隔离错误来�
 SPEC_GOVERNANCE_MODE = AUTHOR
 AUTHORITY_ACTION = NEW
 SPEC_ID = AGENT_CORE_WORKFLOW_TRACE_INFRASTRUCTURE_V1
-STATUS = proposed
+STATUS = accepted
 IMPLEMENTATION_AUTHORITY = none
 PRIMARY_PARENT_AUTHORITY = AGENT_CORE_PRODUCT_ARCHITECTURE_V1
 EXTERNAL_AUTHORITIES = frontmatter.external_authorities / §3
@@ -518,9 +524,9 @@ OPEN_OWNER_DECISIONS = NONE
 NORMATIVE_TBD = NONE
 UNRESOLVED_AUTHORITY_CONFLICT = NONE
 PARTIAL_SUPERSESSION = NONE
-READY_TO_MARK_ACCEPTED = NO
+READY_TO_MARK_ACCEPTED = YES
 CONTRACT_COUNT = 16
 CONTRACTS_WITH_ACCEPTANCE = 16
 AUTHORING_READY_FOR_REVIEW = YES
-NEXT_ACTION = REVIEW
+NEXT_ACTION = RE_PREFLIGHT
 ```

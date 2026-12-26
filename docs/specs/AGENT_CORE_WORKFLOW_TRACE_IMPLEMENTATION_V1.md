@@ -1,6 +1,12 @@
 ---
 spec_id: AGENT_CORE_WORKFLOW_TRACE_IMPLEMENTATION_V1
-status: proposed
+status: accepted
+accepted_by: "Codex Root as expressly delegated maintainer for Workflow Trace"
+accepted_at: "2026-12-26T01:54:36.251963+00:00"
+accepted_proposal_head: 1da66f18db371108d4cf145f70c5123b6057e4bf
+independent_review_sha256: 0f25da5432c93d60f6f955ceb4b74b2465e0994f8a407c49dcfe60f76474c41a
+acceptance_base: d2d47a87ab2cf87e84dcbe107cfce29ff5c46bc4
+acceptance_scope: "Effective upon merger to main. Only contracts within this document's authority. No production apply, new live grants or private-history access."
 spec_kind: implementation
 authority_level: governing_spec
 implementation_authority: contracts
@@ -295,7 +301,7 @@ complete = FULL requested AND sourceOK AND viewOK AND FINAL
 SPEC_GOVERNANCE_MODE = AUTHOR
 AUTHORITY_ACTION = NEW
 SPEC_ID = AGENT_CORE_WORKFLOW_TRACE_IMPLEMENTATION_V1
-STATUS = proposed
+STATUS = accepted
 IMPLEMENTATION_AUTHORITY = contracts (only after acceptance, §3 and §12)
 PRIMARY_PARENT_AUTHORITY = AGENT_CORE_PRODUCT_ARCHITECTURE_V1
 EXTERNAL_AUTHORITIES = frontmatter / §3
@@ -309,6 +315,6 @@ PARTIAL_SUPERSESSION = NONE
 CONTRACT_COUNT = 10
 CONTRACTS_WITH_ACCEPTANCE = 10
 AUTHORING_READY_FOR_REVIEW = YES
-READY_TO_MARK_ACCEPTED = NO
-NEXT_ACTION = REVIEW
+READY_TO_MARK_ACCEPTED = YES
+NEXT_ACTION = RE_PREFLIGHT
 ```
