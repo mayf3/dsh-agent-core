@@ -30,6 +30,17 @@ supplied after authority and handoff validation. These are model assumptions
 to check separately against the runner and Svc. The proofs do not establish
 HTTP behavior, future handoff progress, delivery, signature or completion.
 
+## Final write boundary (CTR-OF-006)
+
+A valid proposal alone does not start a command. The single-use permission in
+`DecisionAdmission.lean` checks the case deadline and original round end
+after persisting intent and again after the last authority lookup. Both
+samples must be strictly before both limits. Cancellation closes unused
+permission even when the host later becomes ready. Once the writer starts,
+an uncertain result can only lead to reconciliation by the original key.
+These statements assume the checks bracket the actual invocation and do not
+prove that the runtime takes the samples at those points.
+
 ## Executable comparison
 
 The verifier requires Node.js 26 (the existing formal CI version). It runs a

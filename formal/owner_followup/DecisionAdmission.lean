@@ -175,4 +175,93 @@ theorem ack_or_unknown_needs_reconciliation (ref : CaseRef) (r : Option Responsi
     observe ref r .unknown = .reconcileOriginal := by
   exact ⟨rfl, rfl⟩
 
+/- CTR-OF-006: an approved write is not yet started. The next two clock
+   samples are taken after persistence and after the final authority check.
+   The round end is fixed when the runner starts, never renewed per call. -/
+structure Limits where
+  caseEnd : Nat
+  start : Nat
+  budget : Nat
+  deriving Repr
+
+def roundEnd (l : Limits) : Nat := l.start + min l.budget 300000
+
+def beforeBoth (l : Limits) (now : Nat) : Bool :=
+  decide (now < l.caseEnd ∧ now < roundEnd l)
+
+/-- One local permission attached to the durable write intent. Only the
+transition from armed to started calls the actual writer. -/
+inductive Permit where
+  | armed
+  | stopped
+  | started
+  deriving DecidableEq, Repr
+
+def expire : Permit → Permit
+  | .armed => .stopped
+  | state => state
+
+def checkAfterStore (l : Limits) (now : Nat) : Permit :=
+  if beforeBoth l now then .armed else .stopped
+
+def launch (state : Permit) (l : Limits) (now : Nat) (authorized : Bool) : Permit × Bool :=
+  if state = .armed ∧ authorized ∧ beforeBoth l now then (.started, true)
+  else (expire state, false)
+
+def send (l : Limits) (stored ready : Nat) (authorized cancelled : Bool) : Permit × Bool :=
+  let p := checkAfterStore l stored
+  launch (if cancelled then expire p else p) l ready authorized
+
+theorem send_exact (l : Limits) (stored ready : Nat) (authorized cancelled : Bool) :
+    (send l stored ready authorized cancelled).2 = true ↔
+      stored < l.caseEnd ∧ stored < roundEnd l ∧
+      ready < l.caseEnd ∧ ready < roundEnd l ∧
+      authorized = true ∧ cancelled = false := by
+  by_cases hs : stored < l.caseEnd ∧ stored < roundEnd l <;>
+    by_cases hr : ready < l.caseEnd ∧ ready < roundEnd l <;>
+    cases cancelled <;> cases authorized <;>
+    simp [send, checkAfterStore, launch, expire, beforeBoth, hs, hr] <;> omega
+
+theorem no_late_send (l : Limits) (stored ready : Nat) (authorized cancelled : Bool)
+    (late : l.caseEnd ≤ stored ∨ roundEnd l ≤ stored ∨
+            l.caseEnd ≤ ready ∨ roundEnd l ≤ ready) :
+    send l stored ready authorized cancelled = (.stopped, false) := by
+  by_cases hs : stored < l.caseEnd ∧ stored < roundEnd l
+  · have hr : ¬ (ready < l.caseEnd ∧ ready < roundEnd l) := by omega
+    cases cancelled <;> simp [send, checkAfterStore, launch, expire, beforeBoth, hs, hr]
+  · cases cancelled <;> simp [send, checkAfterStore, launch, expire, beforeBoth, hs]
+
+theorem round_maximum (l : Limits) (stored ready : Nat) (authorized cancelled : Bool)
+    (sent : (send l stored ready authorized cancelled).2 = true) :
+    ready < l.start + 300000 := by
+  have h := ((send_exact l stored ready authorized cancelled).mp sent).2.2.2.1
+  unfold roundEnd at h
+  omega
+
+theorem cannot_start_after_cancellation (state : Permit) (l : Limits) (now : Nat)
+    (authorized : Bool) :
+    (launch (expire state) l now authorized).2 = false := by
+  cases state <;> simp [expire, launch]
+
+theorem once_started_never_reissued_or_marked_unsent (l : Limits) (now : Nat)
+    (authorized : Bool) :
+    launch (expire .started) l now authorized = (.started, false) := by
+  simp [expire, launch]
+
+/-- On timeout, distinguish definite non-invocation from an uncertain
+operation. The original responsibility and intent are never replaced. -/
+def timeoutResult (ref : CaseRef) (r : Option Responsibility) (p : Permit) : Result :=
+  match expire p with
+  | .started => observe ref r .unknown
+  | _ => observe ref r .withheld
+
+theorem timeout_before_call_preserves_owner (ref : CaseRef) (r : Option Responsibility)
+    (p : Permit) (notStarted : p ≠ .started) :
+    timeoutResult ref r p = retain ref r := by
+  cases p <;> simp_all [timeoutResult, expire, observe]
+
+theorem timeout_after_call_only_reconciles (ref : CaseRef) (r : Option Responsibility) :
+    timeoutResult ref r .started = .reconcileOriginal := by
+  rfl
+
 end OwnerDecision
