@@ -73,7 +73,7 @@ for (const session of view.sessions()) {
 |---|---|---|
 | mayf3/auth-service | `dc25846d9093e848b664707a1a21109fa96759f9` | `npm ci --ignore-scripts --no-audit --no-fund && ./node_modules/.bin/prisma generate && npm run contract:v1:prepare` |
 | mayf3/svc-workflow | `70c5afee41e5f4144ebff4def92a4cfd4e1e1542` | 在运行目录内执行 `cargo build --locked --features wti-isolated --bin wti-svc-isolated`。迁移目录随构建固定 |
-| mayf3/deepseek-harness | `e006e6ba78a937f76b66cfcc4ab15c350715c99d` | `pnpm install --frozen-lockfile --ignore-scripts && pnpm run build:lib:host && node scripts/workflow-trace/build.mjs` |
+| mayf3/deepseek-harness | `29f45b4c8dae976c0b5d18d812724c87eab15643` | `pnpm install --frozen-lockfile --ignore-scripts && pnpm run build:lib:host && node scripts/workflow-trace/build.mjs` |
 | mayf3/dsh-agent-core | 含本目录的已审源码 | `pnpm install --frozen-lockfile`，在该隔离副本中连到同一 Harness 的 tools 和 llm 模块 |
 
 在 Core 根目录运行。前三个目录为对应仓库的绝对路径。三个 SHA256 值须来自受信构建和模型清册。预检核对伙伴 Git 树、安装路径和制品，启动前及清理前复核四个工作树。没有授权使用的模型或审核过的构建时不要运行。禁止把现有账户、服务地址、工作流或数据目录传入。
