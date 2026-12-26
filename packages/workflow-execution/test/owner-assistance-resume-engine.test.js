@@ -6,7 +6,7 @@ import { expectedIdentity } from '../test-support/observation-identity.js'
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -412,5 +412,47 @@ test('managed per-Visit cap cannot use the legacy Owner-resume exemption', async
     assert.equal(fixture.calls.delivers.length, 0)
     assert.equal(fixture.ledger.get(VISIT).attemptId, prior.attemptId)
     assert.equal(fixture.ledger.get(VISIT).generation, 3)
+  } finally { fixture.cleanup() }
+})
+
+test('the same visit keeps every consumed case across intervening resumes and replay', async () => {
+  const a = ownerEvidence().assistanceCaseId
+  const b = '6d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e78'
+  const c = '6d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e79'
+  let proof
+  const fixture = makeDeps({
+    turnState: () => 'settled',
+    detailBody: () => ({ ok: true, body: { visibility: 'full', detail: {
+      instance: { workflow_state_version: proof.workflowStateVersion }, current_node_visit_id: VISIT,
+    } } }),
+    resumeEvidence: () => ({ ok: true, evidence: proof }),
+  })
+  const { ledger, engine, calls } = fixture
+  const poll = async (assistanceCaseId, version) => {
+    proof = { ...ownerEvidence(version), assistanceCaseId,
+      requestEventSequence: version - 1, resolutionEventSequence: version }
+    return (await engine.pollOnce()).admissions[0].action
+  }
+  try {
+    await seedRunEndedPredecessor(ledger)
+    for (const [id, version] of [[a, 3], [b, 5]]) {
+      assert.equal(await poll(id, version), 'admitted')
+      await ledger.recordReconciled({
+        ...expectedIdentity(ledger.get(VISIT)), nodeVisitId: VISIT, expectedPhase: 'run_delivered',
+        verdict: 'NEEDS_REVIEW', judgment: 'run_ended_no_submission', reason: 'no submission',
+      })
+    }
+    ledger.load()
+    const bytes = readFileSync(ledger.eventsFile)
+    // Even inconsistent evidence presenting a new event pair for A cannot reuse its ID.
+    assert.equal(await poll(a.toUpperCase(), 7), 'pre_plan_unavailable')
+    assert.deepEqual(readFileSync(ledger.eventsFile), bytes)
+    assert.equal(calls.delivers.length, 2)
+    assert.deepEqual(ledger.get(VISIT).consumedAssistanceCaseIds, [a, b])
+    assert.equal(await poll(c, 7), 'admitted')
+    ledger.load()
+    assert.equal(ledger.get(VISIT).generation, 4)
+    assert.deepEqual(ledger.get(VISIT).consumedAssistanceCaseIds, [a, b, c])
+    assert.equal(calls.delivers.length, 3)
   } finally { fixture.cleanup() }
 })
