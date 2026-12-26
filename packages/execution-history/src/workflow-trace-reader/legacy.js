@@ -1,5 +1,59 @@
 import { queryExecutionTrace } from '../index.js'
+import { DEFAULT_CAPS } from '../correlate/context.js'
 import { check, fields, uuid, string, TraceError } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
+
+const TIMELINE_LIMIT = 2000
+const SUBMISSION_LIMIT = 50
+
+// Svc returns a TimeUuidCursor anchored at the page's last visible item.
+function hasContinuation(page) {
+  const names = ['next_cursor','nextCursor'].filter(k => Object.hasOwn(page,k))
+  check(names.length === 1 && page.items.length <= SUBMISSION_LIMIT)
+  const next = page[names[0]]
+  if (next === null) return false
+  const last = page.items.at(-1)
+  const snake = names[0] === 'next_cursor'
+  const time = snake ? 'created_at' : 'createdAt'
+  const stamp = string(next[time])
+  check(page.items.length === SUBMISSION_LIMIT && uuid(next.id) === last[snake ? 'submission_id' : 'submissionId'] &&
+    stamp === last[time] && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$/.test(stamp) &&
+    Number.isFinite(Date.parse(stamp)) && new Date(stamp).toISOString().slice(0,19) === stamp.slice(0,19))
+  return true
+}
+
+// The old loader asks for a single 50-item submissions page and at most
+// 2,000 timeline events. These are alert thresholds, never stop conditions.
+// Use only the self projection. Do not enumerate hidden journals or request
+// more pages from a service on behalf of the caller.
+function projectionBounds(gaps) {
+  let sessions = 0
+  let events = 0
+  let submissions = 0
+  function observe(entry) {
+    if (entry.source === 'session_journal' && entry.kind === 'session_view') sessions++
+    if (entry.source === 'svc_timeline') events++
+    if (entry.source !== 'svc_submissions' || entry.kind !== 'svc_submissions') return
+    const page = entry.data
+    if (!Array.isArray(page?.items)) {
+      gaps.add('SOURCE_UNAVAILABLE')
+      return
+    }
+    submissions += page.items.length
+    // A positive continuation is evidence of an unread page. Missing or
+    // invalid cursor metadata cannot prove either the end or another page.
+    try {
+      if (hasContinuation(page)) gaps.add('TRUNCATED')
+    } catch { gaps.add('SOURCE_UNAVAILABLE') }
+  }
+  function reached() {
+    const limits = []
+    if (sessions >= DEFAULT_CAPS.maxSessionsPerQuery) limits.push('SESSION_VIEWS')
+    if (submissions >= SUBMISSION_LIMIT) limits.push('SUBMISSIONS')
+    if (events >= TIMELINE_LIMIT) limits.push('TIMELINE_EVENTS')
+    return limits
+  }
+  return {observe,reached}
+}
 
 /**
  * Collect only a same-viewer legacy projection for the guarded reader. The installed
@@ -18,6 +72,7 @@ export function legacyHistory({ agentId, paths, svcRequest, authorize, query = q
     const seen = new Set()
     const observations = []
     const gaps = new Set(['LEGACY_UNSEALED'])
+    const bounds = projectionBounds(gaps)
     const allowed = async () => check(await authorize({ agentId, workflowInstanceId: id }) === true, 'NOT_FOUND_OR_DENIED')
     do {
       await allowed()
@@ -32,11 +87,14 @@ export function legacyHistory({ agentId, paths, svcRequest, authorize, query = q
       reportId ??= string(page.reportId)
       expected ??= page.totalRecords
       check(reportId === page.reportId && Number.isSafeInteger(expected) && page.totalRecords === expected, 'CUT_UNSTABLE')
-      if (page.gaps?.length || page.readBoundary?.sources?.some(row => row.status !== 'OK' || row.skippedLines)) {
+      if (page.summary?.fiveDimensions?.evidenceIntegrity?.verdict === 'PARTIAL' ||
+        page.gaps?.length || page.readBoundary?.sources?.some(row => row.status !== 'OK' || row.skippedLines)) {
         gaps.add('SOURCE_UNAVAILABLE')
       }
+      if (page.gaps?.some(gap => gap?.code === 'TRUNCATED')) gaps.add('TRUNCATED')
       for (const entry of page.timeline) {
         check(entry.atMs === null || Number.isSafeInteger(entry.atMs))
+        bounds.observe(entry)
         observations.push({ atMs: entry.atMs, source: string(entry.source), kind: string(entry.kind) })
       }
       cursor = page.nextCursor
@@ -50,7 +108,7 @@ export function legacyHistory({ agentId, paths, svcRequest, authorize, query = q
     return {
       observations,
       coverage: { mode: 'BEST_EFFORT', denominatorKnown: false, complete: false,
-        verifiedThroughCut: false, gaps: [...gaps], businessOutcome: 'UNKNOWN' },
+        verifiedThroughCut: false, gaps: [...gaps], limitsReached: bounds.reached(), businessOutcome: 'UNKNOWN' },
     }
   }
 }

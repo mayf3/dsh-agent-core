@@ -54,6 +54,14 @@ for (const session of view.sessions()) {
 - 旧 EH 只读投影始终保持 BEST_EFFORT。受保护入口没有历史回填、隐式降级、用户入口或导出。多代会话、共享或混合会话、子工作流、恢复代次、任意工具和其他提供方需要分别准入。此例不证明这些路径、线上投递或规模目标。
 
 
+## 旧历史的边界
+
+独立的 [legacyHistory](../../packages/execution-history/src/workflow-trace-reader/legacy.js) 仅汇总原 self 权限可见的执行历史投影。它逐页核对原报告 ID、根和查看者，只返回时间、来源、类别及覆盖提示。受保护入口不会自动切换到这里。
+
+- `LEGACY_UNSEALED` 始终存在。历史材料缺少创建时的保护证据，`complete` 一律为 false，活动索引、归档和全部参与者范围未经证明。
+- `limitsReached` 列出已返回内容触及的旧窗口，包括 12 个会话视图、50 条提交、2,000 条时间线事件。到达上限不能证明还有下一项。没有提示也不能证明全量。
+- `TRUNCATED` 保留旧报告的明确截断，或表示提交页给出了未读取的后续游标。`SOURCE_UNAVAILABLE` 包括旧报告的缺口、完整性 PARTIAL 和缺少可用的提交分页元数据。提示中不含文件名、游标或正文。
+
 ## 在独立的本机环境复现
 
 使用没有业务数据的新检出目录。此运行器需要非 root 的 macOS、sandbox-exec、Node 26.7.0、pnpm 11.7.0、PostgreSQL 16、OpenSSL、Rust 工具链和可离线运行的 llama-server。本次采用 llama.cpp 10210、Qwen2.5 3B Instruct 的本地 GGUF 权重，以及 Harness 的 deepseek-official 兼容适配器。推理在本机 Unix socket 上运行。测试代理按所选场景返回受控 503，正常请求才进入推理。全程使用合成工作流、临时 TLS、真实数据库和临时客户。非 WTI 的 Forum 和执行唤醒使用受管隔离 HTTPS 接收方，不代表外部业务完成。
