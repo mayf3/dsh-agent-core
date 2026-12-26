@@ -33,7 +33,8 @@ export function preflight() {
     'UNCLEAN_ENVIRONMENT')
   check(process.env.PATH === cleanPath)
   const scenario = values.case ?? 'joint'
-  check(['joint','cutoff','lost','corrupt','no-retry','all-retries','source-exit','receiver-exit','exhausted'].includes(scenario))
+  check(['joint','cutoff','lost','corrupt','no-retry','all-retries','source-exit','receiver-exit',
+    'exhausted','after-commit'].includes(scenario))
   const dirs = {core:coreRoot}
   for (const k of Object.keys(trees)) dirs[k] = realpathSync(string(values[k]))
   check(new Set(Object.values(dirs)).size === 4)
@@ -50,7 +51,8 @@ export function preflight() {
   check(hashBytes(readFileSync(join(dirs.svc,'target/debug/wti-svc-isolated'))) === svcDigest &&
     hashBytes(readFileSync(executable)) === runtimeDigest, 'UNPAIRED_BUILD')
   const model = { executable, weights:realpathSync(string(values.weights)),weightsDigest:digest(values['weights-sha']),
-    exhaust:scenario === 'exhausted',
-    failures:scenario === 'no-retry' ? [] : scenario === 'all-retries' ? [1,2,3,4] : [1] }
+    exhaust:['exhausted','after-commit'].includes(scenario),
+    failures:scenario === 'no-retry' ? [] : scenario === 'all-retries' ? [1,2,3,4] :
+      scenario === 'after-commit' ? [4] : [1] }
   return { dirs,scenario,model,svcDigest,runtimeDigest,provenance }
 }

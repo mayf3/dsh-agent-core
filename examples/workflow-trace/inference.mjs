@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { request } from 'node:http'
 import { setTimeout as delay } from 'node:timers/promises'
 import { serveTLS, launch, deadline } from './lab.mjs'
+import { schedule,replyClass } from './fault-evidence.mjs'
 import { check, hashBytes } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
 
 async function fileDigest(path) {
@@ -41,10 +42,10 @@ function local(socketPath, body) {
   })
 }
 
-export async function startInference({ lab, weights, weightsDigest, executable, model = 'wti-local-qwen', failures = [1], exhaust = false }) {
-  check(Array.isArray(failures) && new Set(failures).size === failures.length &&
-    failures.every(n => Number.isSafeInteger(n) && n >= 1 && n <= 4))
-  const attempts = exhaust ? [503,503] : [1,2,3,4].flatMap(step => failures.includes(step) ? [503,200] : [200])
+export async function startInference({ lab, weights, weightsDigest, executable, model = 'wti-local-qwen',
+  failures = [1], exhaust = false, beforeExhaustion }) {
+  const attempts = schedule(failures,exhaust)
+  const replies = []
   check(await fileDigest(weights) === weightsDigest, 'UNFENCED_ROUTE')
   const runtimeDigest = await fileDigest(executable)
   const socket = join(lab.dir, 'inference.sock')
@@ -99,11 +100,13 @@ export async function startInference({ lab, weights, weightsDigest, executable, 
       const row = { request: hashBytes(body), inputLength: String(body.length) }
       calls.push(row)
       const fault = attempts[calls.length - 1] === 503
+      if (exhaust && calls.length === attempts.length - 1 && beforeExhaustion) await beforeExhaustion()
       permit()
       const { data, type, status } = fault
         ? { status: 503, type: 'application/json', data: Buffer.from('{"error":{"message":"retry once"}}') }
         : await local(socket, body)
       check(fault || (status === 200 && type.startsWith('text/event-stream')), 'MODEL_REPLY')
+      replies.push(fault ? 'FAULT_503' : replyClass(doc,data))
       Object.assign(row, { response: hashBytes(data), outputLength: String(data.length), status: String(status) })
       res.writeHead(status, { 'Content-Type': type, 'Content-Length': data.length })
       res.end(data)
@@ -118,6 +121,7 @@ export async function startInference({ lab, weights, weightsDigest, executable, 
       permit = checkStart
     },
     observe() { return { calls: structuredClone(calls), failed, busy } },
+    diagnostics() { return {requests:calls.length,replies:[...replies],failed,busy} },
     async drain() {
       check(alive() && !busy && !failed && calls.length === attempts.length)
       await stop()
