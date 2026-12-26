@@ -72,7 +72,7 @@ for (const session of view.sessions()) {
 | 输入 | 固定版本 | 构建 |
 |---|---|---|
 | mayf3/auth-service | `dc25846d9093e848b664707a1a21109fa96759f9` | `npm ci --ignore-scripts --no-audit --no-fund && ./node_modules/.bin/prisma generate && npm run contract:v1:prepare` |
-| mayf3/svc-workflow | `9ae1b7a333b614a0824449cf566dadff0b6c0481` | 在运行目录内执行 `cargo build --locked --features wti-isolated --bin wti-svc-isolated`。迁移目录随构建固定 |
+| mayf3/svc-workflow | `70c5afee41e5f4144ebff4def92a4cfd4e1e1542` | 在运行目录内执行 `cargo build --locked --features wti-isolated --bin wti-svc-isolated`。迁移目录随构建固定 |
 | mayf3/deepseek-harness | `e006e6ba78a937f76b66cfcc4ab15c350715c99d` | `pnpm install --frozen-lockfile --ignore-scripts && pnpm run build:lib:host && node scripts/workflow-trace/build.mjs` |
 | mayf3/dsh-agent-core | 含本目录的已审源码 | `pnpm install --frozen-lockfile`，在该隔离副本中连到同一 Harness 的 tools 和 llm 模块 |
 
@@ -101,6 +101,10 @@ env -i PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin LANG=
 | continuation | 首个 Agent 的第一轮结束且未提交。等待 WEC 默认的 60 秒，复查后按同一 Visit 续办。两场会话、三次尝试、七次物理模型请求、两次工具和两次提交，双签并验证撤权 |
 | continuation-fast | 相同路径使用 1500 毫秒测试等待，独立记录实测间隔 |
 | continuation-lost | 短等待续办，验证无首轮、错序、错归属、缺失账本前缀等反例，并在丢页后拒绝签收 |
+| transport | 第一个办理工具提交前模拟拒绝一次。Broker 原策略再发，原处理器提交成功，两次工具共五条实际发送 |
+| transport-lost | 同一次真实工具重发，另验传输错配和末页丢失 |
+| continuation-transport | 实等 60 秒续办，叠加工具重发。一次读取覆盖两场会话、三次执行、七次模型请求、两次工具、五次下游发送 |
+| continuation-transport-lost | 短间隔续办叠加重发，做传输错配、漏代和缺页反例 |
 | cutoff | 第四次三源保留期间停发，已确认三次，第四次中止，不出回执，验证撤销 |
 | lost | 重读同一页后丢末页。接收器拒绝，交付未确认，不能宣称完整或撤权成功 |
 | source-exit | 目录交付后退出 Harness，已缓存正文不得继续流出 |
@@ -111,9 +115,11 @@ env -i PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin LANG=
 
 续办由 WEC 的 `reconcileOnce` 和 `pollOnce` 决定。工具提交前先核查 Svc 的命令、事件、提交、实际查询增量及 Core 账本前缀。复用同一个原生 `main`，第二轮带入第一轮用户消息和答复。校验新代次、请求、消息、执行标识和新的带签名交接，以及原生序列、两轮模型重试和每次输入输出。`witness.attemptHistory` 为各次实际请求的无正文投影，不构成完整性判定。测试不改时钟、不写入合成账本。
 
-`lost`、`continuation-lost` 和 `corrupt` 还会分别改动独立核验材料，逐项确认闭包无法成立。已进入读取阶段的用例均从磁盘复查放行记录和进度文件，`auditProof` 记录核对结果。正常用例的 `directoryMs` 是第二次获取从 open 到首轮 inspect 的本机耗时。首屏和整包耗时分别记录。它们是合成单实例样本，无法代替 [Program 的负载验收](../../docs/specs/AGENT_CORE_WORKFLOW_TRACE_INFRASTRUCTURE_V1.md)。
+传输层的测试配置只从已登记的私有安装进入。Svc 完成原身份和签名检查、预留和正文落盘后，在第一次业务流转进入处理器之前给出固定合成 401。Broker 使用原生策略重新取票和重发。Svc 在事务内由原生回执核对两次幂等键绑定、首发零消费零写入和唯一成功。来源、Core 及接收器核对两份不同的启动和调用记录、同一操作、同一输入、原始两份响应和前次回执到下次发送的顺序。首个工具的 `transports()` 依次为预读 404、合成拒绝 401、提交 200，第二个为 404、200。此实验未触发真实令牌过期，不开放其他重试或额外工具。
 
-`after-commit` 在发出第一次故障响应前调用 Svc 内域核对，停发后再次读取。同一实例的命令、事件、提交、请求、响应和检查点必须一致。核对不排空通知，不补发工具，也不把业务提交算作会话签收。若在预定检查点之前中断，`accepted` 为 false。此时 `failure.observation` 仅包含合成推理请求数、响应分类和网关状态。分类来自应用层响应与本次指令的比对，不代表 Harness 拒绝原因，不作为签收依据。
+所有丢页用例及 `corrupt` 还会分别改动独立核验材料，逐项确认闭包无法成立。已进入读取阶段的用例均从磁盘复查放行记录和进度文件，`auditProof` 记录核对结果。正常用例的 `directoryMs` 是第二次获取从 open 到首轮 inspect 的本机耗时。首屏和整包耗时分别记录。它们是合成单实例样本，无法代替 [Program 的负载验收](../../docs/specs/AGENT_CORE_WORKFLOW_TRACE_INFRASTRUCTURE_V1.md)。
+
+`after-commit` 在发出第一次故障响应前调用 Svc 内域核对，停发后再次读取。同一实例的命令、事件、提交、请求、响应和检查点必须一致。核对不排空通知，不补发工具，也不把业务提交算作会话签收。若在预定检查点之前中断，`accepted` 为 false。此时 `failure.observation` 仅包含合成推理请求数、响应分类、网关状态和停止后可观察的 Core 前缀计数。前缀不可读返回 null。分类在已知合成指令下细分字段集合、操作、实例、流转、版本、提交和多项差异，禁止记录原值。分类来自应用层响应与本次指令的比对，不代表 Harness 拒绝原因，不作为签收依据。
 
 ## 停用与边界
 

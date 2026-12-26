@@ -9,7 +9,7 @@ import { admit, authorize } from './install.mjs'
 import { runWorkflow } from './execution.mjs'
 import { corruption, denied, invalidSelectors } from './drills.mjs'
 import { revoke } from './revocation.mjs'
-import { verifyEffectWindow } from './fault-evidence.mjs'
+import { observedPrefix, verifyEffectWindow } from './fault-evidence.mjs'
 import { attemptHistory } from './continuation.mjs'
 import { transportEvidence } from './transport.mjs'
 
@@ -71,7 +71,7 @@ export async function joint(lab,opts,step,observeFailure = () => {}) {
     run = await runWorkflow(args)
   } catch (error) {
     core.authority.stop()
-    observeFailure(model.diagnostics())
+    observeFailure({...model.diagnostics(),observedPrefix:observedPrefix(core)})
     throw error
   }
   const workflowInstanceId = run.root[2]
