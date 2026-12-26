@@ -166,12 +166,15 @@ async function capturePartition(source, partition, clock) {
       verifyMemberOrder(raw, entries.length, entries.at(-1)?.[0], partition)
       const key = canonical(raw.eventKey)
       check(!source.events.has(key))
-      entries.push([raw.eventKey, hash(raw)])
+      const memberDigest = hash(raw)
+      entries.push([raw.eventKey,memberDigest])
       const objects = []
       for (const [index, object] of array(raw.objects).entries()) {
         objects.push(await captureObject(source, object, { id, row, index }, clock))
       }
-      source.events.set(key, { ...raw, objects })
+      const record = { ...raw, objects }
+      source.memberProofs.set(key,{memberDigest,recordDigest:hash(record)})
+      source.events.set(key, record)
     }
   }
   verifyMembers(entries, partition)
@@ -193,7 +196,7 @@ export async function openSources({ workflowInstanceId, scope, trust, installed,
     root = state.actual
     const source = {
       ...opened, ...state, installed: config, store, sourceId, request, root,
-      events: new Map(), pages: [], objects: new Map(), verifiedBytes: 0n,
+      events: new Map(), memberProofs: new Map(), pages: [], objects: new Map(), verifiedBytes: 0n,
     }
     for (const partition of source.manifest.partitions) await capturePartition(source, partition, clock)
     check(clock() < source.expiresAt, 'SNAPSHOT_EXPIRED')

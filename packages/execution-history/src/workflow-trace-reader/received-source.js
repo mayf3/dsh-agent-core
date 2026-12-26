@@ -8,6 +8,7 @@ import { objectKey, objectVerifier } from './content.js'
 
 export function receiveSource({ sourceId, manifest, sourceSnapshotId, root, expiresAt, clock, classes }) {
   const events = new Map()
+  const memberProofs = new Map()
   const objects = new Map()
   const partitions = new Map()
   const used = new Set()
@@ -62,10 +63,13 @@ export function receiveSource({ sourceId, manifest, sourceSnapshotId, root, expi
         fields(raw,'eventKey root kind stage native parents handoff objects')
         check(raw.eventKey[0] === sourceId && same(raw.root,root) && producer.allowedFactKinds.includes(raw.kind))
         verifyMemberOrder(raw,entries.length,entries.at(-1)?.[0],p)
-        entries.push([raw.eventKey,hash(raw)])
         const key = canonical(raw.eventKey)
+        const memberDigest = hash(raw)
+        entries.push([raw.eventKey,memberDigest])
         check(!events.has(key))
-        events.set(key,{...raw,objects:array(raw.objects).map(capture)})
+        const record = {...raw,objects:array(raw.objects).map(capture)}
+        memberProofs.set(key,{memberDigest,recordDigest:hash(record)})
+        events.set(key,record)
       }
       if (last) verifyMembers(entries,p)
       else check(BigInt(entries.length) < ordinal(p.count),'INTERRUPTED')
@@ -97,7 +101,7 @@ export function receiveSource({ sourceId, manifest, sourceSnapshotId, root, expi
     check(!complete && clock() < expiresAt && [...partitions.values()].every(p => p.cursor === null),'INTERRUPTED')
     check([...objects.values()].every(v => v.finished),'INTERRUPTED')
     complete = true
-    return { events, objects, verifiedBytes, manifest }
+    return { events, memberProofs, objects, verifiedBytes, manifest }
   }
   return Object.freeze({ page,finish })
 }

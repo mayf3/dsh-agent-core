@@ -75,6 +75,25 @@ for (const session of view.sessions()) {
 - 旧 EH 只读投影始终保持 BEST_EFFORT。受保护入口没有历史回填、隐式降级、用户入口或导出。仅支持同一在世进程、同一会话内下述一次 WEC1-004 续办。更换进程或轨迹代、共享或混合会话、子工作流、求助恢复、其他重试原因、任意工具和其他提供方需要分别准入。此例不证明这些路径、线上投递或规模目标。
 
 
+### 按 WTI-011 核对完整性
+
+发起端读取一次并使用返回的 `complete` 和 `finished`。结果的顶层 `requestedView`、`profile`、`denominatorKnown`、`finality`、`disclosure`、`delivery`、`verifiedThroughCut`、`complete`、`businessOutcome` 和 `gaps` 与 `coverage` 内相应值相同。这个安装只接受 `FULL`、`PROTECTED`、`FINAL`。闭包核验通过才会报告 `structure=VERIFIED`、`attribution=EXACT`、`content=VERIFIED`。之前的隔离构建把归因记为 `VERIFIED`，缺少明确的分母标记。旧记录保留原值，不能直接当成本版结果消费。
+
+`coverage.businessOutcome` 只引用 Svc 已核验的事实、工作流状态版本和事件序号。`business` 仍为原事实字符串。该事实仅表示两次工作流流转已提交。签收结果与工作流办理结果分别核对。一次读取中的当前授权不能用于以后的读请求。受管进程在核收阶段看到的清单保留 `delivery=PENDING`、`complete=false`。即使接收器已签名，发起端也要重新核对该次回执、全部页、来源放行结果和审计前后的许可，才能返回完整结果。
+
+受管接收端可以在同一 `view` 上查明每一组的分母。以下方法仅在受管代码中可用。
+
+```js
+for (const group of view.evidence()) {
+  const { expected, fulfilled } = group.sets
+  for (const ref of group.members('fulfilled')) { /* 本组的实际引用 */ }
+}
+```
+
+[清册核验](../../packages/execution-history/src/workflow-trace-consumer/accounting.js)分列有序分区、按来源及分类和阶段归组的对象、各源交接义务与图边。每组提供 `expected, fulfilled, notApplicable, inFlight, unresolved, unexpected, conflicting` 的计数、排序摘要和成员迭代器。分区引用是事件键与原始成员摘要，保持源端数字顺序。对象引用是对象 ID、来源版本和元数据摘要。义务和图边使用完整的结构化引用。清单另有各独立来源的封印及检查点。每条实际交接在发送方登记义务，发到 Svc 时另在 Svc 侧登记。同一次交接不能据此计为两个执行。
+
+只有分母已知且全部结清的包才能进入这个读端。合法空分区有独立封印。缺少来源或差集非空会阻断完整签收，不能将未知投影成空集合。发起方只得到 `coverage.accounting` 中的分区数、对象组数和各源义务合计，看不到原生引用或清单中的核对摘要。
+
 ## 旧历史的边界
 
 独立的 [legacyHistory](../../packages/execution-history/src/workflow-trace-reader/legacy.js) 仅汇总原 self 权限可见的执行历史投影。它逐页核对原报告 ID、根和查看者，只返回时间、来源、类别及覆盖提示。受保护入口不会自动切换到这里。

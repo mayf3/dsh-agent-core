@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import { check, hash, TraceError, clone } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
+import { check, hash, TraceError } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 import { openFinal } from './closure.js'
+import { deliveredTrace } from '../workflow-trace-consumer/verdict.js'
 import { openPageStore } from './pages.js'
 import { deliver, contentPages, documentPage } from './delivery.js'
 
@@ -8,7 +9,7 @@ import { deliver, contentPages, documentPage } from './delivery.js'
  * source bytes only cross the receiver port. A returned handle grants no
  * access by itself and is valid for one read in this invocation domain. */
 export function createReader(config) {
-  const {access,audit,trust} = config
+  const {access} = config
   const consumed = new Set()
   let current
   let busy = false
@@ -93,15 +94,11 @@ export function createReader(config) {
         pages++
       }
       const end = documentPage('finished',{manifestDigest,snapshotId,EOF:true})
-      const {receipt:finished,counts} = await deliver(state,grant,config,end,consumed)
+      const {receipt:finished} = await deliver(state,grant,config,end,consumed)
       check(grant.active() && state.expiresAt > Date.now() && config.receiver.available())
-      check(audit.writeAudit({action:'VERIFIED',receipt:hash(finished),deliveryId:grant.scope.deliveryId}) === true)
-      grant.beforeSeal()
-      check(Date.now() < state.expiresAt,'SNAPSHOT_EXPIRED')
-      const coverage = { ...clone(manifest.coverage), sourceOK:true, viewOK:true, delivery:'VERIFIED',
-        sessionRows:counts.sessionRows,sessions:counts.sessions,pages:String(pages),complete:true }
+      const result = deliveredTrace(slot,finished,consumed,pages,config)
       clear()
-      return {coverage,finished}
+      return result
     })
   }
   return Object.freeze({read,inspect,consume,stop,busy:() => busy || access.inFlight() !== 0})
