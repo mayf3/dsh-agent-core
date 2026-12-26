@@ -37,6 +37,10 @@ jobs:
         run: python3 formal/scheduler/verify.py --lean lean --node node --out "$RUNNER_TEMP/formal-proof-evidence/scheduler"
       - name: Verify Owner Follow-Up disposition & gate models (CTR-OF-007/008)
         run: python3 formal/owner_followup/verify.py --lean lean --out "$RUNNER_TEMP/formal-proof-evidence/owner_followup"
+      - name: Compare the Owner model with restricted production rounds
+        run: python3 -B formal/owner_followup/compare_decisions.py --lean lean --out "$RUNNER_TEMP/formal-proof-evidence/owner_followup"
+      - name: Check dispatch deadlines and late callbacks after cancellation
+        run: node --test packages/production-runtime/test/identity/owner-dispatch-clock.test.js
       - name: Verify HR Escalation Fence models
         run: python3 formal/timer_escalation/verify.py --lean lean --out "$RUNNER_TEMP/formal-proof-evidence/timer_escalation"
       - name: Verify Chat Availability & Non-Interference models

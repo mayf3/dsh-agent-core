@@ -48,13 +48,14 @@ The verifier requires Node.js 26 (the existing formal CI version). It runs a
 its temporary durable acceptance store. The synthetic host supplies independent
 detail, routing and inbox responses, including routing changes between reads,
 a refusal and a response received without a matching service read. In
-`verification.json`, each `owner_decision_rows` value records four bits in
-order: escalation submitted, human request verified, write still uncertain,
-and matching Owner reconciliation located. This is a finite comparison, not
-a proof of the JavaScript runtime or end-to-end delivery.
+`decisions.json`, each `owner_decision_rows` value records four bits in
+order. The bits represent escalation submitted, human request verified, write still uncertain,
+and matching Owner reconciliation located. This finite comparison covers the
+listed scenarios. End-to-end delivery requires separate acceptance.
 
 ## Verification
 
 ```bash
 python3 formal/owner_followup/verify.py --lean lean --out /tmp/core-owner-followup-evidence
+python3 formal/owner_followup/compare_decisions.py --lean lean --out /tmp/core-owner-followup-evidence
 ```

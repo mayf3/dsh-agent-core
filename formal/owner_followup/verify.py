@@ -207,69 +207,6 @@ def parse_audit(output: str, modules: list[str], names: list[str]) -> tuple[dict
     return dict(sorted(named.items())), compiled
 
 
-# A finite refinement check. Keep the model inputs separate from the JS wire
-# fixtures. The four bits denote submission, requested, pending reconciliation,
-# and an independently located Owner return, in that order.
-DECISION_CASES = """
-import DecisionAdmission
-open OwnerFollowupDisposition OwnerDecision
-
-def initial : CaseRef := ⟨1, 2, 3, 4, 5, 5⟩
-def accepted : CaseRef := { initial with stateVersion := 6 }
-def route : Snapshot := ⟨initial, ⟨2, 7⟩, true, true, false⟩
-def ready : ActionInput :=
-  ⟨.managed, .ownerPending, true, false, 1, 2, true, .personalDecision, true,
-   .none, ⟨false, false, false, false, false⟩, false, false, true, true, false⟩
-def valid : Attempt := ⟨initial, some route.decision, some route, ready, false, false⟩
-
-def row (name : String) (a : Attempt) (witness : Evidence := .serviceRead accepted .humanRequired)
-    (record : Option Responsibility := none) : IO Unit := do
-  let sent := (prepare a).isSome
-  let evidence := if sent then witness else Evidence.withheld
-  let expected := if evidence = .serviceRead accepted .humanRequired then accepted else initial
-  let result := observe expected record evidence
-  let bit := fun (v : Bool) => if v then "1" else "0"
-  let returned := match result with | .owner _ => true | _ => false
-  IO.println (name ++ " " ++ bit sent ++ bit (result == .requested) ++
-    bit (result == .reconcileOriginal) ++ bit returned)
-
-def main : IO Unit := do
-  row "valid" valid
-  row "changedRevision" { valid with current := some {route with decision := ⟨3, 7⟩} }
-  row "changedDigest" { valid with current := some {route with decision := ⟨2, 8⟩} }
-  row "changedVisit" { valid with current := some {route with ref := {initial with visit := 9}} }
-  row "emptyEvidence" { valid with current := some {route with referencesPresent := false} }
-  row "missingBlocker" { valid with current := some {route with knownEvidenceGap := true} }
-  row "recipient" { valid with gate := {ready with dispositionRefValid := false} }
-  row "withdrawn" { valid with gate := {ready with recipientActive := false} }
-  row "timer" { valid with gate := {ready with now := 2} }
-  row "technical" { valid with gate := {ready with classification := .technical} }
-  row "gap" { valid with gate := {ready with gapPresent := true} } .withheld
-    (some ⟨initial, 2, [9], none, .reconcile⟩)
-  row "refused" valid .rejected
-  row "ack" valid .acknowledged
-  -- A read not bound to this actor is no evidence about the submitted command.
-  row "wrongRead" valid .unknown
-"""
-
-
-def check_decisions(lean: str, work: Path, env: dict) -> dict:
-    (work / "Examples.lean").write_text(DECISION_CASES)
-    model = subprocess.run(
-        [lean, "-DwarningAsError=true", "--run", "Examples.lean"],
-        cwd=work, env=env, text=True, capture_output=True, timeout=60)
-    if model.returncode:
-        raise RuntimeError(model.stdout + model.stderr)
-    lines = model.stdout.splitlines()
-    expected = dict(line.split() for line in lines)
-    runner = REPOSITORY / "packages/production-runtime/test/fixtures/owner-decision.js"
-    observed = json.loads(subprocess.run(
-        ["node", str(runner)], cwd=work, check=True, text=True, capture_output=True, timeout=90).stdout)
-    if len(expected) != len(lines) or len(expected) != 14 or expected != observed:
-        raise ValueError(f"Owner decision mismatch: Lean={expected}, runner={observed}")
-    return observed
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lean", default="lean", help="Pinned Lean 4.19.0 executable")
@@ -315,7 +252,6 @@ def main() -> None:
             })
             if result.returncode:
                 raise RuntimeError(f"Command failed: {command}\n{result.stdout}\n{result.stderr}")
-        decisions = check_decisions(lean, work, env)
     named, compiled = parse_audit(commands[-1]["stdout"], modules, names)
     if source_before != hashes(source_paths, ROOT) or context_before != hashes(context_paths, REPOSITORY):
         raise ValueError("Proof or implementation-context inputs changed during verification")
@@ -332,7 +268,6 @@ def main() -> None:
         "modules": {module: len(values) for module, values in inventory.items()},
         "compiled_declarations_audited": len(compiled["declarations"]),
         "axioms": named,
-        "owner_decision_rows": decisions,
         "source_sha256": source_before,
         "implementation_context_sha256": context_before,
     }
@@ -346,7 +281,6 @@ def main() -> None:
         "modules": receipt["modules"],
         "compiled_declarations_audited": receipt["compiled_declarations_audited"],
         "axioms": sorted({a for values in named.values() for a in values}),
-        "owner_decision_rows": len(decisions),
         "receipt": str(receipt_path),
     }))
 
