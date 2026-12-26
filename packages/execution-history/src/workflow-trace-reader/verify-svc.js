@@ -1,11 +1,54 @@
 /** Independent replay of the private two-transition installation. The DB
  * custodian supplies the denominator over its control channel. Never infer
  * empty sets from a missing page, a terminal node or an HTTP success. */
-import { array, check, uuid, unique } from '../workflow-trace-source/wire.js'
+import { array, check, string, uuid, unique } from '../workflow-trace-source/wire.js'
 import { facts, one, byId, identical, via, requireMaterials, controlCensus } from './facts.js'
 
-function checkOutbox(s, cp, events) {
+// Generate obligations from committed events and effective activations.
+// Neither outbox rows nor their delivery census can define this denominator.
+export function expectedOutbox(root, chain, active, transitions) {
+  const required = new Map()
+  const add = (key,row) => {
+    check(!required.has(key))
+    required.set(key,row)
+  }
+  for (const [i,e] of chain.entries()) {
+    const {eventId,nodeVisitId} = e.native
+    if (!i) add('wf_created:'+root,{eventId,eventType:'workflow_created'})
+    else add('transition_committed:'+eventId,{eventId,eventType:'transition_committed',
+      transitionDefinitionId:transitions[i-1],sourceNodeVisitId:chain[i-1].native.nodeVisitId,targetNodeVisitId:nodeVisitId})
+    if (i === chain.length-1) add('workflow_completed:'+root,{eventId,eventType:'workflow_completed',finalNodeVisitId:nodeVisitId})
+  }
+  for (const [id,activation] of active) {
+    const {eventId,nodeVisitId} = activation.native
+    add('kick:'+id,{eventId,activation,nodeVisitId,activationId:id})
+  }
+  return required
+}
+
+export function matchQueued(required,queued,row) {
+  const key = string(row.event_key)
+  const expected = required.get(key)
+  check(expected && expected.eventId === queued.native.eventId,'INDEX_LAG')
+  const {activation,eventId,...data} = expected
+  if (activation) {
+    check(row.outbox_kind === 'EXECUTION_KICK' && queued.native.nodeVisitId === data.nodeVisitId &&
+      queued.native.activationId === data.activationId)
+    via(queued,activation)
+    identical(row.payload,{workflowInstanceId:row.workflow_instance_id,
+      nodeVisitId:data.nodeVisitId,dispatchIntentId:data.activationId})
+  } else {
+    check(row.outbox_kind === 'FORUM_EVENT' && !queued.native.activationId && !queued.native.nodeVisitId)
+    for (const [field,value] of Object.entries(data)) check(row.payload[field] === value)
+    check(row.payload.workflowInstanceId === row.workflow_instance_id)
+  }
+  required.delete(key)
+}
+
+function checkOutbox(s, cp, events, chain, active, transitions) {
   const root = cp.workflowInstanceId
+  const required = expectedOutbox(root, chain, active, transitions)
+  check(cp.outbox.length === required.size,'INDEX_LAG')
   const queue = byId(s.select('SVC_OUTBOX','QUEUED'), [root,...cp.outbox.map(o => o.outboxId)], r => r.native.recordId)
   const ids = cp.deliveries.map(d => d.launchId)
   const starts = byId(s.select('SVC_OUTBOX','RESERVED'), ids, row => row.native.launchId)
@@ -13,6 +56,7 @@ function checkOutbox(s, cp, events) {
   const mothers = [{ outboxId: root, outboxKind: 'FORUM_BINDING', delivered: true }, ...cp.outbox]
   unique([...starts.values()], e => uuid(e.native.invocationId))
   const used = new Set()
+  let thread
   for (const { outboxId, outboxKind, delivered } of mothers) {
     const queued = queue.get(outboxId)
     const { commandId, eventId } = queued.native
@@ -24,8 +68,8 @@ function checkOutbox(s, cp, events) {
     check(row.workflow_instance_id === root)
     if (outboxId !== root) {
       check(row.outbox_id === outboxId && row.outbox_kind === outboxKind && queued.native.outboxId === outboxId)
-      check(['FORUM_EVENT','EXECUTION_KICK'].includes(outboxKind))
-    }
+      matchQueued(required,queued,row)
+    } else check(outboxKind === 'FORUM_BINDING' && event === chain[0])
     const group = cp.deliveries.filter(d => d.motherId === outboxId)
     check(group.length === (outboxId === root ? 2 : 1), 'OUTCOME_UNKNOWN')
     const order = new Set()
@@ -49,13 +93,29 @@ function checkOutbox(s, cp, events) {
       check(ack.launch === launchId && ack.route === routeId && String(ack.status) === statusCode && ack.processed_at &&
         ack.input_hash === inputDigest && ack.output_hash === outputDigest)
       if (n.outboxKind === 'EXECUTION_KICK') {
+        check(routeId === 'POST /workflow-execution/kicks')
         identical(s.json(send,'REQUEST'), { workflowInstanceId:root, nodeVisitId:n.nodeVisitId, dispatchIntentId:n.activationId })
-        check(s.json(result,'RESPONSE').kicked === true)
+        identical(s.json(result,'RESPONSE'),{kicked:true})
+      } else if (n.outboxKind === 'FORUM_EVENT') {
+        check(thread && routeId === 'POST /api/threads/'+thread+'/messages')
+        const request = s.json(send,'REQUEST')
+        check(request.kind === 'comment' && string(request.content))
+        identical(request.metadata,{workflowInstanceId:root,eventKey:row.event_key,eventType:row.payload.eventType})
+        identical(s.json(result,'RESPONSE'),{accepted:true})
+      } else if (n.sendOrdinal === '1') {
+        check(routeId === 'GET /api/threads?contextType=workflow_instance&contextId='+root+'&limit=1')
+        check(!s.bytes(send,'REQUEST').length)
+        identical(s.json(result,'RESPONSE'),{items:[]})
+      } else {
+        const request = s.json(send,'REQUEST')
+        check(routeId === 'POST /api/threads' && request.type === 'discussion' &&
+          request.contextType === 'workflow_instance' && request.contextId === root)
+        thread = uuid(s.json(result,'RESPONSE').thread.id)
       }
       used.add(launchId)
     }
   }
-  check(used.size === ids.length, 'INDEX_LAG')
+  check(thread && used.size === ids.length && !required.size, 'INDEX_LAG')
 }
 
 function checkTraffic(s, cp, pairs, local, record) {
@@ -225,7 +285,7 @@ export function verifyService(cut, pairs, { record, svcCheckpoint: cp, local }) 
     }
   }
   check(dues.length === jobs.length * 2 && jobs.length === record.agents.length && array(record.transitions,2))
-  checkOutbox(s,cp,events)
+  checkOutbox(s,cp,events,chain,active,record.transitions)
   const [checkpoint] = array(s.select('SVC_CHECKPOINT'),1)
   check(checkpoint.native.recordId === root && checkpoint.native.workflowStateVersion === '3')
   requireMaterials(checkpoint,'')
