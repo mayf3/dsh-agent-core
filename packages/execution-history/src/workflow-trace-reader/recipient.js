@@ -7,6 +7,7 @@ import { verifyGraph, verifyTransfers } from './graph.js'
 import { receiveSource } from './received-source.js'
 import { bundle, exerciseBundle } from './bundle.js'
 import { identical, one } from './facts.js'
+import { verifyCensus } from './census.js'
 
 function validateManifest(manifest, binding, scope, trust, clock) {
   const { record, permits, installed } = binding
@@ -122,6 +123,7 @@ export function createRecipient({ binding, trust, signer, clock = Date.now }) {
     const sources = Object.fromEntries(SOURCES.map(id => [id,reads.get(id).finish()]))
     const cut = { root:manifest.root, sources, trust,clock }
     const {nodes,edges} = verifyGraph(cut)
+    verifyCensus(manifest.coverage.differences,sources)
     const handoffs = verifyTransfers(cut,nodes)
     check(String(edges.length) === manifest.coverage.edges && String(handoffs.length) === manifest.coverage.handoffs)
     const digest = hash([manifest.barrierVectorDigest,manifest.entries.map(e => hash(e.manifest)),ordered(edges)])

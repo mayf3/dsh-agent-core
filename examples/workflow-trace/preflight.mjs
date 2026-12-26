@@ -12,7 +12,7 @@ import { cleanPath,coreRoot } from './lab.mjs'
 const trees = Object.freeze({
   auth:'3d954cfa6ceb8d22bcde32e704d41fedc0128688',
   svc:'3faca6a24d25cbf60655080a3990efafa050abad',
-  harness:'459986f8625c4420a7346bb7be875ca47ac05763',
+  harness:'7db4ce56f2e3244617dd708bddad027e49bd2947',
 })
 function git(cwd,...args) {
   return execFileSync('git',['--no-optional-locks',...args],{cwd,env:{PATH:cleanPath},encoding:'utf8',stdio:'pipe'}).trim()

@@ -48,6 +48,7 @@ for (const session of view.sessions()) {
 ## 如何判断结果
 
 - `coverage` 分列来源、披露、交付、最终性、业务结果、差集和缺口。模型请求数包括 503。模型重试数只计真实再次发出的请求。工作流 attempt 按 WEC 计划数单列，工具与实际发出的下游请求也分别计数。
+- `differences` 的 `expected` 和 `observed` 分别来自独立清册和收到的记录，`members` 逐源统计事件数。Core 按事件键核原账，Harness 按进程流顺序核原生对象。Svc 以分区为单位核对数量和有序成员摘要，包含零成员分区，另对照原生事件、请求、提交和发件义务。
 - 每次执行都核对原生工作流事实、按事件生成的通知义务、Core 写前记录和真实账本、身份解析、Router、Harness JSONL、TLS 网关观察、Broker 记录及受管接收方。跨域关联使用签名交接、实际消息 ID、进程代和轨迹代。不按时间相近、文本或 main 名称猜测。
 - 目录或正文不一致、丢页、过期、确认未知以及授权中断不能签出完整结果。未知根和权限不足统一拒绝。读请求不重做业务动作。接收器验证两个独立交付的原始成员承诺相同。两份交付使用新的快照、许可、签名和回执。
 - 旧 EH 只读投影始终保持 BEST_EFFORT。受保护入口没有历史回填、隐式降级、用户入口或导出。多代会话、共享或混合会话、子工作流、恢复代次、任意工具和其他提供方需要分别准入。此例不证明这些路径、线上投递或规模目标。
@@ -61,7 +62,7 @@ for (const session of view.sessions()) {
 |---|---|---|
 | mayf3/auth-service | `dc25846d9093e848b664707a1a21109fa96759f9` | `npm ci --ignore-scripts --no-audit --no-fund && ./node_modules/.bin/prisma generate && npm run contract:v1:prepare` |
 | mayf3/svc-workflow | `9ae1b7a333b614a0824449cf566dadff0b6c0481` | 在运行目录内执行 `cargo build --locked --features wti-isolated --bin wti-svc-isolated`。迁移目录随构建固定 |
-| mayf3/deepseek-harness | `94b0162d7957b81eb5e838f0cb2eae359ca3f5c7` | `pnpm install --frozen-lockfile && pnpm run build && node scripts/workflow-trace/build.mjs` |
+| mayf3/deepseek-harness | `6eef7ca32fff49a38114341a0066136eca6d98e7` | `pnpm install --frozen-lockfile --ignore-scripts && pnpm run build:lib:host && node scripts/workflow-trace/build.mjs` |
 | mayf3/dsh-agent-core | 含本目录的已审源码 | `pnpm install --frozen-lockfile`，在该隔离副本中连到同一 Harness 的 tools 和 llm 模块 |
 
 在 Core 根目录运行。前三个目录为对应仓库的绝对路径。三个 SHA256 值须来自受信构建和模型清册。预检核对伙伴 Git 树、安装路径和制品，启动前及清理前复核四个工作树。没有授权使用的模型或审核过的构建时不要运行。禁止把现有账户、服务地址、工作流或数据目录传入。

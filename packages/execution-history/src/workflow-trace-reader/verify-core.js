@@ -163,11 +163,10 @@ function checkBroker(c, job, pair, witness, svc) {
   return { ...witness, pair, response }
 }
 
-export function verifyCore(cut, pairs, { jobs, origin }, witnesses) {
-  const { record, local, inspect, svcCheckpoint, harnessCheckpoint } = witnesses
+export function verifyCore(cut, pairs, { jobs, origin }, witnesses, original) {
+  const { record, local, svcCheckpoint, harnessCheckpoint } = witnesses
   const source = cut.sources.core
   const c = facts(source)
-  const original = inspect()
   check(original.closed && !original.pending && same(original.root,cut.root) && same(original.catalog,record.core.catalog) &&
     original.checkpointDigest === source.manifest.closure.checkpointDigest)
   identical(c.list,original.events)

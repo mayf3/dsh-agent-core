@@ -7,6 +7,7 @@ import { verifyGraph, verifyTransfers } from './graph.js'
 import { verifyService } from './verify-svc.js'
 import { verifyCore } from './verify-core.js'
 import { verifyHarness } from './verify-harness.js'
+import { differences } from './census.js'
 
 /** Neither the request nor a producer can set sourceOK. Compute the entire
  * closure in the coordinator, using the private inventory for this run. */
@@ -23,7 +24,9 @@ export function verifyClosure(cut, witnesses) {
   const { nodes, edges } = verifyGraph(cut)
   const pairs = verifyTransfers(cut,nodes)
   const service = verifyService(cut,pairs,witnesses)
-  const jobs = verifyCore(cut,pairs,service,witnesses)
+  const original = witnesses.inspect()
+  const comparison = differences(sources,original,witnesses)
+  const jobs = verifyCore(cut,pairs,service,witnesses,original)
   verifyHarness(cut,jobs,witnesses)
   const participants = jobs.map(({sourceId,activationId,actor,attempt,prompt,tool}) => ({
     nodeVisitId:sourceId, dispatchIntentId:activationId, actorPrincipalId:actor, agentId:prompt.agentId,
@@ -43,7 +46,7 @@ export function verifyClosure(cut, witnesses) {
     toolTransports:String(witnesses.local.broker.reduce((n,b) => n+b.frames.length,0)),
     workflowAttempts:String(jobs.length),sessions:String(participants.length),
     sessionRows:String(witnesses.harnessCheckpoint.streams.reduce((n,s) => n+s.rows.length+1,0)),
-    differences:SOURCES.map(sourceId => ({sourceId,missing:'0',unexpected:'0',conflicting:'0'})),
+    differences:comparison,
   }
   return { edges, participants, coverage }
 }
