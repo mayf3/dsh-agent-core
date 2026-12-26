@@ -6,6 +6,7 @@ import {
   check, string, hashBytes, hash, same, rootKey, uuid, canonical, encode, clone, ordinal, PROFILE, unique,
 } from './wire.js'
 import { validateHandoff } from './trust.js'
+import { resolutionState } from './resolution.js'
 
 export const kinds = Object.freeze(['ORIGIN', 'TRANSFER', 'DISPATCH', 'EXECUTION', 'ROUTER', 'BROKER', 'CHECKPOINT'])
 
@@ -25,15 +26,16 @@ export function applicationBytes(value) {
  * Its file is independent of the WEC WAL. Recovery never executes a reservation.
  */
 export function createJournal({ dir, streamId, writerEpoch = '1', tenantId, environmentId, version, epoch, capacity,
-  expiresAt, current, watermark, signer, routes, admitBytes, clock = Date.now }) {
+  expiresAt, current, watermark, signer, routes, admitBytes, requireStart, clock = Date.now }) {
   ordinal(writerEpoch, 1)
-  check(signer.kind === 'HANDOFF' && typeof admitBytes === 'function')
+  check(signer.kind === 'HANDOFF' && typeof admitBytes === 'function' && typeof requireStart === 'function')
   const catalog = coreCatalog(streamId, writerEpoch, version)
   const objectDir = createPrivate(join(dir, 'objects'))
   const segment = createSegment({ dir, epoch, capacity, current, clock, witness: watermark.record })
   const inflight = new Map()
   const allocated = new Map()
   const operations = new Map()
+  const resolutions = resolutionState()
   let sequence = 0n
   let root = null
   let previous = null
@@ -76,6 +78,7 @@ export function createJournal({ dir, streamId, writerEpoch = '1', tenantId, envi
     const objects = materials.map(putObject)
     const record = { eventKey: key, kind, stage, native: { recordId: randomUUID(), recordVersion: '1', ...native },
       handoff, parents, objects }
+    try { resolutions.add(record) } catch (error) { failed = true; throw error }
     append({ type: 'EVENT', record })
     for (const edge of parents) if (edge.kind === 'CAUSE') allocated.set(canonical(edge.parent), Number(edge.ordinal) + 1)
     sequence++
@@ -85,6 +88,7 @@ export function createJournal({ dir, streamId, writerEpoch = '1', tenantId, envi
 
   /** A reservation can be released to exactly one physical send. */
   function reserve({ recipient, routeId, operationId, actorPrincipalId, bytes, native = {}, from = [] }) {
+    const until = requireStart()
     check(routes(recipient, routeId, actorPrincipalId) === true, 'UNFENCED_ROUTE')
     check(root || (pendingCreation === null && routeId === 'POST /internal/v1/workflow-instances'))
     const raw = applicationBytes(bytes)
@@ -103,7 +107,7 @@ export function createJournal({ dir, streamId, writerEpoch = '1', tenantId, envi
       rootSet: root ? [root] : [], parentEventIds, senderKey,
       launchId, operationId: string(operationId), invocationId, attemptOrdinal, producerEpoch: writerEpoch,
       retryOf, sender: 'core', recipient, routeId, actorPrincipalId, inputDigest: hashBytes(raw),
-      issuedAt: String(now), expiresAt: String(now + 60_000),
+      issuedAt: String(now), expiresAt: String(Math.min(now + 60_000, until)),
     }
     validateHandoff(body, root ?? [tenantId, environmentId], { now })
     const signed = signer.sign(body)
@@ -119,8 +123,10 @@ export function createJournal({ dir, streamId, writerEpoch = '1', tenantId, envi
     return Object.freeze({
       key: senderKey, launchId,
       start() {
-        check(!row.started && clock() < now + 60_000)
+        requireStart()
+        check(!row.started && clock() < Number(body.expiresAt))
         append({ type: 'SEND_STARTED', launchId })
+        requireStart()
         row.started = true
         return { handoff: clone(signed), bytes: Buffer.from(raw) }
       },
@@ -151,6 +157,7 @@ export function createJournal({ dir, streamId, writerEpoch = '1', tenantId, envi
     return root
   }
   function accept(signed, bytes, { trust, sender, routeId, actorPrincipalId, native }) {
+    requireStart()
     const body = trust.verify(sender, 'HANDOFF', signed)
     validateHandoff(body, root, { now: clock(), sender, recipient: 'core', routeId, actorPrincipalId, inputDigest: hashBytes(bytes) })
     check(!operations.has(body.operationId) && !inflight.has(body.launchId))
@@ -161,7 +168,7 @@ export function createJournal({ dir, streamId, writerEpoch = '1', tenantId, envi
       materials: [{ stage: 'REQUEST', bytes }] })
   }
   function fence(nativeProof) {
-    check(root && !inflight.size && !failed, 'OUTCOME_UNKNOWN')
+    check(root && !inflight.size && !resolutions.pending() && !failed, 'OUTCOME_UNKNOWN')
     event({ kind: 'CHECKPOINT', stage: 'FENCED', native: { outcome: 'SETTLED' },
       materials: [{ stage: 'CHECKPOINT', bytes: nativeProof }] })
     const result = append({ type: 'FENCED', root, nativeDigest: hashBytes(applicationBytes(nativeProof)) })
@@ -170,8 +177,8 @@ export function createJournal({ dir, streamId, writerEpoch = '1', tenantId, envi
     check(same(watermark.read(), result))
     return { point: result, checkpointDigest: hash(result) }
   }
-  return Object.freeze({ event, reserve, accept, bind, fence, append, catalog,
-    pending: () => inflight.size, root: () => root, close: () => segment.close() })
+  return Object.freeze({ event, reserve, accept, bind, fence, append, catalog, requireStart,
+    pending: () => inflight.size+resolutions.pending(), root: () => root, close: () => segment.close() })
 }
 
 /** Resolve pre-creation facts only via the durable launch binding. */
@@ -185,6 +192,7 @@ export function observeJournal(dir, point) {
   let root
   const records = []
   const ledger = new Set()
+  const resolutions = resolutionState()
   for (const { data } of rows) {
     const { type, launchId } = data
     if (type === 'BOUND') {
@@ -209,10 +217,14 @@ export function observeJournal(dir, point) {
     }
     if (type === 'WAL_READY') ledger.add(data.id)
     if (type === 'WAL_COMMIT') check(ledger.delete(data.id))
-    if (type === 'EVENT') records.push(data.record)
+    if (type === 'EVENT') {
+      resolutions.add(data.record)
+      records.push(data.record)
+    }
   }
   const last = rows.at(-1).data
-  const closed = Boolean(root && last.type === 'FENCED' && same(last.root, root) && !pending.size && !ledger.size)
+  const outstanding = pending.size+ledger.size+resolutions.pending()
+  const closed = Boolean(root && last.type === 'FENCED' && same(last.root, root) && !outstanding)
   if (!root) return { closed: false, pending: pending.size, gaps: ['ORIGIN_UNRESOLVED'] }
   const events = records.map(r => ({
     ...r, root,
@@ -230,7 +242,7 @@ export function observeJournal(dir, point) {
     launchId: e.handoff.body.launchId, from: [root, e.eventKey], to: null,
     status: states.get(e.handoff.body.launchId) === 'SETTLED' ? 'SETTLED' : 'UNKNOWN',
   }))
-  return { closed, root, catalog: first.catalog, events, obligations, pending: pending.size,
+  return { closed, root, catalog: first.catalog, events, obligations, pending: outstanding,
     checkpointDigest: hash(point), gaps: closed ? [] : ['OUTCOME_UNKNOWN'],
     getObject(id, version) {
       const meta = objects.get(canonical([id, version]))

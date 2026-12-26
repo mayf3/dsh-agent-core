@@ -27,8 +27,11 @@ export function protectedLedger({ journal, dir }) {
       const bytes = Buffer.from(line)
       const id = randomUUID()
       check(event.workflowInstanceId === journal.root()[2])
+      const starting = ['attempt_planned','delivery_started'].includes(event.kind)
+      if (starting) journal.requireStart()
       journal.append({ type: 'WAL_READY', id, digest: hashBytes(bytes), nodeVisitId: event.nodeVisitId,
         attemptId: event.attemptId ?? null })
+      if (starting) journal.requireStart()
       appendFileSync(path, bytes, { mode: 0o600, flush: true })
       sync(dir)
       const eventKey = journal.event({ kind: 'EXECUTION', stage: 'LEDGER',

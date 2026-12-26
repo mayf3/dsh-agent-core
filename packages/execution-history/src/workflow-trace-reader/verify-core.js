@@ -18,8 +18,11 @@ function checkOrigin(c, origin, record, svcCheckpoint, harnessCheckpoint, ledger
     ledgerDigest:ledger.digest, actor:record.runId })
 }
 
-function checkDispatch(c, jobs, local, agents) {
-  const rows = c.select('DISPATCH')
+function checkDispatch(c, jobs, local, record) {
+  const {agents,schedulerPrincipalId} = record
+  const dispatch = c.select('DISPATCH')
+  const resolutions = dispatch.filter(row => row.native.eventType.startsWith('RESOLUTION_'))
+  const rows = dispatch.filter(row => !resolutions.includes(row))
   const candidates = rows.filter(e => e.native.eventType === 'CANDIDATE')
   const rechecked = rows.filter(e => e.native.eventType === 'REVALIDATED')
   const ids = jobs.map(j => j.sourceId)
@@ -41,6 +44,8 @@ function checkDispatch(c, jobs, local, agents) {
     check(candidates[i].native.agentId === agentId && c.list.indexOf(candidates[i]) < c.list.indexOf(rechecked[i]))
     check(rows.some(e => e.native.eventType === 'RESOLVED' && e.native.agentId === agentId))
   }
+  const used = new Set()
+  const operations = new Set()
   for (const row of rows) {
     const { eventType, agentId, ownerPrincipalId } = row.native
     if (eventType === 'REVALIDATED') {
@@ -52,8 +57,36 @@ function checkDispatch(c, jobs, local, agents) {
     check(agents.some(a => a.principalId === ownerPrincipalId && a.agentId === agentId))
     const resolution = c.json(row,'RESOLUTION')
     check(resolution.request === '/api/v1/agent-principals/' + uuid(ownerPrincipalId) + '/agent' && resolution.status === '200')
-    identical(JSON.parse(base64(resolution.bytes)), { agentId, principalId:ownerPrincipalId })
+    const {invocationId,nodeVisitId,dispatchIntentId} = row.native
+    check(invocationId === uuid(resolution.invocationId) && !used.has(invocationId))
+    used.add(invocationId)
+    one(jobs,j => j.actor === ownerPrincipalId && j.sourceId === nodeVisitId && j.activationId === dispatchIntentId)
+    const group = array(resolutions.filter(r => r.native.invocationId === invocationId),4)
+    const [reserve,start,receive,confirm] = group
+    const op = uuid(reserve.native.operationId)
+    check(!operations.has(op))
+    operations.add(op)
+    identical(group.map(r => r.native.eventType),['RESOLUTION_RESERVED','RESOLUTION_STARTED',
+      'RESOLUTION_RECEIVED','RESOLUTION_CONFIRMED'])
+    identical(group.map(r => r.native.outcome),['OPEN','OPEN','RECEIVED','SETTLED'])
+    for (const [i,item] of group.entries()) {
+      const n = item.native
+      check(n.ownerPrincipalId === ownerPrincipalId && n.nodeVisitId === nodeVisitId &&
+        n.dispatchIntentId === dispatchIntentId && n.actorPrincipalId === schedulerPrincipalId &&
+        n.routeId === 'GET '+resolution.request && n.attemptOrdinal === '1' && n.operationId === op)
+      if (i) via(item,group[i-1])
+    }
+    check(receive.native.statusCode === '200' && confirm.native.agentId === agentId &&
+      c.list.indexOf(row) > c.list.indexOf(confirm))
+    requireMaterials(reserve,'RESOLUTION_REQUEST')
+    requireMaterials(start,'')
+    requireMaterials(receive,'RESOLUTION_RESPONSE')
+    requireMaterials(confirm,'')
+    identical(c.json(reserve,'RESOLUTION_REQUEST'),{method:'GET',purpose:eventType,request:resolution.request})
+    check(c.bytes(receive,'RESOLUTION_RESPONSE').equals(base64(resolution.bytes)))
+    identical(c.json(receive,'RESOLUTION_RESPONSE'), { agentId, principalId:ownerPrincipalId })
   }
+  check(resolutions.length === used.size * 4,'INDEX_LAG')
 }
 
 function checkPrompt(c, job, pair, prompt, snapshot) {
@@ -139,7 +172,7 @@ export function verifyCore(cut, pairs, { jobs, origin }, witnesses) {
     original.checkpointDigest === source.manifest.closure.checkpointDigest)
   identical(c.list,original.events)
   checkOrigin(c,origin,record,svcCheckpoint,harnessCheckpoint,local.ledger)
-  checkDispatch(c,jobs,local,record.agents)
+  checkDispatch(c,jobs,local,record)
   checkLedger(c,local,jobs,cut.root[2])
   const ids = array(local.prompts,jobs.length).map(t => string(t.turnExecutionId))
   const prompts = byId(pairs.filter(p => p.body.recipient === 'harness'),ids,p => p.send.native.turnExecutionId)

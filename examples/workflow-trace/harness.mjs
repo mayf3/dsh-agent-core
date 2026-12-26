@@ -42,6 +42,8 @@ export async function startHarness({ lab, cwd, identity, model, core, domainId, 
   check(Number(port) > 1024)
   const policy = sandbox([cwd, coreRoot, modelCaFile, sandboxRoot], [store, ...agents.map(a => a.home)]) +
     ' (allow network-outbound (remote ip "localhost:' + port + '"))'
+  const buildDigest = measureBuild(coreRoot)
+  core.authority.build(buildDigest)
   const { child, alive, result } = launch(lab, {
     cwd, executable: '/usr/bin/sandbox-exec',
     args: ['-p', policy, process.execPath, join(cwd, 'scripts/workflow-trace/owner.mjs')],
@@ -60,12 +62,13 @@ export async function startHarness({ lab, cwd, identity, model, core, domainId, 
     return code
   }
   lab.add(close)
-  const buildDigest = measureBuild(coreRoot)
+  const until = core.authority.requireStart()
   const start = await deadline(client.start({
     root, domainId, coreRoot, buildDigest, store, agents, ...model.credentials, coreKeys: core.coreKeys,
-    context: readerContext(lab, identity), policyVersion: 'wti1-harness-v1', expiresAt: String(Date.now() + 3_500_000),
+    context: readerContext(lab, identity), policyVersion: 'wti1-harness-v1', expiresAt: String(until),
   }))
   check(start.buildDigest === buildDigest)
+  core.authority.attach({available,buildDigest:start.buildDigest})
   return { ...start, client, agents, alive, available, pid: child.pid, close,
     build: { buildDigest, sandbox: hashBytes(Buffer.from(policy)) },
     checkBuild: () => available() && !closed && buildDigest === measureBuild(coreRoot) }

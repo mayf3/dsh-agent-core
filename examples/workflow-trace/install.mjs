@@ -56,7 +56,10 @@ export async function admit({ lab, identity, directory, core, service, model, cw
       record.svc.pid === service.pid && same(record.svc.catalog, service.ready.catalog)
   }
   check(current(), 'UNFENCED_ROUTE')
-  return { record: clone(record), current, commitment: frozen }
+  const registration = { record: clone(record), current, commitment: frozen }
+  core.authority.bind(registration,model.alive)
+  model.install(core.authority.requireStart)
+  return registration
 }
 
 function auditPort(lab) {

@@ -34,7 +34,7 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
   const broker = async input => {
     try { return await bridge(input) } catch (error) { fault(error); throw error }
   }
-  check(core.receiver.alive())
+  const until = journal.requireStart()
   const start = Date.now()
   progress({ stage: 'ORIGIN' })
   const made = await service.create()
@@ -47,7 +47,7 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
   let registered = true
   const keys = { core: Object.fromEntries(Object.entries(core.signers).map(([k,s]) => [k,s.publicKey])),
     harness: harness.keys, svc: service.ready.svcKeys, receiver: { RECEIPT: core.receiver.publicKey } }
-  trust = createTrust({ ...lab.context, generation: lab.id, keys, notBefore: start, expiresAt: start + 3_300_000,
+  trust = createTrust({ ...lab.context, generation: lab.id, keys, notBefore: start, expiresAt: until,
     active: () => registered && harness.available() && service.available() && identity.available() && core.receiver.available() })
 
   function assignee(agentId) {
@@ -108,13 +108,14 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
           items.push(due)
           continue
         }
-        const { agentId, record } = await resolve(ownerPrincipalId)
+        const { agentId, record } = await resolve(ownerPrincipalId,'CANDIDATE',{nodeVisitId,dispatchIntentId})
         const name = assignee(agentId)
         check(clients[name].principalId === ownerPrincipalId && agentId === directory.byPrincipal.get(ownerPrincipalId))
         const current = await detail(agentId)
         const transition = transitionFor(current.detail, nodeVisitId)
         const native = { nodeVisitId, dispatchIntentId, ownerPrincipalId, agentId }
-        journal.event({ kind: 'DISPATCH', stage: 'OBSERVED', native: { ...native, eventType: 'CANDIDATE' },
+        journal.event({ kind: 'DISPATCH', stage: 'OBSERVED', native: {
+          ...native, invocationId:record.invocationId, eventType: 'CANDIDATE' },
           materials: [{ stage: 'INTENT', bytes: { ...due, readinessStatus } }, { stage: 'RESOLUTION', bytes: record }] })
         pending.set(nodeVisitId, { name, principalId: ownerPrincipalId, agentId, transition, dispatchIntentId })
         observed.push(native)
@@ -123,10 +124,13 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
       return { ok: true, items }
     }),
     resolvePrincipalToAgent: principalId => guarded(async () => {
-      const { agentId, record } = await resolve(principalId)
+      const matching = observed.filter(entry => entry.ownerPrincipalId === principalId)
+      check(matching.length === 1)
+      const {nodeVisitId,dispatchIntentId} = matching[0]
+      const { agentId, record } = await resolve(principalId,'RESOLVED',matching[0])
       check(assignee(agentId) && clients[assignee(agentId)].principalId === principalId)
       journal.event({ kind: 'DISPATCH', stage: 'OBSERVED', native: {
-        ownerPrincipalId: principalId, agentId, eventType: 'RESOLVED' },
+        nodeVisitId, dispatchIntentId, invocationId:record.invocationId, ownerPrincipalId: principalId, agentId, eventType: 'RESOLVED' },
         materials: [{ stage: 'RESOLUTION', bytes: record }] })
       return { ok: true, agentId }
     }),
@@ -172,6 +176,7 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
   const final = await detail(harness.agents.at(-1).agentId)
   check(final.detail.instance.is_terminal && final.detail.instance.workflow_state_version === 3)
   progress({ stage: 'DRAIN' })
+  core.authority.stop()
   const transport = await model.drain()
   await harness.client.drain()
   const harnessCheckpoint = await harness.client.verify()

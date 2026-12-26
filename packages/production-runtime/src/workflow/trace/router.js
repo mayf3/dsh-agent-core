@@ -24,6 +24,7 @@ export function protectedRouter({ journal, persistenceFile, harness, definition,
     check(cwd === opts.cwd && sessionId === 'main' && trafficPlane === 'managed_tx')
     check(workflowInstanceId === journal.root()[2] && callerCorrelation.requestId === attemptId)
     const job = await prepare({ agentId, message, messageOrigin, principalId })
+    journal.requireStart()
     const worker = harness.workers.find(x => x.agentId === agentId)
     const processGeneration = Number(worker?.processGeneration)
     check(Number.isSafeInteger(processGeneration) && processGeneration === 1)
@@ -44,6 +45,7 @@ export function protectedRouter({ journal, persistenceFile, harness, definition,
     const { handoff, bytes: reserved } = reservation.start()
     try {
       check(reserved.equals(bytes))
+      journal.requireStart()
       const result = await harness.client.prompt({ ...payload, handoff })
       check(result.turnExecutionId === turnExecutionId && agentId === result.agentId && sessionId === result.sessionId &&
         string(result.messageId) && result.trajectoryEpoch === worker.trajectoryEpoch && string(result.reply))

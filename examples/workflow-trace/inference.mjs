@@ -77,6 +77,7 @@ export async function startInference({ lab, weights, weightsDigest, executable, 
   check(statSync(socket).isSocket() && statSync(socket).uid === process.getuid())
   const modelKey = randomUUID()
   const calls = []
+  let permit
   let busy = false
   let failed = false
   const listener = await serveTLS(lab, 'inference', async (req, res) => {
@@ -88,6 +89,8 @@ export async function startInference({ lab, weights, weightsDigest, executable, 
     }
     busy = true
     try {
+      check(permit,'UNFENCED_ROUTE')
+      permit()
       const body = await bytes(req, 1024 * 1024)
       check(body.length === Number(req.headers['content-length']) && !body.includes(Buffer.from(modelKey)))
       const doc = JSON.parse(body)
@@ -96,6 +99,7 @@ export async function startInference({ lab, weights, weightsDigest, executable, 
       const row = { request: hashBytes(body), inputLength: String(body.length) }
       calls.push(row)
       const fault = attempts[calls.length - 1] === 503
+      permit()
       const { data, type, status } = fault
         ? { status: 503, type: 'application/json', data: Buffer.from('{"error":{"message":"retry once"}}') }
         : await local(socket, body)
@@ -109,6 +113,10 @@ export async function startInference({ lab, weights, weightsDigest, executable, 
   return {
     credentials: { model, modelCaFile: listener.caFile, modelKey, baseURL: listener.origin + '/v1' },
     build: { weightsDigest, runtimeDigest, caDigest: listener.caDigest, route: listener.origin + '/v1', model, failures },
+    install(checkStart) {
+      check(!permit && !busy && !failed && !calls.length && typeof checkStart === 'function')
+      permit = checkStart
+    },
     observe() { return { calls: structuredClone(calls), failed, busy } },
     async drain() {
       check(alive() && !busy && !failed && calls.length === attempts.length)

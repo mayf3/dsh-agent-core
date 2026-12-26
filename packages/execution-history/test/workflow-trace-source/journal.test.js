@@ -7,6 +7,9 @@ import { join } from 'node:path'
 import { createSigner } from '../../src/workflow-trace-source/trust.js'
 import { createPrivate, localWatermark, recoverFrames } from '../../src/workflow-trace-source/storage.js'
 import { createJournal, observeJournal } from '../../src/workflow-trace-source/journal.js'
+import { executionAuthority } from '../../src/workflow-trace-source/admission.js'
+import { reserveResolution } from '../../src/workflow-trace-source/resolution.js'
+import { hash } from '../../src/workflow-trace-source/wire.js'
 
 function fixture(t, overrides = {}) {
   const base = mkdtempSync(join(realpathSync(tmpdir()), 'wti-core-journal-'))
@@ -16,7 +19,8 @@ function fixture(t, overrides = {}) {
   const watermark = localWatermark(createPrivate(join(base, 'control')), epoch)
   const setup = { dir, epoch, tenantId: 'one', environmentId: 'test', streamId: randomUUID(),
     version: 'build', capacity: 1e6, expiresAt: Date.now() + 3e5, current: id => id === epoch, watermark,
-    routes: () => true, signer: createSigner('HANDOFF'), admitBytes: () => true, ...overrides }
+    routes: () => true, signer: createSigner('HANDOFF'), admitBytes: () => true,
+    requireStart: () => Date.now()+600000, ...overrides }
   const journal = createJournal(setup)
   t.after(() => journal.close())
   const owner = randomUUID()
@@ -95,4 +99,76 @@ test('admission refuses an old writer, a restricted byte or a saturated journal'
   const two = fixture(t, { admitBytes: () => false })
   assert.throws(two.packet, /POLICY_EXCLUDED/)
   assert.throws(() => fixture(t, { capacity: 1 }), /RESOURCE_LIMIT/)
+})
+
+function created(t,options) {
+  const f = fixture(t,options)
+  const p = f.packet()
+  p.start()
+  const workflowInstanceId = randomUUID()
+  f.journal.bind(p.launchId,workflowInstanceId)
+  p.settle({outcome:'RECEIVED',response:{workflowInstanceId},statusCode:201})
+  return f
+}
+
+test('the shorter deployment deadline applies to a new send and leaves earlier receipts writable',t => {
+  let now = Date.now()
+  const authority = executionAuthority(()=>now)
+  const record = { createdAt:String(now), expiresAt:String(now+1_800_000),harness:{build:'one'} }
+  authority.bind({record,current:()=>true,commitment:hash(record)},()=>true)
+  assert.throws(()=>authority.build('other'))
+  const {packet,observe} = created(t,{clock:()=>now,requireStart:authority.requireStart,expiresAt:now+3_600_000})
+  const live = packet()
+  live.start()
+  const next = () => reserveResolution({root:()=>['a'],requireStart:authority.requireStart},
+    {purpose:'CANDIDATE'})
+  now += 1_800_001
+  assert.throws(packet,{code:'UNFENCED_ROUTE'})
+  assert.throws(next,{code:'UNFENCED_ROUTE'})
+  live.settle({outcome:'RECEIVED',response:{confirmed:true},statusCode:200})
+  assert.equal(observe().pending,0)
+  now -= 100
+  assert.throws(packet,{code:'UNFENCED_ROUTE'})
+})
+
+test('admission is checked again after a reservation, before the physical action',t => {
+  let enabled = true
+  const authority = executionAuthority()
+  const record = {createdAt:String(Date.now()),expiresAt:String(Date.now()+100000),harness:{build:'one'}}
+  authority.bind({record,current:()=>enabled,commitment:hash(record)},()=>true)
+  const {packet,observe} = fixture(t,{requireStart:authority.requireStart})
+  const next = packet()
+  enabled = false
+  assert.throws(()=>next.start(),{code:'UNFENCED_ROUTE'})
+  assert.equal(observe().pending,1)
+  enabled = true
+  assert.throws(()=>next.start(),{code:'UNFENCED_ROUTE'})
+})
+
+test('resolution survives interruption before GET, before confirmation, or after a refused result',t => {
+  for (const fault of ['before','transport','status','unparsed','ok']) {
+    const {journal,observe} = created(t)
+    const input = {purpose:'CANDIDATE',ownerPrincipalId:randomUUID(),actorPrincipalId:randomUUID(),
+      nodeVisitId:randomUUID(),dispatchIntentId:randomUUID()}
+    const lookup = reserveResolution(journal,input)
+    assert.equal(observe().pending,1)
+    if (fault !== 'before') lookup.start()
+    if (fault === 'transport') lookup.abort()
+    if (fault === 'status') lookup.receive(403,Buffer.from('{}'))
+    if (fault === 'ok' || fault === 'unparsed') {
+      lookup.receive(200,Buffer.from(JSON.stringify({principalId:input.ownerPrincipalId,agentId:'agt_one'})))
+    }
+    if (fault === 'ok') {
+      lookup.confirm('agt_one')
+      assert.throws(()=>lookup.confirm('agt_one'))
+      journal.fence({finished:true})
+      assert.equal(observe().closed,true)
+    } else {
+      assert.throws(()=>journal.fence({}),{code:'OUTCOME_UNKNOWN'})
+      assert.equal(observe().pending,1)
+    }
+    const rows = observe().events.filter(r=>r.kind==='DISPATCH')
+    assert.equal(rows[0].native.eventType,'RESOLUTION_RESERVED')
+    assert.ok(rows.every(r=>r.native.invocationId===lookup.invocationId))
+  }
 })

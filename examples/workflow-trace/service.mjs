@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createPrivate, localWatermark } from '../../packages/execution-history/src/workflow-trace-source/storage.js'
 import { createJournal, observeJournal } from '../../packages/execution-history/src/workflow-trace-source/journal.js'
+import { executionAuthority } from '../../packages/execution-history/src/workflow-trace-source/admission.js'
 import { createSigner } from '../../packages/execution-history/src/workflow-trace-source/trust.js'
 import { check, hashBytes, encode, parse, TraceError, uuid } from '../../packages/execution-history/src/workflow-trace-source/wire.js'
 import { deadline, launch, tell, mailbox, cleanPath, connected } from './lab.mjs'
@@ -65,6 +66,7 @@ function privateHttp(socket) {
 
 export function registerCore(lab, identity) {
   const epoch = randomUUID()
+  const authority = executionAuthority()
   const dir = createPrivate(join(lab.dir, 'journal'))
   const watermark = localWatermark(createPrivate(join(lab.dir, 'watermark')), epoch)
   const signers = Object.fromEntries(['REQUEST', 'HANDOFF', 'RESPONSE', 'SEAL', 'CANDIDATE']
@@ -75,6 +77,7 @@ export function registerCore(lab, identity) {
   const secrets = Object.values(identity.state.clients).map(c => c.secret)
   let on = true
   const journal = createJournal({
+    requireStart: authority.requireStart,
     ...lab.context, epoch, dir, streamId: randomUUID(), version: 'wti1-core-v1', capacity: 512 * 1024 * 1024,
     expiresAt: Date.now() + 3_600_000, current: checkEpoch => checkEpoch === epoch && on, watermark,
     signer: signers.HANDOFF,
@@ -93,7 +96,7 @@ export function registerCore(lab, identity) {
     },
   })
   lab.add(() => { on = false; journal.close() })
-  return { signers, journal, coreKeys, observe: () => observeJournal(dir, watermark.read()),
+  return { signers, journal, coreKeys, authority, observe: () => observeJournal(dir, watermark.read()),
     stop: () => { on = false; journal.close() } }
 }
 
@@ -142,7 +145,10 @@ export async function startService({ lab, identity, directory, core, cwd, count 
     const headers = { Authorization: 'Bearer ' + token, 'x-wti-handoff': encode(handoff).toString('base64url') }
     if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey
     let reply
-    try { reply = await ipc.send(method, path, headers, bytes, signal) }
+    try {
+      core.journal.requireStart()
+      reply = await ipc.send(method, path, headers, bytes, signal)
+    }
     catch (error) { reservation.unknown(); throw error }
     witness.push({ launchId: reservation.launchId, request: hashBytes(bytes), status: reply.status, response: hashBytes(reply.body) })
     if (method === 'POST' && path === CREATE && reply.status >= 200 && reply.status < 300 && !core.journal.root()) {
@@ -152,6 +158,7 @@ export async function startService({ lab, identity, directory, core, cwd, count 
     return reply
   }
   const call = async (name, path, body, extra = {}) => {
+    core.journal.requireStart()
     const method = body === undefined ? 'GET' : 'POST'
     const scope = method === 'POST' ? 'workflow.execute' : 'workflow.read'
     const token = await identity.issue(name, 'svc-workflow', scope)
@@ -161,6 +168,7 @@ export async function startService({ lab, identity, directory, core, cwd, count 
     return { status: response.status, body: JSON.parse(response.body) }
   }
   async function create() {
+    core.journal.requireStart()
     const { domainId, definitionVersionId, executionClass } = ready
     const input = { domainId, definitionVersionId, executionClass, metadata: {}, contextPayload: { title: 'wti' } }
     core.journal.event({ kind: 'ORIGIN', stage: 'ACCEPTED', native: {

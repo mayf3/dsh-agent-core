@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { createSigner } from '../../packages/execution-history/src/workflow-trace-source/trust.js'
 import { check, string, uuid, canonical, hash, hashBytes, TraceError } from '../../packages/execution-history/src/workflow-trace-source/wire.js'
 import { publish } from '../../packages/execution-history/src/workflow-trace-source/storage.js'
+import { reserveResolution } from '../../packages/execution-history/src/workflow-trace-source/resolution.js'
 import { requestAccessToken } from '../../packages/broker/src/transport/token.js'
 import { createWorkflowAdmissionHandler } from '../../packages/product-api/src/workflow-admission.js'
 import { AgentDefinition } from '../../packages/agent-definition/src/definition.js'
@@ -104,7 +105,7 @@ export async function startDirectory(lab, identity) {
 
 /** Workflow delivery resolves its own target through the existing EPAR
  * provider. Service admission, scheduler reads and Trace are separate uses. */
-export function bindResolver(identity, directory) {
+export function bindResolver(identity, directory, journal) {
   const { clients, directoryOrigin, caFile } = identity.state
   const { scheduler, resolver } = clients
   check(resolver && resolver.principalId === scheduler.principalId && resolver.agentId === scheduler.agentId &&
@@ -113,27 +114,39 @@ export function bindResolver(identity, directory) {
   const path = p => '/api/v1/agent-principals/' + uuid(p) + '/agent'
   const get = tlsFetch(directoryOrigin, caFile, callers.map(path))
   const records = []
-  async function resolve(principalId) {
+  async function resolve(principalId, purpose, {nodeVisitId,dispatchIntentId}) {
     check(callers.includes(principalId))
+    const attempt = reserveResolution(journal,{ purpose,actorPrincipalId:resolver.principalId,
+      ownerPrincipalId:principalId,nodeVisitId,dispatchIntentId })
     let record
     const service = createAgentPrincipalResolutionAccess({
       definition: directory.definition, authServiceOrigin: directoryOrigin,
       acquireCallerToken: async ({ agentId }) => {
         check(agentId === resolver.agentId)
+        journal.requireStart()
         return { accessToken: await identity.issue('resolver', 'agent-principal-resolution', 'auth.agent.resolve') }
       },
       async fetchImpl(url, init) {
         check(url === directoryOrigin + path(principalId) && init.method === 'GET' && init.redirect === 'error' && !record)
+        attempt.start()
         const reply = await get(url, init)
         const raw = Buffer.from(await reply.clone().arrayBuffer())
-        record = { request: path(principalId), status: String(reply.status), bytes: raw.toString('base64url') }
+        attempt.receive(reply.status,raw)
+        record = { invocationId:attempt.invocationId, request:attempt.request,
+          status:String(reply.status), bytes:raw.toString('base64url') }
         records.push(hash(record))
         return reply
       },
     })
-    const response = await service.handlers.agent_resolve_principal.resolve({ principalId }, { callerAgentId: scheduler.agentId })
-    check(response.ok && response.result.principalId === principalId && record?.status === '200', 'RESOLUTION_UNAVAILABLE')
-    return { record, agentId: response.result.agentId }
+    try {
+      const response = await service.handlers.agent_resolve_principal.resolve({ principalId }, { callerAgentId: scheduler.agentId })
+      check(response.ok && response.result.principalId === principalId && record?.status === '200', 'RESOLUTION_UNAVAILABLE')
+      attempt.confirm(response.result.agentId)
+      return { record, agentId: response.result.agentId }
+    } catch (error) {
+      attempt.abort()
+      throw error
+    }
   }
   return { resolve, inventory: () => [...records] }
 }

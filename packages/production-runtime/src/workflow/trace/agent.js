@@ -34,6 +34,7 @@ export function createAgentBridge({ journal, identity, service, current, trust, 
     const submit = base + '/transitions'
     let previous
     async function fetchImpl(url, init) {
+      journal.requireStart()
       check(current() === job && busy)
       if (url === identity.state.origin + '/oauth/token') return identity.fetchImpl(url, init)
       const { method, body, headers, signal } = init
