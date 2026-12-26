@@ -105,29 +105,28 @@ export function applyLedgerEvent(attempts, event) {
       if (!Number.isInteger(generation) || generation < 1) {
         throw new Error(`workflow-execution: corrupt ledger — attempt_planned generation ${JSON.stringify(event.generation)} for nodeVisit ${nodeVisitId}`)
       }
+      const isOwnerResume = event.retryReason === 'owner_assistance_resolved'
+      if (isOwnerResume && current === undefined) {
+        throw new Error('workflow-execution: corrupt ledger — Owner resume without a predecessor')
+      }
       if (current !== undefined) {
-        // V2: planning twice was impossible by construction. V3 CTR-SRE-003
-        // opens exactly ONE re-plan path: generation N+1 superseding a
-        // terminal stale_no_progress attempt with the SAME identity triple.
-        // Everything else — including a mismatched identity or a skipped
-        // generation — is a corrupt file, fail loud, never absorb.
+        // Stale re-planning and Owner permission are disjoint admission paths.
         const previousGeneration = current.generation ?? 1
         const sameIdentity = current.dispatchIntentId === event.dispatchIntentId.toLowerCase()
           && current.workflowInstanceId === event.workflowInstanceId.toLowerCase()
           && current.ownerPrincipalId === event.ownerPrincipalId.toLowerCase()
-        const legalStaleReplan = previousGeneration + 1 === generation
+        const legalStaleReplan = !isOwnerResume && previousGeneration + 1 === generation
           && current.state !== 'ACTIVE'
           && current.judgment === 'stale_no_progress'
           && sameIdentity
         const legalOwnerResume = ownerResumePlanIsValid(current, event, generation, sameIdentity)
         if (!legalStaleReplan && !legalOwnerResume) {
-          if (event.retryReason === 'owner_assistance_resolved') {
+          if (isOwnerResume) {
             throw new Error(`workflow-execution: corrupt ledger — Owner-resume proof is invalid, mismatched, or already consumed for nodeVisit ${nodeVisitId}`)
           }
           throw new Error(`workflow-execution: corrupt ledger — attempt_planned twice for nodeVisit ${nodeVisitId} (generation ${previousGeneration} → ${generation}, state=${current.state}, judgment=${current.judgment ?? 'none'})`)
         }
       }
-      const isOwnerResume = event.retryReason === 'owner_assistance_resolved'
       attempts.set(nodeVisitId, {
         attemptId: event.attemptId,
         generation,
@@ -151,7 +150,10 @@ export function applyLedgerEvent(attempts, event) {
         ...(isOwnerResume
           ? {
               assistanceResume: event.assistanceResume,
-              consumedAssistanceCaseIds: [event.assistanceResume.assistanceCaseId.toLowerCase()],
+              consumedAssistanceCaseIds: [
+                ...(current.consumedAssistanceCaseIds ?? []),
+                event.assistanceResume.assistanceCaseId.toLowerCase(),
+              ],
             }
           : current?.consumedAssistanceCaseIds === undefined
             ? {}

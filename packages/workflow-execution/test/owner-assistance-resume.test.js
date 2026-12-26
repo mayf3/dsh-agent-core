@@ -199,3 +199,12 @@ test('replay refuses a reused case ID and malformed Owner proof on a later gener
     assistanceResume: evidence({ resolutionEventSequence: 13 }),
   })), /corrupt ledger|assistance/i)
 })
+
+test('a resume requires its own delivered predecessor, including on replay', () => {
+  assert.throws(() => applyLedgerEvent(new Map(), ownerResumePlan()), /corrupt ledger/)
+  const attempts = attemptStateBeforeOwnerResume()
+  attempts.get(IDS.nodeVisitId).judgment = 'stale_no_progress'
+  const before = structuredClone(attempts)
+  assert.throws(() => applyLedgerEvent(attempts, ownerResumePlan()), /corrupt ledger/)
+  assert.deepEqual(attempts, before)
+})
