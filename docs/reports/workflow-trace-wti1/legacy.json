@@ -1,0 +1,797 @@
+{
+  "before": {
+    "synthetic": true,
+    "core": "82d309b9458f24a0e5bc26f013b03f349de8a407",
+    "tree": "36de2721ced1714689e1949bd0676219868c003e",
+    "service": "bounded EH fixture",
+    "privateReads": 0,
+    "results": [
+      {
+        "n": 201,
+        "checks": 3,
+        "timelineRequests": 6,
+        "submissionRequests": 2,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "timeline": 201,
+        "sessionsSeen": 1,
+        "total": 207,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 2000,
+        "checks": 12,
+        "timelineRequests": 220,
+        "submissionRequests": 11,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "timeline": 2000,
+        "sessionsSeen": 1,
+        "total": 2006,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 2001,
+        "checks": 12,
+        "timelineRequests": 220,
+        "submissionRequests": 11,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "timeline": 2000,
+        "sessionsSeen": 1,
+        "total": 2006,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED",
+            "SOURCE_UNAVAILABLE"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 7,
+        "sessions": 12,
+        "checks": 2,
+        "timelineRequests": 1,
+        "submissionRequests": 1,
+        "sourceFiles": 22,
+        "sourceDigest": "c11b00fb3e1f345ce33f8cd6799b6fa4c5585578b0773d6a3e3b99b449c8019a",
+        "sourceUnchanged": true,
+        "timeline": 7,
+        "sessionsSeen": 12,
+        "total": 24,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 7,
+        "sessions": 14,
+        "checks": 2,
+        "timelineRequests": 1,
+        "submissionRequests": 1,
+        "sourceFiles": 24,
+        "sourceDigest": "bc8ab1a0a8ea892259faca48a5de41a1074d932b4bc232f3f763e2c3bfbf1b14",
+        "sourceUnchanged": true,
+        "timeline": 7,
+        "sessionsSeen": 12,
+        "total": 24,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 7,
+        "large": true,
+        "checks": 2,
+        "timelineRequests": 1,
+        "submissionRequests": 1,
+        "sourceFiles": 11,
+        "sourceDigest": "f541884039f2a3649b1acc24169cb7eafecff3398ead2728e0d0ed6d0a9fbb7a",
+        "sourceUnchanged": true,
+        "timeline": 7,
+        "sessionsSeen": 1,
+        "total": 13,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 7,
+        "submissions": 50,
+        "checks": 2,
+        "timelineRequests": 1,
+        "submissionRequests": 1,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "timeline": 7,
+        "sessionsSeen": 1,
+        "total": 13,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 7,
+        "submissions": 51,
+        "checks": 2,
+        "timelineRequests": 1,
+        "submissionRequests": 1,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "timeline": 7,
+        "sessionsSeen": 1,
+        "total": 13,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 250,
+        "revoke": true,
+        "checks": 2,
+        "timelineRequests": 3,
+        "submissionRequests": 1,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "denied": "NOT_FOUND_OR_DENIED"
+      },
+      {
+        "n": 201,
+        "drift": true,
+        "checks": 2,
+        "timelineRequests": 6,
+        "submissionRequests": 2,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "denied": "CUT_UNSTABLE"
+      },
+      {
+        "n": 7,
+        "visible": false,
+        "checks": 1,
+        "timelineRequests": 0,
+        "submissionRequests": 0,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "denied": "NOT_FOUND_OR_DENIED"
+      },
+      {
+        "n": 7,
+        "siblings": 4001,
+        "checks": 2,
+        "timelineRequests": 1,
+        "submissionRequests": 1,
+        "sourceFiles": 4012,
+        "sourceDigest": "5f59c765a7bb85966020fc7df9e9f122c7d267384ebc30928e9dea9f6eeb6e4b",
+        "sourceUnchanged": true,
+        "timeline": 7,
+        "sessionsSeen": 0,
+        "total": 12,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED",
+            "SOURCE_UNAVAILABLE"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      }
+    ],
+    "clean": true
+  },
+  "candidate": {
+    "synthetic": true,
+    "core": "d930db7d20a294149f48c34c3fe9d69111d78789",
+    "tree": "39ea6afc75653adbf902902deebfd793a9728779",
+    "service": "bounded EH fixture",
+    "privateReads": 0,
+    "results": [
+      {
+        "n": 201,
+        "checks": 3,
+        "timelineRequests": 6,
+        "submissionRequests": 2,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "timeline": 201,
+        "sessionsSeen": 1,
+        "total": 207,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED"
+          ],
+          "limitsReached": [],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 2000,
+        "checks": 12,
+        "timelineRequests": 220,
+        "submissionRequests": 11,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "timeline": 2000,
+        "sessionsSeen": 1,
+        "total": 2006,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED"
+          ],
+          "limitsReached": [
+            "TIMELINE_EVENTS"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 2001,
+        "checks": 12,
+        "timelineRequests": 220,
+        "submissionRequests": 11,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "timeline": 2000,
+        "sessionsSeen": 1,
+        "total": 2006,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED",
+            "SOURCE_UNAVAILABLE",
+            "TRUNCATED"
+          ],
+          "limitsReached": [
+            "TIMELINE_EVENTS"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 7,
+        "sessions": 12,
+        "checks": 2,
+        "timelineRequests": 1,
+        "submissionRequests": 1,
+        "sourceFiles": 22,
+        "sourceDigest": "c11b00fb3e1f345ce33f8cd6799b6fa4c5585578b0773d6a3e3b99b449c8019a",
+        "sourceUnchanged": true,
+        "timeline": 7,
+        "sessionsSeen": 12,
+        "total": 24,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED"
+          ],
+          "limitsReached": [
+            "SESSION_VIEWS"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 7,
+        "sessions": 14,
+        "checks": 2,
+        "timelineRequests": 1,
+        "submissionRequests": 1,
+        "sourceFiles": 24,
+        "sourceDigest": "bc8ab1a0a8ea892259faca48a5de41a1074d932b4bc232f3f763e2c3bfbf1b14",
+        "sourceUnchanged": true,
+        "timeline": 7,
+        "sessionsSeen": 12,
+        "total": 24,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED"
+          ],
+          "limitsReached": [
+            "SESSION_VIEWS"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 7,
+        "large": true,
+        "checks": 2,
+        "timelineRequests": 1,
+        "submissionRequests": 1,
+        "sourceFiles": 11,
+        "sourceDigest": "f541884039f2a3649b1acc24169cb7eafecff3398ead2728e0d0ed6d0a9fbb7a",
+        "sourceUnchanged": true,
+        "timeline": 7,
+        "sessionsSeen": 1,
+        "total": 13,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED",
+            "SOURCE_UNAVAILABLE"
+          ],
+          "limitsReached": [],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 7,
+        "submissions": 50,
+        "checks": 2,
+        "timelineRequests": 1,
+        "submissionRequests": 1,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "timeline": 7,
+        "sessionsSeen": 1,
+        "total": 13,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED"
+          ],
+          "limitsReached": [
+            "SUBMISSIONS"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 7,
+        "submissions": 51,
+        "checks": 2,
+        "timelineRequests": 1,
+        "submissionRequests": 1,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "timeline": 7,
+        "sessionsSeen": 1,
+        "total": 13,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED",
+            "TRUNCATED"
+          ],
+          "limitsReached": [
+            "SUBMISSIONS"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 250,
+        "revoke": true,
+        "checks": 2,
+        "timelineRequests": 3,
+        "submissionRequests": 1,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "denied": "NOT_FOUND_OR_DENIED"
+      },
+      {
+        "n": 201,
+        "drift": true,
+        "checks": 2,
+        "timelineRequests": 6,
+        "submissionRequests": 2,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "denied": "CUT_UNSTABLE"
+      },
+      {
+        "n": 7,
+        "visible": false,
+        "checks": 1,
+        "timelineRequests": 0,
+        "submissionRequests": 0,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "denied": "NOT_FOUND_OR_DENIED"
+      },
+      {
+        "n": 7,
+        "siblings": 4001,
+        "checks": 2,
+        "timelineRequests": 1,
+        "submissionRequests": 1,
+        "sourceFiles": 4012,
+        "sourceDigest": "5f59c765a7bb85966020fc7df9e9f122c7d267384ebc30928e9dea9f6eeb6e4b",
+        "sourceUnchanged": true,
+        "timeline": 7,
+        "sessionsSeen": 0,
+        "total": 12,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED",
+            "SOURCE_UNAVAILABLE"
+          ],
+          "limitsReached": [],
+          "businessOutcome": "UNKNOWN"
+        }
+      }
+    ],
+    "clean": true
+  },
+  "merged": {
+    "synthetic": true,
+    "core": "ca8b6a7d2811b9fa7375544aebc691f4e3ea1824",
+    "tree": "39ea6afc75653adbf902902deebfd793a9728779",
+    "service": "bounded EH fixture",
+    "privateReads": 0,
+    "results": [
+      {
+        "n": 201,
+        "checks": 3,
+        "timelineRequests": 6,
+        "submissionRequests": 2,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "timeline": 201,
+        "sessionsSeen": 1,
+        "total": 207,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED"
+          ],
+          "limitsReached": [],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 2000,
+        "checks": 12,
+        "timelineRequests": 220,
+        "submissionRequests": 11,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "timeline": 2000,
+        "sessionsSeen": 1,
+        "total": 2006,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED"
+          ],
+          "limitsReached": [
+            "TIMELINE_EVENTS"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 2001,
+        "checks": 12,
+        "timelineRequests": 220,
+        "submissionRequests": 11,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "timeline": 2000,
+        "sessionsSeen": 1,
+        "total": 2006,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED",
+            "SOURCE_UNAVAILABLE",
+            "TRUNCATED"
+          ],
+          "limitsReached": [
+            "TIMELINE_EVENTS"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 7,
+        "sessions": 12,
+        "checks": 2,
+        "timelineRequests": 1,
+        "submissionRequests": 1,
+        "sourceFiles": 22,
+        "sourceDigest": "c11b00fb3e1f345ce33f8cd6799b6fa4c5585578b0773d6a3e3b99b449c8019a",
+        "sourceUnchanged": true,
+        "timeline": 7,
+        "sessionsSeen": 12,
+        "total": 24,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED"
+          ],
+          "limitsReached": [
+            "SESSION_VIEWS"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 7,
+        "sessions": 14,
+        "checks": 2,
+        "timelineRequests": 1,
+        "submissionRequests": 1,
+        "sourceFiles": 24,
+        "sourceDigest": "bc8ab1a0a8ea892259faca48a5de41a1074d932b4bc232f3f763e2c3bfbf1b14",
+        "sourceUnchanged": true,
+        "timeline": 7,
+        "sessionsSeen": 12,
+        "total": 24,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED"
+          ],
+          "limitsReached": [
+            "SESSION_VIEWS"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 7,
+        "large": true,
+        "checks": 2,
+        "timelineRequests": 1,
+        "submissionRequests": 1,
+        "sourceFiles": 11,
+        "sourceDigest": "f541884039f2a3649b1acc24169cb7eafecff3398ead2728e0d0ed6d0a9fbb7a",
+        "sourceUnchanged": true,
+        "timeline": 7,
+        "sessionsSeen": 1,
+        "total": 13,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED",
+            "SOURCE_UNAVAILABLE"
+          ],
+          "limitsReached": [],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 7,
+        "submissions": 50,
+        "checks": 2,
+        "timelineRequests": 1,
+        "submissionRequests": 1,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "timeline": 7,
+        "sessionsSeen": 1,
+        "total": 13,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED"
+          ],
+          "limitsReached": [
+            "SUBMISSIONS"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 7,
+        "submissions": 51,
+        "checks": 2,
+        "timelineRequests": 1,
+        "submissionRequests": 1,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "timeline": 7,
+        "sessionsSeen": 1,
+        "total": 13,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED",
+            "TRUNCATED"
+          ],
+          "limitsReached": [
+            "SUBMISSIONS"
+          ],
+          "businessOutcome": "UNKNOWN"
+        }
+      },
+      {
+        "n": 250,
+        "revoke": true,
+        "checks": 2,
+        "timelineRequests": 3,
+        "submissionRequests": 1,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "denied": "NOT_FOUND_OR_DENIED"
+      },
+      {
+        "n": 201,
+        "drift": true,
+        "checks": 2,
+        "timelineRequests": 6,
+        "submissionRequests": 2,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "denied": "CUT_UNSTABLE"
+      },
+      {
+        "n": 7,
+        "visible": false,
+        "checks": 1,
+        "timelineRequests": 0,
+        "submissionRequests": 0,
+        "sourceFiles": 11,
+        "sourceDigest": "eef63d32de6d0146b3e3435df86a0b8ebfd48c6402f7afd88306411f02f2222e",
+        "sourceUnchanged": true,
+        "denied": "NOT_FOUND_OR_DENIED"
+      },
+      {
+        "n": 7,
+        "siblings": 4001,
+        "checks": 2,
+        "timelineRequests": 1,
+        "submissionRequests": 1,
+        "sourceFiles": 4012,
+        "sourceDigest": "5f59c765a7bb85966020fc7df9e9f122c7d267384ebc30928e9dea9f6eeb6e4b",
+        "sourceUnchanged": true,
+        "timeline": 7,
+        "sessionsSeen": 0,
+        "total": 12,
+        "coverage": {
+          "mode": "BEST_EFFORT",
+          "denominatorKnown": false,
+          "complete": false,
+          "verifiedThroughCut": false,
+          "gaps": [
+            "LEGACY_UNSEALED",
+            "SOURCE_UNAVAILABLE"
+          ],
+          "limitsReached": [],
+          "businessOutcome": "UNKNOWN"
+        }
+      }
+    ],
+    "clean": true
+  }
+}
