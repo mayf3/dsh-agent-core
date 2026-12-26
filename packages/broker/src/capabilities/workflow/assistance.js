@@ -171,7 +171,7 @@ export const workflowAssistanceActionManifest = withTransportErrors(withManagedW
     description:
       'Resolve a linked accepted governance-child review only after the Domain Owner has inspected the exact child terminal event and submission and explicitly decides to resolve. '
       + 'The Broker reads the current case detail as this same caller and projects its exact service-owned review references; do not copy or guess reference values. '
-      + 'If the evidence does not support resolution, explicitly use escalate_to_human.',
+      + 'If proof is missing, retain the original case in owner_inbox and check the binding. Use escalate_to_human only under the current decision rules.',
     arguments: {
       properties: {
         assistanceCaseId: uuid('Assistance case id'),
@@ -221,7 +221,10 @@ export const workflowAssistanceActionManifest = withTransportErrors(withManagedW
     },
   }, {
     name: 'escalate_to_human',
-    description: 'Explicitly move OWNER_PENDING to HUMAN_REQUIRED when owner handling is insufficient.',
+    description: 'Request a human decision under current Svc authority. For MANAGED, re-read detail and decision_routing. '
+      + 'Require PERSONAL_DECISION, an independently supported goal and blocker, a question with options and consequences, and a current designated recipient. '
+      + 'Bind escalation.supportingPayload.decisionRouting to the current decisionRevision and questionDraftDigest. '
+      + 'Missing proof or refusal keeps the original case in owner_inbox for the current Owner. For UNKNOWN check attribution. Keep LEGACY on its original path.',
     arguments: {
       properties: {        assistanceCaseId: uuid('Assistance case id'),
         expectedWorkflowStateVersion: { type: 'integer', minimum: 1, description: 'Workflow version for CAS.' },
@@ -350,8 +353,7 @@ export const workflowAssistanceRequestManifest = withTransportErrors(withManaged
     + 'svc-workflow stays the sole authority: the caller must be the visit\'s current assignee (server-side), the case '
     + 'is opened in an atomic transaction with CAS (expectedWorkflowStateVersion) and a trusted Idempotency-Key, and an '
     + 'open case on the visit answers 409 assistance_already_open. The Domain Owner sees the case in '
-    + 'workflow_assistance_read.owner_inbox and either resolves it (workflow_assistance_action.resolve) or explicitly '
-    + 'escalates it to HUMAN_REQUIRED (workflow_assistance_action.escalate_to_human). '
+    + 'workflow_assistance_read.owner_inbox and checks the blocker and evidence. Resolution or a human decision requires its own authorization. '
     + 'First read the instance with workflow_instance_detail: currentNodeVisitId must equal the current visit id and '
     + 'expectedWorkflowStateVersion the current workflow_state_version. PRODUCT #449: use this instead of ending a '
     + 'blocked distribution/execution turn silently.',

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { createOwnerFollowupConsumer } from '../../src/workflow/owner-followup-consumer.js'
 import {
   PACKET, REQUEST_ID, OTHER_VISIT_ID, inputFor, makeAcceptanceStore, makeDetail,
-  makeIo, scriptedNext, writeSuggestion, resolvePayload, never,
+  makeIo, scriptedNext, writeSuggestion, resolvePayload, escalatePayload, never,
 } from '../fixtures/owner-followup-round.js'
 
 const service = {
@@ -162,4 +162,55 @@ test('a retained round that could not enter the runner resumes once when the hos
   await run.worker.drain()
   assert.deepEqual(run.calls.map(x => x.op), ['readDetail'])
   assert.equal(run.script.calls.length, 1)
+})
+
+test('a refused personal question retains its unresolved Owner check across restart without resubmission', async t => {
+  const { acceptance, store } = await makeAcceptanceStore(t)
+  const detail = liveDetail()
+  const { io, calls } = makeIo({
+    detail, personal: true,
+    onInbox: () => ({ ok: true, result: { items: [detail] } }),
+    onWrite: { escalate_to_human: () => ({ok:false, error:{code:'decision_routing_guard_failed', status:422}}) },
+  })
+  const proposals = [writeSuggestion('escalate_to_human', escalatePayload())]
+  const launch = () => fixture(t, acceptance, {suggestions: [...proposals], overrides: {io}})
+  const first = launch()
+  assert.equal((await first.worker.start()).ok, true)
+  await first.worker.drain()
+  await first.worker.stop()
+  const record = (await store.readRecord(REQUEST_ID)).record
+  assert.equal(record.state, 'FAILED')
+  assert.equal(record.resultRef.code, 'decision_routing_guard_failed')
+  assert.equal(record.failures.at(-1).step, 'OWNER_RETURN')
+  assert.equal(record.failures.at(-1).code, 'owner_followup_handoff_unclosed')
+  const second = launch()
+  assert.equal((await second.worker.start()).ok, true)
+  await second.worker.drain()
+  assert.equal(calls.filter(x => x.op === 'escalate_to_human').length, 1)
+  assert.equal(second.script.calls.length, 0)
+})
+
+test('escalation ACK without authoritative readback survives restart and only checks the original intent', async t => {
+  const { acceptance, store } = await makeAcceptanceStore(t)
+  const { io, calls } = makeIo({
+    detail: liveDetail(), personal: true,
+    onWrite: { escalate_to_human: () => ({ok:true, result:{accepted:true}}) },
+  })
+  const first = fixture(t, acceptance, {
+    suggestions: [writeSuggestion('escalate_to_human', escalatePayload())], overrides: {io},
+  })
+  await first.worker.start()
+  await first.worker.drain()
+  await first.worker.stop()
+  const { record } = await store.readRecord(REQUEST_ID)
+  assert.equal(record.state, 'UNKNOWN')
+  const after = fixture(t, acceptance)
+  await after.worker.start()
+  await after.worker.drain()
+  assert.equal(calls.filter(x => x.op === 'escalate_to_human').length, 1)
+  assert.deepEqual(after.calls.map(x => x.op), ['reconcile'])
+  assert.equal(after.calls[0].args.payloadDigest, record.writeIntent.ref.digest)
+  assert.equal(after.calls[0].args.key, record.writeIntent.key)
+  assert.equal(after.calls[0].context.readOnly, true)
+  assert.equal((await store.readRecord(REQUEST_ID)).record.state, 'UNKNOWN')
 })

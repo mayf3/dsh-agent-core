@@ -58,13 +58,15 @@ export async function wakeDomainOwnerAssistanceReview({
     `Assistance case: ${assistanceCaseId}; source workflow ${workflowInstanceId}, visit ${nodeVisitId}.`,
     `Binding ${bindingId}; governance child ${governanceChildInstanceId}, visit ${childNodeVisitId}, DefinitionVersion ${childDefinitionVersionId}.`,
     `Exact child terminal event: ${childTerminalEventId}; acceptance transition: ${acceptanceTransitionId}.`,
-    ...(childSubmissionId === undefined ? ['No exact selected-transition submission is recorded. Inspect the terminal event and escalate if acceptance cannot be established.'] : [
+    ...(childSubmissionId === undefined ? ['No exact selected-transition submission is recorded. Inspect the terminal event and retain the exact case for review if acceptance is unproven.'] : [
       `Exact child submission: ${childSubmissionId}; digest: ${childSubmissionDigest}.`,
     ]),
     `Acceptance contract digest: ${acceptanceContractDigest}.`,
     'You are the current enabled Domain Owner. First use workflow_assistance_read detail to re-read the case and its binding/terminal proof.',
     'Then use workflow_instance_detail and workflow_submission_history to inspect this exact child terminal event and submission under your existing Svc visibility.',
-    'If the exact evidence supports resolution, explicitly call workflow_assistance_action resolve_current_governance_review; the Broker reads current case detail and supplies exact service-owned review references. Do not copy or guess reference values. If it does not, explicitly use workflow_assistance_action escalate_to_human.',
+    'If the exact evidence supports resolution, explicitly call workflow_assistance_action resolve_current_governance_review; the Broker reads current case detail and supplies exact service-owned review references. Do not copy or guess reference values.',
+    'Missing proof alone cannot justify a personal question. Keep this case in owner_inbox and follow the authorized governance path. Check the current Owner, deadline and ownerFollowupGap. Report an unverified handoff.',
+    'Only when the original review permits it, explicitly use workflow_assistance_action escalate_to_human. Preserve LEGACY rules and check UNKNOWN attribution. For MANAGED, re-read decision_routing, require a current PERSONAL_DECISION with supported goal, verified blocker, evidence, options, consequences and a designated person, and bind decisionRevision and questionDraftDigest.',
     'If a mutation outcome is unknown, read case detail and the existing Workflow resume evidence before deciding; if they do not establish the result, leave it UNKNOWN and do not submit a new mutation.',
     'Delivery is only a review request. Do not infer that the original case is resolved or that the original Workflow resumed.',
   ].join('\n')

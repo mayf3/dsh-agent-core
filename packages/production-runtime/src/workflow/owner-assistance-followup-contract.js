@@ -104,6 +104,29 @@ function fail(code, detail) {
   return { ok: false, code, ...(detail === undefined ? {} : { detail }) }
 }
 
+// Caller must still bind the case and service-owned fields to the expected Owner.
+export function checkOwnerVisibility(body) {
+  // Svc get_assistance_case also admits a requester. Only the enabled
+  // current Owner receives all three owner-only fields in that snapshot.
+  // Preserve explicit denials from a channel even on an otherwise valid read.
+  for (const key of ['currentAccess', 'access', 'visibility']) {
+    if (Object.hasOwn(body, key) && body[key] !== 'owner') {
+      return fail('detail_access_missing', 'current access is not owner-visible')
+    }
+  }
+  for (const grantField of ['currentGrant', 'ownerGrant']) {
+    if (Object.hasOwn(body, grantField) && body[grantField] !== true) {
+      return fail('detail_grant_missing', `${grantField} does not grant current authority`)
+    }
+  }
+  for (const booleanGrantField of ['canAct', 'authorized']) {
+    if (Object.hasOwn(body, booleanGrantField) && body[booleanGrantField] !== true) {
+      return fail('detail_grant_missing', `${booleanGrantField} does not grant current authority`)
+    }
+  }
+  return { ok: true }
+}
+
 /**
  * CTR-OF-006 readback validation. Accepts `detail.ownerFollowup.round` 0..3
  * (round 0 is a projection only and never triggers execution) while the
@@ -136,24 +159,8 @@ export function validateOwnerFollowupDetail(response, expected, { nowMs = Date.n
   if (!sameUuid(body.currentNodeVisitId, expected.nodeVisitId)) {
     return fail('detail_current_visit_mismatch', 'the accepted visit is not the current visit')
   }
-  // Svc get_assistance_case also admits a requester. Only the enabled
-  // current Owner receives all three owner-only fields in that snapshot.
-  // Preserve explicit denials from a channel even on an otherwise valid read.
-  for (const key of ['currentAccess', 'access', 'visibility']) {
-    if (Object.hasOwn(body, key) && body[key] !== 'owner') {
-      return fail('detail_access_missing', 'current access is not owner-visible')
-    }
-  }
-  for (const grantField of ['currentGrant', 'ownerGrant']) {
-    if (Object.hasOwn(body, grantField) && body[grantField] !== true) {
-      return fail('detail_grant_missing', `${grantField} does not grant current authority`)
-    }
-  }
-  for (const booleanGrantField of ['canAct', 'authorized']) {
-    if (Object.hasOwn(body, booleanGrantField) && body[booleanGrantField] !== true) {
-      return fail('detail_grant_missing', `${booleanGrantField} does not grant current authority`)
-    }
-  }
+  const visibility = checkOwnerVisibility(body)
+  if (!visibility.ok) return visibility
   if (!Number.isInteger(body.workflowStateVersion) || body.workflowStateVersion < 1) {
     return fail('detail_version_missing', 'workflowStateVersion must be a positive integer')
   }

@@ -6,7 +6,7 @@ import {
   CUSTODY_REQUEST_ID, PACKET, REQUEST_ID, BASIS,
   makePacket, makeDetail, inputFor, makeAcceptanceStore, makeIo,
   scriptedNext, runRound, writeSuggestion, classifyPayload, custodyPayload,
-  resolvePayload, escalatePayload, never,
+  resolvePayload, escalatePayload, humanReadback, never,
 } from './fixtures/owner-followup-round.js'
 
 test('CTR-OF-006: bounded loop enforces six suggestions, finite I/O timeout and five-minute round timeout rejecting late suggestions', async (t) => {
@@ -116,9 +116,13 @@ test('CTR-OF-006: allowed writes classify, custody, normal resolve and escalate_
     let observedInWrite = null
     const { io, calls } = makeIo({
       personal: operation === 'escalate_to_human',
+      onDetail: () => ({
+        ok: true, result: operation === 'escalate_to_human' && observedInWrite ? humanReadback() : makeDetail(),
+      }),
       onWrite: {
         [operation]: async () => {
           observedInWrite = await store.readRecord(REQUEST_ID)
+          if (operation === 'escalate_to_human') return { ok: true, result: humanReadback() }
           return { ok: true, result: { assistanceCaseId: CASE_ID, receipt: `${operation}-ok` } }
         },
       },
