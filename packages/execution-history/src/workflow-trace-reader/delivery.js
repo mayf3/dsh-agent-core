@@ -68,7 +68,8 @@ export async function deliver(state, grant, config, page, consumed) {
       if (range.partition === 'finished') {
         const {receipt,counts} = fields(answer,'receipt counts')
         const verified = verifyReceipt(receipt,state,grant.scope,trust,consumed)
-        for (const k of ['bytes','members','modelRequests','objects','toolCalls']) {
+        for (const k of ['bytes','members','modelRequests','objects','toolCalls','toolTransports',
+          'modelRetries','modelFailures','workflowAttempts','sessionRows','sessions']) {
           check(counts[k] === state.manifest.coverage[k],'DIGEST_MISMATCH')
         }
         check(counts.sessions === String(state.manifest.participants.length) &&

@@ -38,6 +38,11 @@ export function verifyClosure(cut, witnesses) {
     members:String(nodes.size), objects:String(SOURCES.reduce((n,id) => n + sources[id].objects.size,0)),
     bytes:String(SOURCES.reduce((n,id) => n + sources[id].verifiedBytes,0n)),
     modelRequests:String(witnesses.local.model.length), toolCalls:String(witnesses.local.broker.length),
+    modelRetries:String(witnesses.record.model.failures.length),
+    modelFailures:String(witnesses.local.model.filter(r=>r.status !== '200').length),
+    toolTransports:String(witnesses.local.broker.reduce((n,b) => n+b.frames.length,0)),
+    workflowAttempts:String(jobs.length),sessions:String(participants.length),
+    sessionRows:String(witnesses.harnessCheckpoint.streams.reduce((n,s) => n+s.rows.length+1,0)),
     differences:SOURCES.map(sourceId => ({sourceId,missing:'0',unexpected:'0',conflicting:'0'})),
   }
   return { edges, participants, coverage }

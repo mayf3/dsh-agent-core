@@ -19,6 +19,7 @@ async function fetchTwice(api,workflowInstanceId,run) {
   const again = performance.now()
   const handle = await api.read({workflowInstanceId})
   const preview = await api.inspect(handle)
+  const directoryMs = elapsed(again)
   check(!preview.complete && preview.delivery === 'PENDING' && same(preview,await api.inspect(handle)))
   const b = await api.consume(handle)
   const secondReadMs = elapsed(again)
@@ -29,7 +30,7 @@ async function fetchTwice(api,workflowInstanceId,run) {
   const second = run.trust.verify('receiver','RECEIPT',b.finished)
   check(preview.snapshotId === second.snapshotId && first.EOF && second.EOF)
   for (const field of ['receiptId','snapshotId','manifestDigest','deliveryId']) check(first[field] !== second[field])
-  return {coverage:a.coverage,firstReadMs,secondReadMs,previewComplete:false,receipts:[hash(a.finished),hash(b.finished)],
+  return {coverage:a.coverage,firstReadMs,secondReadMs,directoryMs,previewComplete:false,receipts:[hash(a.finished),hash(b.finished)],
     distinctDeliveries:true,sameContent:true,staleHandleDenied:true}
 }
 
