@@ -10,6 +10,7 @@ import { runWorkflow } from './execution.mjs'
 import { corruption, denied, invalidSelectors } from './drills.mjs'
 import { revoke } from './revocation.mjs'
 import { verifyEffectWindow } from './fault-evidence.mjs'
+import { attemptHistory } from './continuation.mjs'
 
 const elapsed = since => Math.round(performance.now() - since)
 
@@ -82,7 +83,7 @@ export async function joint(lab,opts,step,observeFailure = () => {}) {
     modelStatus:local.model.map(m => m.status),modelDigest:hash(local.model),brokerDigest:hash(local.broker),
     commits:svcCheckpoint.eventIds.length,submissions:svcCheckpoint.submissionIds.length,
     participants:run.harness.agents.length,tools:local.broker.length,
-    ...(run.continuation ? {continuation:run.continuation,turns:local.prompts.length} : {}),
+    ...(run.continuation ? {continuation:run.continuation,turns:local.prompts.length,attemptHistory:attemptHistory(run)} : {}),
   }
   const expectedStatus = input.retryDelayMs ? ['503','200','503','200','200','200','200'] : local.prompts.flatMap((_,i) => [1,2].flatMap(step =>
     input.failures.includes(2*i+step) ? ['503','200'] : ['200']))

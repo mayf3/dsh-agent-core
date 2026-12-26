@@ -123,3 +123,29 @@ test('visible increments, retries, token counts and tool order independently mat
     assert.throws(next.verify)
   }
 })
+
+test('a continuation carries both the original user message and reply on every physical send',() => {
+  const prior = {message:'first instruction',reply:'first reply'}
+  function second() {
+    const {stream,events,calls} = sample()
+    const {header} = events.find(e => e.type === 'request/header').data
+    const rest = events.filter(e => !e.type.startsWith('request/'))
+    for (const e of rest) e.data.turn = 2
+    const next = stream.filter(e => e.stage !== 'OPEN' && !e.native.eventType?.startsWith('request/'))
+    for (const call of calls) call.input.messages.splice(1,0,
+      {role:'user',content:prior.message},{role:'assistant',content:prior.reply})
+    return {calls,rest,verify:() => verifyNativeSequence(next,rest,calls,{model:'synthetic'},{header,prior})}
+  }
+  second().verify()
+  for (const edit of [
+    v => { v.calls[0].input.messages[1].content = 'other' },
+    v => { v.calls[1].input.messages[2].content = 'other' },
+    v => { v.calls.at(-1).input.messages.splice(1,2) },
+    v => { v.rest.find(e => e.type === 'llm/retry-started').data.turn = 1 },
+    v => { v.rest.find(e => e.type === 'turn/start').data.turn = 1 },
+  ]) {
+    const v = second()
+    edit(v)
+    assert.throws(v.verify)
+  }
+})

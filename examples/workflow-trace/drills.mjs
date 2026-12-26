@@ -48,6 +48,15 @@ export function compareInventories(cut, expected) {
     w => { w.local.model.shift() },
     w => { w.local.model[0].response = hash('wrong-output') },
   ]
+  if (expected.record.model.retryDelayMs) cases.push(
+    w => { w.local.prompts.shift() },
+    w => { [w.local.prompts[0],w.local.prompts[1]] = [w.local.prompts[1],w.local.prompts[0]] },
+    w => { w.local.router[0].turnExecutionId = w.local.router[1].turnExecutionId },
+    w => { w.local.prompts[0].trajectoryEpoch = w.local.prompts[2].trajectoryEpoch },
+    w => { w.local.ledger.lines.splice(0,5) },
+    w => { w.local.model.splice(0,2) },
+    w => { w.local.broker[0].turnExecutionId = w.local.prompts[0].turnExecutionId },
+  )
   const {inspect,...rest} = expected
   for (const edit of cases) {
     const value = structuredClone(rest)

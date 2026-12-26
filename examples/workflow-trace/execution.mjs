@@ -165,7 +165,7 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
     let attempt = ledger.get(nodeVisitId)
     if (retryDelayMs && !n) {
       progress({ stage: 'CONTINUATION' })
-      continuation = await validateIdleTurn({ attempt,engine,ledger,service,model,journal,turns,calls,retryDelayMs })
+      continuation = await validateIdleTurn({ attempt,engine,ledger,service,model,core,turns,calls,retryDelayMs })
       if (failure) throw failure
       continue
     }
