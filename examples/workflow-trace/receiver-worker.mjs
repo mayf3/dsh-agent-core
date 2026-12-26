@@ -43,7 +43,7 @@ try {
     try {
       const { deadline } = request
       check(Number.isSafeInteger(deadline) && Date.now() < deadline,'SNAPSHOT_EXPIRED')
-      const result = recipient.accept(request.envelope)
+      const result = recipient.accept(request.envelope,deadline)
       check(Date.now() < deadline,'SNAPSHOT_EXPIRED')
       send(result)
     } catch {

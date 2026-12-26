@@ -138,6 +138,8 @@ export async function joint(lab,opts,step,observeFailure = () => {}) {
       result = { complete:false,status,atStop,receipt:false }
     } else {
       result = await readTwice(api,workflowInstanceId,run)
+      result.submissionCounts = config.receiver.submissionCounts()
+      check(same(result.submissionCounts, [String(witness.submissions),String(witness.submissions)]))
       const {coverage} = result
       check(Number(coverage.modelRequests) === local.model.length && Number(coverage.toolCalls) === witness.tools &&
         Number(coverage.workflowAttempts) === local.prompts.length && Number(coverage.toolTransports) === (transportCase ? 5 : 4) &&

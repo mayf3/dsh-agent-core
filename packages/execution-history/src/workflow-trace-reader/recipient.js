@@ -10,6 +10,8 @@ import { receiveSource } from './received-source.js'
 import { bundle, exerciseBundle } from './bundle.js'
 import { identical, one } from './facts.js'
 import { verifyCensus } from './census.js'
+import { submissionIndex } from '../workflow-trace-consumer/submissions.js'
+import { bindReceivedTrace, consumeDebugTrace } from '../workflow-trace-consumer/managed.js'
 
 function validateManifest(manifest, binding, scope, trust, clock) {
   const { record, permits, installed } = binding
@@ -17,6 +19,7 @@ function validateManifest(manifest, binding, scope, trust, clock) {
     'wireProfile snapshotId expiresAt root vector closureDigest barrierVectorDigest entries participants coverage policyDigest')
   const { deliveryId, ...reader } = scope
   check(uuid(deliveryId) && same(reader,record.reader) && same(root,permits.root) && scope.view === 'FULL' &&
+    scope.purpose === 'workflow-debug' &&
     manifest.policyDigest === hash(permits) && hash(record) === permits.record)
   check(manifest.wireProfile === PROFILE && hash(vector) === manifest.barrierVectorDigest)
   const barrierId = uuid(vector[1])
@@ -141,7 +144,7 @@ export function createRecipient({ binding, trust, signer, clock = Date.now }) {
     current = { scope,manifest,manifestDigest,reads }
     advance(binding.installed,manifest)
   }
-  function finish(payload) {
+  function finish(payload, deadline) {
     live()
     const { manifest,manifestDigest,scope,reads } = current
     identical(payload,{snapshotId:manifest.snapshotId,manifestDigest,EOF:true})
@@ -156,20 +159,30 @@ export function createRecipient({ binding, trust, signer, clock = Date.now }) {
     verifyIdentities(manifest,sources)
     const transmissions = verifyToolTransfers(binding.record.svc.transportCase,manifest.root,manifest.participants,handoffs,sources.svc)
     check(String(transmissions) === manifest.coverage.toolTransports)
-    const counts = exerciseBundle(bundle(manifest,sources,live))
+    const delivery = current
+    function bound() {
+      live()
+      check(current === delivery && clock() < deadline,'SNAPSHOT_EXPIRED')
+    }
+    const view = bundle(manifest,sources,bound)
+    const counts = exerciseBundle(view)
+    const index = submissionIndex(view,bound)
     const identity = contentIdentity(manifest)
     check(!previousContent || previousContent === identity, 'DIGEST_MISMATCH')
-    live()
-    const receipt = signer.sign(receiptBody(scope,manifest,manifestDigest,randomUUID()))
-    live()
+    bound()
+    const finished = signer.sign(receiptBody(scope,manifest,manifestDigest,randomUUID()))
+    const reader = bindReceivedTrace({view,index,finished,scope,trust,live:bound})
+    const reply = consumeDebugTrace(reader,binding.permits.root[2],counts)
+    bound()
     previousContent = identity
     current = undefined
     total = 0
-    return { receipt,counts }
+    return reply
   }
-  function accept(envelope) {
+  function accept(envelope, deadline) {
     check(!stopped)
     try {
+      check(Number.isSafeInteger(deadline) && clock() < deadline,'SNAPSHOT_EXPIRED')
       const { scope, releaseId, range, snapshotId, manifestDigest, payload, cursor } =
         fields(envelope,'scope releaseId range snapshotId manifestDigest payload cursor')
       check(!spent.has(uuid(releaseId)) && encode(payload).length <= PAGE_BYTES)
@@ -185,7 +198,7 @@ export function createRecipient({ binding, trust, signer, clock = Date.now }) {
       }
       live()
       check(same(scope,current.scope) && current.manifestDigest === manifestDigest && current.manifest.snapshotId === snapshotId)
-      if (range.partition === 'finished') return finish(payload)
+      if (range.partition === 'finished') return finish(payload,deadline)
       if (range.partition !== 'manifest') {
         const sourceId = range.partition[1]
         check(SOURCES.includes(sourceId) && same(pageRange(sourceId,payload),range))
