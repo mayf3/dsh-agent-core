@@ -1,0 +1,386 @@
+{
+  "profile": "WTI/1",
+  "schema": "WTI1-ISOLATED-ACCEPTANCE/1",
+  "checksums": {
+    "observations.ndjson": "d2a8625306932096e16323e7f7c0f4192330b6027cc648f6962e7f3e3277d876",
+    "legacy.json": "7d8a742c08664d5988969fc6620078a43019616624adb9097e8966e65a9d194b"
+  },
+  "artifacts": {
+    "authContractDigest": "ac2bc8c45ef4ef01eaa319da139133ef2ce7e1f503c931c43243eb4a6db3bd9d",
+    "svcDigest": "3d0f6e7a4ce33cdb7b64efbaafd4cabc6290598e9d667560b2aed7ed2c285cc7",
+    "modelRuntime": "98a87a22a77f58696a5dc416f10b828d161fc01bdac5298bc0d4e6227f1d710c",
+    "weights": "5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6",
+    "harnessBuild": "2025c9ff9c130ab5dfb6231546b518e28c00e49c1a0272451063cff2d77a6f99",
+    "policyVersion": "1"
+  },
+  "sources": {
+    "core": {
+      "commit": "ca8b6a7d2811b9fa7375544aebc691f4e3ea1824",
+      "tree": "39ea6afc75653adbf902902deebfd793a9728779"
+    },
+    "auth": {
+      "commit": "dc25846d9093e848b664707a1a21109fa96759f9",
+      "tree": "3d954cfa6ceb8d22bcde32e704d41fedc0128688"
+    },
+    "svc": {
+      "commit": "9ae1b7a333b614a0824449cf566dadff0b6c0481",
+      "tree": "3faca6a24d25cbf60655080a3990efafa050abad"
+    },
+    "harness": {
+      "commit": "6eef7ca32fff49a38114341a0066136eca6d98e7",
+      "tree": "7db4ce56f2e3244617dd708bddad027e49bd2947"
+    }
+  },
+  "wire": "d48babd9e40622c31eb86d28b7a73da7ab6a9ec14007e868c36cdab62ccf5329",
+  "vectors": "2aefe91e8b27d9141d9fcaa95b9679317eddd38031080a71442088b315bfe9df",
+  "outcomes": [
+    {
+      "candidate": {
+        "examined": 11,
+        "passed": 9,
+        "incomplete": 2,
+        "full": 3,
+        "receipts": 6
+      }
+    },
+    {
+      "merged": {
+        "examined": 9,
+        "passed": 9,
+        "incomplete": 0,
+        "full": 3,
+        "receipts": 6
+      }
+    },
+    {
+      "effects": {
+        "examined": 3,
+        "passed": 3,
+        "incomplete": 0,
+        "full": 1,
+        "receipts": 2
+      }
+    },
+    {
+      "final": {
+        "examined": 10,
+        "passed": 10,
+        "incomplete": 0,
+        "full": 3,
+        "receipts": 6
+      }
+    },
+    {
+      "published": {
+        "examined": 10,
+        "passed": 10,
+        "incomplete": 0,
+        "full": 3,
+        "receipts": 6
+      }
+    }
+  ],
+  "rows": [
+    {
+      "row": 1,
+      "series": "candidate",
+      "case": "all-retries",
+      "accepted": true,
+      "sha256": "f03b958122f7ea880670e427192a539950a805962c4b8610fa9b68d5e97455bb"
+    },
+    {
+      "row": 2,
+      "series": "candidate",
+      "case": "joint",
+      "accepted": true,
+      "sha256": "6353eadfac36adc81857a9dd103e9e7c3b04f84c3893ce5c7a2d6d4bec12091b"
+    },
+    {
+      "row": 3,
+      "series": "candidate",
+      "case": "no-retry",
+      "accepted": true,
+      "sha256": "4acaf7a92e144d4d38ce8f28dd3faecf149b27686532d78759a99cebcb1c83e4"
+    },
+    {
+      "row": 4,
+      "series": "candidate",
+      "case": "exhausted",
+      "accepted": true,
+      "sha256": "8d5e38d85e8b7d2f61d29129e602513b074c8881b41f26724534b5c076c5b5d4"
+    },
+    {
+      "row": 5,
+      "series": "candidate",
+      "case": "cutoff",
+      "accepted": false,
+      "sha256": "ca96cdaea218c9f054725e1b8ddb88ab29ff07cea4c669a4f3dc149ecb2e9524"
+    },
+    {
+      "row": 6,
+      "series": "candidate",
+      "case": "lost",
+      "accepted": true,
+      "sha256": "60c9de0fbc10886fbfa51bc4c32d2bbe08c3231979d1f6d7306f351903d8577e"
+    },
+    {
+      "row": 7,
+      "series": "candidate",
+      "case": "corrupt",
+      "accepted": true,
+      "sha256": "4d3463a860dbe76407da41480f4ef3c928b55cd9c2cf3475b6c267e3ff8ddfc0"
+    },
+    {
+      "row": 8,
+      "series": "candidate",
+      "case": "source-exit",
+      "accepted": true,
+      "sha256": "36e4b04485ab4506c0922960e99524171615f5e17b924c54c6dba729f6d94e70"
+    },
+    {
+      "row": 9,
+      "series": "candidate",
+      "case": "receiver-exit",
+      "accepted": false,
+      "sha256": "2cf3c1e5708065de3f0fbef1b024208e5f4b1f00082bfb6e2bb667596d38217b"
+    },
+    {
+      "row": 10,
+      "series": "candidate",
+      "case": "cutoff",
+      "accepted": true,
+      "sha256": "062ee3237872b9951b3e4bdb50e780d6b4a7a644ead0af365342dd193b6f56c4"
+    },
+    {
+      "row": 11,
+      "series": "candidate",
+      "case": "receiver-exit",
+      "accepted": true,
+      "sha256": "c3f84de38be3523d99f8b8339e74abb6e70ace735f9c182517315cf508f9cb45"
+    },
+    {
+      "row": 12,
+      "series": "merged",
+      "case": "joint",
+      "accepted": true,
+      "sha256": "d450ed457076942331c75a8418862291dc9e0b6383fb29e08b8a674dfb642a45"
+    },
+    {
+      "row": 13,
+      "series": "merged",
+      "case": "no-retry",
+      "accepted": true,
+      "sha256": "c55f02517f2a6c6730d362e335335523b395039b1baebfa78c413d1273bc9e9c"
+    },
+    {
+      "row": 14,
+      "series": "merged",
+      "case": "all-retries",
+      "accepted": true,
+      "sha256": "f775b9a2a5e303434af1405a6dd9e7f0051dca38ad56967d505c54a88d2663cd"
+    },
+    {
+      "row": 15,
+      "series": "merged",
+      "case": "exhausted",
+      "accepted": true,
+      "sha256": "d2534e6870856ff89a7f624c4162afd928c0390679936d1fc73f05dedae9a5c3"
+    },
+    {
+      "row": 16,
+      "series": "merged",
+      "case": "cutoff",
+      "accepted": true,
+      "sha256": "741cd4dc89d570f5c73e25ec7b6df5880c9b54ad0d3cd1f3978c7ec41496d185"
+    },
+    {
+      "row": 17,
+      "series": "merged",
+      "case": "lost",
+      "accepted": true,
+      "sha256": "d1f764444ba69f2b29c2c181e3bf141da4db9c7d43b639d60ae15b3fc57c8c84"
+    },
+    {
+      "row": 18,
+      "series": "merged",
+      "case": "corrupt",
+      "accepted": true,
+      "sha256": "9e285b46a81621c50389e53645ec8ee3c5ad79ab2046323d971f71a52edc88ba"
+    },
+    {
+      "row": 19,
+      "series": "merged",
+      "case": "source-exit",
+      "accepted": true,
+      "sha256": "2f82f4721ceacf3a1c83d52d6c8fdfaa4cb1d4bf9488b79e38677d79e6adbe1b"
+    },
+    {
+      "row": 20,
+      "series": "merged",
+      "case": "receiver-exit",
+      "accepted": true,
+      "sha256": "4fafb6eecb3feb9885b07a3df9b022d1053bbb4fd6c9ed6ab5287283c5374b36"
+    },
+    {
+      "row": 21,
+      "series": "effects",
+      "case": "after-commit",
+      "accepted": true,
+      "sha256": "4dc2cdf307f5519a213e0e23955411deb0ecd8d6c8607c2bf70bcbbd3fa6d45d"
+    },
+    {
+      "row": 22,
+      "series": "effects",
+      "case": "exhausted",
+      "accepted": true,
+      "sha256": "7e5372167691cfffed0a5ae9f1745dbf9507d9821adf638615faebfd5a24faee"
+    },
+    {
+      "row": 23,
+      "series": "effects",
+      "case": "joint",
+      "accepted": true,
+      "sha256": "f060dcf0eb263d2f3f7e7ba9a756444c8d337b6d0d153789d283bc6e82728a4d"
+    },
+    {
+      "row": 24,
+      "series": "final",
+      "case": "joint",
+      "accepted": true,
+      "sha256": "de4a33ebd240e0548cdfd8f5352ed9041488528f17444e8ef65fd22b67a664b6"
+    },
+    {
+      "row": 25,
+      "series": "final",
+      "case": "no-retry",
+      "accepted": true,
+      "sha256": "fe0dcb32c68c7b9a04906f5d79b65464413af36667060618c825e25b9a5e86a3"
+    },
+    {
+      "row": 26,
+      "series": "final",
+      "case": "all-retries",
+      "accepted": true,
+      "sha256": "fa3adaf777ff4ad9a7c91972186f3cfaa46ca7a77e6674d3a1cc55c6f1d7223a"
+    },
+    {
+      "row": 27,
+      "series": "final",
+      "case": "exhausted",
+      "accepted": true,
+      "sha256": "80a9ff179db0782768f4eb4d47a36acfef3830bdb9a1e6529fe58e64e9208716"
+    },
+    {
+      "row": 28,
+      "series": "final",
+      "case": "cutoff",
+      "accepted": true,
+      "sha256": "514c7e4532209f9e4630f0e3530eb4dc09c66534adc397c31c1d0d19d27a6d50"
+    },
+    {
+      "row": 29,
+      "series": "final",
+      "case": "lost",
+      "accepted": true,
+      "sha256": "e46897bbf8b7553f175d770dd28cc72a791dc2921a6b2d2f181d0929df891ecc"
+    },
+    {
+      "row": 30,
+      "series": "final",
+      "case": "corrupt",
+      "accepted": true,
+      "sha256": "67f904e6fb96f6f2b2fe180452230cab696865835d1cf5262a32f0baae42e8fb"
+    },
+    {
+      "row": 31,
+      "series": "final",
+      "case": "source-exit",
+      "accepted": true,
+      "sha256": "6157e8b1d280eb80f9a3123fba4b65a9078a6d5462f32dd9ab66cb384f726af5"
+    },
+    {
+      "row": 32,
+      "series": "final",
+      "case": "receiver-exit",
+      "accepted": true,
+      "sha256": "729a933257c34c1f4da8322dbf15d993c5cc500ba90169075eb04ba89b1b8e9a"
+    },
+    {
+      "row": 33,
+      "series": "final",
+      "case": "after-commit",
+      "accepted": true,
+      "sha256": "2d9f3ce06ebc3730263739409af6da01d20b41eaf6ca163f2d640768f4697287"
+    },
+    {
+      "row": 34,
+      "series": "published",
+      "case": "joint",
+      "accepted": true,
+      "sha256": "7692f2f729348914ed7a943e5d6e757c6ca43bbd6b74d479ef1ac4a389c31e5c"
+    },
+    {
+      "row": 35,
+      "series": "published",
+      "case": "no-retry",
+      "accepted": true,
+      "sha256": "0b52b96933ce219b79ec676c3e69852c3fa0e6e161ea3034698f4fc4365af38c"
+    },
+    {
+      "row": 36,
+      "series": "published",
+      "case": "all-retries",
+      "accepted": true,
+      "sha256": "06579d8475ec4af21d7de06f8fb2d321ef03296769adfaeabd6cf7b6575baeaa"
+    },
+    {
+      "row": 37,
+      "series": "published",
+      "case": "exhausted",
+      "accepted": true,
+      "sha256": "ebc6714e8a169b0fc222ed5bf0485fc22098757e73a97aa2282dd8389e4bcedd"
+    },
+    {
+      "row": 38,
+      "series": "published",
+      "case": "cutoff",
+      "accepted": true,
+      "sha256": "c7f30bd7f38c40fd209cb94b15d1de747a24ace7c9e8836081848936349ea099"
+    },
+    {
+      "row": 39,
+      "series": "published",
+      "case": "lost",
+      "accepted": true,
+      "sha256": "792337ac940323778ea3ee8fa7965064bc3f03d27fe584bf52a434d635605c24"
+    },
+    {
+      "row": 40,
+      "series": "published",
+      "case": "corrupt",
+      "accepted": true,
+      "sha256": "d06bb42797de067380c616a692e9c65926316fc5b6ce9a25fa571e4fe72a5447"
+    },
+    {
+      "row": 41,
+      "series": "published",
+      "case": "source-exit",
+      "accepted": true,
+      "sha256": "e7f5ae0f33973c9a9e4630bd107ff6d72c59f646e1b740368fd04c8a67a1c99f"
+    },
+    {
+      "row": 42,
+      "series": "published",
+      "case": "receiver-exit",
+      "accepted": true,
+      "sha256": "9b30408749c67922b664458b4f0b1edd07eb36c03bd9bb699febad93c19d8508"
+    },
+    {
+      "row": 43,
+      "series": "published",
+      "case": "after-commit",
+      "accepted": true,
+      "sha256": "118a1146edb0cf0985acc67c80bd14149a8cbb7bd6c472d3cd1c3089a25c9b8a"
+    }
+  ]
+}
