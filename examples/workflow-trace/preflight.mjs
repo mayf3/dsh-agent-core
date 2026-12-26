@@ -13,7 +13,7 @@ import { DEFAULT_RETRY_DELAY_MS } from '../../packages/workflow-execution/src/en
 const trees = Object.freeze({
   auth:'3d954cfa6ceb8d22bcde32e704d41fedc0128688',
   svc:'8d8dbb162ef67b254e699a3a931f614ef32aaf7f',
-  harness:'d0934e38f2a7e4a92b7b46211558b1ec4770744b',
+  harness:'ecda1cbd52857514f515ec1bc5a8d295fd768f2c',
 })
 function git(cwd,...args) {
   return execFileSync('git',['--no-optional-locks',...args],{cwd,env:{PATH:cleanPath},encoding:'utf8',stdio:'pipe'}).trim()
