@@ -1,0 +1,434 @@
+{
+  "clock": {
+    "before": {
+      "type": "clock component",
+      "observedAt": "2026-12-26T06:17:13.158Z",
+      "core": "b157da6bb6697960115a059bd81cd5e10698f838",
+      "harness": "e006e6ba78a937f76b66cfcc4ab15c350715c99d",
+      "node": "v26.7.0",
+      "trials": [
+        {
+          "tick": 0,
+          "remaining": 120000,
+          "reads": 2,
+          "duration": 60000,
+          "valid": true,
+          "expiredDenied": true
+        },
+        {
+          "tick": 1,
+          "remaining": 120000,
+          "reads": 2,
+          "duration": 60001,
+          "valid": false,
+          "expiredDenied": true
+        },
+        {
+          "tick": 5,
+          "remaining": 120000,
+          "reads": 2,
+          "duration": 60005,
+          "valid": false,
+          "expiredDenied": true
+        },
+        {
+          "tick": 100,
+          "remaining": 120000,
+          "reads": 2,
+          "duration": 60100,
+          "valid": false,
+          "expiredDenied": true
+        },
+        {
+          "tick": 1,
+          "remaining": 60000,
+          "reads": 2,
+          "duration": 60000,
+          "valid": true,
+          "expiredDenied": true
+        },
+        {
+          "tick": 1,
+          "remaining": 59999,
+          "reads": 2,
+          "duration": 59999,
+          "valid": true,
+          "expiredDenied": true
+        },
+        {
+          "tick": 1,
+          "remaining": 2,
+          "reads": 2,
+          "duration": 2,
+          "valid": true,
+          "expiredDenied": true
+        }
+      ]
+    },
+    "candidate": {
+      "type": "clock component",
+      "observedAt": "2026-12-26T06:19:14.136Z",
+      "core": "b157da6bb6697960115a059bd81cd5e10698f838",
+      "harness": "29f45b4c8dae976c0b5d18d812724c87eab15643",
+      "node": "v26.7.0",
+      "trials": [
+        {
+          "tick": 0,
+          "remaining": 120000,
+          "reads": 1,
+          "duration": 60000,
+          "valid": true,
+          "expiredDenied": true
+        },
+        {
+          "tick": 1,
+          "remaining": 120000,
+          "reads": 1,
+          "duration": 60000,
+          "valid": true,
+          "expiredDenied": true
+        },
+        {
+          "tick": 5,
+          "remaining": 120000,
+          "reads": 1,
+          "duration": 60000,
+          "valid": true,
+          "expiredDenied": true
+        },
+        {
+          "tick": 100,
+          "remaining": 120000,
+          "reads": 1,
+          "duration": 60000,
+          "valid": true,
+          "expiredDenied": true
+        },
+        {
+          "tick": 1,
+          "remaining": 60000,
+          "reads": 1,
+          "duration": 60000,
+          "valid": true,
+          "expiredDenied": true
+        },
+        {
+          "tick": 1,
+          "remaining": 59999,
+          "reads": 1,
+          "duration": 59999,
+          "valid": true,
+          "expiredDenied": true
+        },
+        {
+          "tick": 1,
+          "remaining": 2,
+          "reads": 1,
+          "duration": 2,
+          "valid": true,
+          "expiredDenied": true
+        }
+      ]
+    },
+    "merged": {
+      "type": "clock component",
+      "observedAt": "2026-12-26T06:32:32.222Z",
+      "core": "b157da6bb6697960115a059bd81cd5e10698f838",
+      "harness": "e502ae9f14ec5855cf3bf50eae7619a98a2e5d7a",
+      "node": "v26.7.0",
+      "trials": [
+        {
+          "tick": 0,
+          "remaining": 120000,
+          "reads": 1,
+          "duration": 60000,
+          "valid": true,
+          "expiredDenied": true
+        },
+        {
+          "tick": 1,
+          "remaining": 120000,
+          "reads": 1,
+          "duration": 60000,
+          "valid": true,
+          "expiredDenied": true
+        },
+        {
+          "tick": 5,
+          "remaining": 120000,
+          "reads": 1,
+          "duration": 60000,
+          "valid": true,
+          "expiredDenied": true
+        },
+        {
+          "tick": 100,
+          "remaining": 120000,
+          "reads": 1,
+          "duration": 60000,
+          "valid": true,
+          "expiredDenied": true
+        },
+        {
+          "tick": 1,
+          "remaining": 60000,
+          "reads": 1,
+          "duration": 60000,
+          "valid": true,
+          "expiredDenied": true
+        },
+        {
+          "tick": 1,
+          "remaining": 59999,
+          "reads": 1,
+          "duration": 59999,
+          "valid": true,
+          "expiredDenied": true
+        },
+        {
+          "tick": 1,
+          "remaining": 2,
+          "reads": 1,
+          "duration": 2,
+          "valid": true,
+          "expiredDenied": true
+        }
+      ]
+    }
+  },
+  "preflightNoLaunch": {
+    "cutoff": {
+      "startedAt": "2026-12-26T06:20:09.119Z",
+      "endedAt": "2026-12-26T06:20:09.121Z",
+      "cleanup": "NOT_STARTED",
+      "live": false,
+      "accepted": false,
+      "failure": {
+        "stage": "preflight",
+        "code": "UNPAIRED_BUILD",
+        "where": [
+          "wire.js:21",
+          "preflight.mjs:45",
+          "joint.mjs:17"
+        ]
+      }
+    },
+    "joint": {
+      "startedAt": "2026-12-26T06:20:09.198Z",
+      "endedAt": "2026-12-26T06:20:09.199Z",
+      "cleanup": "NOT_STARTED",
+      "live": false,
+      "accepted": false,
+      "failure": {
+        "stage": "preflight",
+        "code": "UNPAIRED_BUILD",
+        "where": [
+          "wire.js:21",
+          "preflight.mjs:45",
+          "joint.mjs:17"
+        ]
+      }
+    },
+    "transport": {
+      "startedAt": "2026-12-26T06:20:08.882Z",
+      "endedAt": "2026-12-26T06:20:08.884Z",
+      "cleanup": "NOT_STARTED",
+      "live": false,
+      "accepted": false,
+      "failure": {
+        "stage": "preflight",
+        "code": "UNPAIRED_BUILD",
+        "where": [
+          "wire.js:21",
+          "preflight.mjs:45",
+          "joint.mjs:17"
+        ]
+      }
+    },
+    "continuation-transport": {
+      "startedAt": "2026-12-26T06:20:08.961Z",
+      "endedAt": "2026-12-26T06:20:08.962Z",
+      "cleanup": "NOT_STARTED",
+      "live": false,
+      "accepted": false,
+      "failure": {
+        "stage": "preflight",
+        "code": "UNPAIRED_BUILD",
+        "where": [
+          "wire.js:21",
+          "preflight.mjs:45",
+          "joint.mjs:17"
+        ]
+      }
+    },
+    "continuation-transport-lost": {
+      "startedAt": "2026-12-26T06:20:09.038Z",
+      "endedAt": "2026-12-26T06:20:09.039Z",
+      "cleanup": "NOT_STARTED",
+      "live": false,
+      "accepted": false,
+      "failure": {
+        "stage": "preflight",
+        "code": "UNPAIRED_BUILD",
+        "where": [
+          "wire.js:21",
+          "preflight.mjs:45",
+          "joint.mjs:17"
+        ]
+      }
+    }
+  },
+  "capacity": {
+    "profile": "isolated component trial",
+    "commit": "b157da6bb6697960115a059bd81cd5e10698f838",
+    "startedAt": "2026-12-26T06:09:28.401Z",
+    "endedAt": "2026-12-26T06:09:34.264Z",
+    "node": "v26.7.0",
+    "rawBytes": 1073741824,
+    "chunkBytes": 262144,
+    "chunks": 4096,
+    "wholeDigest": "1fabc54c0b17fe6c0eb53a8180ecb4a482ea652329db312d5371aa94711ed5a7",
+    "wholeObjectVerified": true,
+    "verifierMs": 1445,
+    "storeCapacity": 536870912,
+    "stagedBytes": 536734749,
+    "pagesReadBack": 1534,
+    "prefixBytes": 402128896,
+    "prefixDigest": "07a008ff0a614e6ff14a569ef0c501a414d587c4be5aee5035fb60e92e1a58df",
+    "refused": {
+      "ordinal": 1534,
+      "pageBytes": 349894
+    },
+    "rejected": [
+      {
+        "name": "expired",
+        "code": "EXPIRED"
+      },
+      {
+        "name": "changed chunk",
+        "code": "DIGEST_MISMATCH"
+      },
+      {
+        "name": "wrong order",
+        "code": "CONFLICT"
+      },
+      {
+        "name": "lost suffix",
+        "code": "INTERRUPTED"
+      },
+      {
+        "name": "over budget",
+        "code": "RESOURCE_LIMIT"
+      },
+      {
+        "name": "after close",
+        "code": "SNAPSHOT_EXPIRED"
+      }
+    ],
+    "temporaryFilesRemaining": 0,
+    "completeDeliveryTested": false,
+    "productionEligible": false
+  },
+  "sdkCapacity": {
+    "profile": "isolated component trial",
+    "commit": "a364d90b6f4085d700e68d3e4d77628df670da8d",
+    "startedAt": "2026-12-26T06:53:26.187Z",
+    "endedAt": "2026-12-26T06:53:31.011Z",
+    "node": "v26.7.0",
+    "rawBytes": 1073741824,
+    "chunkBytes": 262144,
+    "chunks": 4096,
+    "wholeDigest": "1fabc54c0b17fe6c0eb53a8180ecb4a482ea652329db312d5371aa94711ed5a7",
+    "wholeObjectVerified": true,
+    "verifierMs": 1482,
+    "storeCapacity": 536870912,
+    "stagedBytes": 536734749,
+    "pagesReadBack": 1534,
+    "prefixBytes": 402128896,
+    "prefixDigest": "07a008ff0a614e6ff14a569ef0c501a414d587c4be5aee5035fb60e92e1a58df",
+    "refused": {
+      "ordinal": 1534,
+      "pageBytes": 349894
+    },
+    "rejected": [
+      {
+        "name": "expired",
+        "code": "EXPIRED"
+      },
+      {
+        "name": "changed chunk",
+        "code": "DIGEST_MISMATCH"
+      },
+      {
+        "name": "wrong order",
+        "code": "CONFLICT"
+      },
+      {
+        "name": "lost suffix",
+        "code": "INTERRUPTED"
+      },
+      {
+        "name": "over budget",
+        "code": "RESOURCE_LIMIT"
+      },
+      {
+        "name": "after close",
+        "code": "SNAPSHOT_EXPIRED"
+      }
+    ],
+    "temporaryFilesRemaining": 0,
+    "completeDeliveryTested": false,
+    "productionEligible": false
+  },
+  "finalCapacity": {
+    "profile": "isolated component trial",
+    "commit": "32f9ea60eee84d71e5eacfead0b13e146c44981b",
+    "startedAt": "2026-12-26T07:15:31.033Z",
+    "endedAt": "2026-12-26T07:15:37.219Z",
+    "node": "v26.7.0",
+    "rawBytes": 1073741824,
+    "chunkBytes": 262144,
+    "chunks": 4096,
+    "wholeDigest": "1fabc54c0b17fe6c0eb53a8180ecb4a482ea652329db312d5371aa94711ed5a7",
+    "wholeObjectVerified": true,
+    "verifierMs": 1683,
+    "storeCapacity": 536870912,
+    "stagedBytes": 536734749,
+    "pagesReadBack": 1534,
+    "prefixBytes": 402128896,
+    "prefixDigest": "07a008ff0a614e6ff14a569ef0c501a414d587c4be5aee5035fb60e92e1a58df",
+    "refused": {
+      "ordinal": 1534,
+      "pageBytes": 349894
+    },
+    "rejected": [
+      {
+        "name": "expired",
+        "code": "EXPIRED"
+      },
+      {
+        "name": "changed chunk",
+        "code": "DIGEST_MISMATCH"
+      },
+      {
+        "name": "wrong order",
+        "code": "CONFLICT"
+      },
+      {
+        "name": "lost suffix",
+        "code": "INTERRUPTED"
+      },
+      {
+        "name": "over budget",
+        "code": "RESOURCE_LIMIT"
+      },
+      {
+        "name": "after close",
+        "code": "SNAPSHOT_EXPIRED"
+      }
+    ],
+    "temporaryFilesRemaining": 0,
+    "completeDeliveryTested": false,
+    "productionEligible": false
+  }
+}
