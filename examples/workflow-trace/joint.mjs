@@ -9,10 +9,13 @@ let stage = 'preflight'
 let report
 let lab
 let failure
+let versions
+let scenario
 const startedAt = new Date().toISOString()
 try {
   const options = preflight()
-  const versions = options.provenance()
+  scenario = options.scenario
+  versions = options.provenance()
   lab = laboratory()
   report = await joint(lab,options,value => { stage = value })
   stage = 'versions'
@@ -27,4 +30,4 @@ if (lab) {
 const endedAt = new Date().toISOString()
 if (failure) process.exitCode = 1
 console.log(JSON.stringify({ startedAt,endedAt,cleanup,live:false,
-  ...(failure ? { accepted:false,failure } : { accepted:true,...report }) }))
+  ...(failure ? { accepted:false,scenario,versions,failure } : { accepted:true,...report }) }))

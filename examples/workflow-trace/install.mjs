@@ -3,7 +3,8 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { createCorePort } from '../../packages/production-runtime/src/workflow/trace-source/port.js'
-import { createPrivate, publish, createSegment, localWatermark } from '../../packages/production-runtime/src/workflow/trace-source/storage.js'
+import { createPrivate, publish, createSegment, localWatermark, recoverFrames } from '../../packages/production-runtime/src/workflow/trace-source/storage.js'
+import { replayAudit } from './audit.mjs'
 import { check, hash, hashBytes, encode, same, digest, uuid, clone, string } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
 import { verifyProfile } from '../../packages/broker/src/capabilities/workflow/trace-wire/trust.js'
 import { scopeOf } from '../../packages/broker/src/capabilities/workflow/trace-wire/protocol.js'
@@ -64,7 +65,8 @@ export async function admit({ lab, identity, directory, core, service, model, cw
 
 function auditPort(lab) {
   const epoch = randomUUID()
-  const watermark = localWatermark(createPrivate(join(lab.dir, 'audit-point')), epoch)
+  const control = createPrivate(join(lab.dir, 'audit-point'))
+  const watermark = localWatermark(control, epoch)
   let running = true
   const segment = createSegment({ dir: createPrivate(join(lab.dir, 'audit')), epoch, capacity: 64 * 1024 * 1024,
     current: id => running && id === epoch, witness: watermark.record })
@@ -79,7 +81,13 @@ function auditPort(lab) {
     return true
   }
   lab.add(() => { running = false; segment.close() })
-  return { writeAudit, counts: () => Object.fromEntries(counts) }
+  function verify(receipts,reader) {
+    const point = watermark.read()
+    const rows = recoverFrames(segment.path,point,control)
+    check(same(replayAudit(rows.map(r => r.data),receipts,reader),Object.fromEntries(counts)),'INDEX_LAG')
+    return {frames:point.count,checkpoint:hash(point),verified:true}
+  }
+  return { writeAudit, verify, counts: () => Object.fromEntries(counts) }
 }
 
 export function authorize({ registration, lab, identity, core, service, run, resolver, onStep = () => {} }) {

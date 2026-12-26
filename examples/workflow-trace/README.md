@@ -4,14 +4,14 @@
 
 ## 已经得到执行和读取许可的程序怎样使用
 
-`examples/workflow-trace/joint-run.mjs` 在服务启动、执行封存、来源认证和受管接收器安装后绑定 `api`。调用方只需提供实例 ID。
+`examples/workflow-trace/joint-run.mjs` 在服务启动、执行封存、来源认证和受管接收器安装后绑定 `workflowTrace`（本例局部变量 `api`）。调用方只需提供实例 ID。
 
 ```js
-const {coverage,finished} = await api.fetch({workflowInstanceId})
+const {coverage,finished} = await workflowTrace.read({workflowInstanceId})
 if (!coverage.complete) throw new Error('incomplete workflow trace')
 ```
 
-也可以按 `read({workflowInstanceId}) → inspect(handle) → consume(handle)` 操作。目录预览返回 PENDING，只有接收方完成逐件核验并签收后，调用方才能得到 VERIFIED。重复预览需要新许可。句柄用过、超时或者失去授权后不可恢复。接收器与读取服务是不同进程。
+也可以按 `open({workflowInstanceId}) → inspect(handle) → consume(handle)` 操作。目录预览返回 PENDING，只有接收方完成逐件核验并签收后，调用方才能得到 VERIFIED。重复预览需要新许可。句柄用过、超时或者失去授权后不可恢复。接收器与读取服务是不同进程。
 
 已安装的接收器内部可以像下面这样消费 `view`。实际入口见 [recipient.js](../../packages/execution-history/src/workflow-trace-reader/recipient.js) 和 [bundle.js](../../packages/execution-history/src/workflow-trace-reader/bundle.js)。每个正文方法都迭代原始字节。调用方不能指定回调、文件、目标、代理身份或另一实例的会话。
 
@@ -88,9 +88,12 @@ env -i PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin LANG=
 | all-retries | 两个 Agent 各两步，每步首次 503，重试成功，共 8 次请求 |
 | cutoff | 第四次三源保留期间停发，已确认三次，第四次中止，不出回执，验证撤销 |
 | lost | 重读同一页后丢末页。接收器拒绝，交付未确认，不能宣称完整或撤权成功 |
+| source-exit | 目录交付后退出 Harness，已缓存正文不得继续流出 |
+| receiver-exit | 目录交付后接收器退出，持有的句柄不能换一个接收方 |
+| exhausted | 首步两次 503，用尽本代预算。保留原计划和未决交接，零工具、零签收 |
 | corrupt | 重读时改一字节。接收器拒绝，交付未确认，不能宣称完整或撤权成功 |
 
-`lost` 和 `corrupt` 还会分别改动独立核验材料，逐项确认闭包无法成立。正常用例的 `directoryMs` 是第二次获取从 read 到首轮 inspect 的本机耗时。首屏和整包耗时分别记录。它们是合成单实例样本，无法代替 [Program 的负载验收](../../docs/specs/AGENT_CORE_WORKFLOW_TRACE_INFRASTRUCTURE_V1.md)。
+`lost` 和 `corrupt` 还会分别改动独立核验材料，逐项确认闭包无法成立。已进入读取阶段的用例均从磁盘复查放行记录和进度文件，`auditProof` 记录核对结果。正常用例的 `directoryMs` 是第二次获取从 read 到首轮 inspect 的本机耗时。首屏和整包耗时分别记录。它们是合成单实例样本，无法代替 [Program 的负载验收](../../docs/specs/AGENT_CORE_WORKFLOW_TRACE_INFRASTRUCTURE_V1.md)。
 
 ## 停用与边界
 

@@ -11,7 +11,7 @@ export function bindWorkflowTrace({ reader, verifyCaller }) {
   function authorize() {
     check(verifyCaller() === true,denied)
   }
-  async function read(input) {
+  async function open(input) {
     try {
       authorize()
       const selected = selector(input)
@@ -31,6 +31,6 @@ export function bindWorkflowTrace({ reader, verifyCaller }) {
   }
   const inspect = lookup('inspect')
   const consume = lookup('consume')
-  const fetch = async input => consume(await read(input))
-  return Object.freeze({ read,inspect,consume,fetch })
+  const read = async input => consume(await open(input))
+  return Object.freeze({ read,open,inspect,consume })
 }

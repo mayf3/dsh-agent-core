@@ -12,12 +12,12 @@ import { revoke } from './revocation.mjs'
 
 const elapsed = since => Math.round(performance.now() - since)
 
-async function fetchTwice(api,workflowInstanceId,run) {
+async function readTwice(api,workflowInstanceId,run) {
   const before = performance.now()
-  const a = await api.fetch({workflowInstanceId})
+  const a = await api.read({workflowInstanceId})
   const firstReadMs = elapsed(before)
   const again = performance.now()
-  const handle = await api.read({workflowInstanceId})
+  const handle = await api.open({workflowInstanceId})
   const preview = await api.inspect(handle)
   const directoryMs = elapsed(again)
   check(!preview.complete && preview.delivery === 'PENDING' && same(preview,await api.inspect(handle)))
@@ -50,7 +50,14 @@ export async function joint(lab,opts,step) {
   const bundle = {lab,identity,directory,core,service,model,cwd:dirs.harness}
   const registration = await admit(bundle)
   step('execution')
-  const run = await runWorkflow({...bundle,resolve:resolver.resolve})
+  const progress = event => {
+    if (['ORIGIN','HARNESS','POLL','ADMISSION','RECONCILIATION','DRAIN','CAPTURED'].includes(event.stage)) {
+      step('execution-'+event.stage+(Number.isInteger(event.n) ? '-'+event.n : ''))
+    }
+  }
+  const args = {...bundle,resolve:resolver.resolve,progress}
+  if (scenario === 'exhausted') return exhausted(args,scenario)
+  const run = await runWorkflow(args)
   const workflowInstanceId = run.root[2]
   const {local,svcCheckpoint,harnessCheckpoint} = run
   const witness = {
@@ -84,25 +91,65 @@ export async function joint(lab,opts,step) {
   const api = bindWorkflowTrace({ reader,verifyCaller:registration.current })
   const refusedSelectors = await invalidSelectors(api,workflowInstanceId)
   let result
-  if (['lost','corrupt'].includes(scenario)) {
+  if (['source-exit','receiver-exit'].includes(scenario)) {
+    const handle = await api.open({workflowInstanceId})
+    check((await api.inspect(handle)).delivery === 'PENDING')
+    const target = scenario === 'source-exit' ? run.harness : config.receiver
+    await target.close()
+    check(!target.alive() && !target.available())
+    const status = await api.consume(handle).catch(error => error.code)
+    check(['NOT_FOUND_OR_DENIED','INTERRUPTED'].includes(status))
+    reader.stop()
+    await denied(() => api.consume(handle))
+    await denied(() => api.read({workflowInstanceId}))
+    const counts = config.audit.counts()
+    check(counts.RECEIVER_DELIVERED === 1 && counts.RECEIVER_COMMITTED === 1 && !counts.VERIFIED)
+    result = {status,complete:false,previewOnly:true,receipt:false,revocation:'UNCONFIRMED'}
+  } else if (['lost','corrupt'].includes(scenario)) {
     result = await corruption(config,workflowInstanceId,scenario)
   } else {
     if (scenario === 'cutoff') {
-      const status = await api.fetch({workflowInstanceId}).catch(error => error.code)
+      const status = await api.read({workflowInstanceId}).catch(error => error.code)
       check(status === 'INTERRUPTED' && atStop === 3 && !config.audit.counts().VERIFIED)
       result = { complete:false,status,atStop,receipt:false }
     } else {
-      result = await fetchTwice(api,workflowInstanceId,run)
+      result = await readTwice(api,workflowInstanceId,run)
       const {coverage} = result
       check(Number(coverage.modelRequests) === local.model.length && Number(coverage.toolCalls) === witness.tools &&
         Number(coverage.sessions) === witness.participants && Number(coverage.sessionRows) === witness.sessionRows.reduce((a,b)=>a+b))
     }
     step('revoke')
     result.revocation = await revoke({ identity,service,run,reader,config })
-    result.rejectedAfterRevocation = await denied(() => api.fetch({workflowInstanceId}))
+    result.rejectedAfterRevocation = await denied(() => api.read({workflowInstanceId}))
     check(!config.receiver.diagnostics.length && config.audit.counts().HELD === config.audit.counts().RELEASED)
     if (scenario === 'cutoff') check(atStop === config.audit.counts().RECEIVER_DELIVERED && config.audit.counts().RELEASED_ABORTED === 1)
   }
   check(service.witness.length === witness.calls && hash(local.broker) === witness.brokerDigest && !service.diagnostics.length)
-  return { profile:'WTI/1 isolated two-agent',scenario,pinned,witness,refusedSelectors,result,audit:config.audit.counts() }
+  config.corePort.stop()
+  const auditProof = config.audit.verify(result.receipts ?? [],config.record.reader)
+  return { profile:'WTI/1 isolated two-agent',scenario,pinned,witness,refusedSelectors,result,audit:config.audit.counts(),auditProof }
+}
+
+async function exhausted(args,scenario) {
+  const {core,identity,service,model} = args
+  let rejected = false
+  try { await runWorkflow(args) } catch { rejected = true }
+  const {calls,busy,failed} = model.observe()
+  check(rejected && !busy && !failed && same(calls.map(c=>c.status),['503','503']))
+  check(calls[0].request === calls[1].request && calls[0].response === calls[1].response)
+  const source = core.observe()
+  const launches = source.obligations.filter(o=>o.status === 'UNKNOWN')
+  check(!source.closed && source.pending === 1 && launches.length === 1 && source.gaps.includes('OUTCOME_UNKNOWN'))
+  const prompts = source.events.filter(e=>e.stage === 'SEND' && e.handoff.body.recipient === 'harness')
+  check(prompts.length === 1 && prompts[0].handoff.body.launchId === launches[0].launchId)
+  check(!source.events.some(e=>e.kind === 'BROKER' || e.kind === 'CHECKPOINT' ||
+    e.native.routeId?.endsWith('/transitions')))
+  check(source.events.filter(e=>e.native.eventType === 'attempt_planned').length === 1)
+  check(same(calls,model.observe().calls) && !service.diagnostics.length)
+  return { profile:'WTI/1 isolated two-agent',scenario,
+    pinned:{authContractDigest:identity.runtimeDigest,svcDigest:service.build,modelRuntime:model.build.runtimeDigest,
+      weights:model.build.weightsDigest},
+    witness:{workflowDigest:hash(source.root[2]),checkpointDigest:source.checkpointDigest,modelStatus:['503','503'],
+      modelDigest:hash(calls),plans:1,prompts:1,tools:0},
+    result:{complete:false,receipt:false,status:'OUTCOME_UNKNOWN',pending:1,revocation:'UNCONFIRMED'} }
 }

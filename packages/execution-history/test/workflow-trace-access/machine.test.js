@@ -18,12 +18,25 @@ test('the single instance selector does not take caller-supplied trust or a part
   for (const value of [null,[],undefined,{}, {workflowInstanceId:'not-an-id'},
     ...['CAUSAL','SUMMARY','EXPORT',undefined,null].map(view => ({...input,view})),
     ...['agentId','actor','auth','url','cursor','path','filter','viewId','scope','token'].map(k => ({...input,[k]:'other'}))]) {
-    await assert.rejects(api.fetch(value),{code:'NOT_FOUND_OR_DENIED'})
+    await assert.rejects(api.read(value),{code:'NOT_FOUND_OR_DENIED'})
+    await assert.rejects(api.open(value),{code:'NOT_FOUND_OR_DENIED'})
   }
-  assert.equal(await api.fetch(input),'done')
+  assert.equal(await api.read(input),'done')
   assert.deepEqual(calls,[{workflowInstanceId,view:'FULL'}])
+  assert.equal(await api.open(input),handle)
   enabled = false
   await assert.rejects(api.consume(handle),{code:'NOT_FOUND_OR_DENIED'})
+})
+
+test('revocation between snapshot and receipt blocks even a single SDK operation',async () => {
+  let enabled = true
+  let deliveries = 0
+  const api = bindWorkflowTrace({verifyCaller:() => enabled,reader:{
+    async read() { enabled = false;return randomUUID() },
+    async consume() { deliveries++ },
+  }})
+  await assert.rejects(api.read({workflowInstanceId:randomUUID()}),{code:'NOT_FOUND_OR_DENIED'})
+  assert.equal(deliveries,0)
 })
 
 test('the provisioned direct ticket is checked for subject, resource, exact scopes and signed lifetime',async () => {
