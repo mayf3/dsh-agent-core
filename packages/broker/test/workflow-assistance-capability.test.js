@@ -18,8 +18,22 @@ test('Domain Owner assistance read/action are split by least-privilege scope', (
 
   assert.deepEqual(read.requiredScopes, ['workflow.read'])
   assert.deepEqual(action.requiredScopes, ['workflow.execute'])
-  assert.deepEqual(read.operations.map((op) => op.name), ['owner_inbox', 'detail'])
-  assert.deepEqual(action.operations.map((op) => op.name), ['resolve', 'resolve_current_governance_review', 'escalate_to_human', 'bind_governance', 'create_and_bind_governance_child'])
+  // CTR-OF-001 exposes decision_routing under both scopes, with distinct methods.
+  const operation = (op) => [op.name, op.http.method]
+  assert.deepEqual(read.operations.map(operation), [
+    ['owner_inbox', 'GET'],
+    ['detail', 'GET'],
+    ['decision_routing', 'GET'],
+  ])
+  assert.deepEqual(action.operations.map(operation), [
+    ['resolve', 'POST'],
+    ['resolve_current_governance_review', 'POST'],
+    ['escalate_to_human', 'POST'],
+    ['bind_governance', 'POST'],
+    ['create_and_bind_governance_child', 'POST'],
+    ['decision_routing', 'PUT'],
+    ['custody', 'PUT'],
+  ])
   assert.equal(read.operations[0].http.path, '/internal/v1/assistance-cases/owner-inbox')
   assert.equal(read.operations[1].http.path, '/internal/v1/assistance-cases/{assistanceCaseId}')
 })
