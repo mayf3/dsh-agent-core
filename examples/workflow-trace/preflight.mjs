@@ -12,7 +12,7 @@ import { DEFAULT_RETRY_DELAY_MS } from '../../packages/workflow-execution/src/en
 // different commit ID only if its complete source tree is identical.
 const trees = Object.freeze({
   auth:'3d954cfa6ceb8d22bcde32e704d41fedc0128688',
-  svc:'3faca6a24d25cbf60655080a3990efafa050abad',
+  svc:'8d8dbb162ef67b254e699a3a931f614ef32aaf7f',
   harness:'d0934e38f2a7e4a92b7b46211558b1ec4770744b',
 })
 function git(cwd,...args) {
@@ -35,7 +35,8 @@ export function preflight() {
   check(process.env.PATH === cleanPath)
   const scenario = values.case ?? 'joint'
   check(['joint','cutoff','lost','corrupt','no-retry','all-retries','source-exit','receiver-exit',
-    'exhausted','after-commit','continuation','continuation-fast','continuation-lost'].includes(scenario))
+    'exhausted','after-commit','continuation','continuation-fast','continuation-lost',
+    'transport','transport-lost','continuation-transport','continuation-transport-lost'].includes(scenario))
   const dirs = {core:coreRoot}
   for (const k of Object.keys(trees)) dirs[k] = realpathSync(string(values[k]))
   check(new Set(Object.values(dirs)).size === 4)
@@ -52,7 +53,8 @@ export function preflight() {
   check(hashBytes(readFileSync(join(dirs.svc,'target/debug/wti-svc-isolated'))) === svcDigest &&
     hashBytes(readFileSync(executable)) === runtimeDigest, 'UNPAIRED_BUILD')
   const model = { executable, weights:realpathSync(string(values.weights)),weightsDigest:digest(values['weights-sha']),
-    ...(scenario.startsWith('continuation') ? {retryDelayMs:scenario === 'continuation' ? DEFAULT_RETRY_DELAY_MS : 1500} : {}),
+    ...(scenario.startsWith('continuation') ? {retryDelayMs:['continuation','continuation-transport'].includes(scenario) ?
+      DEFAULT_RETRY_DELAY_MS : 1500} : {}),
     exhaust:['exhausted','after-commit'].includes(scenario),
     failures:scenario.startsWith('continuation') ? [1,2] : scenario === 'no-retry' ? [] : scenario === 'all-retries' ? [1,2,3,4] :
       scenario === 'after-commit' ? [4] : [1] }

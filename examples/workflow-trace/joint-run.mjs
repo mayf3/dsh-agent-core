@@ -11,6 +11,7 @@ import { corruption, denied, invalidSelectors } from './drills.mjs'
 import { revoke } from './revocation.mjs'
 import { verifyEffectWindow } from './fault-evidence.mjs'
 import { attemptHistory } from './continuation.mjs'
+import { transportEvidence } from './transport.mjs'
 
 const elapsed = since => Math.round(performance.now() - since)
 
@@ -44,7 +45,8 @@ export async function joint(lab,opts,step,observeFailure = () => {}) {
   const core = registerCore(lab,identity)
   const resolver = bindResolver(identity,directory,core.journal)
   step('service')
-  const service = await startService({lab,identity,directory,core,cwd:dirs.svc})
+  const transportCase = scenario.includes('transport') ? 'FirstTransition' : undefined
+  const service = await startService({lab,identity,directory,core,cwd:dirs.svc,transportCase})
   check(service.build === svcDigest)
   step('inference')
   let before
@@ -83,6 +85,7 @@ export async function joint(lab,opts,step,observeFailure = () => {}) {
     modelStatus:local.model.map(m => m.status),modelDigest:hash(local.model),brokerDigest:hash(local.broker),
     commits:svcCheckpoint.eventIds.length,submissions:svcCheckpoint.submissionIds.length,
     participants:run.harness.agents.length,tools:local.broker.length,
+    ...(transportCase ? {transport:transportEvidence(run)} : {}),
     ...(run.continuation ? {continuation:run.continuation,turns:local.prompts.length,attemptHistory:attemptHistory(run)} : {}),
   }
   const expectedStatus = input.retryDelayMs ? ['503','200','503','200','200','200','200'] : local.prompts.flatMap((_,i) => [1,2].flatMap(step =>
@@ -126,8 +129,8 @@ export async function joint(lab,opts,step,observeFailure = () => {}) {
     const counts = config.audit.counts()
     check(counts.RECEIVER_DELIVERED === 1 && counts.RECEIVER_COMMITTED === 1 && !counts.VERIFIED)
     result = {status,complete:false,previewOnly:true,receipt:false,revocation:'UNCONFIRMED'}
-  } else if (['lost','corrupt','continuation-lost'].includes(scenario)) {
-    result = await corruption(config,workflowInstanceId,scenario === 'continuation-lost' ? 'lost' : scenario)
+  } else if (scenario === 'corrupt' || scenario.endsWith('lost')) {
+    result = await corruption(config,workflowInstanceId,scenario === 'corrupt' ? 'corrupt' : 'lost')
   } else {
     if (scenario === 'cutoff') {
       const status = await api.read({workflowInstanceId}).catch(error => error.code)
@@ -137,7 +140,7 @@ export async function joint(lab,opts,step,observeFailure = () => {}) {
       result = await readTwice(api,workflowInstanceId,run)
       const {coverage} = result
       check(Number(coverage.modelRequests) === local.model.length && Number(coverage.toolCalls) === witness.tools &&
-        Number(coverage.workflowAttempts) === local.prompts.length &&
+        Number(coverage.workflowAttempts) === local.prompts.length && Number(coverage.toolTransports) === (transportCase ? 5 : 4) &&
         Number(coverage.sessions) === witness.participants && Number(coverage.sessionRows) === witness.sessionRows.reduce((a,b)=>a+b))
     }
     step('revoke')

@@ -4,6 +4,7 @@ import {
 import { validateVector } from '../../../broker/src/capabilities/workflow/trace-wire/protocol.js'
 import { openSources, verifyCandidate } from './snapshots.js'
 import { verifyGraph, verifyTransfers } from './graph.js'
+import { verifyToolTransfers } from './verify-transport.js'
 import { verifyService } from './verify-svc.js'
 import { verifyCore } from './verify-core.js'
 import { verifyHarness } from './verify-harness.js'
@@ -38,6 +39,8 @@ export function verifyClosure(cut, witnesses) {
     return {nodeVisitId:sourceId, dispatchIntentId:activationId, actorPrincipalId:actor, agentId:prompt.agentId,
       sessionId:'main',trajectoryEpoch:prompt.trajectoryEpoch,turns,...turns.at(-1)}
   })
+  const transmissions = verifyToolTransfers(witnesses.record.svc.transportCase,root,participants,pairs,sources.svc)
+  check(transmissions === witnesses.local.broker.reduce((n,b) => n+b.frames.length,0))
   const coverage = {
     structure:'VERIFIED', attribution:'VERIFIED', content:'VERIFIED', finality:'FINAL', disclosure:'FULL',
     business:'TRANSITIONS_COMMITTED', gaps:[], obligations:'SETTLED',
@@ -47,7 +50,7 @@ export function verifyClosure(cut, witnesses) {
     modelRequests:String(witnesses.local.model.length), toolCalls:String(witnesses.local.broker.length),
     modelRetries:String(witnesses.record.model.failures.length),
     modelFailures:String(witnesses.local.model.filter(r=>r.status !== '200').length),
-    toolTransports:String(witnesses.local.broker.reduce((n,b) => n+b.frames.length,0)),
+    toolTransports:String(transmissions),
     workflowAttempts:String(participants.reduce((sum,p) => sum+p.turns.length,0)),sessions:String(participants.length),
     sessionRows:String(witnesses.harnessCheckpoint.streams.reduce((n,s) => n+s.rows.length+1,0)),
     differences:comparison,
