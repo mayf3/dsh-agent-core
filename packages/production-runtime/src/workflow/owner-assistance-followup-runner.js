@@ -26,6 +26,7 @@ import {
   digestJson, fail, plainObject, prepareWrite, sameUuid, validateRunnerSuggestion,
 } from './owner-round/suggestion.js'
 import { roundGate } from './owner-round/gate.js'
+import { dispatchWrite } from './owner-round/dispatch.js'
 import { classifyWriteResponse, decisionResult, ownerReturn } from './owner-round/decision.js'
 
 export { ALLOWED_READ_OPERATIONS, ALLOWED_WRITE_OPERATIONS, validateRunnerSuggestion } from './owner-round/suggestion.js'
@@ -33,13 +34,6 @@ export { ALLOWED_READ_OPERATIONS, ALLOWED_WRITE_OPERATIONS, validateRunnerSugges
 export const MAX_ROUND_SUGGESTIONS = 6
 export const MAX_ROUND_DURATION_MS = 5 * 60_000
 export const DEFAULT_IO_TIMEOUT_MS = 30_000
-const WRITER_METHOD = Object.freeze({
-  classify: 'classify',
-  custody: 'custody',
-  resolve: 'resolve',
-  escalate_to_human: 'escalateToHuman',
-  reconcile: 'reconcile',
-})
 const TIMEOUT = Symbol('owner-followup-timeout')
 
 /**
@@ -61,6 +55,7 @@ export async function runOwnerFollowupRound(options = {}) {
     store,
     io,
     nextSuggestion,
+    withWriteAccess = (method, start) => start(io[method]),
     clock = () => Date.now(),
     ioTimeoutMs = DEFAULT_IO_TIMEOUT_MS,
     roundTimeoutMs = MAX_ROUND_DURATION_MS,
@@ -92,6 +87,7 @@ export async function runOwnerFollowupRound(options = {}) {
   let pendingWrite = null
   const writeTypesUsed = new Set()
   const events = []
+  let caseEnd = Infinity
   let humanRequested = false
   const evaluateDispositionGateForWrite = roundGate({ enforceDisposition, packet, bounded, io, events, retestGate, clock })
 
@@ -99,9 +95,11 @@ export async function runOwnerFollowupRound(options = {}) {
     return deadlineAtMs - clock()
   }
 
-  async function bounded(fn) {
+  async function bounded(fn, { localReceipt = false } = {}) {
     if (typeof fn !== 'function') return fail('operation_unavailable')
-    const remaining = remainingMs()
+    // Closing a durable intent is local bookkeeping. An expired round may
+    // still record its result, never start or retry a business operation.
+    const remaining = localReceipt ? Infinity : remainingMs()
     if (remaining <= 0) return fail('round_timeout')
     const timeoutMs = Math.min(ioTimeoutMs, remaining)
     const hitsRoundDeadline = remaining <= ioTimeoutMs
@@ -126,6 +124,10 @@ export async function runOwnerFollowupRound(options = {}) {
 
   function storeOutcome(call) {
     return call.ok ? call.value : call
+  }
+
+  async function recordResult(result) {
+    return storeOutcome(await bounded(() => store.recordResult(requestId, result), { localReceipt: true }))
   }
 
   function publicPending() {
@@ -200,6 +202,7 @@ export async function runOwnerFollowupRound(options = {}) {
         return fail('suggestion_basis_changed')
       }
     }
+    caseEnd = Math.min(caseEnd, Date.parse(verified.detail.ownerFollowup.deadlineAt))
     events.push({ phase, kind: 'read', operation: 'detail', outcome: 'verified' })
     return {
       ok: true,
@@ -335,23 +338,26 @@ export async function runOwnerFollowupRound(options = {}) {
     }
     writeTypesUsed.add(operation)
 
-    const writerName = WRITER_METHOD[operation]
-    const writer = io[writerName]
-    if (typeof writer !== 'function') {
-      events.push({ step, kind: 'write', operation, outcome: 'failed', code: 'operation_unavailable' })
-      return fail('operation_unavailable')
-    }
-    const context = { idempotencyKey: preparedWrite.key }
-    const call = await bounded(() => {
-      if (operation === 'reconcile') {
-        return writer({
-          operation: preparedWrite.originalOperation,
-          key: preparedWrite.key,
-          args: preparedWrite.args,
-        }, context)
+    let call
+    if (operation === 'reconcile') {
+      if (typeof io.reconcile !== 'function') return fail('operation_unavailable')
+      call = await bounded(() => io.reconcile({
+        operation: preparedWrite.originalOperation,
+        key: preparedWrite.key,
+        args: preparedWrite.args,
+      }, { idempotencyKey: preparedWrite.key }))
+    } else {
+      const dispatch = await dispatchWrite({
+        prepared: preparedWrite, bounded, clock, caseEnd, roundEnd: deadlineAtMs, withWriteAccess,
+      })
+      if (!dispatch.sent) {
+        const code = dispatch.code
+        const saved = await recordResult({ outcome: 'FAILED', code })
+        events.push({ step, kind: 'write', operation, outcome: 'not_sent', code })
+        return { ...fail(saved.ok ? code : 'result_record_failed'), extra: { handoffRequired: true, unclosed: true } }
       }
-      return writer(preparedWrite.args, context)
-    })
+      call = dispatch.call
+    }
     let outcome = classifyWriteResponse(call, packet.assistanceCaseId)
     if (operation === 'escalate_to_human') {
       outcome = await decisionResult({ call, outcome, packet, io, bounded, sug, detail: fresh.detail })
@@ -380,14 +386,14 @@ export async function runOwnerFollowupRound(options = {}) {
     }
 
     if (outcome.kind === 'rejected') {
-      const recorded = storeOutcome(await bounded(() => store.recordResult(requestId, { outcome: 'FAILED', code: outcome.code })))
+      const recorded = await recordResult({ outcome: 'FAILED', code: outcome.code })
       if (!recorded.ok) return fail('result_record_failed')
       events.push({ step, kind: 'write', operation, outcome: 'rejected', code: outcome.code })
       const extra = operation === 'escalate_to_human' ? await retainOwner(sug, outcome.code) : undefined
       return { ...fail('write_rejected'), errorCode: outcome.code, extra }
     }
     if (outcome.kind === 'unknown' || outcome.kind === 'cross_case') {
-      const recorded = storeOutcome(await bounded(() => store.recordResult(requestId, { outcome: 'UNKNOWN', code: outcome.code })))
+      const recorded = await recordResult({ outcome: 'UNKNOWN', code: outcome.code })
       if (!recorded.ok) return fail('result_record_failed')
       pendingWrite = {
         operation,
@@ -407,7 +413,7 @@ export async function runOwnerFollowupRound(options = {}) {
       ref: `${operation}-${preparedWrite.key}`.slice(0, 128),
       digest: digestJson(outcome.result),
     }
-    const recorded = storeOutcome(await bounded(() => store.recordResult(requestId, { outcome: 'COMMITTED', ref })))
+    const recorded = await recordResult({ outcome: 'COMMITTED', ref })
     if (!recorded.ok) return fail('result_record_failed')
     events.push({ step, kind: 'write', operation, outcome: 'committed' })
     return { ok: true }

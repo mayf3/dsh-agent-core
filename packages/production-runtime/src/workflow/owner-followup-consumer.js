@@ -8,12 +8,11 @@ import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { runOwnerFollowupRound, DEFAULT_IO_TIMEOUT_MS } from './owner-assistance-followup-runner.js'
 import { resolveOwnerFollowupTrustedConfig } from './owner-assistance-followup.js'
+import { WRITER_METHODS } from './owner-round/dispatch.js'
 
 const unavailable = Object.freeze({ ok: false, status: 503, code: 'owner_consumer_unavailable' })
-const methods = [
-  'readDetail', 'readDecisionRouting', 'readOwnerInbox',
-  'classify', 'custody', 'resolve', 'escalateToHuman', 'reconcile',
-]
+const reads = ['readDetail', 'readDecisionRouting', 'readOwnerInbox']
+const methods = [...reads, ...Object.values(WRITER_METHODS), 'reconcile']
 
 // This brand guards the production HTTP seam against accidentally mounting
 // a bare store or an unguarded callback. Durable deduplication lives on disk.
@@ -142,7 +141,7 @@ export function createOwnerFollowupConsumer({
       return call()
     }
     const io = {}
-    for (const name of methods) {
+    for (const name of reads) {
       io[name] = (...args) => guarded(() => host.io[name](...args))
     }
     io.reconcile = async ({ key }) => {
@@ -155,6 +154,9 @@ export function createOwnerFollowupConsumer({
     try {
       const outcome = await runOwnerFollowupRound({
         store, io, packet: record.packet, ioTimeoutMs: timeoutMs, enforceDisposition: true,
+        // The single-use start check runs inside guarded, after access()
+        // and host.ready(), not when the runner first schedules the write.
+        withWriteAccess: (name, start) => guarded(() => start(host.io[name].bind(host.io))),
         nextSuggestion: context => guarded(() => host.nextSuggestion(context)),
         retestGate: context => guarded(() => typeof gate === 'function' ? gate(context) : gate.verify(context)),
       })

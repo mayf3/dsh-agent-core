@@ -23,6 +23,9 @@
     "packages/production-runtime/src/workflow/owner-round/suggestion.js",
     "packages/production-runtime/src/workflow/owner-round/gate.js",
     "packages/production-runtime/src/workflow/owner-round/decision.js",
+    "packages/production-runtime/src/workflow/owner-round/dispatch.js",
+    "packages/production-runtime/test/identity/owner-dispatch-clock.test.js",
+    "formal/owner_followup/compare_decisions.py",
     "packages/production-runtime/test/fixtures/owner-followup-round.js",
     "packages/production-runtime/test/fixtures/owner-decision.js"
   ]
