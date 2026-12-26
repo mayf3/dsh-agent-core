@@ -1,0 +1,165 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { createOwnerFollowupConsumer } from '../../src/workflow/owner-followup-consumer.js'
+import {
+  PACKET, REQUEST_ID, OTHER_VISIT_ID, inputFor, makeAcceptanceStore, makeDetail,
+  makeIo, scriptedNext, writeSuggestion, resolvePayload, never,
+} from '../fixtures/owner-followup-round.js'
+
+const service = {
+  servicePrincipalId: inputFor().service.principalId, servicePrincipalType: 'service',
+  serviceClientId: inputFor().service.clientId, restrictedOwnerChannel: true,
+}
+function liveDetail() {
+  return makeDetail({ ownerFollowup: { deadlineAt: new Date(Date.now() + 60_000).toISOString() } })
+}
+
+function fixture(t, acceptance, { onDetail, onWrite, suggestions, ioTimeoutMs, overrides } = {}) {
+  const { io, calls } = makeIo({ detail: liveDetail(), onDetail, onWrite })
+  const script = scriptedNext(suggestions ?? [{ kind: 'stop' }])
+  let retests = 0
+  const host = {
+    ownerPrincipalId: PACKET.ownerPrincipalId, agentId: 'agt_domain-owner',
+    bindingId: 'bind-runner', ready: () => true, io, nextSuggestion: script.next,
+    retestGate: { verify: () => { retests += 1; return { ok: true, verified: true } } },
+    ...overrides,
+  }
+  const worker = createOwnerFollowupConsumer({ acceptance, service, consumers: [host], ioTimeoutMs })
+  t.after(() => worker.stop())
+  return { host, worker, calls, script, retests: () => retests }
+}
+
+test('startup resumes a persisted packet interrupted before dispatch, then replays without a second write', async t => {
+  const { acceptance, store } = await makeAcceptanceStore(t)
+  const first = fixture(t, acceptance, { suggestions: [writeSuggestion('resolve', resolvePayload())] })
+  assert.equal((await first.worker.start()).ok, true)
+  const duplicate = await first.worker.accept(inputFor())
+  assert.equal(duplicate.reused, true)
+  await first.worker.drain()
+  assert.deepEqual(first.calls.map(x => x.op), ['readDetail', 'readDetail', 'readDecisionRouting', 'resolve'])
+  assert.equal(first.retests(), 1)
+  const retained = (await store.readRecord(REQUEST_ID)).record
+  assert.equal(retained.state, 'COMPLETED')
+  assert.equal(retained.writeIntent.key, first.calls.at(-1).context.idempotencyKey)
+  await first.worker.stop()
+  const restarted = fixture(t, acceptance)
+  assert.equal((await restarted.worker.start()).ok, true)
+  assert.equal((await restarted.worker.accept(inputFor())).reused, true)
+  await restarted.worker.drain()
+  assert.deepEqual(restarted.calls, [])
+  assert.deepEqual((await store.readRecord(REQUEST_ID)).record, retained)
+})
+
+test('current visit, host binding and authority are rechecked during recovery and before writing', async t => {
+  for (const scenario of ['stale', 'binding', 'revoked', 'timeout']) {
+    const { acceptance, store } = await makeAcceptanceStore(t)
+    let available = true
+    const run = fixture(t, acceptance, {
+      onDetail: () => ({ ok: true, result: {
+        ...liveDetail(), ...(scenario === 'stale' ? { currentNodeVisitId: OTHER_VISIT_ID } : {}),
+      } }),
+      suggestions: [() => {
+        available = false
+        return writeSuggestion('resolve', resolvePayload())
+      }],
+      ioTimeoutMs: scenario === 'timeout' ? 20 : undefined,
+      overrides: {
+        ready: () => scenario === 'timeout' ? never() : available,
+        ...(scenario === 'binding' ? { bindingId: 'another' } : {}),
+      },
+    })
+    await run.worker.start()
+    await run.worker.drain()
+    const retained = (await store.readRecord(REQUEST_ID)).record
+    assert.equal(retained.state, 'ACCEPTED', scenario)
+    assert.equal(retained.writeIntent, null)
+    assert.ok(retained.failures.length, scenario)
+    assert.equal(run.calls.filter(x => x.op === 'resolve').length, 0)
+    assert.equal(run.script.calls.length, scenario === 'revoked' ? 1 : 0)
+  }
+})
+
+test('one processor owns the installation until shutdown drains in-flight work', async t => {
+  const { acceptance } = await makeAcceptanceStore(t, { register: false })
+  const entered = Promise.withResolvers()
+  const release = Promise.withResolvers()
+  const first = fixture(t, acceptance, { onDetail: async () => {
+    entered.resolve()
+    await release.promise
+    return { ok: true, result: liveDetail() }
+  } })
+  const other = fixture(t, acceptance)
+  await first.worker.start()
+  assert.equal((await first.worker.accept(inputFor())).accepted, true)
+  await entered.promise
+  const stopping = first.worker.stop()
+  assert.equal((await first.worker.accept(inputFor())).status, 503)
+  assert.equal((await other.worker.start()).ok, false)
+  assert.equal((await other.worker.accept(inputFor())).status, 503)
+  release.resolve()
+  await stopping
+  assert.equal(first.script.calls.length, 1)
+  assert.deepEqual(other.calls, [])
+  const lock = await acceptance.acquireProcessor()
+  assert.equal(lock.ok, true)
+  await lock.release()
+})
+
+test('uncertain writes can only reconcile by the original identity and digest, never by replay', async t => {
+  const { acceptance, store } = await makeAcceptanceStore(t)
+  const key = 'owned-key'
+  const operation = 'workflow_assistance_action.resolve'
+  const ref = { kind: 'write', ref: 'resolve', digest: 'a'.repeat(64) }
+  assert.equal((await store.recordWriteIntent(REQUEST_ID, { operation, key, ref })).ok, true)
+  const second = inputFor({ ...PACKET, round: 2 })
+  assert.equal((await acceptance.accept(second)).ok, true)
+  const original = fixture(t, acceptance, {
+    onWrite: { reconcile: async query => ({
+      ok: true, result: { ...query, key: 'another', verified: true, committed: true, receiptRef: 'other' },
+    }) },
+  })
+  await original.worker.start()
+  await original.worker.drain()
+  assert.deepEqual(original.calls.map(x => x.op), ['reconcile'])
+  assert.equal(original.script.calls.length, 0)
+  assert.equal((await store.readRecord(REQUEST_ID)).record.state, 'UNKNOWN')
+  assert.equal((await store.readRecord(second.requestId)).record.failures[0].code, 'unresolved_prior_write')
+  await original.worker.stop()
+  const retry = fixture(t, acceptance, { onWrite: {
+    reconcile: async query => ({
+      ok: true, result: { ...query, verified: true, committed: true, receiptRef: 'receipt-01' },
+    }),
+  } })
+  await retry.worker.start()
+  await retry.worker.drain()
+  assert.deepEqual(retry.calls.map(x => x.op), ['reconcile', 'readDetail'])
+  const [lookup] = retry.calls
+  assert.equal(lookup.args.key, key)
+  assert.equal(lookup.args.operation, operation)
+  assert.equal(lookup.args.payloadDigest, ref.digest)
+  assert.equal(lookup.args.requestId, REQUEST_ID)
+  assert.equal(lookup.args.requestDigest, inputFor().requestDigest)
+  assert.equal(lookup.args.args, undefined)
+  assert.deepEqual(lookup.context, { idempotencyKey: key, readOnly: true })
+  const row = (await store.readRecord(REQUEST_ID)).record
+  assert.equal(row.state, 'COMPLETED')
+  assert.equal(row.step, 'WRITE_RECONCILED')
+  assert.equal(JSON.stringify(row).includes('receipt-01'), false)
+  assert.equal(retry.script.calls.length, 0)
+})
+
+test('a retained round that could not enter the runner resumes once when the host becomes ready', async t => {
+  const { acceptance } = await makeAcceptanceStore(t)
+  let ready = false
+  const run = fixture(t, acceptance, { overrides: { ready: () => ready } })
+  await run.worker.start()
+  await run.worker.drain()
+  assert.deepEqual(run.calls, [])
+  assert.equal((await run.worker.accept(inputFor())).status, 503)
+  ready = true
+  const acks = await Promise.all([run.worker.accept(inputFor()), run.worker.accept(inputFor())])
+  assert.ok(acks.every(ack => ack.reused))
+  await run.worker.drain()
+  assert.deepEqual(run.calls.map(x => x.op), ['readDetail'])
+  assert.equal(run.script.calls.length, 1)
+})

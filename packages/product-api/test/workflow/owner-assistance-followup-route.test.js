@@ -7,6 +7,11 @@
  */
 
 import { test } from 'node:test'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { createOwnerFollowupConsumer } from '../../../production-runtime/src/workflow/owner-followup-consumer.js'
+import { createOwnerFollowupAcceptance } from '../../../production-runtime/src/workflow/owner-assistance-followup-acceptance.js'
 import assert from 'node:assert/strict'
 
 import { apply as applyProductApi } from '../../src/index.js'
@@ -105,7 +110,47 @@ function principals() {
   }
 }
 
-async function mount(t, { ownerFollowup, verifier = createStubTokenVerifier(principals()) } = {}) {
+async function prepared(t, config, monitor) {
+  const dir = mkdtempSync(join(tmpdir(), 'route-accept-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const binding = {
+    ownerPrincipalId: OWNER_PRINCIPAL, agentId: 'agt_owner', enabled: true,
+    capabilities: ['workflow.read', 'workflow.execute'],
+  }
+  const acceptance = createOwnerFollowupAcceptance({
+    dir, ownerChannels: [binding], pollerAgentId: 'agt_poller',
+    principalAccess: { handlers: { agent_resolve_principal: {
+      resolve: async () => ({ ok: true, result: { agentId: binding.agentId } }),
+    } } },
+  })
+  const accept = acceptance.store.accept.bind(acceptance.store)
+  acceptance.store.accept = input => {
+    if (monitor.calls) {
+      monitor.calls.push(input)
+      return accept(input)
+    }
+    return monitor(input)
+  }
+  const unavailable = async () => ({ ok: false })
+  const consumer = createOwnerFollowupConsumer({
+    acceptance, service: config, consumers: [{
+      ...binding, ready: () => true, nextSuggestion: unavailable, retestGate: unavailable,
+      io: {
+        readDetail: unavailable, readDecisionRouting: unavailable, readOwnerInbox: unavailable,
+        classify: unavailable, custody: unavailable, resolve: unavailable,
+        escalateToHuman: unavailable, reconcile: unavailable,
+      },
+    }],
+  })
+  await consumer.start()
+  t.after(() => consumer.stop())
+  return consumer
+}
+
+async function mount(t, { ownerFollowup, bare = false, verifier = createStubTokenVerifier(principals()) } = {}) {
+  if (ownerFollowup && !bare) {
+    ownerFollowup.accept = await prepared(t, ownerFollowup.config, ownerFollowup.accept)
+  }
   const services = new Map([
     ['agentRouter', stubRouter()],
     ['agentDefinition', { listAgents: () => [] }],
@@ -141,14 +186,7 @@ async function call(base, path, { token, method = 'POST', body } = {}) {
 }
 
 function recordingAccept() {
-  const calls = []
-  return {
-    calls,
-    accept: async (input) => {
-      calls.push(input)
-      return { ok: true, accepted: true, requestId: input.requestId, requestDigest: input.requestDigest }
-    },
-  }
+  return { calls: [] }
 }
 
 test('CTR-OF-004 route: unauthorized and malformed follow-up requests fail closed', async (t) => {
@@ -248,4 +286,15 @@ test('CTR-OF-004: mandatory pairing and durable receipt, no legacy fallback', as
   })
   const response = await call(incomplete.base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: SVC_TOKEN, body: PACKET })
   assert.equal(response.status, 503)
+})
+
+test('CTR-OF-005: bare acceptance callbacks cannot provide an unconsumed HTTP ACK', async t => {
+  const { base } = await mount(t, {
+    bare: true, ownerFollowup: {
+      config: CONFIG,
+      accept: async ({ requestId, requestDigest }) => ({ ok: true, accepted: true, requestId, requestDigest }),
+    },
+  })
+  const res = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: SVC_TOKEN, body: PACKET })
+  assert.equal(res.status, 503)
 })

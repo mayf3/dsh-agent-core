@@ -23,6 +23,7 @@ import { resolveCredentialMetadata } from '../../broker/src/credential-store.js'
 import { normalizeDueIntent } from '../../workflow-execution/src/judgment.js'
 import { wakeDomainOwnerAssistanceReview } from './workflow/owner-assistance-review-wake.js'
 import { resolveOwnerFollowupTrustedConfig, wakeDomainOwnerAssistanceInitial } from './workflow/owner-assistance-followup.js'
+import { createOwnerFollowupConsumer } from './workflow/owner-followup-consumer.js'
 import { createOwnerFollowupAcceptance } from './workflow/owner-assistance-followup-acceptance.js'
 
 export const WORKFLOW_EXECUTION_POLLER_AGENT_ID_ENV = 'WORKFLOW_EXECUTION_POLLER_AGENT_ID'
@@ -175,13 +176,14 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
         : `${layout.workflowExecutionDir}/owner-followup`
       ownerFollowup = Object.freeze({
         config: trusted.config,
-        accept: createOwnerFollowupAcceptance({
-          dir,
-          principalAccess,
-          pollerAgentId: dueCaller,
-          ownerChannels: ownerFollowupConfig.ownerChannels,
-          clock: ownerFollowupConfig.clock,
-          processorLockTimeoutMs: ownerFollowupConfig.processorLockTimeoutMs,
+        accept: createOwnerFollowupConsumer({
+          acceptance: createOwnerFollowupAcceptance({
+            dir, principalAccess, pollerAgentId: dueCaller,
+            ownerChannels: ownerFollowupConfig.ownerChannels,
+            clock: ownerFollowupConfig.clock,
+          }),
+          service: trusted.config, consumers: ownerFollowupConfig.consumers,
+          ioTimeoutMs: ownerFollowupConfig.ioTimeoutMs, log,
         }),
       })
     }
@@ -459,6 +461,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
       }
       // The legacy HR identity may still service explicit EXECUTION_KICKs.
       // Never arm an automatic bulk sweep under this HR identity.
+      void ownerFollowup?.accept.start()
       engine.start({ intervalMs, periodic: !eventOnlyHr })
       if (legacyEnabled) forumProjection.start()
       if (eventOnlyHr) log.log('workflow-execution: HR periodic due feed disabled, event kicks available')
@@ -478,6 +481,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
         clearInterval(recoveryOnlyTimer)
         recoveryOnlyTimer = undefined
       }
+      if (ownerFollowup) return Promise.all([draining, ownerFollowup.accept.stop()])
       return recoveryOnlyRun === undefined ? draining : Promise.all([draining, recoveryOnlyRun])
     },
   }

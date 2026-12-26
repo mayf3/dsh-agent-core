@@ -60,7 +60,9 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
         serviceClientId: installed.serviceClientId,
       }))
   const flag = process.env.WORKFLOW_OWNER_FOLLOWUP_ENABLED?.trim().toLowerCase()
-  const ownerFollowup = installed == null || (flag !== undefined && flag !== 'true')
+  const pairingMismatch = envTrustedWorkflowService !== undefined && Object.entries(envTrustedWorkflowService)
+    .some(([key, value]) => installed?.[key] != null && installed[key] !== value)
+  const ownerFollowup = installed == null || pairingMismatch || (flag !== undefined && flag !== 'true')
     ? undefined
     : {
         ...envTrustedWorkflowService,

@@ -36,6 +36,7 @@
 
 // WPB R2-A port（B3 F12 触发面）：loopback-only + token 摘要鉴权的 dueWake。
 import { createHash, timingSafeEqual } from 'node:crypto'
+import { isOwnerFollowupConsumer } from '../../production-runtime/src/workflow/owner-followup-consumer.js'
 import {
   OWNER_ASSISTANCE_FOLLOWUP_PATH,
   authorizeOwnerFollowupPrincipal,
@@ -222,7 +223,8 @@ export async function handleWorkflowExecutionRequest({
       }
     }
     return handleOwnerAssistanceFollowupRequest({
-      req, url, verifier, config: seam?.config, accept: seam?.accept,
+      req, url, verifier, config: seam?.config,
+      accept: isOwnerFollowupConsumer(seam?.accept) ? seam.accept : null,
     })
   }
   const principal = await verifyToken(verifier, req)

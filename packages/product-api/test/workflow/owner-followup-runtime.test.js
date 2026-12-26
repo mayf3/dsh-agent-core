@@ -1,6 +1,6 @@
 // CTR-OF-004/005. Exercise the actual loopback API, verifier, capability
 // assembly and durable store. Only the issuer, registry and resolver are
-// synthetic. No worker, Router turn or external business effect is started.
+// synthetic. The restricted worker uses controlled read and stop fixtures.
 import assert from 'node:assert/strict'
 import { generateKeyPairSync, randomUUID, sign } from 'node:crypto'
 import { once } from 'node:events'
@@ -12,6 +12,7 @@ import { afterEach, beforeEach, test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 
 import { apply } from '../../src/index.js'
+import { ownerFollowupRequestDigest } from '../../../production-runtime/src/workflow/owner-assistance-followup-contract.js'
 import { createJwksTokenVerifier } from '../../src/scheduler-auth.js'
 import { mountWorkflowCapabilityRuntime } from '../../../production-runtime/src/workflow/capability-runtime.js'
 import { OWNER_ASSISTANCE_FOLLOWUP_PATH, OWNER_ASSISTANCE_WAKE_PATH } from '../../../production-runtime/src/workflow/owner-assistance-followup.js'
@@ -73,6 +74,39 @@ function binding() {
   }
 }
 
+function host() {
+  const calls = []
+  const unexpected = async () => {
+    calls.push('unexpected')
+    throw new Error('unexpected owner operation')
+  }
+  return {
+    ownerPrincipalId: packet.ownerPrincipalId, agentId: 'agt_owner', calls,
+    ready: async () => true,
+    io: {
+      async readDetail() {
+        calls.push('detail')
+        return { ok: true, result: {
+          ...packet, currentNodeVisitId: packet.nodeVisitId, workflowStateVersion: 3,
+          requestCommandId: randomUUID(), decisionCohort: 'UNKNOWN', status: 'OWNER_PENDING',
+          ownerFollowup: {
+            ownerPrincipalId: packet.ownerPrincipalId, round: packet.round, reason: packet.reason,
+            state: 'WAITING', deadlineAt: new Date(Date.now() + 60_000).toISOString(), nextCheckAt: null,
+          },
+        } }
+      },
+      readDecisionRouting: unexpected, readOwnerInbox: unexpected,
+      classify: unexpected, custody: unexpected, resolve: unexpected,
+      escalateToHuman: unexpected, reconcile: unexpected,
+    },
+    nextSuggestion: async () => {
+      calls.push('decide')
+      return { kind: 'stop' }
+    },
+    retestGate: { verify: unexpected },
+  }
+}
+
 async function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'owner-http-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
@@ -126,6 +160,8 @@ async function fixture(t) {
         dedicatedPollerEnabled: false, ...options.config,
       } },
     })
+    const consumer = mounted.ownerFollowup?.accept
+    if (!options.deferStart) await consumer?.start?.()
     async function close() {
       if (!cleanups.length) return
       for (const dispose of cleanups.splice(0)) await dispose?.()
@@ -143,7 +179,7 @@ async function fixture(t) {
       })
       return { status: res.status, body: await res.json() }
     }
-    return { post, close, acceptance: mounted.ownerFollowup?.accept }
+    return { post, close, acceptance: consumer, mounted }
   }
   return { start, root, calls }
 }
@@ -151,7 +187,8 @@ async function fixture(t) {
 test('paired JWT, private durable acceptance, concurrent original-key replay and remount', async t => {
   const { start, root, calls } = await fixture(t)
   const owner = binding()
-  const config = { ...service, restrictedOwnerChannel: true, ownerChannels: [owner] }
+  const runner = host()
+  const config = { ...service, restrictedOwnerChannel: true, ownerChannels: [owner], consumers: [runner] }
   const first = await start(config)
   for (const [claims, status] of [
     [{ iss: 'another' }, 401], [{ aud: 'another' }, 401],
@@ -184,6 +221,7 @@ test('paired JWT, private durable acceptance, concurrent original-key replay and
   assert.equal(stored.includes(jwt), false)
   assert.equal(JSON.parse(stored).requestId, requestId)
   await first.close()
+  assert.deepEqual(runner.calls, ['detail', 'decide'])
 
   const restarted = await start(config)
   const pending = await restarted.acceptance.scanRecovery()
@@ -204,9 +242,10 @@ test('paired JWT, private durable acceptance, concurrent original-key replay and
 test('a flag or a service identity never creates a delegated Owner channel', async t => {
   const { start, calls } = await fixture(t)
   const config = { ...service, restrictedOwnerChannel: true }
-  const registered = { ...config, ownerChannels: [binding()] }
+  const registered = { ...config, ownerChannels: [binding()], consumers: [host()] }
   for (const [input, options] of [
     [undefined], [config], [{ ...registered, enabled: false }],
+    [{ ...registered, consumers: undefined }],
     [{ ...registered, restrictedOwnerChannel: false }],
     [{ ...registered, enabled: 'false' }],
     [registered, { noVerifier: true }],
@@ -214,12 +253,15 @@ test('a flag or a service identity never creates a delegated Owner channel', asy
   ]) {
     const runtime = await start(input, options)
     assert.equal((await runtime.post()).status, 503)
+    await runtime.close()
   }
   process.env.WORKFLOW_SERVICE_PRINCIPAL_ID = service.servicePrincipalId
   process.env.WORKFLOW_SERVICE_CLIENT_ID = service.serviceClientId
   process.env.WORKFLOW_OWNER_FOLLOWUP_ENABLED = 'true'
   assert.equal((await (await start(undefined)).post()).status, 503)
-  assert.equal((await (await start({ ...registered, serviceClientId: 'foreign' })).post()).status, 503)
+  const mismatch = await start({ ...registered, serviceClientId: 'foreign' })
+  assert.equal((await mismatch.post()).status, 503)
+  await mismatch.close()
   process.env.WORKFLOW_OWNER_FOLLOWUP_ENABLED = 'false'
   assert.equal((await (await start(registered)).post()).status, 503)
   assert.deepEqual(calls, { resolve: [], deliver: 0, broker: 0 })
@@ -229,10 +271,11 @@ test('a flag or a service identity never creates a delegated Owner channel', asy
     { agentId: 'agt_someone_else' }, { enabled: false },
     { capabilities: ['workflow.read'] }, { ownerPrincipalId: randomUUID() },
   ]) {
-    const runtime = await start({ ownerChannels: [{ ...binding(), ...override }] })
+    const runtime = await start({ ownerChannels: [{ ...binding(), ...override }], consumers: [host()] })
     assert.equal((await runtime.post()).status, 403)
+    await runtime.close()
   }
-  assert.equal((await (await start({ ownerChannels: [binding()] })).post()).status, 200)
+  assert.equal((await (await start({ ownerChannels: [binding()], consumers: [host()] })).post()).status, 200)
   assert.equal(calls.deliver, 0)
 })
 
@@ -247,4 +290,48 @@ test('disabling the follow-up channel preserves a host-installed service identit
     assert.equal((await runtime.post({ path })).status, 400)
   }
   assert.deepEqual(calls, { resolve: [], deliver: 0, broker: 0 })
+})
+
+test('no ACK without started, bound and ready consumer, including missing action dependencies', async t => {
+  const { start } = await fixture(t)
+  const config = { ...service, restrictedOwnerChannel: true, ownerChannels: [binding()] }
+  for (const options of [
+    { deferStart: true }, { owner: { ready: () => false } }, { owner: { ready: null } },
+    { owner: { nextSuggestion: null } }, { owner: { retestGate: null } },
+    { owner: { agentId: 'agt_other' } }, { owner: { ownerPrincipalId: randomUUID() } },
+    { owner: { io: { ...host().io, resolve: null } } },
+    { owner: { io: { ...host().io, reconcile: null } } },
+  ]) {
+    const consumer = { ...host(), ...options.owner }
+    const runtime = await start({ ...config, consumers: [consumer] }, options)
+    assert.equal((await runtime.post()).status, 503)
+    assert.equal((await runtime.acceptance.scanRecovery()).acceptedUnwritten.length, 0)
+    await runtime.close()
+  }
+})
+
+test('the production start hook owns recovery before any new HTTP delivery', async t => {
+  const { start, calls } = await fixture(t)
+  const runner = host()
+  const config = { ...service, restrictedOwnerChannel: true, ownerChannels: [binding()], consumers: [runner] }
+  const interrupted = await start(config, { deferStart: true })
+  // Persistence completed just before a crash prevented dispatch.
+  const stored = await interrupted.acceptance.store.accept({
+    packet, requestId, requestDigest: ownerFollowupRequestDigest(packet),
+    target: { ownerPrincipalId: packet.ownerPrincipalId, agentId: runner.agentId, principalType: 'agent' },
+    service: { principalId: service.servicePrincipalId, principalType: 'service', clientId: service.serviceClientId },
+  })
+  assert.equal(stored.accepted, true)
+  await interrupted.close()
+  const restarted = await start(config, { deferStart: true })
+  assert.deepEqual(runner.calls, [])
+  restarted.mounted.start()
+  await restarted.acceptance.drain()
+  assert.deepEqual(runner.calls, ['detail', 'decide'])
+  assert.equal((await restarted.post()).status, 200)
+  await restarted.acceptance.drain()
+  assert.deepEqual(runner.calls, ['detail', 'decide'])
+  assert.equal(calls.deliver, 0)
+  await restarted.close()
+  assert.equal((await restarted.acceptance.accept({})).status, 503)
 })
