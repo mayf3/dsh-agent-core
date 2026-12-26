@@ -31,6 +31,8 @@ jobs:
         run: |
           bash formal/ci/install-lean.sh "$RUNNER_TEMP/lean-4.19.0"
           printf '%s\n' "$RUNNER_TEMP/lean-4.19.0/bin" >> "$GITHUB_PATH"
+      - name: Verify offline Owner resume refinement against native ledger replay
+        run: python3 formal/chain_refinement/verify.py --lean lean --node node --out "$RUNNER_TEMP/formal-proof-evidence/chain_refinement"
       - name: Verify scheduler model and implementation binding
         run: python3 formal/scheduler/verify.py --lean lean --node node --out "$RUNNER_TEMP/formal-proof-evidence/scheduler"
       - name: Verify Owner Follow-Up disposition & gate models (CTR-OF-007/008)

@@ -329,10 +329,15 @@ private def subject (lane : Json) : Option Subject := do
   ensure (some fresh == str plan "attemptId" && some fresh == str next "attemptId")
   ensure (some old == str before "attemptId" && some v == num next "workflowStateVersion")
   ensure (str next "resolveEventId" == str link "resolutionEventId")
+  ensure (str receipt "resolveEventId" == str link "resolutionEventId")
+  let epoch ← num receipt "eligibilityEpoch"
+  ensure (epoch > 0 && num next "eligibilityEpoch" == some epoch)
+  ensure (str next "resolvedByPrincipalId" == str d "resolverPrincipalId")
   return ⟨d, before, plan, ← str d "nodeVisitId", ← str d "assistanceCaseId", old, fresh, v⟩
 
 private def settled (probes : List Json) (a : String) : Bool :=
-  probes.any fun p => str p "handle" == some ("turn:" ++ a) && str p "state" == some "settled"
+  let relevant := probes.filter fun p => str p "handle" == some ("turn:" ++ a)
+  !relevant.isEmpty && relevant.all (fun p => str p "state" == some "settled")
 
 /-- Map one selected native event. Reject other branches rather than
     interpreting stale re-planning or automatic recovery as Owner consumption. -/
@@ -361,6 +366,12 @@ private def row (s : Subject) (probes : List Json) (e : Json) : Option Row := do
   | "readback_checked" =>
     matchKeys e s.dto identityKeys
     ensure (str e "expectedState" == some "NEEDS_REVIEW" && str e "expectedPhase" == some "reconciled")
+    let prior ← get s.original "delivered"
+    matchKeys e prior ["agentId"]
+    let atMs ← num e "atMs"
+    let observed ← num e "observedAtMs"
+    let next ← num e "nextCheckAtMs"
+    ensure (observed ≤ atMs && atMs < next && num e "failures" == some 0)
     let r ← num e "expectedReadbackRevision"
     ensure (str e "result" == some (if r == 0 then "scheduled" else "still_current"))
     ensure (str e "category" == some "version" && str e "expectedAttemptId" == str e "requestId")
@@ -377,10 +388,13 @@ private def snapshot (s : Subject) (t : Cursor) (j : Json) : Option Unit := do
   ensure (str j "attemptId" == some t.attempt && num j "generation" == some t.generation)
   ensure (num j "dispatchCount" == some t.generation && num j "preDeliveryWorkflowStateVersion" == some t.baseline)
   ensure ((get j "delivered").bind (str · "requestId") == some t.attempt)
+  ensure (str j "deliveryProtocol" == some "write_ahead_v1")
+  ensure (num j "workflowStateVersionAtDispatch" == some t.baseline)
   if t.generation == 1 then
     ensure ((get j "consumedAssistanceCaseIds").isNone && (get j "previousAttemptId").isNone)
   else
     ensure (get j "consumedAssistanceCaseIds" == some (toJson t.consumed))
+    ensure (str j "retryReason" == some "owner_assistance_resolved")
     ensure (str j "previousAttemptId" == some s.old && get j "assistanceResume" == some s.dto)
   if t.revision == 0 then ensure (get j "readback").isNone
   else
@@ -418,6 +432,7 @@ def decode (lane sweeps : Json) : Option (Subject × List Row) := do
     ensure (num cut "from" == some first && first ≤ last && last ≤ probes.length)
     let fresh := (probes.drop first).take (last - first)
     let purpose ← str cut "purpose"
+    if purpose == "restart" then ensure (beginAt == stop)
     for e in (all.drop beginAt).take (stop - beginAt) do
       let id ← str e "nodeVisitId"
       ensure (uuid id)
