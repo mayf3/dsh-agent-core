@@ -7,6 +7,11 @@
  */
 
 import { test } from 'node:test'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { createOwnerFollowupConsumer } from '../../../production-runtime/src/workflow/owner-followup-consumer.js'
+import { createOwnerFollowupAcceptance } from '../../../production-runtime/src/workflow/owner-assistance-followup-acceptance.js'
 import assert from 'node:assert/strict'
 
 import { apply as applyProductApi } from '../../src/index.js'
@@ -105,7 +110,47 @@ function principals() {
   }
 }
 
-async function mount(t, { ownerFollowup, verifier = createStubTokenVerifier(principals()) } = {}) {
+async function prepared(t, config, monitor) {
+  const dir = mkdtempSync(join(tmpdir(), 'route-accept-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const binding = {
+    ownerPrincipalId: OWNER_PRINCIPAL, agentId: 'agt_owner', enabled: true,
+    capabilities: ['workflow.read', 'workflow.execute'],
+  }
+  const acceptance = createOwnerFollowupAcceptance({
+    dir, ownerChannels: [binding], pollerAgentId: 'agt_poller',
+    principalAccess: { handlers: { agent_resolve_principal: {
+      resolve: async () => ({ ok: true, result: { agentId: binding.agentId } }),
+    } } },
+  })
+  const accept = acceptance.store.accept.bind(acceptance.store)
+  acceptance.store.accept = input => {
+    if (monitor.calls) {
+      monitor.calls.push(input)
+      return accept(input)
+    }
+    return monitor(input)
+  }
+  const unavailable = async () => ({ ok: false })
+  const consumer = createOwnerFollowupConsumer({
+    acceptance, service: config, consumers: [{
+      ...binding, ready: () => true, nextSuggestion: unavailable, retestGate: unavailable,
+      io: {
+        readDetail: unavailable, readDecisionRouting: unavailable, readOwnerInbox: unavailable,
+        classify: unavailable, custody: unavailable, resolve: unavailable,
+        escalateToHuman: unavailable, reconcile: unavailable,
+      },
+    }],
+  })
+  await consumer.start()
+  t.after(() => consumer.stop())
+  return consumer
+}
+
+async function mount(t, { ownerFollowup, bare = false, verifier = createStubTokenVerifier(principals()) } = {}) {
+  if (ownerFollowup && !bare) {
+    ownerFollowup.accept = await prepared(t, ownerFollowup.config, ownerFollowup.accept)
+  }
   const services = new Map([
     ['agentRouter', stubRouter()],
     ['agentDefinition', { listAgents: () => [] }],
@@ -141,45 +186,38 @@ async function call(base, path, { token, method = 'POST', body } = {}) {
 }
 
 function recordingAccept() {
-  const calls = []
-  return {
-    calls,
-    accept: async (input) => {
-      calls.push(input)
-      return { ok: true, accepted: true, requestId: input.requestId, requestDigest: input.requestDigest }
-    },
-  }
+  return { calls: [] }
 }
 
 test('CTR-OF-004 route: unauthorized and malformed follow-up requests fail closed', async (t) => {
   const accept = recordingAccept()
   const { base } = await mount(t, { ownerFollowup: { config: CONFIG, accept } })
 
-  let res = await call(base, OWNER_ASSISTANCE_WAKE_PATH, { body: PACKET })
+  let res = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { body: PACKET })
   assert.equal(res.status, 401)
   assert.equal(res.body.error.code, 'unauthenticated')
 
-  res = await call(base, OWNER_ASSISTANCE_WAKE_PATH, { token: 'unknown', body: PACKET })
+  res = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: 'unknown', body: PACKET })
   assert.equal(res.status, 401)
 
-  res = await call(base, OWNER_ASSISTANCE_WAKE_PATH, { token: WRONG_PRINCIPAL_TOKEN, body: PACKET })
+  res = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: WRONG_PRINCIPAL_TOKEN, body: PACKET })
   assert.equal(res.status, 403)
   assert.equal(res.body.error.code, 'forbidden')
 
-  res = await call(base, OWNER_ASSISTANCE_WAKE_PATH, { token: WRONG_CLIENT_TOKEN, body: PACKET })
+  res = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: WRONG_CLIENT_TOKEN, body: PACKET })
   assert.equal(res.status, 403)
 
-  res = await call(base, OWNER_ASSISTANCE_WAKE_PATH, { token: NOSCOPE_TOKEN, body: PACKET })
+  res = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: NOSCOPE_TOKEN, body: PACKET })
   assert.equal(res.status, 403)
 
-  res = await call(base, OWNER_ASSISTANCE_WAKE_PATH, { token: SVC_TOKEN, method: 'GET' })
+  res = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: SVC_TOKEN, method: 'GET' })
   assert.equal(res.status, 404)
 
-  res = await call(base, `${OWNER_ASSISTANCE_WAKE_PATH}?round=1`, { token: SVC_TOKEN, body: PACKET })
+  res = await call(base, `${OWNER_ASSISTANCE_FOLLOWUP_PATH}?round=1`, { token: SVC_TOKEN, body: PACKET })
   assert.equal(res.status, 400)
   assert.equal(res.body.error.code, 'invalid_arguments')
 
-  res = await call(base, OWNER_ASSISTANCE_WAKE_PATH, {
+  res = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, {
     token: SVC_TOKEN,
     body: { ...PACKET, extra: true },
   })
@@ -189,14 +227,14 @@ test('CTR-OF-004 route: unauthorized and malformed follow-up requests fail close
   assert.equal(accept.calls.length, 0)
 
   const unconfigured = await mount(t, { ownerFollowup: null })
-  res = await call(unconfigured.base, OWNER_ASSISTANCE_WAKE_PATH, { token: SVC_TOKEN, body: PACKET })
+  res = await call(unconfigured.base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: SVC_TOKEN, body: PACKET })
   assert.equal(res.status, 503)
   assert.equal(res.body.error.code, 'not_ready')
 
   const invalidConfig = await mount(t, {
     ownerFollowup: { config: { ...CONFIG, servicePrincipalType: 'agent' }, accept },
   })
-  res = await call(invalidConfig.base, OWNER_ASSISTANCE_WAKE_PATH, { token: SVC_TOKEN, body: PACKET })
+  res = await call(invalidConfig.base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: SVC_TOKEN, body: PACKET })
   assert.equal(res.status, 503)
   assert.equal(res.body.error.code, 'not_ready')
   assert.equal(accept.calls.length, 0)
@@ -206,7 +244,7 @@ test('CTR-OF-004 route: valid verified packet dispatches through handler into du
   const accept = recordingAccept()
   const { base } = await mount(t, { ownerFollowup: { config: CONFIG, accept } })
 
-  const res = await call(base, OWNER_ASSISTANCE_WAKE_PATH, { token: SVC_TOKEN, body: PACKET })
+  const res = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: SVC_TOKEN, body: PACKET })
   assert.equal(res.status, 200)
   assert.deepEqual(res.body, { ok: true, requestId: EXPECTED_KEY })
   assert.equal(accept.calls.length, 1)
@@ -224,7 +262,7 @@ test('CTR-OF-004 route: valid verified packet dispatches through handler into du
     return { ok: false, conflict: true, code: 'owner_followup_conflict' }
   }
   const conflicting = await mount(t, { ownerFollowup: { config: CONFIG, accept: conflictAccept } })
-  const conflict = await call(conflicting.base, OWNER_ASSISTANCE_WAKE_PATH, {
+  const conflict = await call(conflicting.base, OWNER_ASSISTANCE_FOLLOWUP_PATH, {
     token: SVC_TOKEN,
     body: { ...PACKET, reason: 'OWNER_CHANGED' },
   })
@@ -232,8 +270,31 @@ test('CTR-OF-004 route: valid verified packet dispatches through handler into du
   assert.equal(conflict.body.error.code, 'owner_followup_conflict')
 })
 
-test('retired /workflow-execution/owner-assistance-followups route returns 404', async (t) => {
-  const { base } = await mount(t)
+test('CTR-OF-004: mandatory pairing and durable receipt, no legacy fallback', async (t) => {
+  const accept = recordingAccept()
+  const { base } = await mount(t, { ownerFollowup: { config: CONFIG, accept } })
+  const legacy = await call(base, OWNER_ASSISTANCE_WAKE_PATH, { token: SVC_TOKEN, body: PACKET })
+  assert.equal(legacy.status, 400)
+  assert.equal(accept.calls.length, 0)
+  const wrongPhase = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, {
+    token: SVC_TOKEN, body: { ...PACKET, phase: 'GOVERNANCE_CHILD_REVIEW' },
+  })
+  assert.equal(wrongPhase.status, 400)
+  assert.equal(accept.calls.length, 0)
+  const incomplete = await mount(t, {
+    ownerFollowup: { config: CONFIG, accept: async () => ({ ok: true, accepted: true }) },
+  })
+  const response = await call(incomplete.base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: SVC_TOKEN, body: PACKET })
+  assert.equal(response.status, 503)
+})
+
+test('CTR-OF-005: bare acceptance callbacks cannot provide an unconsumed HTTP ACK', async t => {
+  const { base } = await mount(t, {
+    bare: true, ownerFollowup: {
+      config: CONFIG,
+      accept: async ({ requestId, requestDigest }) => ({ ok: true, accepted: true, requestId, requestDigest }),
+    },
+  })
   const res = await call(base, OWNER_ASSISTANCE_FOLLOWUP_PATH, { token: SVC_TOKEN, body: PACKET })
-  assert.equal(res.status, 404)
+  assert.equal(res.status, 503)
 })

@@ -1,51 +1,9 @@
 /**
- * @agent-core/product-api — Gate 1 thin Mobile Product API (HTTP adapter).
- *
- * ONE transport for the Android Emulator local slice:
- *
- *   Android Emulator -> adb reverse -> localhost:8787 (this server)
- *     -> Router / Control Plane -> Binding -> per-agent DSH process -> reply
- *
- * The server is a THIN ADAPTER over existing Control Plane capabilities
- * (`ctx.agentRouter` domain operations + `ctx.agentDefinition` reads). It owns
- * NONE of: routing policy, process lifecycle, session selection policy
- * (switch-agent merely calls Router.switchAgent — bookmark / main decisions
- * belong to the Router), workspace / DSH_HOME / credential / memory
- * internals.
- *
- * Surface model (Gate 1 防扩张约束): surfaceType = mobile is a fixed
- * constant; surfaceId is a stable opaque id GENERATED AND PERSISTED BY THE
- * ANDROID CLIENT (first launch UUID, reused on restart). The backend never
- * interprets the id — it only consumes it as the Product Surface Binding
- * scope: `surfaceId -> ChannelConversation(channel='mobile',
- * externalId=surfaceId)` (M13), i.e. Binding key `mobile:<surfaceId>`. No
- * Surface Registry, no Device Registry, no session registry, no history,
- * no navigation stack, no DSH metadata.
- *
- * Gate 1 MAX API SURFACE (nothing else is routed):
- *
- *   GET  /v1/binding?surfaceId=<id>      current Binding | 404 BINDING_NOT_FOUND
- *   GET  /v1/agents                      registered Agents
- *   POST /v1/switch-agent                { surfaceId, targetAgentId } ONLY
- *   POST /v1/message                     { surfaceId, text } -> { reply, agentId, sessionId }
- *
- * switch-agent is targetAgentId-ONLY (merge audit FIX 2): the Mobile Gate 1
- * contract has no sessionId on the wire — the Router decides the target
- * Session (per-surface bookmark ?? main). The Router's internal explicit
- * targetSessionId seam (the DSH switch tool via parent-RPC) is untouched;
- * the Product API wire deliberately does not expose it, and a request that
- * carries sessionId is rejected with VALIDATION_ERROR.
- *
- * getMessages is deliberately NOT implemented: the synchronous
- * request -> response vertical slice returns the reply in the POST /message
- * response, so history is not a blocker (per Gate 1 brief).
- *
- * Transport posture (Gate 1): the HTTP server binds 127.0.0.1 ONLY and
- * serves exactly the Android Emulator -> adb reverse -> localhost path.
- * No auth, no TLS, no LAN exposure, no hardening.
- *
- * Errors use the frozen contract envelope: { "error": { "code", "message" } }
- * with codes from AGENT_SESSION_CHANNEL_MODEL_V1.api.json.
+ * Product API HTTP adapter. Mobile surface ids select a Router binding,
+ * never a caller-selected session. The loopback gate does not replace the
+ * authenticated scheduler, workflow, administrator or history boundaries.
+ * Resolve optional services at request time because compose provides them
+ * after mounting this plugin.
  */
 
 import { createServer } from 'node:http'
@@ -388,24 +346,6 @@ export function apply(ctx, config = {}) {
         }
         return
       }
-      // WPB R2-A port（B3）：due-wake 独立分发（loopback+digest 鉴权，no-payload）。
-      if (url.pathname === '/internal/workflow/due-wake'
-        && typeof ctx.get('workflowExecutionAccess')?.wakeDue === 'function') {
-        try {
-          const { handleWorkflowDueWakeRequest } = await import('./workflow-execution-routes.js')
-          const { status, body } = handleWorkflowDueWakeRequest({
-            req,
-            url,
-            access: ctx.get('workflowExecutionAccess') ?? null,
-            wakeTokenSha256: ctx.get('workflowDueWakeTokenSha256'),
-          })
-          res.setHeader('Cache-Control', 'no-store')
-          json(res, status, body)
-        } catch (error) {
-          json(res, error?.status ?? 500, errorBody(error?.code ?? 'internal', error?.status ? error.message : 'internal error'))
-        }
-        return
-      }
       if (url.pathname === HR_ESCALATION_WAKE_PATH) {
         res.setHeader('Cache-Control', 'no-store')
         try {
@@ -417,32 +357,31 @@ export function apply(ctx, config = {}) {
         }
         return
       }
-      if (url.pathname === '/workflow-execution/traces'
+      const followup = url.pathname === '/workflow-execution/owner-assistance-followups'
+      const dueWake = url.pathname === '/internal/workflow/due-wake'
+        && typeof ctx.get('workflowExecutionAccess')?.wakeDue === 'function'
+      if (dueWake || followup || url.pathname === '/workflow-execution/traces'
         || url.pathname === '/workflow-execution/kicks'
         || url.pathname === '/workflow-execution/owner-assistance-wakes'
         || url.pathname === '/workflow-execution/attention') {
-        // WORKFLOW_EXECUTION_CONTROL_V1 (CTR-WEC1-003/006): the same
-        // request-time resolution discipline as /scheduler/* — the access
-        // service and the token verifier are provided later in the compose
-        // sequence than product-api is mounted.
+        if (dueWake || followup) res.setHeader('Cache-Control', 'no-store')
         try {
-          const { handleWorkflowExecutionRequest } = await import('./workflow-execution-routes.js')
-          const { status, body } = await handleWorkflowExecutionRequest({
-            req,
-            url,
-            access: ctx.get('workflowExecutionAccess') ?? null,
-            // WPBC-L3A T4：workflow-execution 路由优先使用独立观众验证器
-            // （WORKFLOW_EXECUTION_AUTH_AUDIENCE），未配置时回退 scheduler。
-            verifier: ctx.get('workflowExecutionTokenVerifier')
-              ?? ctx.get('schedulerTokenVerifier') ?? null,
-            // WPB R2-A port（B3）：仅暴露高熵 bearer 的摘要，子进程拿不到凭据本体。
-            wakeTokenSha256: ctx.get('workflowDueWakeTokenSha256') ?? '',
-          })
+          const { handleWorkflowExecutionRequest, handleWorkflowDueWakeRequest } = await import('./workflow-execution-routes.js')
+          const access = ctx.get('workflowExecutionAccess') ?? null
+          // The dedicated verifier already resolves the authorized audience
+          // at compose time. Do not substitute another verifier on absence.
+          const { status, body } = dueWake
+            ? handleWorkflowDueWakeRequest({ req, url, access, wakeTokenSha256: ctx.get('workflowDueWakeTokenSha256') })
+            : await handleWorkflowExecutionRequest({
+                req, url, access,
+                verifier: ctx.get('workflowExecutionTokenVerifier')
+                  ?? (followup ? null : ctx.get('schedulerTokenVerifier') ?? null),
+              })
           json(res, status, body)
         } catch (error) {
           const status = error?.status ?? 500
           const code = error?.code ?? 'internal'
-          json(res, status, errorBody(code, error?.message ?? 'internal error'))
+          json(res, status, errorBody(code, error?.status ? error.message : 'internal error'))
         }
         return
       }
