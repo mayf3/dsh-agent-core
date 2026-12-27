@@ -33,6 +33,18 @@ Follow the grammar's bounded delivery cycle. Review repairs and reachable regres
 - **Contracts/Acceptance:** relevant semantic paths; each Acceptance can produce Required Evidence and reject a concrete wrong implementation.
 - **Base impact:** unrelated Base movement gets bounded conflict/authority/behavior/Evidence checking; candidate/relevant authority/behavior/conflict changes invalidate affected review.
 
+### Repository quality when affected
+
+Check the newly exposed history, content, metadata and attachments for
+personal private information, including private destinations. Record only
+non-identifying evidence. Recheck the corrected material before transfer.
+
+Follow the [quality guide](../../../protocol/REPOSITORY_QUALITY_V1.md) from
+the actual reader entrypoint. Test the documented outcome and the relevant
+failure, check ownership and changed references, and state what remains
+unknown. Check the whole exposed scope on first publication or external
+release. Verify containment follow-up separately from a permanent change.
+
 ### Convergence exit (conditional)
 
 Applies only when the change claims convergence, retirement, or migration completion; otherwise `NOT_APPLICABLE`. Before final convergence may pass, verify with bound evidence:
@@ -99,6 +111,10 @@ MERGE_READY = YES | NO | NOT_APPLICABLE
 OPERATION_ALLOWED = YES | NO | NOT_APPLICABLE
 NEXT_ACTION = CONTINUE | STOP | RE_PREFLIGHT | OWNER_DECISION
 ```
+
+For a claimed rule improvement, challenge the frozen criterion and observation
+mapping. Reproduce one loss that the [comparison](../../../protocol/MODEL_CODE_CONFORMANCE_V1.md#15-comparing-revisions-of-a-decision-rule)
+should catch, then check the remaining positive obligations and effects.
 
 Review is not acceptance.
 

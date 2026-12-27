@@ -2,6 +2,11 @@
 
 Current structured decisions use route schema v2; legacy inspection is not a readiness result.
 
+Here `REVIEW_SCOPE` maps to the route's `review.scope` for this Head.
+A receipt-only change can use `DELTA` with a final Head recheck.
+Record which Contracts were covered in the [Conformance Record](CONFORMANCE_RECORD_TEMPLATE.md),
+where `AFFECTED` is a matrix choice.
+
 ## Coordinates
 
 ```text
@@ -42,6 +47,16 @@ MERGE_READY = YES | NO | NOT_APPLICABLE
 OPERATION_ALLOWED = YES | NO | NOT_APPLICABLE
 NEXT_ACTION = CONTINUE | STOP | RE_PREFLIGHT | OWNER_DECISION
 ```
+
+## Repository quality when affected
+
+Summarize privacy review scope, uncovered materials and corrections without
+recording private values or identifying paths.
+
+Record the [reader task](../protocol/REPOSITORY_QUALITY_V1.md), structural
+and documentation impact, expected and observed result in the stated
+environment, public scope and remaining limits. Link existing evidence.
+Explain conditional exclusions briefly. No separate checklist is required.
 
 ## Blocking finding
 
@@ -94,6 +109,31 @@ NON_REVIVAL_EVIDENCE =
 
 Each proof binds scope, revision, environment, and observation time. Historical evidence, audits, receipts, and migration records remain valid retention and are not convergence debts; a stable supported public facade is not required to retire. A remaining temporary bridge needs a real consumer and an exit condition, and marks the result a bounded stage, not final convergence.
 
+## Model-guided review (affected behavior only)
+
+For behavior changes, review the modeling assessment proportionally; skip empty
+forms for editorial/cosmetic work. Reference existing records where sufficient:
+
+- affected behavior, model/property revision and critical-mechanism coverage;
+- for an affected [decision](../protocol/MODEL_CODE_CONFORMANCE_V1.md#reasoning-about-a-decision),
+  challenge a premise independently when required. Check the intended integrated
+  version, recovery, who was interrupted and the scope of any authorization;
+- assumptions, reachable normal/failure cases, actual atomicity and external
+  effects; no target guarantee hidden as an unverified premise;
+- verification choice and actual scope; deferred proof retains its reason,
+  gap, controls, owner and completion/reassessment trigger, and cannot waive an
+  already required proof;
+- concrete implementation mapping and supporting premises, with tests/traces
+  distinguished from a complete refinement proof;
+- separate model, implementation, and original acceptance evidence; missing,
+  conditional and unexecuted claims remain visible;
+- counterexample repair preserves the original outcome and links affected
+  shared knowledge/consumers; a model-only fix does not close product acceptance.
+
+Use existing Blocker classes, legal sources, and affected-readiness rules.
+Unrelated proofs, optional generality, or a preferred tool are not new gates.
+An authorized repair independent of a disputed assumption keeps its normal route.
+
 ## Final accepted-Head binding
 
 ```text
@@ -104,3 +144,33 @@ ACCEPTED_AT =
 SEMANTIC_DELTA_AFTER_REVIEW = NONE | DETECTED
 FINAL_HEAD_RECHECK = PASS | FAIL
 ```
+
+
+## Refinement and assumption-probe review (conditional)
+
+For affected critical stateful behavior, check:
+
+- concrete/abstract relation, initial correspondence, step simulation and
+  observation mapping; verify the claim does not exceed its proof/test scope;
+- structured traces bind exact code/model revisions, transition IDs and causal
+  relations; incomplete collection cannot produce PASS;
+- model-driven tests retain seeds and replayable counterexamples; runtime
+  invariant failures have explicit product behavior;
+- every load-bearing environment assumption has a named owner, proposition,
+  probe, timing, validity, failure behavior, evidence and blind spots;
+- positive probe results are snapshot-scoped; stale, unavailable and UNKNOWN
+  results do not satisfy a premise;
+- declared subject, actual probe input/endpoint and object used are bound;
+  source commits or self-reported context alone do not identify the final
+  artifact or prove execution against it;
+- use-time coordinates include relevant runtime generation and known
+  revocation; TTL does not prove continuous truth, and A-tested/B-used or
+  revoked-within-TTL cases exercise the affected evidence boundary;
+- missing evidence keeps its reason visible without treating the premise as
+  disproven, and blocks only actions dependent on the required premise;
+- verifier/oracle/probe changes include positive and negative controls;
+- changed model/code/verifier/environment coordinates invalidate affected
+  evidence, while reused evidence has an explicit bounded impact rationale.
+
+Do not require a full refinement proof where a bounded test is the declared
+assurance method. Do not call a bounded trace/property test a general proof.

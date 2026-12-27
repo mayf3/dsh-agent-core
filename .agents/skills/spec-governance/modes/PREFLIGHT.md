@@ -38,6 +38,19 @@ no owner for independent decision -> NEW
 7. Check route stage, authority accepted in base, implementation authority, attributable mutation authorization, target/scope/effects/Done When, isolated write surface, Controlled Runbook, load-bearing gap, Evidence reviewability, live authority gap, emergency containment, Base impact, Done When, and Expansion Trigger.
 8. Use the route table in `.agents/README.md`.
 
+## Repository quality when affected
+
+Before committing or transferring anything, identify the actual recipients,
+new history and artifacts. Exclude personal private information even for
+private targets. Keep necessary public attribution. If unsure, hold the
+affected material for review.
+
+Identify which reader task, module boundary, maintained document or public
+surface changes. Use the [quality guide](../../../protocol/REPOSITORY_QUALITY_V1.md)
+for affected checks. Distinguish a local fix from first publication or an
+external release. Check local adoption separately from permission to act.
+Directory signals prompt inspection only. Do not delay authorized containment.
+
 ## Affected-work convergence probe
 
 Only when the task actually touches historical IDs, duplicate models, old fields or configuration keys, old API/CLI entrypoints, legacy state stores, fallback paths, compatibility adapters, replacement dependencies, or old runtimes/recovery paths, ask:
