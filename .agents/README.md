@@ -1,7 +1,7 @@
 # Development Grammar V1
 
 ```text
-GRAMMAR_VERSION = 2.0.0-rc.3
+GRAMMAR_VERSION = 2.0.0-rc.12
 GOVERNING_AUTHORITY = AGENT_DEVELOPMENT_GOVERNANCE_V1
 STATUS = accepted
 ENFORCEMENT_LEVEL = manual_policy_plus_deterministic_integrity
@@ -24,19 +24,24 @@ Do not preload every protocol, template, rationale, prior review, or example. Re
 
 ## Minimum loop
 
+Keep these eight fields in the current delivery record or its daily view.
+
 ```text
-1. Fix target repository, candidate Head, and integration Base.
-2. State GOAL/TARGET and CURRENT_GAP.
-3. Locate Product Authority in precedence order.
-4. Separate OBSERVATION from WORKING_GUESS when interpretation affects routing.
-5. Classify independently: AUTHORITY_ACTION, PLAN_LEVEL, ASSURANCE_LEVEL.
-6. Check Execution Mandate, load-bearing SPEC_GAP, Evidence reviewability,
-   live authority gap, and candidate/Base movement.
-7. Select the shortest authorized route and artifact set.
-8. Execute only within accepted Contracts and the mandate.
-9. Review the affected surface with executed Evidence.
-10. DONE_WHEN met without EXPANSION_TRIGGER -> STOP.
+GOAL = desired result
+CURRENT_GAP = verified gap and any routing-relevant working guess
+AUTHORITY = applicable accepted authority and actual task authorization
+SCOPE = target repository, exact Head and Base, allowed and forbidden effects
+RISK = failure consequences and applicable blockers or gates
+REQUIRED_EVIDENCE = observations needed to execute and verify the result
+DONE_WHEN = observable hand-off or completion condition
+NEXT_ACTION = next authorized action, failed prerequisite, or STOP
 ```
+
+For a non-trivial route, keep the existing PREFLIGHT fields and independent
+Authority, Plan, and Assurance decisions under [Goal and stop controls](#goal-and-stop-controls).
+Complex tasks reference their existing plan, gates, and accepted Contracts from
+this view. Assess affected models for behavior changes and review the affected
+surface with executed Evidence.
 
 ## Semantic primitives
 
@@ -188,6 +193,144 @@ fabricated / materially distorted / falsely claimed execution -> FALSE_EVIDENCE
 
 Secret values are not exposed to prove reviewability.
 
+## Repository quality
+
+Keep personal private information out of public and private changes,
+including examples, commits, transferred history, generated files and review
+evidence. Use synthetic inputs. Withhold uncertain material, correct it and
+recheck before transfer. A clean tip cannot clear the history. Follow
+`AGENT_REPOSITORY_PRIVACY_V1` in the guide below.
+
+After local adoption, apply `AGENT_REPOSITORY_QUALITY_V1` to the affected
+surface. For changes to entrypoints, documents, ownership, structure or
+publication, use the [repository quality guide](protocol/REPOSITORY_QUALITY_V1.md).
+Try the reader's task from a clean copy and check the source of each changed
+instruction. Review the actual exposed scope for first publication or external
+release. Keep urgent authorized containment immediate and record its follow-up.
+A count, a prepared lock or a passing build cannot grant release authority.
+Unrelated backlog does not expand a bounded change.
+
+For consolidation, separate source ownership, supported entrypoints and state
+writers. The [handoff examples](protocol/REPOSITORY_QUALITY_V1.md#合仓前先试一条业务路径)
+cover retries, recovery and reused branch names. An ancestry check alone cannot
+establish adoption or authorize archival.
+
+## Model-guided development
+
+When a decision changes, use the [decision examples](protocol/MODEL_CODE_CONFORMANCE_V1.md#reasoning-about-a-decision)
+to distinguish Agent observations, human preferences and joint authority.
+Check the smallest pair of cases that needs different actions, then recovery.
+
+For guarantees about a delivered artifact, follow the [build and launch
+guidance](protocol/MODEL_CODE_CONFORMANCE_V1.md#when-a-claim-depends-on-a-delivered-artifact).
+Keep build provenance, preservation of behavior and actual execution distinct.
+
+Actively build, reuse, and improve mathematical models to guide development.
+This practice implements `AGENT_MODEL_GUIDED_DEVELOPMENT_V1` within the existing
+authority, review, and stop rules. It adds no PREFLIGHT axis, approval stage,
+required proof tool, mathematical-primitive taxonomy, or universal state machine.
+
+**Assess each behavior change.** In the existing task, Brief, or PR, identify
+the affected behavior and whether assumptions, states, transitions, invariants,
+or verification obligations change. Consider failure consequence and interaction
+complexity, not diff size. One sentence may suffice. Unchanged behavior may reuse
+its model after checking the relevant assumptions and mapping. Editorial and
+cosmetic work needs no empty modeling form, new theorem, or additional approval.
+
+**Model critical mechanisms before dependent implementation.** Changes to
+identity/version attribution, authority or permissions, durable state,
+concurrency/ownership, retry/cancellation and external effects, recovery/handoff,
+or evidence/completion and action-determining state projections require an
+explicit reviewable model. Reuse or repair the existing model; otherwise create
+the minimum needed in the existing design/change record. This need not be a new
+Spec or separate PR. Identify entities/identities, state space, initial and
+reachable conditions, transitions, safety properties, environment assumptions,
+and observations. Include relevant failures/interleavings and progress conditions
+when eventual completion is claimed. Make load-bearing time, atomicity,
+persistence, scheduler fairness, and external-service assumptions explicit.
+
+**Reuse knowledge and preserve ownership.** Inspect applicable project models
+and the selected `mayf3/primitives` revision before independently redefining the
+same mechanism. Record exact model/property versions, applicability, and
+assumption mismatches; matching names do not establish equivalence. An unavailable
+shared source stays unavailable, not empty: an adequate local model can proceed,
+but unread models/proofs cannot be claimed as reused. Propose reusable findings
+and counterexamples through a linked change or owned follow-up; upstream closure
+is not automatically a product gate. Project requirements, code, mappings, and
+sensitive/real evidence stay with their owning project. Upstream changes require
+explicit consumer-local impact assessment and adoption.
+
+**Actively strengthen valuable properties.** For a new or materially changed
+critical model, identify stable properties whose failure matters and select a
+bounded verification approach. Prioritize machine-checked proof or model checking
+for high-value stable properties when feasible. Record the property, method,
+scope, actual result, and limitations. Deferral retains the reason, assurance gap,
+current controls, responsible owner, and a completion or reassessment trigger;
+"prove later" alone is insufficient. An already accepted proof requirement still
+binds. Lean and other proof assistants, bounded model checking, executable models,
+property tests, and simulation provide different evidence; preserve those limits.
+
+**Challenge assumptions and connect code.** Keep admissible normal executions
+for claimed success and relevant reachable failure traces. Check omitted
+transitions, boundary cases, and counterexamples that distinguish an incorrect
+model. An empty/inconsistent model or a theorem assuming its desired guarantee
+does not independently establish useful behavior. Machine-proof claims name the
+model/property revision, theorem, toolchain, trusted assumptions/axioms, and
+unfinished or excluded obligations. Show how concrete states, events, operations,
+and observations map to the model, including real persistence, atomicity,
+restart, and external-effect boundaries. Tests/traces may support this mapping;
+they are not a complete refinement proof unless they establish one. Recheck
+changed properties and necessary dependencies; rebind unaffected evidence only
+through an explicit bounded impact check.
+
+**Report three distinct evidence layers.** State what holds in the model under
+which premises, what supports the implementation mapping, and what verifies the
+original required outcome in its environment. Bind model, implementation, inputs,
+scope, and results to their actual coordinates. Missing, conditional, deferred,
+and unexecuted evidence stays visible. A proof, compile, status flag, or component
+PASS alone does not establish deployment or original task acceptance. These
+layers do not create three approval stages or invent new product gates; subjective
+quality still needs its applicable real evaluation.
+
+**Use counterexamples to close the original outcome.** Preserve the original
+task, failure description, model/implementation revisions, property or assumption,
+and affected scope in the existing issue/change workflow. Distinguish model or
+requirement error, unmet assumptions, mapping/implementation defects, and
+insufficient evidence; keep an unresolved cause unknown. Repair the responsible
+layer, link affected consumers, and repeat original acceptance. Requirement
+changes use the existing authority route. A model-only repair does not close an
+unverified product outcome.
+
+**Keep the work bounded.** Missing required models/proofs, concrete contradictions,
+or unjustified load-bearing assumptions use existing blocker/gap rules for only
+the dependent work. Unrelated proofs, optional generality, preferred tools, and
+shared-library redesign are not new blockers. An authorized repair or containment
+path independent of the disputed premise may proceed when its own contracts
+hold, without claiming the unproved guarantee or waiving acceptance, permissions,
+or an accepted proof gate. Done When and Expansion Trigger continue to control
+closure; formalization follow-up does not silently reopen a completed task.
+
+The [pinned shared method guide](https://github.com/mayf3/primitives/blob/c7161dc013214ed0d6efba48089465f8e41fdc31/MODEL_GUIDED_DEVELOPMENT.md)
+provides examples and model/implementation guidance. It is a supplemental
+reference, not a live dependency, permission source, or automatic consumer update;
+the rules above remain usable without opening it.
+
+
+## Model-code conformance and assumption probes
+
+For a rule improvement claim, use the optional [fixed comparison](protocol/MODEL_CODE_CONFORMANCE_V1.md#15-comparing-revisions-of-a-decision-rule) to distinguish gains, inherited failures, effects and acceptance.
+
+For critical stateful behavior, apply the supplemental [Model-Code Conformance V1](protocol/MODEL_CODE_CONFORMANCE_V1.md) guidance within existing authority and assurance rules. Establish a concrete-to-abstract relation, initial-state correspondence, step simulation and observation mapping; state I/O/runtime boundaries. For async/concurrent systems, use structured traces with exact model/code revisions and causal IDs. Combine trace replay with reproducible stateful property tests and runtime invariants when risk warrants it; finite traces/tests are not full refinement proofs.
+
+Register each load-bearing environmental assumption with its proposition, owner, probe, timing, validity, failure behavior, evidence and blind spots. A positive probe supports only its observed environment snapshot when probe soundness is justified; stale, unavailable, timed-out or unknown results are not PASS. Recheck mutable premises at use/recovery boundaries. Bind the declared subject to the actual probe inputs or endpoint and to the object used: a final artifact digest, or the relevant environment and runtime instance. Metadata naming A cannot make a probe of B evidence about A. TTL bounds reuse; known revocation or a changed subject/instance invalidates affected evidence earlier. See the conformance protocol's subject-binding guidance for measurement limits and targeted controls. Required premise evidence that is UNKNOWN cannot satisfy its dependent action; unrelated authorized actions retain their existing route.
+
+Keep model proof, implementation conformance, environment evidence and original product acceptance independent. Changes to model, code, verifier, input schema or environment trigger an affected-scope evidence impact check. Validator/oracle changes require positive and negative controls. An Agent must not silently weaken both implementation and oracle to manufacture PASS. These practices are proportional and add no new approval stage or universal tool requirement.
+
+For practical tool selection, use the supplemental [Model Engineering Toolchain guide](https://github.com/mayf3/primitives/blob/63d9854bf35aa14522461f1725cdc357973d73a5/MODEL_ENGINEERING_TOOLCHAIN.md) when a critical stateful behavior needs a concrete implementation plan. It compares Quint/TLA+/Alloy/Apalache/Lean, language-specific property-testing options, Quint Connect, JSONL correctness traces, OpenTelemetry correlation, and a generated Evidence Graph. The guide is reference engineering material: pin the exact source revision in the consumer record, select tools proportionally, and do not treat a tool name or finite test result as a new mandatory gate.
+
+For practical tool selection and a first executable pilot, follow the supplemental [Model Engineering Toolchain reference](https://github.com/mayf3/primitives/blob/1456f5b39fe6f39d106d90504a75adab5422b45e/MODEL_ENGINEERING_TOOLCHAIN.md). It compares Quint/TLA+/Alloy, TLC/Apalache, Lean, language-specific property-testing libraries, OpenTelemetry correlation and the small custom connectors still needed. It is a reference, not a mandate: consumers must pin the exact adopted source revision and record actual tool versions, commands, bounds and limitations. The consumer remains authoritative for its own Spec, business model, code and acceptance.
+
+
 ## Model convergence and retirement
 
 When the current task actually touches historical alternatives — historical IDs, duplicate models, old fields or configuration keys, old API/CLI entrypoints, legacy state stores, fallback paths, compatibility adapters, replacement dependencies, or old runtimes/recovery paths — inspect whether the same business responsibility is served by multiple independently maintained executable models. Different identifiers alone are not duplication: preserve genuinely distinct entities such as multi-credential, multi-tenant, per-service eligibility, and supported-protocol differences, and never merge on name similarity, prefixes, or unverified historical mapping.
@@ -265,7 +408,10 @@ EVIDENCE_NEEDED
 DONE_WHEN
 ```
 
-Durable, controlled, or expansion-prone work also records `EXPANSION_TRIGGER`. Use `NEXT_REAL_ACTION` when governance/infrastructure drift is plausible.
+`DONE_WHEN` states the observable outcome and the evidence needed to close this
+delivery. Durable, controlled, or expansion-prone work also records a concrete
+`EXPANSION_TRIGGER`. Record `NEXT_REAL_ACTION` when governance or infrastructure
+drift is plausible.
 
 ```text
 DONE_WHEN met + EXPANSION_TRIGGER not fired -> STOP
@@ -287,7 +433,13 @@ Use one current Brief, task, PR, or release record, not a new control-plane docu
 
 Freeze the acceptance scope and applicable gates for that delivery. Reviewers may expose violations and genuinely missing dependencies, not silently add product requirements. Newly discovered concrete security/data-loss risks, missing authority, false Evidence, required-gate failures, and business/runtime canary failures still stop affected work. Optional hardening remains follow-up debt. Changing the accepted scope or gates needs the owning authority's explicit disposition, not a review preference.
 
-Retain review/repair history against the original business outcome, not proposal filenames or candidate names. Suggested working pattern: one initial review, a consolidated repair pass, then affected delta review. Repeated work without new evidence is a reason to reassess scope, split optional work, or try a simpler authorized path. This is diagnostic guidance, not a numeric cutoff, new acceptance gate, or reason to forbid an otherwise authorized repair. Any task-specific budget comes from its applicable authorization; existing Blockers, Done When, and Expansion Trigger remain controlling.
+Retain review and repair history against the original delivery goal across
+candidate renames. A usual pattern is one review, a consolidated repair pass,
+and a review of the affected delta. When repeated work produces no new evidence, return
+to the current record and identify the unresolved prerequisite and its owner.
+Use a simpler authorized path or split optional work when that advances the
+goal. Any task-specific budget comes from its applicable authorization. The
+recorded blockers, `DONE_WHEN`, and `EXPANSION_TRIGGER` govern continuation.
 
 When the next action is within current authorization and its required gates pass, perform it rather than producing another unchanged ready packet. If it is blocked, report that action, the failed prerequisite, its owner, and the minimum fix. Do not try a known unsafe or unauthorized action merely to obtain an error. No new observation means no new recursive review or authority-reconciliation cycle. Report real waiting states as waiting; a child review task's completion is not delivery of the business outcome.
 
