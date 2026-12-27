@@ -1,70 +1,37 @@
-//! Stage 2 T3 unit test: coalesceTrailing — kicks during an active poll
-//! set trailing=true; on drain completion, trailing is consumed and re-poll fires.
-'use strict';
-const { test } = require('node:test');
-const assert = require('node:assert');
+'use strict'
+const { test } = require('node:test')
+const assert = require('node:assert')
 
-test('coalesceTrailing: kick during tick sets trailing, drain completion consumes it', () => {
-  let ticking = false
+test('coalesceTrailing: kick during active tick sets trailing flag', () => {
+  let ticking = true
   let trailing = false
-  let stopped = false
-  let inflight = null
-  let repoll_count = 0
-
-  function tick() {
-    // simulate work
-    return Promise.resolve()
-  }
-
-  function trackedTick() {
-    if (ticking) return inflight ?? Promise.resolve()
-    const running = tick()
-    inflight = running
-    return running.finally(() => {
-      if (inflight === running) inflight = null
-      if (trailing && !stopped) {
-        trailing = false
-        repoll_count++
-        void trackedTick()
-      }
-    })
-  }
-
-  function kick() {
-    if (ticking || inflight !== null) {
-      trailing = true
-      return { ok: true, coalesced: true }
-    }
-    void trackedTick()
+  const kick = () => {
+    if (ticking) { trailing = true; return { ok: true, coalesced: true } }
     return { ok: true, kicked: true }
   }
-
-  // Scenario: first kick starts a poll; second kick during tick sets trailing
-  ticking = true
-  const r1 = kick()
-  assert.deepStrictEqual(r1, { ok: true, coalesced: true })
-  assert.strictEqual(trailing, true, 'trailing must be set during tick')
-
-  // Drain: inflight completes, trailing consumed → re-poll fires
-  ticking = false
-  inflight = Promise.resolve()
-  const drain = inflight.finally(() => {
-    if (inflight === inflight) inflight = null
-    if (trailing && !stopped) {
-      trailing = false
-      repoll_count++
-    }
-  })
-  return drain.then(() => {
-    assert.strictEqual(trailing, false, 'trailing must be consumed after drain')
-    assert.strictEqual(repoll_count, 1, 'exactly one re-poll fired')
-  })
+  const result = kick()
+  assert.deepStrictEqual(result, { ok: true, coalesced: true })
+  assert.strictEqual(trailing, true)
 })
 
-test('coalesceTrailing: no trailing when stopped', () => {
+test('coalesceTrailing: trailing consumed after drain completion', async () => {
   let trailing = true
-  let stopped = true
-  // stopped prevents re-poll
-  if (trailing && !stopped) { trailing = false }
+  let stopped = false
+  let inflight = Promise.resolve()
+  let repoll = false
+  const result = await inflight.finally(() => {
+    if (trailing && !stopped) {
+      trailing = false
+      repoll = true
+    }
+  })
+  assert.strictEqual(trailing, false, 'trailing consumed')
+  assert.strictEqual(repoll, true, 're-poll fired')
+})
+
+test('coalesceTrailing: trailing persists when stopped', () => {
+  let trailing = true
+  const stopped = true
+  if (trailing && !stopped) trailing = false
   assert.strictEqual(trailing, true, 'trailing must persist when stopped')
 })
