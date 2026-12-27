@@ -12,6 +12,15 @@ import { withManagedWriteErrors } from './owner-obligation.js'
 import { withTransportErrors } from '../../transport.js'
 import { authErrors, baseErrors } from './definition-authoring.js'
 
+// Keep the model-facing rule tied to the scopes these three manifests request.
+// The service determines the actual rights for each action at command time.
+export const DETAIL_SCOPE = 'workflow.read'
+export const COMMAND_SCOPE = 'workflow.execute'
+export const ACTION_CONTEXT =
+  `Detail requests ${DETAIL_SCOPE}. detail.authorized_actions_status=MISSING_EXECUTE_SCOPE with authorized_actions=[] describes that read. ` +
+  `Transition and assistance open separately request ${COMMAND_SCOPE}. Each has its own authorization. ` +
+  'Do not infer a grant, denial, identity mismatch or need for assistance from the read scope. Never probe with a write. '
+
 /** Shared read-side query codes (error.rs from_query WorkflowQueryError). */
 export const queryErrors = [
   { code: 'principal_not_found', description: 'No principal projection exists for the caller (HTTP 404).' },
@@ -38,12 +47,13 @@ export const workflowExecuteManifest = withTransportErrors(withManagedWriteError
   name: 'Workflow Execute',
   description:
     'Agent Core capability `workflow_execute` (svc-workflow) — the single workflow instance-execution write entry with four operations (AGENT_CORE_WORKFLOW_ASSIGNEE_TRANSITION_CAPABILITY_V1 §25 amendment: create_instance | transition | cancel_instance | archive_instance). ' +
+    ACTION_CONTEXT +
     'operation="create_instance": create a workflow instance in a domain from a PUBLISHED definition version; the server resolves the initial assignee from the entry node and returns {workflowInstanceId, workflowStateVersion=1, ...}. ' +
     'operation="transition": first call `workflow_instance_detail`; from the SAME fresh response read `detail.current_node_visit_id`, `detail.instance.workflow_state_version`, and `detail.outgoing_transitions[].transition_id`; use `executable_for_actor: true` only as an advisory preference, then submit the exact `transition_id` copied verbatim from that response (never typed or repaired from an older message) and payload matching `submission_schema`. The downstream atomic transaction is authoritative, so advisory false/stale values are never blocked locally. On `workflow_state_version_conflict`, read the detail again and explicitly resubmit with the new version. ' +
     'operation="cancel_instance": governance cleanup of an active/non-terminal instance; server-side authorization is DOMAIN_OWNER of the instance domain OR GLOBAL_WORKFLOW_COORDINATOR; transition is NEVER a substitute for cancel. ' +
     'operation="archive_instance": archive a terminal/cancelled instance; authority identical; coordinator authority does NOT bypass lifecycle legality. ' +
     'Cleanup discipline (advisory; the server is authoritative): active -> cancel_instance -> read-back verify -> archive_instance; already cancelled -> archive_instance; already terminal -> archive_instance; already archived -> no-op. No delete exists.',
-  requiredScopes: ['workflow.execute'],
+  requiredScopes: [COMMAND_SCOPE],
   // ERROR_PRESERVATION R6/AMENDMENT_1 opt-in: local structural violations
   // (missing/unknown arguments) render their broker-authored detail to the
   // model so it can self-correct. WORKFLOW_DOMAIN_OWNER_ARCHIVE_CAPABILITY_REPAIR_V1

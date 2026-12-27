@@ -8,7 +8,7 @@ import { withManagedWriteErrors } from './owner-obligation.js'
  */
 import { withTransportErrors } from '../../transport.js'
 import { authErrors, baseErrors } from './definition-authoring.js'
-import { queryErrors } from './execute.js'
+import { ACTION_CONTEXT, COMMAND_SCOPE, queryErrors } from './execute.js'
 import {
   custodyArguments,
   custodyErrorList,
@@ -349,6 +349,8 @@ export const workflowAssistanceRequestManifest = withTransportErrors(withManaged
   description:
     'Open an assistance case as the CURRENT ASSIGNEE of a workflow node visit when the node cannot be completed '
     + '(missing/invalid context inputs, missing authority for a required step, or any other unfixable-here blocker). '
+    + ACTION_CONTEXT
+    + 'Describe the verified blocker and the specific information or decision needed. A successful open is not a transition receipt. '
     + 'This is the formal blocker declaration: it never fabricates a submission and never silently ends the run. '
     + 'svc-workflow stays the sole authority: the caller must be the visit\'s current assignee (server-side), the case '
     + 'is opened in an atomic transaction with CAS (expectedWorkflowStateVersion) and a trusted Idempotency-Key, and an '
@@ -358,7 +360,7 @@ export const workflowAssistanceRequestManifest = withTransportErrors(withManaged
     + 'expectedWorkflowStateVersion the current workflow_state_version. PRODUCT #449: use this instead of ending a '
     + 'blocked distribution/execution turn silently.',
   renderErrorDetail: true,
-  requiredScopes: ['workflow.execute'],
+  requiredScopes: [COMMAND_SCOPE],
   errors: [
     ...baseErrors,
     ...authErrors,

@@ -8,6 +8,7 @@ import { test } from 'node:test'
 import { buildExecutionInstruction } from '../src/instruction.js'
 import { workflowExecuteManifest } from '../../broker/src/capabilities/workflow/execute.js'
 import { workflowAssistanceRequestManifest } from '../../broker/src/capabilities/workflow/assistance.js'
+import { workflowInstanceDetailManifest } from '../../broker/src/capabilities/workflow/reads.js'
 
 const VISIT = '0d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e11'
 const INTENT = '2d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e33'
@@ -60,6 +61,25 @@ test('instruction rejects malformed ids (fail loud, never prompt with garbage co
   for (const input of bad) {
     assert.throws(() => buildExecutionInstruction(input), TypeError)
   }
+})
+
+test('distinguish read projection, assignee, readiness and real commands', () => {
+  const text = buildText()
+  for (const [manifest, scope] of [
+    [workflowInstanceDetailManifest, 'workflow.read'],
+    [workflowExecuteManifest, 'workflow.execute'],
+    [workflowAssistanceRequestManifest, 'workflow.execute'],
+  ]) {
+    assert.deepEqual(manifest.requiredScopes, [scope])
+    assert.ok(text.includes(scope))
+    assert.ok(manifest.description.includes('authorized_actions_status=MISSING_EXECUTE_SCOPE'))
+    assert.ok(manifest.description.includes(scope))
+  }
+  assert.match(text, /MISSING_EXECUTE_SCOPE.*authorized_actions=\[\].*分别申请 workflow\.execute.*独立鉴权/)
+  assert.match(text, /不得仅凭该读取结果.*无权.*身份不符.*求助/)
+  assert.match(text, /ACTIONABLE_NOW.*不保证写入获准/)
+  assert.match(text, /禁止用写入试探权限/)
+  assert.match(text, /结果未明.*不得补发或另开案件/)
 })
 
 test('transition instruction binds CAS and definition ids to the same fresh detail using live response paths', () => {
