@@ -143,7 +143,7 @@ test('WPB-B2-G2: engine fourth loop submits CP1 wire over real HTTP transport', 
       res.writeHead(200, { 'content-type': 'application/json' })
       res.end(JSON.stringify({ responsibilityId: 'resp-1', status: 'open', claimEpoch: 0 }))
     })
-  }).listen(0)
+  }).listen(0, '127.0.0.1')
   try {
     await new Promise((resolve) => server.on('listening', resolve))
     const port = server.address().port

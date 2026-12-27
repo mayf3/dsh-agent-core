@@ -54,7 +54,10 @@ async function fixture() {
       } else {
         res.writeHead(status, { 'content-type': 'application/json' })
         const world = detail(7).body
-        if (state.worldDrift) world.detail.current_node_visit_id = 'ad5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e77'
+        if (state.worldDrift) {
+          world.detail.current_node_visit_id = 'ad5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e77'
+          world.detail.current_visit.node_visit_id = world.detail.current_node_visit_id
+        }
         res.end(JSON.stringify(req.url === '/resolve'
           ? status === 200 ? { ok: true, agentId: AGENT } : { error: 'injected_resolution_503' }
           : status === 200 ? world : { error: 'injected_detail_503' }))

@@ -15,10 +15,11 @@ export function isBoundedCollection(preparePlan) {
     && ['capture', 'collect', 'validate'].every(key => typeof preparePlan[key] === 'function')
 }
 
-export function ledgerAttemptPlanContext({ dispatchIntentId, nodeVisitId, workflowInstanceId, ownerPrincipalId, existing, generation, ownerResume }) {
+export function ledgerAttemptPlanContext({ dispatchIntentId, nodeVisitId, workflowInstanceId, ownerPrincipalId, existing, generation, ownerResume, policy }) {
   return {
     intent: { dispatchIntentId, nodeVisitId, workflowInstanceId, ownerPrincipalId },
     existing: existing === undefined ? undefined : { ...existing },
+    ...(policy?.agentId === undefined ? {} : { policyAgentId: policy.agentId }),
     generation,
     retryReason: ownerResume ? 'owner_assistance_resolved' : existing === undefined ? undefined : 'stale_no_progress',
   }

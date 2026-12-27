@@ -36,7 +36,7 @@ async function gatewayHarness() {
   await ledger.recordRunDelivered({
     nodeVisitId: VISIT,
     agentId: 'agt_progress',
-    requestId: 'req-gateway',
+    requestId: attemptIdFor(VISIT),
     sessionId: 'main',
   })
   const ctx = createPluginContext()

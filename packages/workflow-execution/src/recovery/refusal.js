@@ -1,4 +1,5 @@
 import { AGENT_ID_RE } from '../attempt-identity.js'
+import { originalDetail } from './original-evidence.js'
 import { isInstanceTerminal, judgeSettleFromDetail } from '../judgment.js'
 import { matchesRecoveryTrigger, recoveryIdentity } from './automatic-ledger.js'
 
@@ -32,7 +33,7 @@ export function createRefusalConsumer({ ledger, clock, enabled, budget, readInst
         reason = 'instance_detail_unavailable'
         if (read.ok) {
           reason = 'instance_identity_unverified'
-          if (read.body?.detail?.instance?.workflow_instance_id === attempt.workflowInstanceId) {
+          if (originalDetail(read.body, attempt)) {
             const world = judgeSettleFromDetail({ body: read.body, nodeVisitId: attempt.nodeVisitId })
             reason = world.reason
             if (world.kind !== 'unavailable') {

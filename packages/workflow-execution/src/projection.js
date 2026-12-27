@@ -13,6 +13,7 @@
  */
 
 import { STALE_NO_PROGRESS_JUDGMENT } from './ledger.js'
+import { originalTurn } from './recovery/original-evidence.js'
 import { DELIVERY_WAL_PROTOCOL } from './ledger-plan.js'
 
 /** B3: an observation about the ORIGINAL request, never admission permission.
@@ -31,6 +32,9 @@ export function reconcileDeliveryEvidence(attempt, resolveCallerCorrelation) {
     correlation = resolveCallerCorrelation({ requestId: attempt.attemptId })
   } catch { return { ...result, reason: 'correlation_unavailable' } }
   if (correlation === null || typeof correlation !== 'object' || Array.isArray(correlation)) {
+    return { ...result, reason: 'correlation_invalid' }
+  }
+  if (attempt.delivered !== undefined && !originalTurn(attempt, correlation)) {
     return { ...result, reason: 'correlation_invalid' }
   }
   const snapshot = correlation.snapshot

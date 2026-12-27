@@ -231,7 +231,11 @@ test('B2 persisted WAL overrides false Router absence before any second admissio
 })
 
 const worldCases = [
-  ['moved visit', read => { read.body.detail.current_node_visit_id = OTHER }, 'RECOVERY_REFUSED'],
+  ['moved visit', read => {
+    read.body.detail.current_node_visit_id = OTHER
+    read.body.detail.current_visit.node_visit_id = OTHER
+  }, 'RECOVERY_REFUSED'],
+  ['conflicting nested visit', read => { read.body.detail.current_node_visit_id = OTHER }, 'RECOVERY_INAPPLICABLE'],
   ['terminal instance', read => { read.body.detail.instance.is_terminal = true }, 'RECOVERY_REFUSED'],
   ['changed assignee', read => { read.body.detail.current_visit.assignee_principal_id = OTHER }, 'RECOVERY_REFUSED'],
   ['wrong instance', read => { read.body.detail.instance.workflow_instance_id = OTHER }, 'RECOVERY_INAPPLICABLE'],

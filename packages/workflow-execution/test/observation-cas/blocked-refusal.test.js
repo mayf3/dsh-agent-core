@@ -158,7 +158,10 @@ for (const observed of ['original world restored', 'moved visit', 'terminal inst
       const before = fx.bytes()
       fx.state.read = async () => {
         const read = world()
-        if (observed === 'moved visit') read.body.detail.current_node_visit_id = OTHER
+        if (observed === 'moved visit') {
+          read.body.detail.current_node_visit_id = OTHER
+          read.body.detail.current_visit.node_visit_id = OTHER
+        }
         if (observed === 'terminal instance') read.body.detail.instance.is_terminal = true
         return read
       }
