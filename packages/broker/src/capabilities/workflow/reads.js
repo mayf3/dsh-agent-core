@@ -48,7 +48,7 @@
 import { withTransportErrors } from '../../transport.js'
 import { authErrors, baseErrors } from './definition-authoring.js'
 import { delegatedReadError } from './delegated-read.js'
-import { queryErrors } from './execute.js'
+import { ACTION_CONTEXT, DETAIL_SCOPE, queryErrors } from './execute.js'
 
 const paginationErrors = [
   { code: 'invalid_pagination', description: 'Pagination parameters are invalid (limit must be 1-20).' },
@@ -94,14 +94,15 @@ export const workflowInstanceDetailManifest = withTransportErrors({
   name: 'Workflow Instance Detail',
   description:
     'Agent Core capability `workflow_instance_detail` (svc-workflow): read one workflow instance by id, ' +
-    'including visibility, detail, outgoingTransitions and submissionSchema. ' +
+    'including visibility, detail, outgoing_transitions and submission_schema. ' +
+    ACTION_CONTEXT +
     'For the current visit, `current_visit.assignee_principal_id` is the assignment fact; ' +
     '`current_visit.assignee_canonical_agent_id` is optional successor-lineage metadata and may be null; ' +
     'a null canonical id alone does not mean the caller is not the assignee. ' +
     '`outgoing_transitions[].executable_for_actor` is advisory only and does not grant permission or guarantee success; ' +
-    'svc-workflow remains the authorization authority. ' +
+    'Current-visit eligibility (including ACTIONABLE_NOW) describes readiness. svc-workflow remains the authorization authority. ' +
     'Returns {ok: true, result: <instance>} on success.',
-  requiredScopes: ['workflow.read'],
+  requiredScopes: [DETAIL_SCOPE],
   errors: [
     delegatedReadError,
     ...baseErrors,
