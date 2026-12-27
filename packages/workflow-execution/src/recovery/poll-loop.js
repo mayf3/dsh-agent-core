@@ -23,10 +23,10 @@ export function nextPollPhase(phase, event) {
   }
 }
 
-export function createPollLoop({ sweep, startup, defaultIntervalMs, log }) {
+export function createPollLoop({ sweep, startup, defaultIntervalMs, log, turnEnd }) {
   let phase = 'idle'
-  let active, starting, timer
-  let eventOnly = false
+  let active, starting, timer, deadline
+  let eventOnly = false, catchupOwed = false
   const closed = () => phase === 'stopped' || phase === 'draining'
   const move = event => { phase = nextPollPhase(phase, event) }
   const stopped = () => ({ ok: false, phase: 'stopped', code: 'workflow_execution_stopped' })
@@ -39,6 +39,22 @@ export function createPollLoop({ sweep, startup, defaultIntervalMs, log }) {
     }, error => log.error?.(`workflow-execution: poll tick failed: ${error?.message ?? error}`))
   }
 
+  // Use the same loop's sole timer slot. In event-only mode the slot is
+  // idle unless a read is owed. It never wakes discovery or execution.
+  function armReadback(delay) {
+    if (closed() || !eventOnly) return
+    const ms = Math.min(2 ** 31 - 1, Math.max(1, delay))
+    const at = Date.now() + ms
+    if (deadline !== undefined && deadline <= at) return
+    if (timer !== undefined) clearTimeout(timer)
+    deadline = at
+    timer = setTimeout(() => {
+      timer = deadline = undefined
+      if (eventOnly && !closed()) turnEnd.refresh(true)
+    }, ms)
+    timer.unref?.()
+  }
+
   // Install the promise before any injected collaborator can call back.
   // The one finally is the only owner of release and trailing reservation.
   function launch() {
@@ -49,6 +65,10 @@ export function createPollLoop({ sweep, startup, defaultIntervalMs, log }) {
     }).finally(() => {
       active = undefined
       move('finish')
+      if (eventOnly) {
+        turnEnd?.refresh(false, catchupOwed)
+        catchupOwed = false
+      }
       if (phase === 'armed') observe(launch())
     })
     return active
@@ -82,10 +102,13 @@ export function createPollLoop({ sweep, startup, defaultIntervalMs, log }) {
         log.error?.(`workflow-execution: startup reconcile failed: ${error?.message ?? error}`)
       }).finally(() => {
         starting = undefined
+        if (eventOnly) turnEnd?.refresh(false, true)
       })
     }
     if (!periodic) {
       eventOnly = true
+      catchupOwed = catchupOwed || Boolean(catchup && active)
+      turnEnd?.start(armReadback)
       return
     }
     timer = setInterval(() => { request('tick', true) }, intervalMs)
@@ -96,13 +119,14 @@ export function createPollLoop({ sweep, startup, defaultIntervalMs, log }) {
   async function stop() {
     move('stop')
     if (timer !== undefined) {
-      clearInterval(timer)
-      timer = undefined
+      if (eventOnly) clearTimeout(timer)
+      else clearInterval(timer)
+      timer = deadline = undefined
     }
     eventOnly = false
     // Await direct polls, interval ticks and the catch-up. The caller of a
     // direct poll retains its own rejection; background failures are logged.
-    await Promise.allSettled([active, starting].filter(Boolean))
+    await Promise.allSettled([active, starting, turnEnd?.stop()].filter(Boolean))
   }
 
   return { pollOnce: () => request('tick', false) ?? Promise.resolve(stopped()), kick, start, stop }

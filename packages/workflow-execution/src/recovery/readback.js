@@ -1,5 +1,25 @@
 import { isInstanceTerminal, judgeDispatchVersionFromDetail, judgeSettleFromDetail } from '../judgment.js'
+import { stableDispatch } from './continuation.js'
+import { originalDetail } from './original-evidence.js'
 import { readbackCategory, readbackIdentity } from './readback-ledger.js'
+
+// Keep only the existing in-memory throttle. Map insertion order is the
+// service order. Unlike sorting by a default timestamp of zero, new work
+// cannot pass an already due request. One selected id moves to the back
+// even when its read is unavailable. No state grants delivery authority.
+export function selectLateReads(nextLookup, attempts, now, maxDelayMs, budget) {
+  const current = new Map(attempts.map(a => [a.attemptId, a]))
+  for (const id of nextLookup.keys()) if (!current.has(id)) nextLookup.delete(id)
+  for (const id of current.keys()) if (!nextLookup.has(id)) nextLookup.set(id, now)
+  const due = []
+  for (const [id, at] of nextLookup) if (at <= now) due.push(id)
+  const selected = due.slice(0, budget)
+  for (const id of selected) {
+    nextLookup.delete(id)
+    nextLookup.set(id, now + maxDelayMs)
+  }
+  return selected.map(id => current.get(id))
+}
 
 export function createReadbackOperations({ ledger, readInstanceDetail, resolvePrincipalToAgent, clock, config, log }) {
   const budget = config.maxReadbackChecksPerPoll ?? 25
@@ -15,10 +35,24 @@ export function createReadbackOperations({ ledger, readInstanceDetail, resolvePr
   async function sampleDispatch(attempt, agentId) {
     try {
       const read = await readInstanceDetail({ agentId, workflowInstanceId: attempt.workflowInstanceId })
-      const judged = read.ok ? judgeDispatchVersionFromDetail({ body: read.body }) : { ok: false }
+      // Delivery can settle before the sample returns. A full view may
+      // already name the successor. Its version is not our dispatch baseline.
+      const body = read?.body
+      const current = read?.ok === true && originalDetail(body, attempt)
+        && !isInstanceTerminal(body.detail.instance)
+        && judgeSettleFromDetail({ body, nodeVisitId: attempt.nodeVisitId }).kind === 'still_current'
+      const judged = current ? judgeDispatchVersionFromDetail({ body }) : { ok: false }
       if (judged.ok) return judged.version
       log.warn?.(`workflow-execution: dispatch version probe unavailable for ${attempt.nodeVisitId}`)
     } catch { log.warn?.(`workflow-execution: dispatch version probe unavailable for ${attempt.nodeVisitId}`) }
+  }
+
+  // A local Router query is not a B1/B4 settlement or another delivery.
+  // Budget and rotation are local to this engine. Restart rebuilds order
+  // from the WAL and does not preserve progress through this rotation.
+  const nextLookup = new Map()
+  function lateCandidates(attempts) {
+    return selectLateReads(nextLookup, attempts, clock(), maxDelayMs, budget)
   }
 
   function owns(attempt) { return readbackCategory(attempt) !== undefined }
@@ -36,12 +70,12 @@ export function createReadbackOperations({ ledger, readInstanceDetail, resolvePr
       // Revalidate the original Principal mapping, never fall back to a poller
       // identity. Failure retains responsibility without business settlement.
       const resolved = await resolvePrincipalToAgent(attempt.ownerPrincipalId)
-      if (!resolved.ok || resolved.agentId !== attempt.delivered.agentId) {
+      if (!resolved.ok || resolved.agentId !== attempt.delivered.agentId || attempt.delivered.requestId !== attempt.attemptId) {
         reason = 'target_identity_unavailable'
       } else {
         const read = await readInstanceDetail({ agentId: resolved.agentId, workflowInstanceId: attempt.workflowInstanceId })
         if (!read.ok) reason = 'instance_detail_unavailable'
-        else if (read.body?.detail?.instance?.workflow_instance_id !== attempt.workflowInstanceId) reason = 'instance_identity_unverified'
+        else if (!originalDetail(read.body, attempt)) reason = 'instance_identity_unverified'
         else {
           const settled = judgeSettleFromDetail({ body: read.body, nodeVisitId: attempt.nodeVisitId })
           if (settled.kind === 'settled') {
@@ -57,7 +91,8 @@ export function createReadbackOperations({ ledger, readInstanceDetail, resolvePr
               if (sample.ok) {
                 observationBaseline = { kind: 'late_current_read', source: 'target_agent_instance_detail',
                   version: sample.version, observedAtMs: clock() }
-                result = category === 'version' && sample.version === attempt.workflowStateVersionAtDispatch
+                result = category === 'version' && stableDispatch(attempt)
+                  && sample.version === attempt.workflowStateVersionAtDispatch
                   ? 'revalidated' : 'still_current'
                 reason = result === 'revalidated' ? 'original_version_revalidated' : 'unfinished_visit_recheck'
               } else reason = 'current_version_unavailable'
@@ -79,8 +114,8 @@ export function createReadbackOperations({ ledger, readInstanceDetail, resolvePr
 
   async function reconcile() {
     const results = []
-    // Only the existing startup/poll calls this. A registration consumes the
-    // same budget as a read; no local retry timer, no business delivery seam.
+    // Startup, polls and the read-only branch of the same loop share this
+    // bounded selector. A registration costs a slot. No business delivery.
     // Module 17 隔离检疫：恢复归档合并后可能存在历史事件与当前投影 CAS 不一致
     // 的候选——单条隔离入 results 并如实计数，绝不毒化整个 poll tick。
     for (const attempt of await ledger.listReadbackCandidatesFresh(budget, clock())) {
@@ -94,5 +129,13 @@ export function createReadbackOperations({ ledger, readInstanceDetail, resolvePr
     }
     return results
   }
-  return { sampleDispatch, owns, schedule, reconcile }
+  // A fresh end notification can settle an unsampled visit. A repeated
+  // notification cannot bypass the backoff of an actual failed read.
+  async function observeEnd(attempt) {
+    if (attempt.readback?.status === 'pending' && attempt.readback.lastResult !== 'scheduled'
+      && attempt.readback.nextCheckAtMs > clock()) return
+    return check(attempt)
+  }
+
+  return { sampleDispatch, owns, schedule, reconcile, lateCandidates, observeEnd, delayMs, maxDelayMs, budget }
 }

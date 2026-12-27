@@ -7,13 +7,18 @@
  */
 
 import { buildExecutionInstruction } from './instruction.js'
-import { createPollLoop } from './recovery/poll-loop.js'
 import { createRecoveryOperation } from './recovery/operation.js'
+import { quiescent, stableDispatch, mayEscalatePriorStale } from './recovery/continuation.js'
+import { originalDetail } from './recovery/original-evidence.js'
 import { createReadbackOperations } from './recovery/readback.js'
+import { createExecutionCycle } from './recovery/execution-cycle.js'
+import { createPollLoop } from './recovery/poll-loop.js'
+import { createTurnEndObserver } from './recovery/turn-end.js'
 import { runAdmissionSweep } from './admission-control.js'
 import { judgeSettleFromDetail, judgeAttempt, judgeStaleFromDetail } from './judgment.js'
-import { createOwnerAssistanceResumeOperations } from './owner-assistance-resume-engine.js'
-import { createAttemptLimitEscalation, createTerminalAttemptOperations, staleCandidates, runEndedCandidates } from './terminal-attempt-operations.js'
+import { confirmedTarget } from './recovery/admission-evidence.js'
+import { createOwnerAssistanceResumeOperations, detailMatchesActivation } from './owner-assistance-resume-engine.js'
+import { createRefusalWindow, createAttemptLimitEscalation, createTerminalAttemptOperations, staleCandidates, runEndedCandidates } from './terminal-attempt-operations.js'
 import { deliveryFailedReentryCandidates, decideDeliveryReentry } from './delivery-reentry.js'
 import { toResponsibilityRegistration } from './responsibility-kernel.js'
 import { reconcileDeliveryEvidence } from './projection.js'
@@ -43,12 +48,15 @@ export function createWorkflowExecutionEngine({
   resolvePrincipalToAgent,
   deliverRun,
   getTurnReconciliation,
+  onTurnReconciled,
   resolveCallerCorrelation,
   readInstanceDetail,
   readOwnerAssistanceResumeEvidence,
   escalateAttemptLimit: escalateAttemptLimitDep,
   buildInstruction = buildExecutionInstruction,
   registerResponsibility,
+  executionObserver,
+  attemptCustody,
   // WPB R2-A port（B3 运行控制）：admission pause / dependency gate / recovery observation。
   prepareAdmission,
   prepareRecoveryObservation,
@@ -89,10 +97,18 @@ export function createWorkflowExecutionEngine({
     })
   }
 
-  const escalateAttemptLimit = createAttemptLimitEscalation({ ledger, escalateAttemptLimit: escalateAttemptLimitDep, log })
   const readbacks = createReadbackOperations({ ledger, readInstanceDetail, resolvePrincipalToAgent, clock, config, log })
-
-  const { isAtAttemptLimit, maybeEscalateAtLimit, settleStale, reconcileTerminalCandidate } =
+  const window = createRefusalWindow({ clock, delayMs: readbacks.delayMs, maxDelayMs: readbacks.maxDelayMs })
+  const ownerResumeOps = createOwnerAssistanceResumeOperations({
+    fetchDuePage, resolvePrincipalToAgent, readInstanceDetail, readOwnerAssistanceResumeEvidence,
+    resolveCallerCorrelation, getTurnReconciliation, deliverRun, buildInstruction, provenanceFor, duePageLimit: DUE_PAGE_LIMIT,
+  })
+  const cycle = createExecutionCycle({
+    observe: executionObserver, custody: attemptCustody, prepare: ownerResumeOps.prepareAttemptPlan,
+    escalate: createAttemptLimitEscalation({ ledger, escalateAttemptLimit: escalateAttemptLimitDep, log, window }),
+  })
+  const { escalateAttemptLimit } = cycle
+  const { maybeEscalateAtLimit, settleStale, reconcileTerminalCandidate } =
     createTerminalAttemptOperations({ ledger, escalateAttemptLimit })
 
   /**
@@ -100,13 +116,13 @@ export function createWorkflowExecutionEngine({
    * precedes Router invocation and post-invocation failures remain terminal.
    * CTR-SRE-004: unproven quiescence defers before mint, preserving eligibility.
    */
-  async function admitDueIntent(rawIntent, recordAttemptResult = () => {}) {
+  async function admitDueIntent(rawIntent, recordAttemptResult = () => {}, settledThisPass = false) {
     const attemptResult = await ledger.beginAttemptIfAbsent({
       dispatchIntentId: rawIntent.dispatchIntentId,
       nodeVisitId: rawIntent.nodeVisitId,
       workflowInstanceId: rawIntent.workflowInstanceId,
       ownerPrincipalId: rawIntent.ownerPrincipalId,
-    }, async (attempt, { recordDeliveryStarted }) => {
+    }, async (attempt, { recordDeliveryStarted, targetSource }) => {
       try {
         // WEC V5: only a fresh lookup under admission ownership can select the target.
         let resolved
@@ -119,6 +135,9 @@ export function createWorkflowExecutionEngine({
           const code = typeof resolved?.code === 'string' && resolved.code.trim()
             ? resolved.code : 'principal_resolution_unavailable'
           return { kind: 'resolution_blocked', code }
+        }
+        if (!await confirmedTarget(attempt, targetSource, resolved.agentId, readInstanceDetail, detailMatchesActivation)) {
+          return { kind: 'resolution_blocked', code: 'admission_target_changed' }
         }
         const requestId = attempt.attemptId
         const message = buildInstruction({
@@ -158,7 +177,7 @@ export function createWorkflowExecutionEngine({
           reason: `engine_error:${error?.code ?? error?.name ?? 'Error'}:${String(error?.message ?? error).slice(0, 160)}`,
         }
       }
-    }, hasQuiescentTurn, ownerResumeOps.prepareAttemptPlan, (attempt) => ownerResumeOps.canOwnerResume(attempt, ownerResumeOps.queryTurnReconciliation))
+    }, hasQuiescentTurn, cycle.collection, (attempt) => ownerResumeOps.canOwnerResume(attempt, ownerResumeOps.queryTurnReconciliation))
     recordAttemptResult(attemptResult)
     if (!attemptResult.created) {
       if (attemptResult.cause === 'pre_plan_unavailable' || attemptResult.cause === 'owner_resume_proof_unavailable') {
@@ -169,9 +188,10 @@ export function createWorkflowExecutionEngine({
         return { action: 'deferred_quiescence', nodeVisitId: rawIntent.nodeVisitId, attemptId: attemptResult.attempt.attemptId }
       }
       if (attemptResult.cause === 'attempt_limit_reached') {
-        // CTR-WEC1-004: the fresh locked fence refused a past-limit mint.
-        // Escalate once from that exact predecessor and leave.
-        if (attemptResult.attempt.escalation === undefined) {
+        // The cap is a refusal, not a stasis observation. Reconciliation
+        // owns ended turns and newly confirmed stale settlements. A later
+        // due pass can still use a previously committed stale observation.
+        if (!settledThisPass && mayEscalatePriorStale(attemptResult.attempt) && cycle.mayContinue(attemptResult.attempt)) {
           const recorded = await escalateAttemptLimit({ attempt: attemptResult.attempt, reason: 'ATTEMPTS_EXHAUSTED' })
           if (recorded?.action === 'stale_observation') return { nodeVisitId: rawIntent.nodeVisitId, ...recorded }
         }
@@ -193,24 +213,8 @@ export function createWorkflowExecutionEngine({
     return ownerResumeOps.queryTurnReconciliation(attempt)?.state
   }
 
-  const ownerResumeOps = createOwnerAssistanceResumeOperations({
-    fetchDuePage, resolvePrincipalToAgent, readInstanceDetail, readOwnerAssistanceResumeEvidence,
-    resolveCallerCorrelation, getTurnReconciliation, deliverRun, buildInstruction, provenanceFor, duePageLimit: DUE_PAGE_LIMIT,
-  })
-
-  // Called under the ledger admission lock, before any generation mint.
-  // Settlement may precede registry/fence cleanup. Retain legacy state-only
-  // proof and Router's nullable defaults; explicit unknown evidence defers.
   function hasQuiescentTurn(attempt) {
-    const result = ownerResumeOps.queryTurnReconciliation(attempt)
-    if (result === null || typeof result !== 'object' || Array.isArray(result)
-      || !['settled', 'evicted', 'restart_lost', 'never_existed'].includes(result.state)) return false
-    const snapshot = result.snapshot
-    if (snapshot === undefined) return true
-    if (snapshot === null || typeof snapshot !== 'object' || Array.isArray(snapshot)) return false
-    if (snapshot.state !== undefined && snapshot.state !== result.state) return false
-    return ['none', 'armed', 'cleared'].includes(snapshot.fenceState ?? 'none')
-      && [null, 'settled'].includes(snapshot.recoveryState ?? null)
+    return quiescent(ownerResumeOps.queryTurnReconciliation(attempt))
   }
 
   /** ONE authoritative settle probe: the instance detail read AS THE TARGET
@@ -219,8 +223,11 @@ export function createWorkflowExecutionEngine({
     let read
     try { read = await readInstanceDetail({ agentId: attempt.delivered.agentId, workflowInstanceId: attempt.workflowInstanceId }) }
     catch { return { kind: 'unavailable', reason: 'settle_check_unavailable: instance detail dependency errored' } }
-    if (!read.ok) {
-      return { kind: 'unavailable', reason: `settle_check_unavailable: instance detail read failed (${read.code})` }
+    if (read?.ok !== true) {
+      return { kind: 'unavailable', reason: `settle_check_unavailable: instance detail read failed (${read?.code})` }
+    }
+    if (attempt.delivered.requestId !== attempt.attemptId || !originalDetail(read.body, attempt)) {
+      return { kind: 'unavailable', reason: 'settle_check_unavailable: original identity unverified' }
     }
     return judgeSettleFromDetail({ body: read.body, nodeVisitId: attempt.nodeVisitId })
   }
@@ -234,28 +241,58 @@ export function createWorkflowExecutionEngine({
     if (attempt.delivered === undefined) {
       return { kind: 'unavailable', reason: 'delivery_failed_has_no_delivered_evidence' }
     }
-    const read = await readInstanceDetail({ agentId: attempt.delivered.agentId, workflowInstanceId: attempt.workflowInstanceId })
-    if (!read.ok) {
-      return { kind: 'unavailable', reason: `stale_check_unavailable: instance detail read failed (${read.code})` }
+    let read
+    try { read = await readInstanceDetail({ agentId: attempt.delivered.agentId, workflowInstanceId: attempt.workflowInstanceId }) }
+    catch { return { kind: 'unavailable', reason: 'stale_check_unavailable: original detail read failed' } }
+    if (read?.ok !== true) {
+      return { kind: 'unavailable', reason: `stale_check_unavailable: instance detail read failed (${read?.code})` }
+    }
+    if (attempt.delivered.requestId !== attempt.attemptId || !originalDetail(read.body, attempt)) {
+      return { kind: 'unavailable', reason: 'stale_check_unavailable: original identity unverified' }
     }
     const judged = judgeStaleFromDetail({ body: read.body, nodeVisitId: attempt.nodeVisitId, workflowStateVersionAtDispatch: attempt.workflowStateVersionAtDispatch })
+    if (judged.kind === 'stale_confirmed' && !stableDispatch(attempt)) {
+      await readbacks.schedule(attempt, 'version', 'version_changed_during_delivery')
+      return { kind: 'recheck_required', reason: 'version changed during delivery' }
+    }
     if (judged.kind === 'recheck_required') await readbacks.schedule(attempt, 'version', 'version_changed_recheck_required')
     return judged
   }
 
-  function reconcileDeliveries() {
-    return ledger.inspectFresh(attempts => attempts.filter(attempt => attempt.delivered === undefined
-      && (['planned', 'delivery_started'].includes(attempt.phase)
-        || attempt.judgment === 'delivery_unverified'))
-      .map(attempt => ({ ...reconcileDeliveryEvidence(attempt, resolveCallerCorrelation), observedAtMs: clock() })))
+  // A terminal lost turn can later obtain its original Router receipt.
+  // Report it through the existing read-only seam. Terminal history and
+  // business authority remain unchanged, even with a positive receipt.
+  function inspectDeliveries(automatic) {
+    return ledger.inspectFresh(attempts => {
+      const original = attempts.filter(a => a.delivered === undefined
+        && (['planned', 'delivery_started'].includes(a.phase) || a.judgment === 'delivery_unverified'))
+      const lost = attempts.filter(a => a.delivered !== undefined
+        && ['run_outcome_unknown', 'delivery_unverified'].includes(a.judgment))
+      const late = automatic ? readbacks.lateCandidates(lost) : lost
+      return original.concat(late).map(attempt =>
+        ({ ...reconcileDeliveryEvidence(attempt, resolveCallerCorrelation), observedAtMs: clock() }))
+    })
+  }
+
+  function recordVerdict(attempt, verdict) {
+    return ledger.recordReconciled({
+      nodeVisitId: attempt.nodeVisitId,
+      expectedAttemptId: attempt.attemptId, expectedGeneration: attempt.generation ?? 1,
+      expectedPhase: attempt.phase,
+      verdict: verdict.state,
+      judgment: verdict.judgment,
+      reason: verdict.reason,
+    })
   }
 
   /** Reconcile ACTIVE attempts; blocked recovery uses the shared safe gate. */
   async function reconcileOnce() {
     // WPB R2-A port：reconcile 前故障观察导出（B3 reconcileFailureObservation）。
     if (reconcileFailureObservation !== undefined) await reconcileFailureObservation(ledger)
+    await cycle.reconcile()
     const summary = { examined: 0, settled: [], needsReview: [], running: 0, blocked: 0, staleReentry: [], staleObservations: [], deliveryFailedReentry: [] }
     let candidates = await ledger.snapshotFresh(), refreshCandidates = false
+    window.retain(candidates)
     for (const attempt of candidates.filter(attempt => attempt.state === 'ACTIVE')) {
       if (attempt.phase !== 'planned' || attempt.retryReason !== 'owner_assistance_resolved') continue
       refreshCandidates = true
@@ -284,14 +321,14 @@ export function createWorkflowExecutionEngine({
         if (verdict.state === 'ACTIVE') {
           // A live-looking stale run requires positive business evidence; never settle on age alone.
           if (attempt.retryReason !== 'owner_assistance_resolved' && attempt.phase === 'run_delivered'
-            && clock() - attempt.delivered.atMs >= staleNoProgressThresholdMs) {
+            && clock() - attempt.delivered.atMs >= staleNoProgressThresholdMs && cycle.mayContinue(attempt)) {
             const stale = await judgeStale(attempt)
             if (stale.kind === 'stale_confirmed') {
               const recorded = await settleStale(attempt)
               retainStaleObservation(summary, recorded)
               if (recorded.committed) {
                 summary.staleReentry.push(attempt.nodeVisitId)
-                retainStaleObservation(summary, await maybeEscalateAtLimit(attempt))
+                retainStaleObservation(summary, await maybeEscalateAtLimit(recorded.attempt))
                 continue
               }
             }
@@ -307,14 +344,7 @@ export function createWorkflowExecutionEngine({
           summary.running += 1
           continue
         }
-        const recorded = await ledger.recordReconciled({
-          nodeVisitId: attempt.nodeVisitId,
-          expectedAttemptId: attempt.attemptId, expectedGeneration: attempt.generation ?? 1,
-          expectedPhase: attempt.phase,
-          verdict: finalVerdict.state,
-          judgment: finalVerdict.judgment,
-          reason: finalVerdict.reason,
-        })
+        const recorded = await recordVerdict(attempt, finalVerdict)
         retainStaleObservation(summary, recorded)
         if (!recorded.committed) {
           if (recorded.attempt.state === 'ACTIVE') summary.running += 1
@@ -328,26 +358,31 @@ export function createWorkflowExecutionEngine({
     }
     if (refreshCandidates) candidates = await ledger.snapshotFresh()
     refreshCandidates = false
-    for (const attempt of staleCandidates(candidates, staleNoProgressThresholdMs, clock())) {
-      if (attempt.state !== 'NEEDS_REVIEW') continue
-      if (readbacks.owns(attempt)) continue
+    // Two eligibility clocks, one snapshot. Both selectors return references
+    // into that same array. A failed escalation stays eligible for a later
+    // poll, never for the other selector in the same poll.
+    const observedAt = clock()
+    const terminal = new Set([
+      ...staleCandidates(candidates, staleNoProgressThresholdMs, observedAt),
+      ...runEndedCandidates(candidates, retryDelayMs, observedAt),
+    ])
+    for (const attempt of terminal) {
+      if (attempt.state !== 'NEEDS_REVIEW' || readbacks.owns(attempt)) continue
       refreshCandidates = true
       try {
+        if (!cycle.mayContinue(attempt)) continue
         const stale = await judgeStale(attempt)
+        // This ended turn already has an immutable verdict. Failed version
+        // verification and apparent late movement are B1/B4 read debt. The
+        // independent target read can close a visit, not credit this turn.
+        if (stale.kind === 'unavailable' || stale.kind === 'progressed') {
+          const reason = stale.kind === 'progressed' ? 'verify_late_progress' : 'version_read_unavailable'
+          retainStaleObservation(summary, await readbacks.schedule(attempt, 'version', reason))
+          continue
+        }
         retainStaleObservation(summary, await reconcileTerminalCandidate(attempt, stale, summary.staleReentry))
       } catch (error) {
         log.error?.(`workflow-execution: stale re-entry check error for ${attempt.nodeVisitId}: ${error?.message ?? error}`)
-      }
-    }
-    // CTR-WEC1-004: fast continuation uses the retry delay; durable UNKNOWN is excluded.
-    if (refreshCandidates) candidates = await ledger.snapshotFresh()
-    for (const attempt of runEndedCandidates(candidates, retryDelayMs, clock())) {
-      if (readbacks.owns(attempt)) continue
-      try {
-        const stale = await judgeStale(attempt)
-        retainStaleObservation(summary, await reconcileTerminalCandidate(attempt, stale, summary.staleReentry))
-      } catch (error) {
-        log.error?.(`workflow-execution: run-ended continuation check error for ${attempt.nodeVisitId}: ${error?.message ?? error}`)
       }
     }
     // WPB-B1（阶段 1.2）：delivery_failed NEEDS_REVIEW 候选的合法发现面——
@@ -391,7 +426,7 @@ export function createWorkflowExecutionEngine({
       log.error?.(`workflow-execution: quarantined readbacks.reconcile error (healthy sweep continues): ${error?.message ?? error}`)
     }
     try {
-      summary.deliveryReconciliation = await reconcileDeliveries()
+      summary.deliveryReconciliation = await inspectDeliveries(true)
     } catch (error) {
       summary.deliveryReconciliation = []
       summary.quarantinedErrors.push({ phase: 'reconcileDeliveries', message: error?.message ?? String(error) })
@@ -401,13 +436,26 @@ export function createWorkflowExecutionEngine({
   }
 
   const polls = createPollLoop({
+    turnEnd: createTurnEndObserver({
+      subscribe: onTurnReconciled, ledger, readbacks, clock, log,
+      query: ownerResumeOps.queryTurnReconciliation,
+      async observe(attempt) {
+        if (readbacks.owns(attempt)) return readbacks.observeEnd(attempt)
+        const verdict = judgeAttempt(attempt, { turnState: 'settled', settle: await probeSettle(attempt) })
+        if (verdict.state === 'ACTIVE') return
+        const written = await recordVerdict(attempt, verdict)
+        if (written.committed && verdict.judgment === 'settle_check_unavailable') {
+          await readbacks.schedule(written.attempt, 'settlement', 'settlement_readback_required')
+        }
+      },
+    }),
     startup: reconcileOnce,
-    defaultIntervalMs: DEFAULT_POLL_INTERVAL_MS,
-    log,
     sweep: isStopped => runAdmissionSweep({
       reconcileOnce, control, admissionBudget, isStopped, fetchDuePage,
-      pageLimit: DUE_PAGE_LIMIT, prepareAdmission, resolvePrincipalToAgent, admitDueIntent, log,
+      pageLimit: DUE_PAGE_LIMIT, prepareAdmission: cycle.readiness(prepareAdmission), resolvePrincipalToAgent, admitDueIntent, log,
     }),
+    defaultIntervalMs: DEFAULT_POLL_INTERVAL_MS,
+    log,
   })
 
   // CTR-WAE-013: explicit control-plane recovery over the same injected seams.
@@ -426,7 +474,7 @@ export function createWorkflowExecutionEngine({
   return {
     ...polls,
     reconcileOnce,
-    reconcileDeliveries,
+    reconcileDeliveries: () => inspectDeliveries(false),
     admitDueIntent,
     recoverAttempt,
     /** WPB R2-A port：itops 运行控制面（仅阻断新 admission；持久化于 admission-control.json）。 */
