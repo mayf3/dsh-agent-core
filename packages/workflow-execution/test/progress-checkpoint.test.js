@@ -38,7 +38,7 @@ async function deliver(fx) {
   await fx.ledger.recordRunDelivered({
     nodeVisitId: VISIT,
     agentId: 'agt_progress',
-    requestId: 'req-1',
+    requestId: attemptIdFor(VISIT),
     sessionId: 'main',
   })
 }

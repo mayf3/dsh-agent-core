@@ -40,9 +40,11 @@ import { staleCandidates, runEndedCandidates } from './terminal-attempt-operatio
 import { mkdirSync, appendFileSync, existsSync, statSync, openSync, readSync, closeSync, fsyncSync, truncateSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
+import { priorDelivery, validateRunReceipt } from './recovery/original-evidence.js'
 import { OwnerLock } from '../../scheduler/src/store/lock.js'
 
 import { applyLedgerEvent, buildDeliveryStartedEvent, buildRecoveryAuthorizedEvent, buildRecoveryRefusedEvent, buildResolutionBlockedEvent, terminalRefusal } from './ledger-events.js'
+import { attemptPolicyFor } from './recovery/admission-evidence.js'
 import { UUID_RE } from './attempt-identity.js'
 
 export { attemptIdFor } from './attempt-identity.js'
@@ -124,9 +126,7 @@ export class ExecutionLedger {
   async attemptPolicy(context) {
     if (this.resolveManagedAttempt === undefined) return { limit: this.maxAttemptsPerVisit, managed: false }
     try {
-      const managed = await this.resolveManagedAttempt(context)
-      if (typeof managed !== 'boolean') return undefined
-      return { limit: managed ? 3 : this.maxAttemptsPerVisit, managed }
+      return attemptPolicyFor(await this.resolveManagedAttempt(context), this.maxAttemptsPerVisit)
     } catch { return undefined }
   }
 
@@ -285,10 +285,12 @@ export class ExecutionLedger {
   async continuePlannedOwnerResume(...args) { return continuePlannedOwnerResume(this, this.#operationPort(), ...args) }
 
   /** Record a successful Run admission (NodeVisit → Attempt → Run linkage). */
-  async recordRunDelivered({ nodeVisitId, agentId, requestId, sessionId, reconciliationHandle, messageId, workflowStateVersionAtDispatch }) {
-    return this.mutate(() => this.#recordRunDelivered(nodeVisitId, { agentId, requestId, sessionId, reconciliationHandle, messageId, workflowStateVersionAtDispatch }))
+  async recordRunDelivered({ nodeVisitId, ...receipt }) {
+    return this.mutate(() => {
+      const prior = typeof nodeVisitId === 'string' ? priorDelivery(this.#attempt(nodeVisitId), receipt) : undefined
+      return prior ?? this.#recordRunDelivered(nodeVisitId, receipt)
+    })
   }
-
 
   async recordProgressCheckpoint(...args) { return recordProgressCheckpoint(this, this.#operationPort(), ...args) }
 
@@ -334,7 +336,12 @@ export class ExecutionLedger {
   async recordStaleSuperseded(...args) { return recordStaleSuperseded(this, this.#operationPort(), ...args) }
 
   #recordRunDelivered(nodeVisitId, { agentId, requestId, sessionId, reconciliationHandle, messageId, workflowStateVersionAtDispatch }) {
-    return this.#recordForActive(nodeVisitId, (event) => {
+    return this.#recordForActive(nodeVisitId, (event, current) => {
+      // Under OwnerLock, check the fresh generation before writing any bytes.
+      if (current.delivered !== undefined || requestId !== current.attemptId) {
+        throw new Error('workflow-execution: delivery identity conflicts with the active attempt')
+      }
+      validateRunReceipt({ agentId, sessionId, reconciliationHandle, messageId, workflowStateVersionAtDispatch })
       event.kind = 'run_delivered'
       event.agentId = agentId
       event.requestId = requestId
@@ -401,7 +408,7 @@ export class ExecutionLedger {
       throw new Error(`workflow-execution: no attempt exists for nodeVisit ${nodeVisitId.toLowerCase()} — beginAttemptIfAbsent first`)
     }
     if (current.state !== 'ACTIVE') this.#terminalGuard(current, { kind: 'record', nodeVisitId })
-    const event = build({ nodeVisitId: nodeVisitId.toLowerCase(), atMs: this.clock() })
+    const event = build({ nodeVisitId: nodeVisitId.toLowerCase(), atMs: this.clock() }, current)
     this.#appendEvent(event)
     this.#applyEvent(event)
     return { attempt: { ...this.#attempt(nodeVisitId) } }

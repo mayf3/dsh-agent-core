@@ -1,4 +1,5 @@
-import { AGENT_ID_RE } from '../attempt-identity.js'
+import { originalDetail } from './original-evidence.js'
+import { isTarget, targetView } from './admission-evidence.js'
 import { isInstanceTerminal, judgeSettleFromDetail } from '../judgment.js'
 import { createAutomaticRecovery } from './automatic.js'
 import { RECOVERY_RULE } from './automatic-ledger.js'
@@ -124,7 +125,7 @@ export function createRecoveryOperation({
             await record.resolutionBlocked(verified.code)
             return { outcome: `STILL_BLOCKED:${verified.code}`, nodeVisitId, attemptId: attempt.attemptId }
           }
-          if (auto && (typeof verified.agentId !== 'string' || !AGENT_ID_RE.test(verified.agentId))) {
+          if (!isTarget(verified.agentId)) {
             return { outcome: 'RECOVERY_INAPPLICABLE', evidenceClass: 'resolved_agent_unverified', nodeVisitId, attemptId: attempt.attemptId }
           }
           // E5 — world verification IN THE RESOLVED AGENT'S CONTEXT (the only
@@ -132,7 +133,7 @@ export function createRecoveryOperation({
           // currency). Drift or unreadable state ⇒ refused ⇒ terminal — and NO
           // authorization ever precedes a refusal.
           const probe = await readInstanceDetail({ agentId: verified.agentId, workflowInstanceId: attempt.workflowInstanceId })
-          if (auto && probe.ok && probe.body?.detail?.instance?.workflow_instance_id !== attempt.workflowInstanceId) {
+          if (probe.ok && !originalDetail(probe.body, { workflowInstanceId: attempt.workflowInstanceId })) {
             return { outcome: 'RECOVERY_INAPPLICABLE', evidenceClass: 'instance_identity_unverified', nodeVisitId, attemptId: attempt.attemptId }
           }
           const settle = probe.ok ? judgeSettleFromDetail({ body: probe.body, nodeVisitId }) : undefined
@@ -172,7 +173,7 @@ export function createRecoveryOperation({
             await record.resolutionBlocked(resolved.code)
             return { outcome: `STILL_BLOCKED:${resolved.code}`, nodeVisitId, attemptId: attempt.attemptId }
           }
-          if (auto && (!automatic.enabled() || resolved.agentId !== verified.agentId)) {
+          if ((auto && !automatic.enabled()) || targetView(verified.agentId, verified.agentId, resolved.agentId) !== 'dispatch') {
             await record.resolutionBlocked('recovery_authority_or_target_changed')
             return { outcome: 'STILL_BLOCKED:recovery_authority_or_target_changed', nodeVisitId, attemptId: attempt.attemptId }
           }

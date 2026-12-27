@@ -219,6 +219,7 @@ test('readback bounded oldest-due scan postpones failed items so healthy later w
       if (Number(workflowInstanceId.slice(-1)) <= 3) return { ok: false, code: 'http_503' }
       const response = detail(8)
       response.body.detail.instance.workflow_instance_id = workflowInstanceId
+      response.body.detail.current_visit.workflow_instance_id = workflowInstanceId
       return response
     } })
   for (let pass = 0; pass < 3; pass++) {

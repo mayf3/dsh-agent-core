@@ -190,7 +190,7 @@ async function beginWithCollection(ledger, io, intent, complete, canReenter, col
   })
 }
 
-async function commitPlan(ledger, io, { dispatchIntentId, nodeVisitId, workflowInstanceId, ownerPrincipalId }, complete, { existing, ownerResume, generation }, plan) {
+async function commitPlan(ledger, io, { dispatchIntentId, nodeVisitId, workflowInstanceId, ownerPrincipalId }, complete, { existing, ownerResume, generation, policy }, plan) {
   const event = buildAttemptPlannedEvent({
     attemptId: attemptIdFor(nodeVisitId, generation), nodeVisitId, dispatchIntentId,
     workflowInstanceId, ownerPrincipalId, generation, existing, ownerResume, plan, atMs: ledger.clock(),
@@ -206,6 +206,9 @@ async function commitPlan(ledger, io, { dispatchIntentId, nodeVisitId, workflowI
   // inside this same locked mutation. There is no invocation-to-record
   // crash window: any delivery attempt must first leave this trace.
   const completion = await complete({ ...io.attempt(nodeVisitId) }, {
+    // The checked target is local evidence for this admission only.
+    // A restart uses the existing recovery protocol and fresh reads.
+    targetSource: { detailAgentId: plan.agentId, policyAgentId: policy?.agentId },
     recordDeliveryStarted: (observation) => { io.recordDeliveryStarted(nodeVisitId, observation) },
   })
   recordDeliveryCompletion({ completion, nodeVisitId,

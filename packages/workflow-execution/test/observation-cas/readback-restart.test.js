@@ -22,7 +22,10 @@ for (const scenario of ['B1-503', 'B4-missing-baseline']) {
       requests.push({ status, agentId: req.headers['x-agent-id'], instanceId: req.headers['x-workflow-id'] })
       res.writeHead(status, { 'content-type': 'application/json' })
       const body = detail(8).body
-      if (moved) body.detail.current_node_visit_id = 'ad5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e77'
+      if (moved) {
+        body.detail.current_node_visit_id = 'ad5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e77'
+        body.detail.current_visit.node_visit_id = body.detail.current_node_visit_id
+      }
       res.end(JSON.stringify(status === 200 ? body : { error: 'injected_dependency_unavailable' }))
     })
     function start(mode) {

@@ -136,7 +136,7 @@ test('restart replay: a fresh ledger over the same dir restores the exact projec
   try {
     const { ledger, dir } = fixture
     await ledger.beginAttemptIfAbsent({ dispatchIntentId: INTENT, nodeVisitId: VISIT, workflowInstanceId: INSTANCE, ownerPrincipalId: OWNER })
-    await ledger.recordRunDelivered({ nodeVisitId: VISIT, agentId: 'agt_target-agent', requestId: 'r1', sessionId: 'main', reconciliationHandle: 'turn:h1' })
+    await ledger.recordRunDelivered({ nodeVisitId: VISIT, agentId: 'agt_target-agent', requestId: attemptIdFor(VISIT), sessionId: 'main', reconciliationHandle: 'turn:h1' })
     await ledger.beginAttemptIfAbsent({ dispatchIntentId: INTENT_2, nodeVisitId: VISIT_2, workflowInstanceId: INSTANCE, ownerPrincipalId: OWNER })
     // Seed a HISTORICAL V1-era event as raw bytes, exactly as the V1 binary
     // would have left it on disk (the V2 write guard refuses new-path
