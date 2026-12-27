@@ -406,11 +406,19 @@ export function createWorkflowExecutionEngine({
       pageLimit: DUE_PAGE_LIMIT, prepareAdmission, resolvePrincipalToAgent, admitDueIntent, log,
     })
     inflight = running
-    return running.finally(() => { if (inflight === running) inflight = null })
+    return running.finally(() => {
+        if (inflight === running) inflight = null
+        // T3: coalesceTrailing — fire pending re-poll after current drain
+        if (trailing && !stopped) {
+          trailing = false
+          void trackedTick()
+        }
+      })
   }
   // ── interval runner (mirrors the scheduler's single-flight tick) ────────
   let timer
   let ticking = false
+  let trailing = false
   let stopped = false
   let inflight = null
   let startupReconcile = null
@@ -437,7 +445,14 @@ export function createWorkflowExecutionEngine({
     if (ticking) return inflight ?? Promise.resolve()
     const running = tick()
     inflight = running
-    return running.finally(() => { if (inflight === running) inflight = null })
+    return running.finally(() => {
+        if (inflight === running) inflight = null
+        // T3: coalesceTrailing — fire pending re-poll after current drain
+        if (trailing && !stopped) {
+          trailing = false
+          void trackedTick()
+        }
+      })
   }
 
   // CTR-WAE-013: explicit control-plane recovery over the same injected seams.
@@ -465,7 +480,11 @@ export function createWorkflowExecutionEngine({
     admissionStatus: () => control.status(),
     /** CTR-WEC1-006: coalesce kicks with the single-flight poll; a lost kick is harmless. */
     kick() {
-      if (ticking || inflight !== null) return { ok: true, coalesced: true }
+      if (ticking || inflight !== null) {
+      // T3: coalesceTrailing — mark trailing edge instead of silent drop
+      trailing = true
+      return { ok: true, coalesced: true }
+    }
       void trackedTick()
       return { ok: true, kicked: true }
     },
