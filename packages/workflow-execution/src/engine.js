@@ -7,6 +7,7 @@
  */
 
 import { buildExecutionInstruction } from './instruction.js'
+import { createPollLoop } from './recovery/poll-loop.js'
 import { createRecoveryOperation } from './recovery/operation.js'
 import { createReadbackOperations } from './recovery/readback.js'
 import { runAdmissionSweep } from './admission-control.js'
@@ -399,61 +400,15 @@ export function createWorkflowExecutionEngine({
     return summary
   }
 
-  /** Reconcile, then sweep due intents; malformed entries fail loudly. stop() drains this work. */
-  function pollOnce() {
-    const running = runAdmissionSweep({
-      reconcileOnce, control, admissionBudget, isStopped: () => stopped, fetchDuePage,
+  const polls = createPollLoop({
+    startup: reconcileOnce,
+    defaultIntervalMs: DEFAULT_POLL_INTERVAL_MS,
+    log,
+    sweep: isStopped => runAdmissionSweep({
+      reconcileOnce, control, admissionBudget, isStopped, fetchDuePage,
       pageLimit: DUE_PAGE_LIMIT, prepareAdmission, resolvePrincipalToAgent, admitDueIntent, log,
-    })
-    inflight = running
-    return running.finally(() => {
-        if (inflight === running) inflight = null
-        // T3: coalesceTrailing — fire pending re-poll after current drain
-        if (trailing && !stopped) {
-          trailing = false
-          void trackedTick()
-        }
-      })
-  }
-  // ── interval runner (mirrors the scheduler's single-flight tick) ────────
-  let timer
-  let ticking = false
-  let trailing = false
-  let stopped = false
-  let inflight = null
-  let startupReconcile = null
-  async function tick() {
-    if (ticking) return
-    ticking = true
-    try {
-      const result = await pollOnce()
-      if (!result.ok) {
-        log.warn?.(`workflow-execution: poll pass failed at ${result.phase} (${result.code}) — will retry next tick`)
-      }
-    } catch (error) {
-      log.error?.(`workflow-execution: poll tick failed: ${error?.message ?? error}`)
-    } finally {
-      ticking = false
-    }
-  }
-  function trackedTick() {
-    // T42 r2: a busy tick starts NO work — the previous poll still owns the
-    // drain. Return the active drain promise instead of letting this no-op
-    // tick clobber (and instantly clear) the attribution: pre-r2, inflight
-    // was overwritten with the busy no-op promise, stop() saw nothing
-    // running, and the real poll continued unsupervised past shutdown.
-    if (ticking) return inflight ?? Promise.resolve()
-    const running = tick()
-    inflight = running
-    return running.finally(() => {
-        if (inflight === running) inflight = null
-        // T3: coalesceTrailing — fire pending re-poll after current drain
-        if (trailing && !stopped) {
-          trailing = false
-          void trackedTick()
-        }
-      })
-  }
+    }),
+  })
 
   // CTR-WAE-013: explicit control-plane recovery over the same injected seams.
   const { recoverAttempt, reconcileBlocked } = createRecoveryOperation({
@@ -469,7 +424,7 @@ export function createWorkflowExecutionEngine({
   })
 
   return {
-    pollOnce,
+    ...polls,
     reconcileOnce,
     reconcileDeliveries,
     admitDueIntent,
@@ -478,47 +433,6 @@ export function createWorkflowExecutionEngine({
     pauseAdmission: (reason) => control.pause(reason),
     resumeAdmission: () => control.resume(),
     admissionStatus: () => control.status(),
-    /** CTR-WEC1-006: coalesce kicks with the single-flight poll; a lost kick is harmless. */
-    kick() {
-      if (ticking || inflight !== null) {
-      // T3: coalesceTrailing — mark trailing edge instead of silent drop
-      trailing = true
-      return { ok: true, coalesced: true }
-    }
-      void trackedTick()
-      return { ok: true, kicked: true }
-    },
-    /** Arm the interval loop (+ one immediate reconcile catch-up). */
-    start({ intervalMs = DEFAULT_POLL_INTERVAL_MS, catchup = true, periodic = true } = {}) {
-      if (timer !== undefined) return
-      if (catchup) {
-        // T42 r2: the startup reconcile is drain-owned like any poll pass —
-        // tracked so stop() awaits it (pre-r2 it was void fire-and-forget
-        // outside drain ownership).
-        startupReconcile = reconcileOnce().catch((error) => log.error?.(`workflow-execution: startup reconcile failed: ${error?.message ?? error}`))
-        startupReconcile.finally(() => { startupReconcile = null })
-      }
-      // Event-only HR retains startup reconciliation and explicit kicks.
-      if (!periodic) return
-      timer = setInterval(() => { void trackedTick() }, intervalMs)
-      timer.unref?.()
-      log.log?.(`workflow-execution: poll loop armed (intervalMs=${intervalMs})`)
-    },
-    stop() {
-      if (timer !== undefined) {
-        clearInterval(timer)
-        timer = undefined
-      }
-      stopped = true
-      // Bounded drain (CTR — DSH_SHUTDOWN_CONTRACT; r2 per T42): await every
-      // outstanding engine operation — the active poll pass AND the startup
-      // reconcile (previously void fire-and-forget outside drain ownership).
-      // Without either this resolves immediately. Callers that await stop()
-      // get a truthful "nothing is still running" result.
-      const draining = [inflight, startupReconcile].filter(Boolean)
-      if (draining.length) return Promise.all(draining.map((p) => p.catch(() => {})))
-      return Promise.resolve()
-    },
     snapshot: () => ledger.snapshot(),
   }
 }
