@@ -1,7 +1,7 @@
 {
   "schema_version": "core-recovery-assumption-profile/v1",
   "profile_id": "core-recovery-isolated",
-  "core_revision": "8a02e43772e593b803f318df34a5306d2d97bc61",
+  "core_revision": "0f5fd980fbae88257420b14c8009e4eb142acc24",
   "node_version": "26.7.0",
   "loaded_sources": [
     {
@@ -12,7 +12,7 @@
     {
       "path": "packages/workflow-execution/src/engine.js",
       "export": "createWorkflowExecutionEngine",
-      "sha256": "00ef1cea23fdd49db6605295bd68a95d56fbde26928f2949eaa602e6dfd74736"
+      "sha256": "edffb46447067316f3cc44f670cd43dcad99141cfb064ddfbc8c4f220435371d"
     },
     {
       "path": "packages/agent-router/src/reconciliation/store.js",

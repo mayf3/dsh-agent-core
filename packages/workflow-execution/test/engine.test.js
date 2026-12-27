@@ -244,7 +244,7 @@ test('cross-process failover refreshes a stale empty projection before reconcili
     resolvePrincipalToAgent: async () => ({ ok: true, agentId: AGENT }),
     deliverRun: async () => ({ ok: true, sessionId: 'main', reconciliationHandle: 'turn:failover' }),
     getTurnReconciliation: () => ({ state: 'settled' }),
-    readInstanceDetail: async () => ({ ok: true, body: { visibility: 'full', detail: { instance: { workflow_state_version: 1 }, current_node_visit_id: VISIT_NEXT } } }),
+    readInstanceDetail: async () => ({ ok: true, body: { visibility: 'full', detail: { instance: { workflow_instance_id: INSTANCE, workflow_state_version: 1 }, current_node_visit_id: VISIT_NEXT } } }),
     log: { log: () => {}, warn: () => {}, error: () => {} },
   })
   try {
@@ -385,8 +385,8 @@ test('restart: a fresh engine over the same ledger reconciles via the requestId 
       resolvePrincipalToAgent: async () => ({ ok: true, agentId: AGENT }),
       deliverRun: async () => { throw new Error('restart engine must never deliver again') },
       getTurnReconciliation: () => ({ state: 'never_existed' }),
-      resolveCallerCorrelation: ({ requestId }) => (requestId === attemptIdFor(VISIT) ? { state: 'settled', handle: 'turn:correlated' } : { state: 'never_existed' }),
-      readInstanceDetail: async () => ({ ok: true, body: { visibility: 'historical_participant', detail: { instance: { workflow_state_version: 1 } } } }),
+      resolveCallerCorrelation: ({ requestId }) => (requestId === attemptIdFor(VISIT) ? { state: 'settled', handle: 'turn:handle-1' } : { state: 'never_existed' }),
+      readInstanceDetail: async () => ({ ok: true, body: { visibility: 'historical_participant', detail: { instance: { workflow_instance_id: INSTANCE, workflow_state_version: 1 } } } }),
     })
     return { engine }
   })()

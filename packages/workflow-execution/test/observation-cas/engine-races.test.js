@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { fixture, delivered, runEnded, advance, barrier, detail, engine, identity,
-  snapshot, assertUnchanged, assertStale, receipt, intent, VISIT } from './fixture.js'
+  snapshot, assertUnchanged, assertStale, receipt, intent, VISIT, INSTANCE } from './fixture.js'
 
 test('P0-A normal turn: old probe cannot settle a new delivered attempt in the same phase', { timeout: 10_000 }, async (t) => {
   const fx = fixture()
-  const gate = barrier({ ok: true, body: { visibility: 'historical_participant' } })
+  const gate = barrier({ ok: true, body: { visibility: 'historical_participant', detail: { instance: { workflow_instance_id: INSTANCE } } } })
   let running
   try {
     const old = await delivered(fx.writer)
@@ -114,7 +114,7 @@ test('P0-A escalation receipt: old success cannot annotate a legal Owner-resumed
 
 test('P0-A concurrent scheduling: a held old poll cannot settle the other poller admission', { timeout: 10_000 }, async (t) => {
   const fx = fixture()
-  const gate = barrier({ ok: true, body: { visibility: 'historical_participant' } })
+  const gate = barrier({ ok: true, body: { visibility: 'historical_participant', detail: { instance: { workflow_instance_id: INSTANCE } } } })
   let running
   try {
     const old = await delivered(fx.writer)

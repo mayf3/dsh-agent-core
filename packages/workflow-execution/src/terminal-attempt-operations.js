@@ -60,10 +60,38 @@ export function createTerminalAttemptOperations({ ledger, escalateAttemptLimit }
   return { isAtAttemptLimit, maybeEscalateAtLimit, settleStale, reconcileTerminalCandidate }
 }
 
+// A definite refusal conveys neither a business result nor an Owner wake.
+// Pace requests from BOTH the stale and the admission path, per original
+// attempt, inside this engine. The durable cap / attempt remain unchanged.
+// A restart forgets this optimization. Time can never grant permission.
+const refused = new Set([
+  'forbidden', 'scheduler_read_role_required', 'poller_unconfigured',
+  'credential_unavailable', 'invalid_scope', 'insufficient_scope', 'unauthorized',
+])
+
+export function createRefusalWindow({ clock, delayMs, maxDelayMs }) {
+  const windows = new Map()
+  return {
+    retain(attempts) {
+      const live = new Set(attempts.filter(a => !a.escalation &&
+        (a.state === 'NEEDS_REVIEW' || a.judgment === 'stale_no_progress')).map(a => a.attemptId))
+      for (const id of windows.keys()) if (!live.has(id)) windows.delete(id)
+    },
+    ready(id) { return (windows.get(id)?.untilMs ?? -Infinity) <= clock() },
+    observe(id, result) {
+      if (result?.ok || !refused.has(result?.code)) return windows.delete(id)
+      const delay = Math.min(maxDelayMs, 2 * Math.max(delayMs, windows.get(id)?.delay ?? 0))
+      windows.set(id, { delay, untilMs: clock() + delay })
+    },
+  }
+}
+
 /** CTR-WEC1-005: external wake first, then bind its fact to the observed attempt. */
-export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log }) {
+export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log, window }) {
+  const pending = new Set()
   return async ({ attempt, reason }) => {
-    if (typeof escalateAttemptLimit !== 'function') return
+    const id = attempt.attemptId
+    if (typeof escalateAttemptLimit !== 'function' || pending.has(id) || (window && !window.ready(id))) return
     const payload = {
       workflowInstanceId: attempt.workflowInstanceId,
       nodeVisitId: attempt.nodeVisitId,
@@ -73,7 +101,9 @@ export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log
       reason,
     }
     try {
+      pending.add(id)
       const result = await escalateAttemptLimit(payload)
+      window?.observe(id, result)
       if (!result?.ok) {
         log.warn?.(`workflow-execution: escalation call failed for ${attempt.nodeVisitId} (${result?.code ?? 'unknown'}) — retried on a later pass`)
         return
@@ -87,6 +117,8 @@ export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log
       return recorded
     } catch (error) {
       log.error?.(`workflow-execution: escalation error for ${attempt.nodeVisitId}: ${error?.message ?? error}`)
+    } finally {
+      pending.delete(id)
     }
   }
 }

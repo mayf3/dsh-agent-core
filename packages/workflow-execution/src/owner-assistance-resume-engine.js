@@ -1,4 +1,7 @@
+import { captureTarget } from './recovery/admission-evidence.js'
 import { isInstanceTerminal, judgeDispatchVersionFromDetail, normalizeDueIntent } from './judgment.js'
+import { quiescent, staleCreditAt } from './recovery/continuation.js'
+import { originalDetail, originalTurn } from './recovery/original-evidence.js'
 import { validateOwnerAssistanceResumeEvidence } from './owner-assistance-resume.js'
 
 function sameId(left, right) {
@@ -28,10 +31,11 @@ export function createOwnerAssistanceResumeOperations({
   // captured under admission ownership; final equality uses canonical reads
   // under that same ownership, without collecting Owner evidence a second time.
   const prepareAttemptPlan = {
-    async capture({ intent, existing }) {
+    async capture({ intent, existing, policyAgentId }) {
       const resolved = await resolvePrincipalToAgent(intent.ownerPrincipalId)
+      const agentId = captureTarget(policyAgentId, resolved)
       return { request: {
-        ...(resolved?.ok && typeof resolved.agentId === 'string' ? { agentId: resolved.agentId } : {}),
+        ...(agentId === undefined ? {} : { agentId }),
         workflowInstanceId: intent.workflowInstanceId,
       }, reconciliation: existing === undefined ? undefined : queryTurnReconciliation(existing) }
     },
@@ -41,7 +45,8 @@ export function createOwnerAssistanceResumeOperations({
         const version = read?.body?.detail?.instance?.workflow_state_version
         if (!read?.ok || !detailMatchesActivation(read.body, intent)
           || !Number.isInteger(version) || version < 1) return undefined
-        const plan = { preDeliveryWorkflowStateVersion: version }
+        if (retryReason === 'stale_no_progress' && !staleCreditAt(existing, version)) return undefined
+        const plan = { agentId: request.agentId, preDeliveryWorkflowStateVersion: version }
         if (retryReason === 'owner_assistance_resolved') {
           if (typeof readOwnerAssistanceResumeEvidence !== 'function' || existing === undefined) return undefined
           const result = await readOwnerAssistanceResumeEvidence({
@@ -65,7 +70,10 @@ export function createOwnerAssistanceResumeOperations({
         return plan
       } catch { return undefined }
     },
-    async validate({ intent, existing }, plan, { request, reconciliation }) {
+    async validate({ intent, existing, retryReason }, plan, { request, reconciliation }) {
+      if (plan.agentId !== request.agentId) return false
+      if (retryReason === 'stale_no_progress' && !staleCreditAt(existing, plan.preDeliveryWorkflowStateVersion)) return false
+      if (retryReason === 'owner_assistance_resolved' && !quiescent(reconciliation, true)) return false
       // The due projection attests the current ACTIVE dispatch. Detail alone
       // attests only instance/visit/assignee, so unchanged local replay or two
       // matching collection reads cannot substitute for this canonical check.
@@ -106,10 +114,12 @@ export function createOwnerAssistanceResumeOperations({
     if (typeof delivered.reconciliationHandle === 'string') {
       try { result = getTurnReconciliation(delivered.reconciliationHandle) } catch { result = undefined }
     }
+    if (result !== undefined && !originalTurn(attempt, result)) return { state: 'unverified' }
     if ((result === undefined || ['evicted', 'restart_lost', 'never_existed'].includes(result?.state))
       && typeof resolveCallerCorrelation === 'function') {
       try {
         const correlated = resolveCallerCorrelation({ requestId: delivered.requestId })
+        if (correlated !== undefined && !originalTurn(attempt, correlated)) return { state: 'unverified' }
         if (correlated?.state !== undefined && correlated.state !== 'never_existed') result = correlated
       } catch { /* keep the primary answer */ }
     }
@@ -119,7 +129,7 @@ export function createOwnerAssistanceResumeOperations({
   function canOwnerResume(attempt, queryTurnReconciliation) {
     if (attempt.state !== 'NEEDS_REVIEW' || attempt.judgment !== 'run_ended_no_submission'
       || attempt.delivered === undefined) return false
-    return queryTurnReconciliation(attempt)?.state === 'settled'
+    return quiescent(queryTurnReconciliation(attempt), true)
   }
 
   async function verifyPlannedOwnerResume(attempt) {
@@ -187,7 +197,7 @@ export function createOwnerAssistanceResumeOperations({
       let workflowStateVersionAtDispatch
       try {
         const after = await readInstanceDetail({ agentId: resolved.agentId, workflowInstanceId: attempt.workflowInstanceId })
-        if (after?.ok) {
+        if (after?.ok === true && originalDetail(after.body, attempt)) {
           const judged = judgeDispatchVersionFromDetail({ body: after.body })
           if (judged.ok) workflowStateVersionAtDispatch = judged.version
         }

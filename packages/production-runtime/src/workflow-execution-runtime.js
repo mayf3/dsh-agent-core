@@ -26,6 +26,15 @@ import { resolveOwnerFollowupTrustedConfig, wakeDomainOwnerAssistanceInitial } f
 import { createOwnerFollowupConsumer } from './workflow/owner-followup-consumer.js'
 import { createOwnerFollowupAcceptance } from './workflow/owner-assistance-followup-acceptance.js'
 
+import {
+  resolveWorkflowSessionMode, resolvePositiveInt, resolveStaleNoProgressThresholdMs,
+  WORKFLOW_STALE_NO_PROGRESS_MS_ENV, WORKFLOW_MAX_ATTEMPTS_PER_VISIT_ENV, WORKFLOW_RETRY_DELAY_MS_ENV,
+} from './workflow/execution-options.js'
+export {
+  resolveStaleNoProgressThresholdMs, WORKFLOW_STALE_NO_PROGRESS_MS_ENV,
+  WORKFLOW_MAX_ATTEMPTS_PER_VISIT_ENV, WORKFLOW_RETRY_DELAY_MS_ENV, WORKFLOW_EXECUTION_SESSION_MODE_ENV,
+} from './workflow/execution-options.js'
+
 export const WORKFLOW_EXECUTION_POLLER_AGENT_ID_ENV = 'WORKFLOW_EXECUTION_POLLER_AGENT_ID'
 // WPB R2-A port（B3 档 3a 运行控制）：system poller 显式开关/专用身份 + dueWake + pollGovern。
 const SYSTEM_POLLER_ENABLED_ENV = 'WORKFLOW_EXECUTION_SYSTEM_POLLER_ENABLED'
@@ -34,51 +43,7 @@ const DUE_WAKE_ENABLED_ENV = 'WORKFLOW_DUE_WAKE_ENABLED'
 const POLL_GOVERN_ENABLED_ENV = 'POLL_GOVERN_ENABLED'
 const enabledFlag = (configValue, envName) => configValue ?? process.env[envName] === '1'
 const isAgentId = (value) => typeof value === 'string' && /^agt_[A-Za-z0-9_-]+$/.test(value)
-export const WORKFLOW_STALE_NO_PROGRESS_MS_ENV = 'DSH_WORKFLOW_STALE_NO_PROGRESS_MS'
-export const WORKFLOW_MAX_ATTEMPTS_PER_VISIT_ENV = 'DSH_WORKFLOW_MAX_ATTEMPTS_PER_VISIT'
-export const WORKFLOW_RETRY_DELAY_MS_ENV = 'DSH_WORKFLOW_RETRY_DELAY_MS'
-export const WORKFLOW_EXECUTION_SESSION_MODE_ENV = 'WORKFLOW_EXECUTION_SESSION_MODE'
-
-// PPR V2 CTR-WAE-004 and E6 bind every admission and recovery to main.
-// Never move an explicitly configured non-main target into another session.
-function resolveWorkflowSessionMode(config) {
-  const raw = config?.sessionMode ?? process.env[WORKFLOW_EXECUTION_SESSION_MODE_ENV] ?? 'main'
-  if (raw !== 'main') {
-    throw new TypeError(`workflow-execution-runtime: sessionMode must be 'main' (got ${JSON.stringify(raw)})`)
-  }
-  return raw
-}
-
-
 const DUE_FEED_LIMIT = 100 // svc-workflow hard cap (1..100)
-
-/** Positive-integer env resolution; undefined/'' → fallback, garbage → fail loud. */
-function resolvePositiveInt({ configValue, envValue, fallback, name }) {
-  const raw = configValue ?? envValue
-  if (raw === undefined || raw === '') return fallback
-  const parsed = typeof raw === 'number' ? raw : (/^\d+$/.test(String(raw).trim()) ? Number.parseInt(String(raw), 10) : NaN)
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new TypeError(`workflow-execution-runtime: ${name} must be a positive integer (got ${JSON.stringify(raw)})`)
-  }
-  return parsed
-}
-
-/**
- * WORKFLOW_STALE_REENTRY_V1 CTR-SRE-002 threshold wiring: explicit config
- * wins, then the env, then the 1h default. Fail-loud on a non-positive-
- * integer (a silently-degraded threshold would be an invisible policy
- * change). Callers SHOULD keep it above the router's turn deadline so the
- * unknown marking always precedes any stale evaluation.
- */
-export function resolveStaleNoProgressThresholdMs({ configValue, envValue } = {}) {
-  const raw = configValue ?? envValue
-  if (raw === undefined || raw === '') return 3_600_000
-  const parsed = typeof raw === 'number' ? raw : (/^\d+$/.test(String(raw).trim()) ? Number.parseInt(String(raw), 10) : NaN)
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new TypeError(`workflow-execution-runtime: stale threshold must be a positive integer (got ${JSON.stringify(raw)})`)
-  }
-  return parsed
-}
 
 export async function wakeDomainOwnerAssistance(payload) {
   const phase = payload?.phase
@@ -106,31 +71,6 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
     throw new TypeError('workflow-execution-runtime: agentPrincipalResolutionAccess service missing — mount after its provide')
   }
 
-  const ledger = new ExecutionLedger({
-    dir: layout.workflowExecutionDir,
-    log,
-    resolveManagedAttempt: async ({ ownerPrincipalId, workflowInstanceId, nodeVisitId }) => {
-      const caller = config.pollerAgentId ?? process.env[WORKFLOW_EXECUTION_POLLER_AGENT_ID_ENV]
-      const resolved = await principalAccess.handlers.agent_resolve_principal.resolve({ principalId: ownerPrincipalId }, { callerAgentId: caller })
-      if (!resolved?.ok || !resolved.result?.agentId) return undefined
-      const read = await gateway.execute({ capabilityId: 'workflow_owner_obligation', operation: 'read', args: { workflowInstanceId } }, { agentId: resolved.result.agentId })
-      if (!read?.ok) return read?.error?.code === 'owner_obligation_not_managed' ? false : undefined
-      const m = read.result
-      return m?.version === 1 && m.workflowInstanceId === workflowInstanceId
-        && ['INTAKE', 'REVIEW', 'DEPENDENCY'].includes(m.managedKind) && m.state === 'ACTIVE'
-        && m.currentNode?.nodeVisitId === nodeVisitId ? true : undefined
-    },
-    // WORKFLOW_EXECUTION_CONTROL_V1 CTR-WEC1-004: the attempt limit lives on
-    // the fence itself (admission policy; replay of old files unchanged).
-    maxAttemptsPerVisit: resolvePositiveInt({
-      configValue: config.maxAttemptsPerVisit,
-      envValue: process.env[WORKFLOW_MAX_ATTEMPTS_PER_VISIT_ENV],
-      fallback: DEFAULT_MAX_ATTEMPTS_PER_VISIT,
-      name: 'maxAttemptsPerVisit',
-    }),
-  })
-  // WPB R2-A port：itops 暂停控制（持久化 admission-control.json；仅阻断新 admission）。
-  const admissionControl = new AdmissionPauseControl({ file: `${layout.workflowExecutionDir}/admission-control.json` })
   const pollerAgentId = config.pollerAgentId ?? process.env[WORKFLOW_EXECUTION_POLLER_AGENT_ID_ENV]
   const legacyEnabled = typeof pollerAgentId === 'string' && pollerAgentId !== ''
   const useSystemPoller = enabledFlag(config.dedicatedPollerEnabled, SYSTEM_POLLER_ENABLED_ENV) === true
@@ -148,6 +88,39 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
     if (!res.ok) return { ok: false, code: res.error?.code ?? 'resolve_failed', detail: res.error?.detail }
     return { ok: true, agentId: res.result.agentId }
   }
+  // A ready page, attempt policy (including revalidation) and initial
+  // Principal resolution are ONE admission. Freeze the selected caller at
+  // mount. A dedicated feed does not acquire legacy escalation privileges.
+  const resolveAdmission = (principalId, access) =>
+    enabled ? resolveFor(dueCaller, principalId, access) : errors
+  const ledger = new ExecutionLedger({
+    dir: layout.workflowExecutionDir,
+    log,
+    resolveManagedAttempt: async ({ ownerPrincipalId, workflowInstanceId, nodeVisitId }) => {
+      const resolved = await resolveAdmission(ownerPrincipalId)
+      if (!resolved.ok || !isAgentId(resolved.agentId)) return undefined
+      const read = await gateway.execute({ capabilityId: 'workflow_owner_obligation', operation: 'read',
+        args: { workflowInstanceId } }, { agentId: resolved.agentId })
+      // Carry the assignee selected for this policy into the locked replay.
+      // The class alone can stay identical when the assignee changes.
+      if (!read?.ok) return read?.error?.code === 'owner_obligation_not_managed'
+        ? { managed: false, agentId: resolved.agentId } : undefined
+      const m = read.result
+      return m?.version === 1 && m.workflowInstanceId === workflowInstanceId
+        && ['INTAKE', 'REVIEW', 'DEPENDENCY'].includes(m.managedKind) && m.state === 'ACTIVE'
+        && m.currentNode?.nodeVisitId === nodeVisitId ? { managed: true, agentId: resolved.agentId } : undefined
+    },
+    // WORKFLOW_EXECUTION_CONTROL_V1 CTR-WEC1-004: the attempt limit lives on
+    // the fence itself (admission policy; replay of old files unchanged).
+    maxAttemptsPerVisit: resolvePositiveInt({
+      configValue: config.maxAttemptsPerVisit,
+      envValue: process.env[WORKFLOW_MAX_ATTEMPTS_PER_VISIT_ENV],
+      fallback: DEFAULT_MAX_ATTEMPTS_PER_VISIT,
+      name: 'maxAttemptsPerVisit',
+    }),
+  })
+  // WPB R2-A port：itops 暂停控制（持久化 admission-control.json；仅阻断新 admission）。
+  const admissionControl = new AdmissionPauseControl({ file: `${layout.workflowExecutionDir}/admission-control.json` })
   const staleNoProgressThresholdMs = resolveStaleNoProgressThresholdMs({
     configValue: config.staleNoProgressThresholdMs,
     envValue: process.env[WORKFLOW_STALE_NO_PROGRESS_MS_ENV],
@@ -216,10 +189,20 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
     })
   }
   const sessionMode = resolveWorkflowSessionMode(config)
-
-
+  // Dependencies are supplied by the embedding program only. There is no
+  // environment switch, inherited permission or issuer fallback here.
+  function bindRecovery(factory) {
+    if (factory === undefined) return
+    const port = factory(Object.freeze({
+      ledger, router, gateway, pollerAgentId, dueCaller, dir: layout.workflowExecutionDir, log, clock: Date.now,
+    }))
+    if (!port) throw new TypeError('workflow-execution-runtime: recovery port unavailable')
+    return port
+  }
   const engine = createWorkflowExecutionEngine({
     ledger,
+    executionObserver: bindRecovery(config.createExecutionObserver),
+    attemptCustody: bindRecovery(config.createAttemptCustody),
     // WPB R2-A port：运行控制注入（pause/pollGovern/recovery observation）。
     admissionControl,
     prepareRecoveryObservation: recoveryObserver?.prepare,
@@ -233,9 +216,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
         })
         return ({ intent }) => check({
           intent,
-          resolvePrincipalToAgent: (principalId) => enabled
-            ? resolveFor(dueCaller, principalId, config.preAdmissionPrincipalAccess)
-            : errors,
+          resolvePrincipalToAgent: principalId => resolveAdmission(principalId, config.preAdmissionPrincipalAccess),
         })
       })(),
     } : {}),
@@ -288,20 +269,24 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
       }
       return { ok: true, items: dueItems }
     },
-    resolvePrincipalToAgent: (principalId) => !useSystemPoller || enabled ? resolveFor(dueCaller, principalId) : errors,
+    resolvePrincipalToAgent: principalId => resolveAdmission(principalId),
     // WPB R2-A port：system-poller 模式下恢复路径走 legacy poller 身份。
     ...(useSystemPoller ? {
       resolveRecoveryPrincipalToAgent: (principalId) => legacyEnabled ? resolveFor(pollerAgentId, principalId) : errors,
     } : {}),
     deliverRun: createWorkflowRunDelivery({ router, workflowExecutionContextAccess, config, log, sessionMode }),
     getTurnReconciliation: (handle) => router.getTurnReconciliation(handle),
+    ...(typeof router.onTurnReconciled === 'function'
+      ? { onTurnReconciled: listener => router.onTurnReconciled(listener) }
+      : {}),
     ...(typeof router.resolveCallerCorrelation === 'function'
       ? { resolveCallerCorrelation: ({ requestId }) => router.resolveCallerCorrelation({ requestId }) }
       : {}),
     readInstanceDetail: async ({ agentId, workflowInstanceId }) => {
+      if (!isAgentId(agentId)) return { ok: false, code: 'target_identity_unavailable' }
       const res = await gateway.execute(
         { capabilityId: 'workflow_instance_detail', operation: 'read', args: { workflowInstanceId } },
-        { agentId: agentId ?? pollerAgentId },
+        { agentId },
       )
       if (!res.ok) return { ok: false, code: res.error?.code ?? 'instance_detail_failed', detail: res.error?.detail }
       return { ok: true, body: res.result }
