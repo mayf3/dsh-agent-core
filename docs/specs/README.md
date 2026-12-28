@@ -479,3 +479,7 @@ Branch statuses do not establish active main authority before those ordered merg
 | Spec | Current lifecycle | Implementation authority | Authority role |
 |---|---|---|---|
 | [AGENT_CORE_ROUTING_CONFIG_GENERATION_POLICY_V1](AGENT_CORE_ROUTING_CONFIG_GENERATION_POLICY_V1.md) | accepted 2026-11-08 under Owner mayf3 delegated ruling; NEW, supersedes []; effective after main merge | implementation contracts after exact accepted revision enters implementation base; production none | `$.rulings[id=owner-20261108-phase-receipt-deltas].items[4]`; reviewed head `cad041d8`; exact-content generation publication and bounded trusted-generation continuation; implementation requires separate RE_PREFLIGHT |
+
+## Exact execution escalation receipt
+
+[AGENT_CORE_WORKFLOW_EXECUTION_ESCALATION_RECEIPT_V1](AGENT_CORE_WORKFLOW_EXECUTION_ESCALATION_RECEIPT_V1.md) is accepted under delegated authority at reviewed proposal 92e33c0cfb0ff4c28c8dd23d6ccefe5794f7c8be for the bounded native read after interruption. Implementation requires both accepted main revisions. No supersession or production authority.
