@@ -482,4 +482,4 @@ Branch statuses do not establish active main authority before those ordered merg
 
 ## Exact execution escalation receipt
 
-[AGENT_CORE_WORKFLOW_EXECUTION_ESCALATION_RECEIPT_V1](AGENT_CORE_WORKFLOW_EXECUTION_ESCALATION_RECEIPT_V1.md) is a proposed independent implementation Spec for a bounded native read after interruption. Contracts apply only after acceptance on main. No supersession or production authority.
+[AGENT_CORE_WORKFLOW_EXECUTION_ESCALATION_RECEIPT_V1](AGENT_CORE_WORKFLOW_EXECUTION_ESCALATION_RECEIPT_V1.md) is accepted under delegated authority at reviewed proposal 92e33c0cfb0ff4c28c8dd23d6ccefe5794f7c8be for the bounded native read after interruption. Implementation requires both accepted main revisions. No supersession or production authority.

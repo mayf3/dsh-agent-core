@@ -1,6 +1,23 @@
 ---
 spec_id: AGENT_CORE_WORKFLOW_EXECUTION_ESCALATION_RECEIPT_V1
-status: proposed
+status: accepted
+accepted_by: Root under the repository owner's delegated read-only recovery authority
+accepted_date: 2026-12-28
+accepted_at: "2026-12-28T08:52:44Z"
+accepted_reviewed_head: 92e33c0cfb0ff4c28c8dd23d6ccefe5794f7c8be
+accepted_proposal_spec_sha256: 5e80bb89301aef3f95b01e3e931c70f78819ac02aa7fb59891eb816549b2486a
+independent_review_result: ACCEPT
+independent_review_blockers: NONE
+acceptance_delta_class: lifecycle_provenance_only
+semantic_delta_from_reviewed_head: none
+acceptance_authority_basis: >-
+  Delegated engineering scope for cross-restart execution recovery.
+  Original authority is limited to an existing caller's exact self-read.
+  The service checks both commands internally. Only the current Owner's
+  separate detail can supply protected fields. No new grants or production
+  action. A non-author reviewed the corrected twelve-field contract.
+  The earlier thirteen-field proposal was rejected. The acceptance
+  transaction is effective only on main after independent final review.
 spec_kind: implementation
 authority_level: governing_spec
 implementation_authority: contracts
@@ -124,4 +141,4 @@ No WAL rewrite or legacy inference. Old or partial evidence remains unverified. 
 
 ## 13. Open questions
 
-No unresolved normative choices. Independent review and authorized acceptance remain pending.
+No unresolved normative choices. Accepted on the reviewed scope above. Implementation requires both accepted main revisions.
