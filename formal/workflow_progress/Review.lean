@@ -451,3 +451,53 @@ theorem availablePolicy (a : Nat) :
     policyRead (some a) none = none := by simp [policyRead]
 
 end WorkflowReview
+
+namespace WorkflowReview
+
+-- A historical lookup and collecting evidence for a prospective
+-- admission have different subjects. The latter still needs its own
+-- fresh approval and locked revalidation before any new attempt.
+inductive Purpose | skip | historical | prospective deriving Repr, DecidableEq
+inductive Claim
+  | ineligible
+  | existing
+  | initial
+  | resumeCandidate
+  | stale (used ordinaryCap managedCap : Nat)
+  deriving Repr
+
+def purpose : Claim → Purpose
+  | .ineligible => .skip
+  | .existing => .historical
+  | .initial | .resumeCandidate => .prospective
+  | .stale n u m => if n ≥ max u m then .historical else .prospective
+
+def reader (q : Claim) (delivered : Nat) (found : Option Nat) : Option Nat :=
+  match purpose q with
+  | .skip => none
+  | .historical => policyRead (some delivered) found
+  | .prospective => policyRead none found
+
+theorem priorReader (q : Claim) (a b : Nat) (found : Option Nat)
+    (h : purpose q ≠ .prospective) (ok : reader q a found = some b) :
+    purpose q = .historical ∧ found = some a ∧ a = b := by
+  cases e : purpose q with
+  | skip => simp [reader, e] at ok
+  | historical => exact ⟨rfl, pinnedPolicy a b found (by simpa [reader, e] using ok)⟩
+  | prospective => exact False.elim (h e)
+
+theorem exhaustedHistory (a b n u m : Nat) (old : a ≠ b) (full : u ≤ n) (managed : m ≤ n) :
+    reader .existing a (some b) = none ∧
+    reader (.stale n u m) a (some b) = none ∧
+    reader .ineligible a (some a) = none := by
+  have hi : max u m ≤ n := by omega
+  simp [reader, purpose, policyRead, old, hi]
+
+theorem prospectiveRead (a b n u m : Nat) (credit : n < u ∨ n < m) :
+    reader .initial a (some b) = some b ∧
+    reader .resumeCandidate a (some b) = some b ∧
+    reader (.stale n u m) a (some b) = some b := by
+  have lt : ¬ max u m ≤ n := by omega
+  simp [reader, purpose, policyRead, lt]
+
+end WorkflowReview

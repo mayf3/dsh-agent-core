@@ -21,7 +21,7 @@ MODELS = {
         authorized oldReceipt oldActivation resolvedDuringWake validSources
         triggerAuthority kickRequired
         resolvedBeforeRouting lookupLost localWriteConflict confirmedCuts deliveryCuts
-        pinnedPolicy availablePolicy""".split())
+        pinnedPolicy availablePolicy priorReader exhaustedHistory prospectiveRead""".split())
 }
 
 
@@ -110,6 +110,10 @@ MUTANTS = {
         ("d.expectedRevision == d.lockedRevision", "true", "localWriteConflict"),
         ("mayRoute d && canRecord d.service", "mayRoute d", "confirmedCuts"),
         ("prior.isSome && prior != found", "false", "pinnedPolicy"),
+        ("| .existing => .historical", "| .existing => .prospective", "exhaustedHistory"),
+        ("n ≥ max u m", "n > max u m", "exhaustedHistory"),
+        ("n ≥ max u m", "n ≥ min u m", "prospectiveRead"),
+        ("| .ineligible => .skip", "| .ineligible => .prospective", "exhaustedHistory"),
         *((g, "true", "fenced") for g in ("e.current", "e.identity", "e.actor", "e.due", "e.unlocked", "e.sameRevision")),
     ]
 }
