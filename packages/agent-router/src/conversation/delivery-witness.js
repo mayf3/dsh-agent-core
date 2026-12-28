@@ -53,7 +53,11 @@ export function deliveryOriginDigest({ requestId, agentId, sessionId, handle, me
 // The store association is single-install. Only the closure has write access.
 const pending = new WeakMap()
 export function mountDeliveryWitness(store, take) {
-  if (typeof take !== 'function') return undefined
+  if (typeof take !== 'function') {
+    // An ordinary mount cannot be upgraded by registering a later issuer.
+    if (store && typeof store === 'object' && !pending.has(store)) pending.set(store, null)
+    return undefined
+  }
   if (pending.has(store)) throw new TypeError('delivery witness already mounted')
   const admitted = new WeakMap()
   pending.set(store, admitted)
