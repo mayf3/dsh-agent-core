@@ -10,6 +10,7 @@ import { buildExecutionInstruction } from './instruction.js'
 import { createRecoveryOperation } from './recovery/operation.js'
 import { quiescent, stableDispatch, mayEscalatePriorStale } from './recovery/continuation.js'
 import { originalDetail, provenanceFor } from './recovery/original-evidence.js'
+import { createReviewConsumer } from './recovery/review-consumer.js'
 import { createReadbackOperations } from './recovery/readback.js'
 import { ordinaryObservation, fastContinuationAllowed } from './recovery/late-settlement.js'
 import { createExecutionCycle } from './recovery/execution-cycle.js'
@@ -101,6 +102,11 @@ export function createWorkflowExecutionEngine({
   const cycle = createExecutionCycle({
     observe: executionObserver, custody: attemptCustody, prepare: ownerResumeOps.prepareAttemptPlan, checkModel,
     escalate: createAttemptLimitEscalation({ ledger, escalateAttemptLimit: escalateAttemptLimitDep, log, window }),
+  })
+  const serviceReviews = createReviewConsumer({
+    ledger, cycle, control, window, fetchDuePage, resolvePrincipalToAgent, readInstanceDetail, log,
+    enabled: typeof escalateAttemptLimitDep === 'function' || attemptCustody !== undefined,
+    pageLimit: DUE_PAGE_LIMIT, budget: readbacks.budget,
   })
   const { escalateAttemptLimit } = cycle
   const { debt, maybeEscalateAtLimit, settleStale, reconcileTerminalCandidate } =
@@ -425,6 +431,7 @@ export function createWorkflowExecutionEngine({
       summary.quarantinedErrors.push({ phase: 'readbacks.reconcile', message: error?.message ?? String(error) })
       log.error?.(`workflow-execution: quarantined readbacks.reconcile error (healthy sweep continues): ${error?.message ?? error}`)
     }
+    await serviceReviews(candidates, summary)
     try {
       summary.deliveryReconciliation = await inspectDeliveries(true)
     } catch (error) {

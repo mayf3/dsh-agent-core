@@ -300,7 +300,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
     // WORKFLOW_EXECUTION_CONTROL_V1 CTR-WEC1-005: the ONE escalation seam —
     // svc-workflow's system execution-escalation ingress, called as the
     // poller principal (GLOBAL_SCHEDULER_READ bound server-side).
-    escalateAttemptLimit: async (payload) => {
+    escalateAttemptLimit: async (payload, beforeWake) => {
       if (!legacyEnabled) return { ok: false, code: 'poller_unconfigured' }
       const res = await gateway.execute(
         {
@@ -318,6 +318,9 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
         { agentId: pollerAgentId },
       )
       if (!res.ok) return { ok: false, code: res.error?.code ?? 'escalation_failed', detail: res.error?.detail }
+      if (beforeWake && await beforeWake(res.result) !== true) {
+        return { ok: false, code: 'escalation_unconfirmed' }
+      }
       const ownerWake = await wakeOwnerAssistance({
         workflowInstanceId: payload.workflowInstanceId,
         nodeVisitId: payload.nodeVisitId,
@@ -334,6 +337,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
         assistanceCaseId: res.result?.assistanceCaseId,
         ownerPrincipalId: res.result?.ownerPrincipalId,
         ownerAgentId: ownerWake.ownerAgentId,
+        ...(beforeWake && { requestId: ownerWake.requestId }),
       }
     },
   })

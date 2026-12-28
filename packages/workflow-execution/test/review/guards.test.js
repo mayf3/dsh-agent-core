@@ -1,0 +1,166 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { AGENT, VISIT, T0, detail, intent, snapshot } from '../observation-cas/fixture.js'
+import { interrupted, admitted, receipt } from './fixture.mjs'
+import { readbackIdentity } from '../../src/recovery/readback-ledger.js'
+
+const changed = '00000000-1111-2222-3333-444444444444'
+
+async function noEffect(f, ledger) {
+  const a = (await snapshot(ledger)).attempts[0]
+  assert.equal(a.judgment, 'settle_check_unavailable')
+  assert.equal(a.readback.businessOutcome, 'UNKNOWN')
+  assert.equal(a.escalation, undefined)
+  assert.equal(a.generation, f.attempt.generation)
+  assert.deepEqual(f.deliveries, [])
+}
+
+test('a temporary denial or missed wake cannot exhaust a lower generation', async t => {
+  const f = await interrupted(t, 2)
+  const off = f.open({ readInstanceDetail: async () => ({ ok: false, code: 'forbidden' }) })
+  await off.engine.pollOnce()
+  assert.equal(off.ledger.get(VISIT).readback.lastResult, 'unavailable')
+  f.tick(100)
+  const on = f.open()
+  for (let i = 0; i < 3; i++) {
+    await on.engine.pollOnce()
+    f.tick(100)
+  }
+  assert.equal(on.ledger.get(VISIT).readback.lastResult, 'still_current')
+  assert.deepEqual(f.notices, [])
+  await noEffect(f, on.ledger)
+})
+
+test('a durable confirmation survives a reader-first restart without spending another read slot', async t => {
+  const f = await interrupted(t)
+  const offline = f.open({ escalateAttemptLimit: undefined })
+  await offline.engine.reconcileOnce()
+  const a = offline.ledger.get(VISIT)
+  assert.equal(a.readback.lastResult, 'still_current')
+  assert.ok(a.readback.nextCheckAtMs > f.clock())
+  const online = f.open()
+  await online.engine.reconcileOnce()
+  assert.equal(online.ledger.get(VISIT).readback.revision, a.readback.revision)
+  assert.equal(f.notices.length, 1)
+  assert.deepEqual(f.deliveries, [])
+})
+
+test('lost policy, veto, wrong principal, changed activation and a paused pass retain the original duty', async t => {
+  const f = await interrupted(t)
+  await f.open({ escalateAttemptLimit: undefined }).engine.reconcileOnce()
+  const observer = {
+    async reconcile() {}, async canPlan() { return true }, mayContinue: () => false, inspect: () => true,
+  }
+  for (const [overrides, policy] of [
+    [{}, () => undefined],
+    [{}, () => ({ managed: false, agentId: 'agt_other-agent' })],
+    [{}, () => ({ managed: true, agentId: AGENT })],
+    [{ resolvePrincipalToAgent: async () => ({ ok: true, agentId: 'agt_other-agent' }) }],
+    [{ executionObserver: observer }],
+    [{ admissionControl: { isPaused: () => true } }],
+    [{ readInstanceDetail: async () => detail(8) }],
+    [{ readInstanceDetail: async () => ({ ok: false, code: 'forbidden' }) }],
+    ...['workflowInstanceId', 'nodeVisitId', 'dispatchIntentId', 'ownerPrincipalId'].map(key =>
+      [{ fetchDuePage: async () => ({ ok: true, items: [{ ...intent(), [key]: changed }] }) }]),
+    [{ fetchDuePage: async () => ({ ok: true, items: [] }) }],
+  ]) {
+    const { engine, ledger } = f.open(overrides, policy)
+    await engine.reconcileOnce()
+    assert.deepEqual(f.notices, [])
+    await noEffect(f, ledger)
+  }
+  assert.deepEqual(f.errors, [])
+  await f.open().engine.reconcileOnce()
+  assert.equal(f.notices.length, 1)
+})
+
+async function supersede(ledger) {
+  const a = (await snapshot(ledger)).attempts[0]
+  const r = await ledger.recordReadback({ ...readbackIdentity(a), category: 'settlement',
+    result: 'unavailable', reason: 'access_lost', observedAtMs: T0 + 20, failures: 1, retryDelayMs: 10 })
+  assert.ok(r.committed)
+}
+
+test('stale observation before send or during confirmation cannot write the escalation', async t => {
+  for (const cut of ['before', 'case', 'confirmation']) {
+    const f = await interrupted(t)
+    const other = f.open()
+    await f.open({ escalateAttemptLimit: undefined }).engine.reconcileOnce()
+    const alerts = []
+    let version = 7, offered = 0
+    const pass = f.open({
+      readInstanceDetail: async () => {
+        if (cut === 'before') await supersede(other.ledger)
+        return detail(version)
+      },
+      escalateAttemptLimit: async (_, validate) => {
+        offered++
+        version = 8
+        if (cut === 'case') await supersede(other.ledger)
+        if (!await validate(receipt)) return { ok: false }
+        alerts.push(receipt.assistanceCaseId)
+        await supersede(other.ledger)
+        return admitted
+      },
+    })
+    await pass.engine.reconcileOnce()
+    assert.equal(offered, cut === 'before' ? 0 : 1)
+    assert.equal(alerts.length, cut === 'confirmation' ? 1 : 0)
+    assert.deepEqual(f.errors, [])
+    assert.equal(pass.ledger.get(VISIT)?.state, 'NEEDS_REVIEW')
+    await noEffect(f, pass.ledger)
+  }
+})
+
+test('only a current new case plus its exact owner wake may confirm a transfer', async t => {
+  const f = await interrupted(t)
+  await f.open({ escalateAttemptLimit: undefined }).engine.reconcileOnce()
+  for (const [patch, latest, allowed, ack] of [
+    [{ escalated: false }, 8, false, admitted],
+    [{ eventSequence: null }, 8, false, admitted],
+    [{ assistanceCaseId: 'absent' }, 8, false, admitted],
+    [{ workflowStateVersion: 9 }, 9, false, admitted],
+    [{}, 7, false, admitted],
+    [{}, 9, false, admitted],
+    [{}, 8, true, { ...admitted, ownerPrincipalId: changed }],
+    [{}, 8, true, { ...admitted, requestId: 'wfassist-' + changed }],
+    [{}, 8, true, { ok: true }],
+    [{}, 8, true, { ok: false }],
+  ]) {
+    let wake, version = 7
+    const pass = f.open({
+      readInstanceDetail: async () => detail(version),
+      escalateAttemptLimit: async (_, validate) => {
+        version = latest
+        wake = await validate({ ...receipt, ...patch })
+        return ack
+      },
+    })
+    await pass.engine.reconcileOnce()
+    assert.equal(wake, allowed)
+    await noEffect(f, pass.ledger)
+  }
+  assert.deepEqual(f.errors, [])
+})
+
+test('overlapping sweeps and then a service-side lost response do not manufacture a handoff', async t => {
+  const f = await interrupted(t)
+  const stale = f.open({ escalateAttemptLimit: undefined })
+  await stale.engine.reconcileOnce()
+  let calls = 0, version = 7
+  const overrides = {
+    readInstanceDetail: async () => detail(version),
+    escalateAttemptLimit: async () => {
+      calls++
+      version = 8
+      return { ok: false, code: 'reply_missing' }
+    },
+  }
+  const first = f.open(overrides)
+  await Promise.all([first.engine.reconcileOnce(), first.engine.reconcileOnce()])
+  f.tick(100)
+  const after = f.open(overrides)
+  await after.engine.reconcileOnce()
+  assert.equal(calls, 1)
+  await noEffect(f, after.ledger)
+})

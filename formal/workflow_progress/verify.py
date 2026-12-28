@@ -159,7 +159,12 @@ def main():
         report["native"] = dict(
             vectors=4096, decisions=16, digest=hashlib.sha256(actual.encode()).hexdigest(),
             inputs={str(f): hashlib.sha256((root / f).read_bytes()).hexdigest()
-                    for f in [driver, pkg / "src/recovery/review.js"]})
+                    for f in [driver, pkg / "src/recovery/review.js",
+                              pkg / "src/recovery/review-consumer.js", pkg / "src/engine.js",
+                              pkg / "src/terminal-attempt-operations.js", pkg / "src/ledger-records.js",
+                              Path("packages/broker/src/transport/command-key.js"),
+                              Path("packages/broker/src/transport/http.js"),
+                              Path("packages/production-runtime/src/workflow-execution-runtime.js")]})
     print(json.dumps(report, sort_keys=True))
 
 
