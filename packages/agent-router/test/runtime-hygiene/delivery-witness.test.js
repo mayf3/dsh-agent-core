@@ -20,13 +20,13 @@ const digest = (handle) => createHash('sha256').update(JSON.stringify([
   'inter_agent', origin.sourceAgentId, origin.correlation, req.message,
 ])).digest('hex')
 
-async function setup(t, timeout = 1000, change = null) {
+async function setup(t, timeout = 10000, change = null) {
   const dir = mkdtempSync(join(tmpdir(), 'witness-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const persistenceFile = join(dir, 'record.json')
   const store = new TurnReconciliationStore({ persistenceFile })
   const fx = makeFx({ reconciliationStore: store, agentId, generation: 7,
-    deadlines: { promptReceiptTimeoutMs: timeout, turnTimeoutMs: 3000 } })
+    deadlines: { promptReceiptTimeoutMs: timeout, turnTimeoutMs: 30000 } })
   await fx.readyNow()
   t.after(() => fx.childExit())
   const { createDeliveryWitness } = await load()
@@ -50,13 +50,16 @@ async function setup(t, timeout = 1000, change = null) {
 }
 
 test('late result plus error cannot bind an affirmative native message', async (t) => {
-  const fx = makeFx({ agentId, deadlines: { promptReceiptTimeoutMs: 35, turnTimeoutMs: 3000 } })
+  const fx = makeFx({ agentId, deadlines: { promptReceiptTimeoutMs: 10000, turnTimeoutMs: 30000 } })
   await fx.readyNow()
   t.after(() => fx.childExit())
-  const keepAlive = setTimeout(() => {}, 2500)
-  t.after(() => clearTimeout(keepAlive))
-  await assert.rejects(fx.proc.deliver('main', req.message, { callerCorrelation: key }), { status: 'outcome_unknown' })
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const rejected = assert.rejects(fx.proc.deliver('main', req.message, { callerCorrelation: key }),
+    { status: 'outcome_unknown' })
   const call = fx.writes.find(m => m.method === 'session/prompt')
+  assert.ok(call, 'the prompt must reach the wire before expiry')
+  t.mock.timers.tick(10001)
+  await rejected
   assert(fx.proc.latePromptTombstones.has(call.id))
   fx.emit({ id: call.id, error: { code: 'denied' }, result: { messageId: 'm-conflict' } })
   assert.equal(fx.store.resolveCallerCorrelation(key).snapshot.messageId, null)
@@ -143,16 +146,17 @@ test('malformed attached evidence prevents cold trust', async t => {
 for (const kind of ['immediate-error', 'late-error', 'late-success']) {
   test('bound receipt handling ' + kind, async t => {
     const late = kind.startsWith('late')
-    const f = await setup(t, late ? 35 : 1000)
-    const keepAlive = setTimeout(() => {}, 2500)
-    t.after(() => clearTimeout(keepAlive))
+    const f = await setup(t)
+    if (late) t.mock.timers.enable({ apis: ['setTimeout'] })
     f.bind(req, control)
     const wait = f.router.deliver(req, control)
     const rejected = assert.rejects(wait)
     const call = f.writes.find(m => m.method === 'session/prompt')
+    assert.ok(call, 'expiry before the first write is a different outcome')
     const handle = call.params.turnExecutionId
     assert.equal(f.snapshot().deliveryOriginDigest, digest(handle))
     if (late) {
+      t.mock.timers.tick(10001)
       await rejected
       assert(f.proc.latePromptTombstones.has(call.id))
     }
