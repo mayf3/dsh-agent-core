@@ -76,13 +76,13 @@ export function createRecoveryOperation({
         if (auto) await automatic.checkpoint(record, attempt, context)
         let gateEvidence = { ledger: 'pre_admission_resolution_failure', originalExecution: 'never_started', tools: 'never_dispatched' }
         const audit = () => auto ? automatic.audit(attempt, context, gateEvidence) : undefined
+        function hold(evidenceClass) {
+          return { outcome: 'RECOVERY_INAPPLICABLE', evidenceClass, nodeVisitId, attemptId: attempt.attemptId }
+        }
         async function refuse(refused) {
           if (auto) await automatic.retainRefusal(record, getAttempt(), context)
           await record.recoveryRefused(authorityRef, refused, audit())
           return { outcome: 'RECOVERY_REFUSED', refused, nodeVisitId, attemptId: attempt.attemptId }
-        }
-        function hold(evidenceClass) {
-          return { outcome: 'RECOVERY_INAPPLICABLE', evidenceClass, nodeVisitId, attemptId: attempt.attemptId }
         }
         async function dispatch() {
           // E4 — ledger-side shape + delivery-domain evidence.
