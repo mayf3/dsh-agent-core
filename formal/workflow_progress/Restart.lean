@@ -301,4 +301,43 @@ def oracle : String :=
   String.mk ((List.range 256).map fun i =>
     if admittedKey ⟨1, 2, 0⟩ (authenticated (sample i)) then '1' else '0')
 
+-- A replay segment is scoped to one exact attempt. An anchor is the
+-- eligible ended/stale verdict or a validated settlement sample at the
+-- dispatch version. A later read never grants a new attempt. On closure
+-- or identity change discard the entire prefix, including its anchor.
+inductive Observation
+  | eligible (a : Origin) (rev : Nat)
+  | recheck
+  | boundary
+  deriving DecidableEq
+
+def anchor (p : Option (Origin × Nat)) : Observation → Option (Origin × Nat)
+  | .eligible a rev => some (a, rev)
+  | .recheck => p
+  | .boundary => none
+
+theorem retains (p : Option (Origin × Nat)) (n : Nat) :
+    (List.replicate n Observation.recheck).foldl anchor p = p := by
+  induction n with
+  | zero => simp
+  | succ n h => simp [List.replicate_succ, anchor, h]
+
+theorem fromPrefix (p : Option (Origin × Nat)) (es : List Observation) (a : Origin) (r : Nat)
+    (ok : es.foldl anchor p = some (a,r)) : p = some (a,r) ∨ Observation.eligible a r ∈ es := by
+  induction es generalizing p with
+  | nil => simp_all
+  | cons e es ih =>
+    rw [List.foldl_cons] at ok
+    rcases ih _ ok with h|h
+    · cases e <;> simp_all [anchor]
+    · exact .inr (List.mem_cons_of_mem _ h)
+
+theorem boundaryClears (es : List Observation) (p q : Option (Origin × Nat)) :
+    (Observation.boundary :: es).foldl anchor p = (Observation.boundary :: es).foldl anchor q := by
+  simp [anchor]
+
+theorem eligibleSurvives (a : Origin) (r n : Nat) (p : Option (Origin × Nat)) :
+    (Observation.eligible a r :: List.replicate n Observation.recheck).foldl anchor p = some (a,r) := by
+  simp [retains, anchor]
+
 end WorkflowRestart

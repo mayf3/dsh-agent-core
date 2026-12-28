@@ -15,7 +15,7 @@ MODELS = {
     "Witness": ("Witness", "exactOrigin copiedOrigin replay bound wrongMessage".split()),
     "Restart": ("WorkflowRestart", """exactSlot missingKey positiveOnly cannotResend
         sufficientAndNecessary afterLoss settledRecovers nativeProof conservation idempotent
-        atMostOnce eventual noHeadBlock boundedSelection""".split()),
+        atMostOnce eventual noHeadBlock boundedSelection retains fromPrefix boundaryClears eligibleSurvives""".split()),
     "Receipts": ("WorkflowReceipts", """allRoutes retained versionConflict usable
         binds nonIssuing confirmIff retrySame laterPass noRedelivery malformed yieldTurn consistent withdrawn lostAfterAdmission sameOwner""".split()),
     "Lifecycle": ("WorkflowProgress", """noReplacement sibling acceptance_iff staleArtifact
@@ -98,6 +98,10 @@ MUTANTS = {
         ("if mark = some args then", "if mark.isSome then", "exactOrigin"),
     ],
     "Restart": [
+        ("| .recheck => p", "| .recheck => none", "retains"),
+        ("| .boundary => none", "| .boundary => p", "boundaryClears"),
+        ("| .eligible a rev => some (a, rev)", "| .eligible a rev => some (a, rev+1)", "fromPrefix"),
+        ("| .eligible a rev => some (a, rev)", "| .eligible _ _ => none", "eligibleSurvives"),
         ("decide (a.slot = r.slot)", "true", "exactSlot"),
         ("r.event == r.version", "true", "exactSlot"),
         ("r.version == a.before + 1", "true", "exactSlot"),
