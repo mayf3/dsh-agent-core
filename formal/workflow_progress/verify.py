@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 LEAN = os.getenv("LEAN") or os.getenv("LEAN_BIN") or "lean"
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 MODELS = {
+    "Interval": ("ConfirmationInterval", "lockedNow stableBudget previousStops forward noCrossing resumedNext".split()),
     "Projection": ("Projection", "indistinguishable recoveredOrigins noBackfillLeft noBackfillRight preserveAdmission reservationAlone".split()),
     "Witness": ("Witness", "exactOrigin copiedOrigin replay bound wrongMessage".split()),
     "Restart": ("WorkflowRestart", """exactSlot missingKey positiveOnly cannotResend
@@ -75,6 +76,15 @@ def prove(file, src):
 # Mutate one implementation expression, leave the statement and proof
 # intact and demand that Lean reject *that exact proof*, not just the file.
 MUTANTS = {
+    "Interval": [
+        ("&& allowed origin.epoch locked", "&& allowed origin.epoch origin", "lockedNow"),
+        ("sameRevision && allowed", "true && allowed", "lockedNow"),
+        ("prior.all (allowed origin.epoch)", "true", "previousStops"),
+        *((g, "true", "lockedNow") for g in ("s.epoch == e", "s.running", "s.continues", "s.ready")),
+        *((g, "true", "stableBudget") for g in ("p.managed == q.managed", "p.cap == q.cap", "p.actor == q.actor")),
+        ("epoch := s.epoch + 1, running := false", "epoch := s.epoch, running := false", "noCrossing"),
+        ("epoch := s.epoch + 1, running := true", "epoch := s.epoch + 1, running := false", "resumedNext"),
+    ],
     "Projection": [
         ("decide (x.view.key = k)", "true", "recoveredOrigins"),
         ("decide (x.tag = some o)", "true", "noBackfillLeft"),
