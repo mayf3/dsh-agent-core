@@ -9,9 +9,9 @@
 import { buildExecutionInstruction } from './instruction.js'
 import { createRecoveryOperation } from './recovery/operation.js'
 import { quiescent, stableDispatch, mayEscalatePriorStale } from './recovery/continuation.js'
-import { originalDetail } from './recovery/original-evidence.js'
+import { originalDetail, provenanceFor } from './recovery/original-evidence.js'
 import { createReadbackOperations } from './recovery/readback.js'
-import { ordinaryObservation, outcomeCompatible } from './recovery/late-settlement.js'
+import { ordinaryObservation, fastContinuationAllowed } from './recovery/late-settlement.js'
 import { createExecutionCycle } from './recovery/execution-cycle.js'
 import { createPollLoop } from './recovery/poll-loop.js'
 import { createTurnEndObserver } from './recovery/turn-end.js'
@@ -89,16 +89,6 @@ export function createWorkflowExecutionEngine({
     throw new TypeError(`workflow-execution: config.retryDelayMs must be a positive integer (got ${JSON.stringify(config.retryDelayMs)})`)
   }
 
-  function provenanceFor(attempt) {
-    // Trusted runtime-owned provenance, never model input.
-    return Object.freeze({
-      kind: 'workflow_execution',
-      workflowInstanceId: attempt.workflowInstanceId,
-      nodeVisitId: attempt.nodeVisitId,
-      attemptId: attempt.attemptId,
-    })
-  }
-
   const readbacks = createReadbackOperations({
     ledger, readInstanceDetail, resolvePrincipalToAgent, clock, config, log, recordVerdict,
     queryTurnReconciliation: attempt => ownerResumeOps.queryTurnReconciliation(attempt),
@@ -113,7 +103,7 @@ export function createWorkflowExecutionEngine({
     escalate: createAttemptLimitEscalation({ ledger, escalateAttemptLimit: escalateAttemptLimitDep, log, window }),
   })
   const { escalateAttemptLimit } = cycle
-  const { maybeEscalateAtLimit, settleStale, reconcileTerminalCandidate } =
+  const { debt, maybeEscalateAtLimit, settleStale, reconcileTerminalCandidate } =
     createTerminalAttemptOperations({ ledger, escalateAttemptLimit })
 
   /**
@@ -121,7 +111,10 @@ export function createWorkflowExecutionEngine({
    * precedes Router invocation and post-invocation failures remain terminal.
    * CTR-SRE-004: unproven quiescence defers before mint, preserving eligibility.
    */
-  async function admitDueIntent(rawIntent, recordAttemptResult = () => {}, settledThisPass = false) {
+  async function admitDueIntent(rawIntent, recordAttemptResult = () => {}, settledThisPass = false, debtOnly) {
+    // A debt hint can only veto. The locked classification still checks
+    // current identity and limit; even a policy change cannot mint a plan.
+    const prepare = debtOnly === undefined ? cycle.collection : () => undefined
     const attemptResult = await ledger.beginAttemptIfAbsent({
       dispatchIntentId: rawIntent.dispatchIntentId,
       nodeVisitId: rawIntent.nodeVisitId,
@@ -185,7 +178,7 @@ export function createWorkflowExecutionEngine({
           reason: `engine_error:${error?.code ?? error?.name ?? 'Error'}:${String(error?.message ?? error).slice(0, 160)}`,
         }
       }
-    }, hasQuiescentTurn, cycle.collection, (attempt) => ownerResumeOps.canOwnerResume(attempt, ownerResumeOps.queryTurnReconciliation))
+    }, hasQuiescentTurn, prepare, (attempt) => ownerResumeOps.canOwnerResume(attempt, ownerResumeOps.queryTurnReconciliation))
     recordAttemptResult(attemptResult)
     if (!attemptResult.created) {
       if (attemptResult.cause === 'pre_plan_unavailable' || attemptResult.cause === 'owner_resume_proof_unavailable') {
@@ -199,7 +192,10 @@ export function createWorkflowExecutionEngine({
         // The cap is a refusal, not a stasis observation. Reconciliation
         // owns ended turns and newly confirmed stale settlements. A later
         // due pass can still use a previously committed stale observation.
-        if (!settledThisPass && mayEscalatePriorStale(attemptResult.attempt) && cycle.mayContinue(attemptResult.attempt)) {
+        if (!settledThisPass && mayEscalatePriorStale(attemptResult.attempt)
+          && (debtOnly === undefined || debtOnly === attemptResult.attempt.attemptId)
+          && cycle.mayContinue(attemptResult.attempt)
+          && fastContinuationAllowed(attemptResult.attempt, ownerResumeOps.queryTurnReconciliation)) {
           const recorded = await escalateAttemptLimit({ attempt: attemptResult.attempt, reason: 'ATTEMPTS_EXHAUSTED' })
           if (recorded?.action === 'stale_observation') return { nodeVisitId: rawIntent.nodeVisitId, ...recorded }
         }
@@ -219,7 +215,7 @@ export function createWorkflowExecutionEngine({
 
   function hasQuiescentTurn(attempt) {
     const fact = ownerResumeOps.queryTurnReconciliation(attempt)
-    return quiescent(fact) && (attempt.judgment !== 'run_ended_no_submission' || outcomeCompatible(attempt, fact))
+    return quiescent(fact) && fastContinuationAllowed(attempt, () => fact)
   }
 
   /** ONE authoritative settle probe: the instance detail read AS THE TARGET
@@ -383,6 +379,7 @@ export function createWorkflowExecutionEngine({
           retainStaleObservation(summary, await readbacks.schedule(attempt, 'version', reason))
           continue
         }
+        if (!fastContinuationAllowed(attempt, ownerResumeOps.queryTurnReconciliation)) continue
         retainStaleObservation(summary, await reconcileTerminalCandidate(attempt, stale, summary.staleReentry))
       } catch (error) {
         log.error?.(`workflow-execution: stale re-entry check error for ${attempt.nodeVisitId}: ${error?.message ?? error}`)
@@ -456,7 +453,7 @@ export function createWorkflowExecutionEngine({
     startup: reconcileOnce,
     sweep: isStopped => runAdmissionSweep({
       reconcileOnce, control, admissionBudget, isStopped, fetchDuePage,
-      pageLimit: DUE_PAGE_LIMIT, prepareAdmission: cycle.readiness(prepareAdmission), resolvePrincipalToAgent, admitDueIntent, log,
+      pageLimit: DUE_PAGE_LIMIT, prepareAdmission: cycle.readiness(prepareAdmission, debt.inspect), resolvePrincipalToAgent, admitDueIntent, log,
     }),
     defaultIntervalMs: DEFAULT_POLL_INTERVAL_MS,
     log,

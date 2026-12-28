@@ -62,7 +62,7 @@ export function createExecutionCycle({ observe, custody, escalate, prepare, chec
     reconcile, collection, ready, mayContinue,
     // Keep keyset and fairness accounting. A known local hold suppresses
     // per-item dependency work, never a scan of the next due row.
-    readiness: check => observe === undefined && checkModel === undefined ? check : async request => {
+    readiness: (check, inspect) => observe === undefined && checkModel === undefined ? check : async request => {
       if (observe && observe.inspect(structuredClone(request.intent)) !== true) {
         return { ready: false, reason: 'retained_operation' }
       }
@@ -74,7 +74,12 @@ export function createExecutionCycle({ observe, custody, escalate, prepare, chec
         if (current?.ok !== true) return { ready: false, reason: 'principal_resolution_unavailable' }
         agentId = current.agentId
       }
-      return model(request.intent, agentId)
+      const resultModel = model(request.intent, agentId)
+      if (resultModel.ready) return resultModel
+      // An unavailable model cannot authorize a new plan. Only the original
+      // locked classifier may confirm a prior capped attempt for handoff.
+      const debtOnly = inspect?.(request.intent)
+      return debtOnly === undefined ? resultModel : { ready: true, debtOnly }
     },
     escalateAttemptLimit: custody === undefined ? escalate : request => custody.begin(request),
   })

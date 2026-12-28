@@ -66,6 +66,19 @@ export function outcomeCompatible(attempt, fact) {
   return fact?.state !== 'settled' || positiveSettlement(attempt, fact)
 }
 
+// The prior writer could record no submission for an exit without an
+// outcome. stale_superseded replaces that label, but replay preserves
+// the presence of reconciledAtMs, even at time zero. A direct ACTIVE
+// stale settlement has no such event and retains its separate SRE gate.
+// This additional veto never replaces quiescence or grants admission.
+export function fastContinuationAllowed(attempt, query) {
+  const reviewed = attempt.judgment === 'run_ended_no_submission'
+    || (attempt.judgment === 'stale_no_progress' && Object.hasOwn(attempt, 'reconciledAtMs'))
+  if (!reviewed) return true
+  try { return positiveSettlement(attempt, query(attempt)) }
+  catch { return false }
+}
+
 // Snapshot before the Workflow read and compare it again only for the
 // judgment that could grant a retry. A moved visit wins independently.
 export function ordinaryObservation(attempt, query, fact = query(attempt)) {

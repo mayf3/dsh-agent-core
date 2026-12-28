@@ -24,6 +24,12 @@ function sameId(left, right) {
   return typeof left === 'string' && typeof right === 'string' && left.toLowerCase() === right.toLowerCase()
 }
 
+// Workflow provenance belongs to the durable request and is never
+// constructed from model output or from a new due-page item.
+export function provenanceFor({ workflowInstanceId, nodeVisitId, attemptId }) {
+  return Object.freeze({ kind: 'workflow_execution', workflowInstanceId, nodeVisitId, attemptId })
+}
+
 export function originalDetail(body, identity) {
   const d = body?.detail
   if (!sameId(d?.instance?.workflow_instance_id, identity.workflowInstanceId)) return false
