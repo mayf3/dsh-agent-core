@@ -11,6 +11,8 @@ HERE = Path(__file__).resolve().parent
 LEAN = os.getenv("LEAN") or os.getenv("LEAN_BIN") or "lean"
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 MODELS = {
+    "Projection": ("Projection", "indistinguishable recoveredOrigins noBackfillLeft noBackfillRight preserveAdmission reservationAlone".split()),
+    "Witness": ("Witness", "exactOrigin copiedOrigin replay bound wrongMessage".split()),
     "Restart": ("WorkflowRestart", """exactSlot missingKey positiveOnly cannotResend
         sufficientAndNecessary afterLoss settledRecovers nativeProof conservation idempotent
         atMostOnce eventual noHeadBlock boundedSelection""".split()),
@@ -73,6 +75,28 @@ def prove(file, src):
 # Mutate one implementation expression, leave the statement and proof
 # intact and demand that Lean reject *that exact proof*, not just the file.
 MUTANTS = {
+    "Projection": [
+        ("decide (x.view.key = k)", "true", "recoveredOrigins"),
+        ("decide (x.tag = some o)", "true", "noBackfillLeft"),
+        ("positive k o a &&", "true &&", "reservationAlone"),
+        ("&& positive k o b", "&& true", "noBackfillRight"),
+        ("decide (a.view = b.view)", "true", "recoveredOrigins"),
+        ("!x.view.conflict", "true", "recoveredOrigins"),
+        ("((x.view.receipt.getD 0) != 0)", "true", "reservationAlone"),
+        ("(x.view.state == 1 || x.view.state == 2)", "true", "recoveredOrigins"),
+        ("x.view.state == 1", "false", "preserveAdmission"),
+        ("x.view.state == 2", "false", "preserveAdmission"),
+    ],
+    "Witness": [
+        ("then (some ⟨opts,call.body⟩,none)", "then (some ⟨opts+1,call.body⟩,none)", "bound"),
+        ("some ⟨opts,call.body⟩,none", "some ⟨opts,call.body⟩,book", "replay"),
+        ("s.request turn s.message s.sidecar", "s.request turn 0 s.sidecar", "wrongMessage"),
+        ("mark = some args then", "True then", "exactOrigin"),
+        ("mark = some args then ⟨args.body,some (tag args.body turn)⟩", "mark = some args then ⟨args.body,some (tag args.body (turn+1))⟩", "bound"),
+        ("if book = some call then", "if book.isSome then", "copiedOrigin"),
+        ("book = some call then", "book = some {call with requestRef := 11} then", "copiedOrigin"),
+        ("if mark = some args then", "if mark.isSome then", "exactOrigin"),
+    ],
     "Restart": [
         ("decide (a.slot = r.slot)", "true", "exactSlot"),
         ("r.event == r.version", "true", "exactSlot"),
