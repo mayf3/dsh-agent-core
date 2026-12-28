@@ -1,13 +1,12 @@
 import { sameAttemptIdentity } from '../attempt-identity.js'
-import { normalizeDueIntent, judgeDispatchVersionFromDetail } from '../judgment.js'
-import { detailMatchesActivation } from '../owner-assistance-resume-engine.js'
-import { currentLimit, mayNotify, observedReview, reviewDuty } from './review.js'
+import { normalizeDueIntent } from '../judgment.js'
+import { observedReview, reviewDuty } from './review.js'
 
 // WEC owns this pass. Neither the end observer nor a timer can call it.
 // A single moving keyset page bounds discovery even for an absent intent.
 // An already inspected revision is skipped until new evidence or restart.
 export function createReviewConsumer({
-  ledger, cycle, window, control, fetchDuePage, resolvePrincipalToAgent, readInstanceDetail,
+  ledger, cycle, window, control, fetchDuePage,
   enabled, pageLimit, budget, log,
 }) {
   const seen = new Map()
@@ -60,33 +59,10 @@ export function createReviewConsumer({
     return eligible.slice(0, budget)
   }
 
-  async function current(a, item, version) {
-    if (!cycle.mayContinue(a) || control.isPaused()) return
-    const policy = await ledger.attemptPolicy(a)
-    const target = await resolvePrincipalToAgent(a.ownerPrincipalId)
-    if (!currentLimit(a, policy, target)) return
-    const read = await readInstanceDetail({ agentId: target.agentId, workflowInstanceId: a.workflowInstanceId })
-    if (read?.ok !== true || !detailMatchesActivation(read.body, a)) return
-    const sample = judgeDispatchVersionFromDetail({ body: read.body })
-    if (!sample.ok || sample.version !== version) return
-    // Only local checks under the ledger lock. Release it before the
-    // network call. Revalidate the exact observation on receipt as well.
-    return ledger.inspectFresh((rows, tail) => tail?.tailIncomplete === false
-      && mayNotify(a, {
-        consumer: 'ordinary', policy, target, active: a.nodeVisitId === item.nodeVisitId.toLowerCase()
-          && sameAttemptIdentity(a, item),
-        unlocked: cycle.mayContinue(a) && !control.isPaused() && window.ready(a.attemptId),
-        latest: rows.find(row => row.nodeVisitId === a.nodeVisitId),
-      }))
-  }
-
   async function check(a, item) {
-    if (await current(a, item, a.workflowStateVersionAtDispatch) && !control.isPaused() && cycle.mayContinue(a)) {
-      return cycle.escalateAttemptLimit({
-        attempt: a, reason: 'ATTEMPTS_EXHAUSTED',
-        review: version => current(a, item, version),
-      })
-    }
+    return cycle.escalateAttemptLimit({
+      attempt: a, reason: 'ATTEMPTS_EXHAUSTED', review: item,
+    })
   }
 
   return async function service(candidates, summary) {

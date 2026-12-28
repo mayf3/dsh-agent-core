@@ -97,7 +97,7 @@ export function createPollLoop({ sweep, startup, defaultIntervalMs, log, turnEnd
     // join startup rather than overlapping a second reconciliation.
     if (catchup && !active) {
       starting = Promise.resolve().then(() => {
-        if (!closed()) return startup()
+        if (!closed()) return startup({ periodic })
       }).catch(error => {
         log.error?.(`workflow-execution: startup reconcile failed: ${error?.message ?? error}`)
       }).finally(() => {

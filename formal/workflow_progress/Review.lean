@@ -354,3 +354,26 @@ theorem validSources (k : Source) (n : Nat) (h : n > 0) :
   simp [canRecord,canWake,canOpen,wakeable,h]
 
 end WorkflowReview
+
+namespace WorkflowReview
+
+inductive Trigger | ordinary | boot (periodic : Bool) | timer | observer
+  deriving Repr, DecidableEq
+
+-- Startup still reconciles. An event-only startup must not discover
+-- work for this offer before a kick. Explicit WEC passes are separate.
+def discovers (t : Trigger) (delegated : Bool) : Bool :=
+  !delegated && match t with
+    | .ordinary => true
+    | .boot periodic => periodic
+    | .timer | .observer => false
+
+theorem triggerAuthority (t : Trigger) (delegated : Bool) (h : discovers t delegated) :
+    delegated = false ∧ (t = .ordinary ∨ t = .boot true) := by
+  cases t <;> simp [discovers] at * <;> simp_all
+
+theorem kickRequired (d : Bool) :
+    discovers (.boot false) d = false ∧ discovers .ordinary d = !d := by
+  simp [discovers]
+
+end WorkflowReview

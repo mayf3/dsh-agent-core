@@ -18,7 +18,8 @@ MODELS = {
         unknownPreserved cutoff changed noAttemptChange lostConfirmation noDuplicate
         notificationCap clockIsInsufficient reachable restartKey durable afterLoss bodyConflict roomRequired
         proofOfAdmission admissionIsSeparate validResponse
-        authorized oldReceipt oldActivation resolvedDuringWake validSources""".split())
+        authorized oldReceipt oldActivation resolvedDuringWake validSources
+        triggerAuthority kickRequired""".split())
 }
 
 
@@ -99,6 +100,8 @@ MUTANTS = {
         ("s.exactCap && s.active", "s.active", "authorized"),
         ("s.final == s.receipt.returned", "true", "resolvedDuringWake"),
         ("s.receipt.original == s.version", "true", "oldReceipt"),
+        ("!delegated && match", "true && match", "triggerAuthority"),
+        ("| .boot periodic => periodic", "| .boot periodic => true", "kickRequired"),
         *((g, "true", "fenced") for g in ("e.current", "e.identity", "e.actor", "e.due", "e.unlocked", "e.sameRevision")),
     ]
 }
@@ -165,7 +168,7 @@ def main():
             vectors=4096, decisions=16, digest=hashlib.sha256(actual.encode()).hexdigest(),
             inputs={str(f): hashlib.sha256((root / f).read_bytes()).hexdigest()
                     for f in [driver, pkg / "src/recovery/review.js",
-                              pkg / "src/recovery/review-consumer.js", pkg / "src/engine.js",
+                              pkg / "src/recovery/review-consumer.js", pkg / "src/recovery/handoff.js", pkg / "src/engine.js",
                               pkg / "src/terminal-attempt-operations.js", pkg / "src/ledger-records.js",
                               Path("packages/broker/src/transport/command-key.js"),
                               Path("packages/broker/src/transport/http.js"),

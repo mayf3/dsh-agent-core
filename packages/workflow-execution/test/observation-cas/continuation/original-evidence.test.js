@@ -1,4 +1,5 @@
 // Direct product calls and native ledger replay. Only remote peers are synthetic.
+import { ownerCase } from '../../../test-support/owner-case.js'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ExecutionLedger } from '../../../src/ledger.js'
@@ -293,10 +294,14 @@ test('overlapping stale and run-ended scans spend one failed escalation per pass
   const a = await delivered(fx.writer)
   await runEnded(fx.writer, a)
   const sent = []
-  const runner = engine(fx, { escalateAttemptLimit: async p => {
-    sent.push(p.lastAttemptId)
-    return { ok: sent.length > 1, code: 'fixture_unavailable' }
-  } })
+  const svcCase = ownerCase(7)
+  const runner = engine(fx, {
+    readInstanceDetail: async () => detail(svcCase.version),
+    escalateAttemptLimit: async (p, authorize) => {
+      sent.push(p.lastAttemptId)
+      return sent.length > 1 ? svcCase.open(authorize) : { ok: false, code: 'fixture_unavailable' }
+    },
+  })
   await runner.engine.reconcileOnce()
   assert.deepEqual(sent, [a.attemptId])
   assert.equal((await fx.reader.snapshotFresh())[0].escalation, undefined)

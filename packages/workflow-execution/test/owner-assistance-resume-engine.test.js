@@ -1,3 +1,4 @@
+import { ownerCase } from '../test-support/owner-case.js'
 import { expectedIdentity } from '../test-support/observation-identity.js'
 /**
  * CTR-WEC1-008 engine acceptance: same-visit Assistance resume and crash fences.
@@ -203,17 +204,18 @@ test('attempt-cap policy assistance preserves the run-ended predecessor and admi
   let evidence
   const policyCaseId = '6d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e78'
   const escalations = []
+  const svcCase = ownerCase(1, policyCaseId)
   const fixture = makeDeps({
     now: () => nowMs,
     config: { retryDelayMs: 1, staleNoProgressThresholdMs: 1 },
     turnState: () => 'settled',
     detailBody: () => ({ ok: true, body: { visibility: 'full', detail: {
-      instance: { workflow_state_version: evidence?.workflowStateVersion ?? 1 }, current_node_visit_id: VISIT,
+      instance: { workflow_state_version: evidence?.workflowStateVersion ?? svcCase.version }, current_node_visit_id: VISIT,
     } } }),
     resumeEvidence: () => ({ ok: true, evidence }),
-    escalateAttemptLimit: async (payload) => {
+    escalateAttemptLimit: async (payload, authorize) => {
       escalations.push(payload)
-      return { ok: true, assistanceCaseId: policyCaseId }
+      return svcCase.open(authorize)
     },
   })
   try {

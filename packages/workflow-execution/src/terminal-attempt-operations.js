@@ -1,5 +1,5 @@
 import { DEFAULT_MAX_ATTEMPTS_PER_VISIT } from './ledger.js'
-import { attemptIdFor, sameAttemptIdentity } from './attempt-identity.js'
+import { attemptIdFor, sameAttemptIdentity, staleObservation } from './attempt-identity.js'
 import { attemptPolicyFor } from './recovery/admission-evidence.js'
 import { newReviewCase, reviewAdmission, reviewDuty } from './recovery/review.js'
 import { mayEscalatePriorStale } from './recovery/continuation.js'
@@ -107,7 +107,7 @@ export function createRefusalWindow({ clock, delayMs, maxDelayMs }) {
 }
 
 /** CTR-WEC1-005: external wake first, then bind its fact to the observed attempt. */
-export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log, window }) {
+export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log, window, current }) {
   const pending = new Set()
   return async ({ attempt, reason, review = false }) => {
     const id = attempt.attemptId
@@ -123,21 +123,33 @@ export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log
     try {
       pending.add(id)
       let receipt
+      const verify = version => current(attempt, version, review)
+      if (!await verify(attempt.workflowStateVersionAtDispatch)) return
       const beforeWake = async response => {
         if (receipt || !newReviewCase(attempt, response)) return false
         const observed = { ...response }
-        if (await review(observed.workflowStateVersion) !== true) return false
+        if (await verify(observed.workflowStateVersion) !== true) return false
         receipt = observed
         return true
       }
-      const result = review ? await escalateAttemptLimit(payload, beforeWake) : await escalateAttemptLimit(payload)
+      const result = await escalateAttemptLimit(payload, beforeWake)
       window?.observe(id, result)
-      if (!result?.ok || (review && !reviewAdmission(receipt, result))) {
-        log.warn?.(`workflow-execution: escalation call failed for ${attempt.nodeVisitId} (${result?.code ?? 'unknown'}) — retried on a later pass`)
-        return
+      if (!result?.ok || !reviewAdmission(receipt, result) || !await verify(receipt.workflowStateVersion)) {
+        // A successor may now own this visit. Report a lost CAS even
+        // when the version fence rejected an old service response first.
+        const stale = await ledger.inspectFresh(rows => {
+          const latest = rows.find(row => row.nodeVisitId === attempt.nodeVisitId)
+          if (latest) return staleObservation(latest, {
+            kind: 'escalation_requested', ...payload,
+            expectedAttemptId: attempt.attemptId, expectedGeneration: attempt.generation ?? 1,
+          })
+        })
+        if (!stale) log.warn?.(`workflow-execution: escalation unconfirmed for ${attempt.nodeVisitId} (${result?.code ?? 'unknown'})`)
+        return stale
       }
       const recorded = await ledger.recordEscalationRequested({
-        ...payload, ...(review ? { expectedReview: attempt } : {}), expectedAttemptId: attempt.attemptId, expectedGeneration: attempt.generation ?? 1,
+        ...payload, expectedReview: attempt,
+        expectedAttemptId: attempt.attemptId, expectedGeneration: attempt.generation ?? 1,
       })
       if (recorded.committed) {
         log.log?.(`workflow-execution: owner assistance opened for ${attempt.nodeVisitId} (${reason}; svc case ${result.assistanceCaseId ?? 'n/a'})`)

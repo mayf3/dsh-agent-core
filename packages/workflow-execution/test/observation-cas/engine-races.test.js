@@ -1,3 +1,4 @@
+import { ownerCase } from '../../test-support/owner-case.js'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -90,7 +91,14 @@ test('P0-A escalation receipt: old success cannot annotate a legal Owner-resumed
   let running
   try {
     const old = await runEnded(fx.writer, await delivered(fx.writer))
-    const observer = engine(fx, { escalateAttemptLimit: gate.call })
+    const svcCase = ownerCase(7)
+    const observer = engine(fx, {
+      readInstanceDetail: async () => detail(svcCase.version),
+      escalateAttemptLimit: async (p, authorize) => {
+        await gate.call(p)
+        return svcCase.open(authorize)
+      },
+    })
     running = observer.engine.reconcileOnce()
     await gate.arrived
     // Same accepted Owner-resume proof used by the existing acceptance suite;

@@ -164,3 +164,42 @@ test('overlapping sweeps and then a service-side lost response do not manufactur
   assert.equal(calls, 1)
   await noEffect(f, after.ledger)
 })
+
+test('an event-only restart can observe a debt but must wait for a kick to discover it', { timeout: 12000 }, async t => {
+  const f = await interrupted(t)
+  let read, started
+  const seen = new Promise(resolve => { read = resolve })
+  const ready = new Promise(resolve => { started = resolve })
+  let pages = 0
+  const { ledger, engine } = f.open({
+    readInstanceDetail: async () => { read(); return detail(f.notices.length ? 8 : 7) },
+    fetchDuePage: async () => { pages++; started(); return { ok: true, items: [intent()] } },
+  })
+  t.after(() => engine.stop())
+  engine.start({ periodic: false })
+  await seen
+  await engine.stop()
+  assert.equal(ledger.get(VISIT).readback.lastResult, 'still_current')
+  assert.equal(pages, 0)
+  assert.equal(f.notices.length, 0)
+  engine.start({ periodic: false, catchup: false })
+  assert.equal(engine.kick().kicked, true)
+  await ready
+  await engine.stop()
+  assert.equal(f.notices.length, 1)
+  assert.equal(ledger.get(VISIT).escalation.lastAttemptId, f.attempt.attemptId)
+  assert.deepEqual(f.deliveries, [])
+})
+
+test('a delegated issuer does not inherit new review authority', async t => {
+  const f = await interrupted(t)
+  let delegated = 0
+  const { engine, ledger } = f.open({
+    attemptCustody: { async reconcile() {}, async begin() { delegated++ } },
+  })
+  await engine.reconcileOnce()
+  assert.equal(delegated, 0)
+  assert.equal(f.notices.length, 0)
+  assert.equal(ledger.get(VISIT).readback.lastResult, 'still_current')
+  await noEffect(f, ledger)
+})

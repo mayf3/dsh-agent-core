@@ -1,6 +1,6 @@
 import { attemptIdFor, UUID_RE } from '../attempt-identity.js'
 import { isTarget } from './admission-evidence.js'
-import { stableDispatch } from './continuation.js'
+import { mayEscalatePriorStale, stableDispatch } from './continuation.js'
 
 // WEC1-004/005/008. An obligation to investigate is not a new permit.
 // In particular a consumed, one-shot case is not automatic retry credit.
@@ -38,8 +38,17 @@ export function observedReview(a) {
     && sample.version === a.workflowStateVersionAtDispatch
 }
 
-export function sameReview(current, previous) {
-  return observedReview(current) && observedReview(previous)
+export function handoffSource(a) {
+  if (!a || a.escalation !== undefined || !exact(a) || !stableDispatch(a)) return
+  if (observedReview(a)) return 'readDebt'
+  if (a.readback?.status === 'pending') return
+  if (a.phase === 'stale_superseded' && mayEscalatePriorStale(a)) return 'stale'
+  if (a.phase === 'reconciled' && reviewDuty(a) === 'verifyRetry') return 'ended'
+}
+
+export function sameHandoff(current, previous) {
+  const from = handoffSource(previous)
+  return from !== undefined && handoffSource(current) === from
     && current.attemptId === previous.attemptId && current.generation === previous.generation
     && current.workflowInstanceId === previous.workflowInstanceId && current.nodeVisitId === previous.nodeVisitId
     && current.dispatchIntentId === previous.dispatchIntentId && current.ownerPrincipalId === previous.ownerPrincipalId
@@ -47,12 +56,13 @@ export function sameReview(current, previous) {
     && current.delivered.sessionId === previous.delivered.sessionId
     && current.delivered.reconciliationHandle === previous.delivered.reconciliationHandle
     && current.workflowStateVersionAtDispatch === previous.workflowStateVersionAtDispatch
-    && current.readback.revision === previous.readback.revision
-    && current.readback.observedAtMs === previous.readback.observedAtMs
+    && current.readback?.revision === previous.readback?.revision
+    && current.readback?.observedAtMs === previous.readback?.observedAtMs
 }
 
 export function currentLimit(a, policy, target) {
-  return policy?.managed === false && policy.limit === a.generation
+  return typeof policy?.managed === 'boolean' && (!policy.managed || handoffSource(a) !== 'readDebt')
+    && policy.limit === a.generation
     && target?.ok === true && target.agentId === a.delivered.agentId
     && (policy.agentId === undefined || policy.agentId === target.agentId)
 }
@@ -60,7 +70,7 @@ export function currentLimit(a, policy, target) {
 // Called at the last local read fence. All evidence comes from the
 // consumer itself. No API accepts a verdict or policy from the Agent.
 export function mayNotify(a, { consumer, policy, target, active, unlocked, latest }) {
-  return consumer === 'ordinary' && sameReview(latest, a)
+  return consumer === 'ordinary' && handoffSource(a) === 'readDebt' && sameHandoff(latest, a)
     && currentLimit(a, policy, target) && active === true && unlocked === true
 }
 

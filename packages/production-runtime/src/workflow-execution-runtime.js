@@ -318,7 +318,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
         { agentId: pollerAgentId },
       )
       if (!res.ok) return { ok: false, code: res.error?.code ?? 'escalation_failed', detail: res.error?.detail }
-      if (beforeWake && await beforeWake(res.result) !== true) {
+      if (typeof beforeWake !== 'function' || await beforeWake(res.result) !== true) {
         return { ok: false, code: 'escalation_unconfirmed' }
       }
       const ownerWake = await wakeOwnerAssistance({
@@ -337,7 +337,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
         assistanceCaseId: res.result?.assistanceCaseId,
         ownerPrincipalId: res.result?.ownerPrincipalId,
         ownerAgentId: ownerWake.ownerAgentId,
-        ...(beforeWake && { requestId: ownerWake.requestId }),
+        requestId: ownerWake.requestId,
       }
     },
   })

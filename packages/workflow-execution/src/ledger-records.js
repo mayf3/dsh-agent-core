@@ -1,6 +1,6 @@
 import { UUID_RE, AGENT_ID_RE, ATTEMPT_ID_RE, validateObservationIdentity, staleObservation } from './attempt-identity.js'
 import { continuePlannedOwnerResume as continuePlannedOwnerResumeMutation } from './owner-assistance-resume-ledger.js'
-import { sameReview } from './recovery/review.js'
+import { sameHandoff } from './recovery/review.js'
 import { buildStaleSupersededEvent } from './ledger-events.js'
 import { normalizeProgressCheckpoint } from './progress.js'
 const ESCALATION_REQUESTED_KIND = 'escalation_requested'
@@ -157,7 +157,7 @@ export async function recordEscalationRequested(ledger, io, { nodeVisitId, expec
     }
     const stale = staleObservation(current, observation)
     if (stale) return stale
-    if (expectedReview !== undefined && (!sameReview(current, expectedReview)
+    if (expectedReview !== undefined && (!sameHandoff(current, expectedReview)
       || reason !== 'ATTEMPTS_EXHAUSTED' || lastAttemptId !== current.attemptId
       || attemptCount !== current.generation || dispatchIntentId !== current.dispatchIntentId)) {
       return { committed: false, action: 'stale_observation', cause: 'stale_observation',

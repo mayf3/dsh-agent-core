@@ -1,8 +1,9 @@
+import { ownerCase } from '../../../test-support/owner-case.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ExecutionLedger } from '../../../src/ledger.js'
 import {
-  AGENT, T0, advance, delivered, engine, fixture, identity, intent, snapshot, staleInput,
+  AGENT, T0, advance, delivered, detail, engine, fixture, identity, intent, snapshot, staleInput,
 } from '../fixture.js'
 
 // Real locked admission and replay. The only effect ports are inert counters.
@@ -16,6 +17,7 @@ async function rig(t, { prior = 'stale', limit = 3 } = {}) {
     nodeVisitId: a.nodeVisitId, ...identity(a), expectedPhase: a.phase,
     verdict: 'NEEDS_REVIEW', judgment: 'run_outcome_unknown', reason: 'no receipt',
   })
+  const svcCase = ownerCase(7)
   const requests = []
   const s = { fx, a, requests, accept: true, checks: 0 }
   s.mount = (options = {}) => {
@@ -24,9 +26,10 @@ async function rig(t, { prior = 'stale', limit = 3 } = {}) {
       ledger, fetchDuePage: async () => ({ ok: true, items: [intent()] }),
       checkModel: () => { s.checks++; return { ready: false, reason: 'model_dependency_unverified' } },
       getTurnReconciliation: () => ({ state: 'pending' }),
-      escalateAttemptLimit: async p => {
+      readInstanceDetail: async () => detail(svcCase.version),
+      escalateAttemptLimit: async (p, authorize) => {
         requests.push(p)
-        return s.accept ? { ok: true } : { ok: false, code: 'service_unavailable' }
+        return s.accept ? svcCase.open(authorize) : { ok: false, code: 'service_unavailable' }
       },
       ...options,
     })

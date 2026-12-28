@@ -49,3 +49,33 @@ The proof does not infer delivery from queue insertion, persistence of a
 remote service from a local log, or authority to recover an unknown effect.
 The read and service transaction are separate. Service-side freshness of
 the current visit remains a requirement.
+
+## Executable boundaries
+
+The default verifier additionally imports the product decision functions,
+opens a native three-generation ledger and compares 4,096 combinations
+plus 16 classifications with Lean. Its emitted hashes identify inputs,
+not behavior. The runtime tests check what produces and consumes those
+facts. The workflow requires the exact passing test count with no skips.
+
+* The regular WEC pass joins a persisted failed settlement check with a
+  current due item, current assignee, original delivery baseline and local
+  cap. Managed policy, delegation, stopped read-only observers and an
+  event-only boot confer no new discovery authority. There is one moving
+  keyset page per pass and a finite offer budget. A complete miss waits
+  for fresh evidence. Fairness assumes a valid advancing source and
+  recurring ordinary passes, not unbounded churn or a storm of restarts.
+* The native issuer also checks older ended and stale paths before an
+  exhaustion command, before waking the Owner and before sealing the
+  receipt in the original ledger. A successful open is at the next version.
+  An existing case, later resolution, wrong request ID, changed target or
+  concurrent ledger revision is insufficient. Lost replies never justify
+  a fourth business run. Svc's durable owner channel remains necessary
+  after its transaction commits without a local confirmation.
+* The service-level argument applies to fully identified commands from
+  one authenticated client under a stable binding. The wire test exercises
+  trusted derivation and the in-process composition tests exercise the real
+  runtime mount, transport and WAL against synthetic service replies.
+  A service receipt is evidence about history. Separate reads do not
+  create an atomic cross-service snapshot or prove a live Owner binding
+  across a concurrent reassignment.

@@ -11,6 +11,7 @@ import { createRecoveryOperation } from './recovery/operation.js'
 import { quiescent, stableDispatch, mayEscalatePriorStale } from './recovery/continuation.js'
 import { originalDetail, provenanceFor } from './recovery/original-evidence.js'
 import { createReviewConsumer } from './recovery/review-consumer.js'
+import { createHandoffFence } from './recovery/handoff.js'
 import { createReadbackOperations } from './recovery/readback.js'
 import { ordinaryObservation, fastContinuationAllowed } from './recovery/late-settlement.js'
 import { createExecutionCycle } from './recovery/execution-cycle.js'
@@ -101,11 +102,13 @@ export function createWorkflowExecutionEngine({
   })
   const cycle = createExecutionCycle({
     observe: executionObserver, custody: attemptCustody, prepare: ownerResumeOps.prepareAttemptPlan, checkModel,
-    escalate: createAttemptLimitEscalation({ ledger, escalateAttemptLimit: escalateAttemptLimitDep, log, window }),
+    escalate: createAttemptLimitEscalation({ ledger, escalateAttemptLimit: escalateAttemptLimitDep, log, window,
+      current: createHandoffFence({ ledger, window, control, resolvePrincipalToAgent, readInstanceDetail,
+        mayContinue: attempt => cycle.mayContinue(attempt) }) }),
   })
   const serviceReviews = createReviewConsumer({
-    ledger, cycle, control, window, fetchDuePage, resolvePrincipalToAgent, readInstanceDetail, log,
-    enabled: typeof escalateAttemptLimitDep === 'function' || attemptCustody !== undefined,
+    ledger, cycle, control, window, fetchDuePage, log,
+    enabled: typeof escalateAttemptLimitDep === 'function' && attemptCustody === undefined,
     pageLimit: DUE_PAGE_LIMIT, budget: readbacks.budget,
   })
   const { escalateAttemptLimit } = cycle
@@ -113,9 +116,7 @@ export function createWorkflowExecutionEngine({
     createTerminalAttemptOperations({ ledger, escalateAttemptLimit })
 
   /**
-   * CTR-WAE-012/013: resolution may block recoverably, but delivery_started
-   * precedes Router invocation and post-invocation failures remain terminal.
-   * CTR-SRE-004: unproven quiescence defers before mint, preserving eligibility.
+   * CTR-WAE-012/013 and SRE-004 keep the delivery and quiescence fences.
    */
   async function admitDueIntent(rawIntent, recordAttemptResult = () => {}, settledThisPass = false, debtOnly) {
     // A debt hint can only veto. The locked classification still checks
@@ -292,8 +293,7 @@ export function createWorkflowExecutionEngine({
     })
   }
 
-  /** Reconcile ACTIVE attempts; blocked recovery uses the shared safe gate. */
-  async function reconcileOnce() {
+  async function reconcileOnce({ periodic = true } = {}) {
     // WPB R2-A port：reconcile 前故障观察导出（B3 reconcileFailureObservation）。
     if (reconcileFailureObservation !== undefined) await reconcileFailureObservation(ledger)
     await cycle.reconcile()
@@ -431,7 +431,7 @@ export function createWorkflowExecutionEngine({
       summary.quarantinedErrors.push({ phase: 'readbacks.reconcile', message: error?.message ?? String(error) })
       log.error?.(`workflow-execution: quarantined readbacks.reconcile error (healthy sweep continues): ${error?.message ?? error}`)
     }
-    await serviceReviews(candidates, summary)
+    if (periodic) await serviceReviews(candidates, summary)
     try {
       summary.deliveryReconciliation = await inspectDeliveries(true)
     } catch (error) {
