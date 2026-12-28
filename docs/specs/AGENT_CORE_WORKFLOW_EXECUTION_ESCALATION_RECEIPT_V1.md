@@ -15,11 +15,16 @@ governed_by:
   - AGENT_CORE_WORKFLOW_PRE_ADMISSION_RECOVERY_V2
   - AGENT_CORE_EXACT_PRINCIPAL_AGENT_RESOLUTION_V2
   - AGENT_CORE_WORKFLOW_OWNER_OBLIGATION_WORKFLOWS_V2
+  - AGENT_CORE_WORKFLOW_OWNER_FOLLOWUP_V1
 external_authorities:
   - repository: mayf3/svc-workflow
     authority_id: SVC_WORKFLOW_EXECUTION_CONTROL_V3
     revision: a143f3ad6579faeac088062db326adee6ba0f2bb
     relation: interoperates_with
+  - repository: mayf3/svc-workflow
+    authority_id: SVC_WORKFLOW_OWNER_FOLLOWUP_V1
+    revision: a143f3ad6579faeac088062db326adee6ba0f2bb
+    relation: constrained_by
 supersedes: []
 superseded_by: null
 owners: [mayf3]
@@ -37,7 +42,7 @@ One internal native Broker read and its consumption by the existing ordinary rec
 
 ## 3. Authority and dependencies
 
-Product Architecture V1 and Decisions D-008/D-009 retain caller, session and scheduling boundaries. Execution Control V5 `CTR-WEC1-005` owns the original command, wake and confirmation. Pre-Admission Recovery V2 `CTR-EKRWAE-002` stays read-only. Owner obligations and Principal resolution remain independently authoritative. This NEW / BRIEF / CONTROLLED proposal requires independent review, authorized acceptance and merge into main before the Contracts can authorize implementation in that base. The matching Svc read requires separate acceptance of `SVC_WORKFLOW_EXECUTION_ESCALATION_RECEIPT_V1`. Bind both accepted revisions and verify wire compatibility before paired implementation. No deployment authority.
+Product Architecture V1 and Decisions D-008/D-009 retain caller, session and scheduling boundaries. Execution Control V5 `CTR-WEC1-005` owns the original command, wake and confirmation. Pre-Admission Recovery V2 `CTR-EKRWAE-002` stays read-only. Svc Owner Followup V1 `CTR-OF-001` restricts the inner command and cohort to current-Owner detail. Core Owner Followup V1 `CTR-OF-006` keeps its existing scope. Owner obligations and Principal resolution remain independently authoritative. This NEW / BRIEF / CONTROLLED proposal requires independent review, authorized acceptance and merge into main before the Contracts can authorize implementation in that base. The matching Svc read requires separate acceptance of `SVC_WORKFLOW_EXECUTION_ESCALATION_RECEIPT_V1`. Bind both accepted revisions and verify wire compatibility before paired implementation. No deployment authority.
 
 ## 4. Current State
 
@@ -71,11 +76,11 @@ HTTP 200 has exactly one member `evidence`. Its value is null or one closed obje
 
 ```text
 idempotencyKey workflowInstanceId nodeVisitId dispatchIntentId attemptCount lastAttemptId
-reason assistanceCaseId ownerPrincipalId requestCommandId requestedByPrincipalId
+reason assistanceCaseId ownerPrincipalId requestedByPrincipalId
 workflowStateVersion eventSequence
 ```
 
-The original request actor is `requestedByPrincipalId`. The inner assistance request UUID is `requestCommandId`. The issuance Owner is `ownerPrincipalId`. The two numeric coordinates describe the single opening event, with `eventSequence = workflowStateVersion`. No additional, repeated, missing or nullable members. No other response confers evidence. Responses MUST be non-cacheable (`Cache-Control: no-store` on 200).
+The original request actor is `requestedByPrincipalId`. Under `SVC_WORKFLOW_OWNER_FOLLOWUP_V1#CTR-OF-001`, this twelve-field projection MUST omit both `requestCommandId` and `decisionCohort` for every caller. Only separately authorized current-Owner case detail can attest them. The issuance Owner is `ownerPrincipalId`. The two numeric coordinates describe the single opening event, with `eventSequence = workflowStateVersion`. No additional, repeated, missing or nullable members. No other response confers evidence. Responses MUST be non-cacheable (`Cache-Control: no-store` on 200).
 
 ### CTR-CWER-002 — Discovery and failure
 
@@ -85,7 +90,7 @@ Recovery MUST use a finite positive per-pass budget, fair selection and bounded 
 
 ### CTR-CWER-003 — Confirm an existing admission only
 
-Core MUST verify every returned coordinate including key, reason, count, last attempt and both version numbers. Resolve the original Owner Principal to the exact enabled Agent using existing authority. Require that same binding throughout. Three fresh `workflow_assistance_read.detail` reads as that Owner MUST each attest the original case, requestCommandId, requestedByPrincipalId, stable Owner-only cohort, current Visit and opening version, exact execution-policy payload and no closure, gap or contradictory binding. Check first before reversing the requester to the poller, again after that resolution and a fresh original-assignee Visit check just before Router lookup, and again after admission proof and a fresh Visit check before local confirmation. Reject missing proof or authority change at its boundary. These observations cannot make remote admission and local confirmation atomic.
+Core MUST verify every returned coordinate including key, reason, count, last attempt and both version numbers. Resolve the original Owner Principal to the exact enabled Agent using existing authority. Require that same binding throughout. Three fresh `workflow_assistance_read.detail` reads as that Owner MUST each attest the same original case, `requestedByPrincipalId`, current Visit and opening version, exact execution-policy payload and no closure, gap or contradictory binding. Only the first authorized Owner detail for that case establishes the nonempty canonical UUID `requestCommandId` and explicit `decisionCohort` (`MANAGED`, `LEGACY` or `UNKNOWN`). Require both fields on all three reads with identical values. Never infer either value. Reject either field on the outer receipt. Check first before reversing the requester to the poller, again after that resolution and a fresh original-assignee Visit check just before Router lookup, and again after admission proof and a fresh Visit check before local confirmation. Reject missing proof or authority change at its boundary. These observations cannot make remote admission and local confirmation atomic.
 
 Cold recovery MUST only inspect Router correlation for the original `inter_agent` wake `wfassist-<assistanceCaseId>` to that target and session. Only affirmative Router admission evidence qualifies. The exact caller correlation and the record for its handle MUST agree on the stable request, handle and turn identity, target, session, generation and pending or settled state. Require the durable native acceptance receipt for that prompt, including a nonempty returned message ID. A reserved handle, a prompt ID allocated before write, an attempted write, or the state label alone proves no admission. Missing, evicted, `never_existed`, reserved-only, ambiguous, unadmitted or contradictory evidence MUST defer. Explicit negative evidence such as `not_admitted`, rejected admission or incompatible outcome, snapshot or settlement fields MUST veto confirmation even with a matching handle and message ID. Cold recovery MUST NEVER send an Owner wake. Svc retains its existing durable delivery role. The original same-process issuer retains all V5 duties. Append `escalation_requested` at most once after proven admission and a fresh same-attempt, same-generation revision check under lock. Existing confirmations survive repeated restart. No read or wake constitutes resolution, resume, submission or business completion.
 
@@ -103,7 +108,7 @@ Cold recovery MUST only inspect Router correlation for the original `inter_agent
 ### ACC-CWER-002 — Counterexamples
 
 - Contracts: `CTR-CWER-001`, `CTR-CWER-002`, `CTR-CWER-003`
-- Method: independently vary key, actor, body, cohort, target, case, Visit and revision. Revoke Owner during lookup and after admission. Exercise null, old service, malformed reply, unknown and absent correlation, reservation without acceptance, explicit non-admission, conflicting snapshots under one handle, under-cap, paused, delegated and readback-only paths. Include a failing sibling.
+- Method: independently vary key, actor, body, cohort, target, case, Visit and revision. Inject either Owner-only field on the outer receipt and omit or change either field on each subsequent detail. Revoke Owner during lookup and after admission. Exercise null, old service, malformed reply, unknown and absent correlation, reservation without acceptance, explicit non-admission, conflicting snapshots under one handle, under-cap, paused, delegated and readback-only paths. Include a failing sibling.
 - Environment: isolated production entry points with controlled replies, clock and durable state.
 - Required evidence: exact heads, fault order, bounded selection and delays, effect counts and WAL comparisons.
 - Expected result: no recovery beyond a failed boundary. Retained uncertainty cannot authorize redelivery. A continuously eligible healthy sibling receives its turn.
