@@ -13,6 +13,11 @@ const exhausted = {
   ],
 }
 
+// A native receipt read addresses the exact same authenticated slot as creation.
+export function exhaustionKey(credential, args) {
+  return createDerivedIdempotencyKey(exhausted, credential, args)
+}
+
 export function commandKey(manifestId, operation, http, credential, args, clock, rand) {
   const spec = http.idempotencyKey
   if (spec === undefined || spec === false) return undefined
@@ -25,7 +30,7 @@ export function commandKey(manifestId, operation, http, credential, args, clock,
       || args.attemptCount < 1 || !credential.clientId.trim()) {
       throw new TransportBindingError('incomplete exhaustion identity')
     }
-    return createDerivedIdempotencyKey(exhausted, credential, args)
+    return exhaustionKey(credential, args)
   }
   // Legacy bodies omit optional evidence. Preserve their existing binding.
   return createIdempotencyKey(manifestId, clock, rand)

@@ -16,6 +16,7 @@
  * and start() logs the honest disabled line — it never fakes liveness.
  */
 
+import { createReceiptRecovery } from '../../workflow-execution/src/recovery/restart/confirmation.js'
 import { bindCaseConfirmation } from '../../workflow-execution/src/recovery/case-confirmation.js'
 import { createWorkflowRunDelivery } from './workflow/run-delivery.js'
 import { createWorkflowModelCheck } from './identity/model-routing/shared-availability.js'
@@ -24,7 +25,7 @@ import { AdmissionPauseControl, createDependencyBackoff, ExecutionLedger, create
 import { resolveCredentialMetadata } from '../../broker/src/credential-store.js'
 import { normalizeDueIntent } from '../../workflow-execution/src/judgment.js'
 import { wakeDomainOwnerAssistanceReview } from './workflow/owner-assistance-review-wake.js'
-import { resolveOwnerFollowupTrustedConfig, wakeDomainOwnerAssistanceInitial } from './workflow/owner-assistance-followup.js'
+import { initialWakeDigest, resolveOwnerFollowupTrustedConfig, wakeDomainOwnerAssistanceInitial } from './workflow/owner-assistance-followup.js'
 import { createOwnerFollowupConsumer } from './workflow/owner-followup-consumer.js'
 import { createOwnerFollowupAcceptance } from './workflow/owner-assistance-followup-acceptance.js'
 
@@ -55,7 +56,7 @@ export async function wakeDomainOwnerAssistance(payload) {
 }
 
 // recoveryObserver：B3 recovery-failure-observer 实例（prepare/reconcile）。
-export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config = {}, resolveRouteChain, recoveryObserver }) {
+export function mountWorkflowExecutionRuntime({ bindDeliveryWitness, ctx, layout, router, log, config = {}, resolveRouteChain, recoveryObserver }) {
   if (ctx === undefined || layout === undefined || router === undefined || log === undefined) {
     throw new TypeError('workflow-execution-runtime: ctx, layout, router and log are required')
   }
@@ -169,7 +170,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
     // WPB R2-A 偏差声明①（对齐 B3）：wake 以 legacy poller 身份投递；system-only 象限关闭。
     if (!legacyEnabled) return { ok: false, code: 'poller_unconfigured' }
     return wakeDomainOwnerAssistance({
-      router,
+      bindDeliveryWitness, router,
       principalAccess,
       pollerAgentId,
       workflowInstanceId: payload.workflowInstanceId,
@@ -202,7 +203,18 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
     if (!port) throw new TypeError('workflow-execution-runtime: recovery port unavailable')
     return port
   }
+  const caseAccess = {
+    poller: pollerAgentId,
+    read: (agentId, assistanceCaseId) => gateway.execute({
+      capabilityId: 'workflow_assistance_read', operation: 'detail', args: { assistanceCaseId },
+    }, { agentId }),
+    resolve: principalId => principalAccess.handlers.agent_resolve_principal.resolve(
+      { principalId }, { callerAgentId: pollerAgentId }),
+  }
   const engine = createWorkflowExecutionEngine({
+    recoverEscalation: enabled && legacyEnabled && !eventOnlyHr ? createReceiptRecovery({
+      ...caseAccess, lookup: ctx.get('workflowExecutionReceiptAccess'), router, initialWakeDigest,
+    }) : undefined,
     ledger,
     checkModel: resolveRouteChain === undefined ? undefined : createWorkflowModelCheck({ layout, resolveRouteChain, log }),
     executionObserver: bindRecovery(config.createExecutionObserver),
@@ -323,7 +335,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
       const receipt = Object.freeze({ ...res.result })
       const notify = async checked => {
         const ownerWake = await wakeDomainOwnerAssistanceInitial({
-          router, principalAccess, pollerAgentId,
+          bindDeliveryWitness, router, principalAccess, pollerAgentId,
           workflowInstanceId: payload.workflowInstanceId,
           nodeVisitId: payload.nodeVisitId,
           assistanceCaseId: receipt.assistanceCaseId,
@@ -338,12 +350,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
         }
       }
       const confirmation = bindCaseConfirmation({
-        payload, receipt, notify, poller: pollerAgentId,
-        read: (agentId, assistanceCaseId) => gateway.execute({
-          capabilityId: 'workflow_assistance_read', operation: 'detail', args: { assistanceCaseId },
-        }, { agentId }),
-        resolve: principalId => principalAccess.handlers.agent_resolve_principal.resolve(
-          { principalId }, { callerAgentId: pollerAgentId }),
+        ...caseAccess, payload, receipt, notify,
       })
       if (typeof beforeWake !== 'function' || typeof afterLookup !== 'function'
         || await beforeWake(receipt, confirmation) !== true) return { ok: false, code: 'escalation_unconfirmed' }

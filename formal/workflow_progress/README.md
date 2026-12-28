@@ -122,9 +122,36 @@ admission. A change observed during admission can prevent confirmation.
 It cannot retract a notification already admitted. All projections are
 point-in-time reads and do not create a distributed lock.
 
-The receipt schedule lives in one issuer. Recovery after losing that
-process or the service reply depends on the durable service outbox.
-An outbox admission alone does not repair a missing local escalation
-fact. The proofs do not claim that loss window is closed. The activation,
-Owner projection and Router decision are separate observations, subject
-to the existing concurrency assumptions.
+## Cold confirmation under CTR-CWER-001 through CTR-CWER-003
+
+A restart loses the live issuer's schedule. An ordinary enabled poll
+can recover one missing escalation fact from the original command's
+authorized receipt, the existing WAL, three fresh current Owner reads
+and a matching admission in both native Router indexes. Only the durable
+service outbox can supply a missed first delivery on this path. Neither
+a lookup miss nor a later version grants permission to send. A read-only
+timer has no confirmation role.
+
+- Restart.lean models conservation, exact admission, revision checks,
+  historical evidence across later reads, and fair bounded selection.
+  The progress claim assumes sufficiently many uninterrupted ordinary
+  polls, available reads and a continuously eligible item. Losing the
+  in-memory queue on every pass can postpone a sibling indefinitely.
+- Projection.lean and Witness.lean distinguish an admitted notification
+  from a reservation or another message with the same key. Records
+  without origin evidence cannot be upgraded. The verifier compares
+  256 native decision vectors using real pending and reopened settled
+  records with controlled inputs to both indexes.
+- Interval.lean pins observed policy and the local admission interval
+  through the append lock. A pause followed immediately by resume
+  invalidates the earlier interval. A subsequent pass starts afresh.
+  Old WALs do not store a historical managed flag. The proof concerns
+  observed samples, the original assignee and effective attempt count.
+
+These results depend on the service's committed and fresh observations.
+The activation, Owner view and Router record are separate reads. There
+is no remote atomicity claim. The confirmation cannot grant a resolution,
+new execution budget, delivery or business submission. The CI runtime
+group exercises the mounted consumers, durable ledger and native Router
+with a synthetic service transport and child. Separate deployment and
+live Agent evidence remain necessary.

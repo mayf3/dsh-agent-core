@@ -11,6 +11,8 @@
  * Both paths run the CLAUSE-PROC-BOUNDED rule 8 reconciliation-capacity
  * precheck BEFORE any spawn/write.
  */
+import { validateMessageOrigin } from './conversation/message-origin.js'
+import { mountDeliveryWitness } from './conversation/delivery-witness.js'
 import { createHash } from 'node:crypto'
 import { ingressBindingNamespace, feishuReplyOwed } from './channel-conversation.js'
 import { classifyFailureStage, isRecoveryFenceResult, isOutcomeUnknown, notifyOutcomeUnknown } from './process/ingress-failure.js'
@@ -37,7 +39,7 @@ import { createLateReplyDelivery } from './conversation/late-reply.js'
 export function createIngressDelivery({
   log, feishu, workspaceBootstrap, store, reconciliationStore,
   routeChain, resolveAgentRef, resolveAgentById, resolveChannelConversation, resolveEffectiveWorkspace,
-  registerAuthenticatedIngress,
+  registerAuthenticatedIngress, takeDeliveryWitness,
   resolveCallerWaitMs,
   // WPB R2-A port（B3）：未绑定/无凭据 ingress 失败的恢复观察信号（evidence-only）。
   reportRecoveryIngressFailure,
@@ -45,6 +47,7 @@ export function createIngressDelivery({
   admitDelivery,
 
 }) {
+  const startWitness = mountDeliveryWitness(reconciliationStore, takeDeliveryWitness)
   const deliveries = []
   function noteUnboundFailure(authenticatedFeishu) {
     if (!authenticatedFeishu) return
@@ -241,72 +244,6 @@ export function createIngressDelivery({
   const onAuthenticatedFeishuIngress = (ingress) => deliverIngress(ingress, true)
 
   /**
-   * AGENT_CORE_AGENT_SESSION_MESSAGING_V1 R4 — exact-allowlist validation of
-   * the optional trusted message-source sidecar. The sidecar is a
-   * control-plane argument (never model input): every field is allowlisted,
-   * the object is frozen (detach) before it travels, malformed metadata is
-   * rejected fail-loud, and unknown control fields never forward. Callers
-   * that omit the sidecar keep the historical `source:{kind:'user'}`.
-   *
-   * WORKFLOW_AGENT_EXECUTION_V1 adds exactly ONE second trusted shape — the
-   * runtime-owned workflow execution provenance produced by the workflow-
-   * execution engine (workflowInstanceId/nodeVisitId/attemptId are UUIDs /
-   * ledger-minted ids, never caller claims). Any other kind stays rejected.
-   */
-  function validateMessageOrigin(controlOpts) {
-    if (controlOpts === undefined || controlOpts === null) return undefined
-    if (typeof controlOpts !== 'object' || Array.isArray(controlOpts)) {
-      throw new TypeError('agent-router: deliver control options must be an object')
-    }
-    for (const key of Object.keys(controlOpts)) {
-      if (key !== 'messageOrigin') {
-        throw new TypeError(`agent-router: deliver control option "${key}" is not allowlisted`)
-      }
-    }
-    const origin = controlOpts.messageOrigin
-    if (origin === undefined) return undefined
-    if (origin === null || typeof origin !== 'object' || Array.isArray(origin)) {
-      throw new TypeError('agent-router: messageOrigin must be an object')
-    }
-    if (origin.kind === 'workflow_execution') {
-      const keys = Object.keys(origin)
-      if (keys.length !== 4
-        || !keys.includes('workflowInstanceId') || !keys.includes('nodeVisitId') || !keys.includes('attemptId')) {
-        throw new TypeError('agent-router: workflow_execution messageOrigin must be exactly { kind, workflowInstanceId, nodeVisitId, attemptId }')
-      }
-      for (const field of ['workflowInstanceId', 'nodeVisitId']) {
-        if (typeof origin[field] !== 'string' || !/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(origin[field])) {
-          throw new TypeError(`agent-router: messageOrigin.${field} must be a UUID string`)
-        }
-      }
-      if (typeof origin.attemptId !== 'string' || !/^wfeat-[0-9a-f]{24}$/.test(origin.attemptId)) {
-        throw new TypeError('agent-router: messageOrigin.attemptId must be a wfeat-* ledger attempt id')
-      }
-      return Object.freeze({
-        kind: 'workflow_execution',
-        workflowInstanceId: origin.workflowInstanceId,
-        nodeVisitId: origin.nodeVisitId,
-        attemptId: origin.attemptId,
-      })
-    }
-    const originKeys = Object.keys(origin)
-    if (originKeys.length !== 3
-      || !originKeys.includes('kind') || !originKeys.includes('sourceAgentId') || !originKeys.includes('correlation')) {
-      throw new TypeError('agent-router: messageOrigin must be exactly { kind, sourceAgentId, correlation }')
-    }
-    if (origin.kind !== 'inter_agent') {
-      throw new TypeError('agent-router: messageOrigin.kind must be "inter_agent" or "workflow_execution"')
-    }
-    if (typeof origin.sourceAgentId !== 'string' || !/^agt_[A-Za-z0-9_-]+$/.test(origin.sourceAgentId)) {
-      throw new TypeError('agent-router: messageOrigin.sourceAgentId must be an exact agt_* id')
-    }
-    if (typeof origin.correlation !== 'string' || origin.correlation === '') {
-      throw new TypeError('agent-router: messageOrigin.correlation must be a non-empty opaque string')
-    }
-    return Object.freeze({ kind: origin.kind, sourceAgentId: origin.sourceAgentId, correlation: origin.correlation })
-  }
-
-  /**
    * AGENT ROUTER DELIVERY V0 — the frozen admission interface:
    *
    *   deliver({ requestId, agentId, sessionMode: 'main'|'fresh', message })
@@ -353,6 +290,7 @@ export function createIngressDelivery({
     const message = req?.message
     // R4: trusted sidecar validated + frozen BEFORE any admission work.
     const messageOrigin = validateMessageOrigin(controlOpts)
+    const bindOptions = startWitness?.(req, controlOpts, messageOrigin)
     if (typeof requestId !== 'string' || requestId === '') {
       throw new TypeError('agent-router: deliver requestId must be a non-empty string')
     }
@@ -464,16 +402,14 @@ export function createIngressDelivery({
     // callerCorrelation: the Delivery V0 requestId becomes the exact
     // secondary index (occurrenceId/runId absent) so callers can restore the
     // reconciliationHandle after losing their in-memory reference (C-010).
-    const receipt = await routeChain.admitWithRouteChain(agent.id, {
-      sessionId,
-      message,
-      opts: {
-        cwd: workspacePath,
-        trafficPlane: 'managed_tx',
-        callerCorrelation: { requestId },
-        ...(messageOrigin === undefined ? {} : { messageOrigin }),
-      },
-    })
+    const opts = {
+      cwd: workspacePath,
+      trafficPlane: 'managed_tx',
+      callerCorrelation: { requestId },
+      ...(messageOrigin === undefined ? {} : { messageOrigin }),
+    }
+    bindOptions?.(opts)
+    const receipt = await routeChain.admitWithRouteChain(agent.id, { sessionId, message, opts })
     deliveries.push({
       requestId,
       agentId: agent.id,

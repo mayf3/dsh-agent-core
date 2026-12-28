@@ -12,6 +12,8 @@
  *     acceptance).
  */
 
+import { hasAdmission } from '../../../workflow-execution/src/recovery/restart/admission.js'
+import { deliveryOriginDigest } from '../../../agent-router/src/conversation/delivery-witness.js'
 import {
   canonicalUuid,
   isCanonicalUuid,
@@ -392,14 +394,8 @@ export function classifyOwnerAssistanceWakeReuse({ record, requestId, ownerAgent
  * resolved target Agent and Router-recorded pending/settled state.
  */
 export async function wakeDomainOwnerAssistanceInitial({
-  router,
-  principalAccess,
-  pollerAgentId,
-  workflowInstanceId,
-  nodeVisitId,
-  assistanceCaseId,
-  ownerPrincipalId,
-  reason,
+  bindDeliveryWitness, router, principalAccess, pollerAgentId,
+  workflowInstanceId, nodeVisitId, assistanceCaseId, ownerPrincipalId, reason,
 }, afterLookup) {
   if (typeof assistanceCaseId !== 'string' || assistanceCaseId === '') {
     return { ok: false, code: 'assistance_case_missing' }
@@ -427,29 +423,30 @@ export async function wakeDomainOwnerAssistanceInitial({
   const correlation = ownerAssistanceWakeCorrelation(canonicalCaseId)
   const inspect = () => {
     if (typeof router?.resolveCallerCorrelation !== 'function') {
-      return {
-        action: 'reject',
-        code: 'owner_wake_reconciliation_unavailable',
-        detail: 'router correlation readback is unavailable',
-      }
+      return { action: 'reject', code: 'owner_wake_reconciliation_unavailable',
+        detail: 'router correlation readback is unavailable' }
     }
     let record
     try {
       record = router.resolveCallerCorrelation({ requestId })
     } catch (error) {
-      return {
-        action: 'reject',
-        code: 'owner_wake_record_unverifiable',
-        detail: String(error?.message ?? error).slice(0, 200),
-      }
+      return { action: 'reject', code: 'owner_wake_record_unverifiable',
+        detail: String(error?.message ?? error).slice(0, 200) }
     }
-    return classifyOwnerAssistanceWakeReuse({ record, requestId, ownerAgentId, sessionMode: 'main' })
+    return { ...classifyOwnerAssistanceWakeReuse({ record, requestId, ownerAgentId }), record }
   }
-  const reject = (outcome) => ({
-    ok: false,
-    code: outcome.code,
-    detail: outcome.detail,
-  })
+  const reject = ({ code, detail }) => ({ ok: false, code, detail })
+  const exhausted = reason === 'ATTEMPTS_EXHAUSTED'
+  const unknown = { ok: false, code: 'owner_wake_outcome_unknown' }
+  async function reuse(record) {
+    // No second delivery. A reservation and a settled zero-byte refusal
+    // both pass the key/target classifier but neither proves receipt.
+    const expected = handle => initialWakeDigest({ handle, agentId: ownerAgentId, poller: pollerAgentId,
+      assistanceCaseId: canonicalCaseId, payload: { workflowInstanceId, nodeVisitId, reason } })
+    if (exhausted && !await hasAdmission({ resolveCallerCorrelation: () => record,
+      getTurnReconciliation: h => router.getTurnReconciliation(h) }, canonicalCaseId, ownerAgentId, expected)) return unknown
+    return { ok: true, ownerAgentId, requestId, reused: true }
+  }
 
   // No awaited work between this WEC sample and the synchronous
   // correlation decision or Router submission.
@@ -457,7 +454,7 @@ export async function wakeDomainOwnerAssistanceInitial({
     return { ok: false, code: 'escalation_unconfirmed' }
   }
   const before = inspect()
-  if (before.action === 'reuse') return { ok: true, ownerAgentId, requestId, reused: true }
+  if (before.action === 'reuse') return reuse(before.record)
   if (before.action === 'reject') return reject(before)
 
   const message = buildOwnerAssistanceInitialWakeMessage({
@@ -467,14 +464,18 @@ export async function wakeDomainOwnerAssistanceInitial({
     reason,
   })
   try {
-    const receipt = await router.deliver(
-      { requestId, agentId: ownerAgentId, sessionMode: 'main', message },
-      { messageOrigin: Object.freeze({ kind: 'inter_agent', sourceAgentId: pollerAgentId, correlation }) },
-    )
+    const request = Object.freeze({ requestId, agentId: ownerAgentId, sessionMode: 'main', message })
+    const control = Object.freeze({
+      messageOrigin: Object.freeze({ kind: 'inter_agent', sourceAgentId: pollerAgentId, correlation }),
+    })
+    bindDeliveryWitness?.(request, control)
+    const receipt = await router.deliver(request, control)
+    if (exhausted && (receipt?.accepted !== true || receipt.sessionId !== 'main'
+      || typeof receipt.messageId !== 'string' || !receipt.messageId.trim())) return unknown
     return { ok: true, ownerAgentId, requestId, sessionId: receipt?.sessionId }
   } catch (error) {
     const after = inspect()
-    if (after.action === 'reuse') return { ok: true, ownerAgentId, requestId, reused: true }
+    if (after.action === 'reuse') return reuse(after.record)
     if (after.action === 'reject') return reject(after)
     return {
       ok: false,
@@ -482,4 +483,13 @@ export async function wakeDomainOwnerAssistanceInitial({
       detail: String(error?.message ?? error).slice(0, 200),
     }
   }
+}
+
+export function initialWakeDigest({ handle, agentId, poller, assistanceCaseId, payload }) {
+  return deliveryOriginDigest({ handle, agentId, sessionId: 'main',
+    requestId: ownerAssistanceInitialWakeRequestId(assistanceCaseId),
+    messageOrigin: { kind: 'inter_agent', sourceAgentId: poller,
+      correlation: ownerAssistanceWakeCorrelation(assistanceCaseId) },
+    message: buildOwnerAssistanceInitialWakeMessage({ ...payload, assistanceCaseId }),
+  })
 }

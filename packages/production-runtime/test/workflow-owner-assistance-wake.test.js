@@ -102,7 +102,7 @@ test('owner assistance wake resolves exact principal and uses stable inter-agent
     resolveCallerCorrelation: () => ({ state: 'never_existed' }),
     deliver: async (req, control) => {
       deliveries.push({ req, control })
-      return { sessionId: 'main' }
+      return { accepted: true, sessionId: 'main', messageId: 'm-1' }
     },
   }
   const result = await wakeDomainOwnerAssistance({

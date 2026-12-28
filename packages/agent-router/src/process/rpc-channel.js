@@ -69,7 +69,8 @@ export const rpcChannelMethods = {
       const tombstone = this.latePromptTombstones.get(message.id)
       if (tombstone !== undefined) {
         this.latePromptTombstones.delete(message.id)
-        const messageId = nativeGoalResponseError(tombstone.execution, message) === null ? message.result?.messageId : undefined
+        const messageId = message.error === undefined && nativeGoalResponseError(tombstone.execution, message) === null
+          ? message.result?.messageId : undefined
         if (tombstone.execution !== undefined && messageId !== undefined) {
           tombstone.execution.receiptMessageId = messageId
           tombstone.execution.promptReceipt = 'accepted'

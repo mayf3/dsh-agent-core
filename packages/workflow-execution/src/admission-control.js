@@ -32,6 +32,12 @@ export class AdmissionPauseControl {
 
   status() { return { ...this.state } }
   isPaused() { return this.state.paused === true }
+  // Updated atomically on each published change. Even a pause/resume
+  // inside one clock tick must end the previous confirmation interval.
+  captureOpen() {
+    const state = this.state
+    return () => state === this.state && !this.isPaused()
+  }
   pause(reason = 'operator_pause') {
     if (typeof reason !== 'string' || reason === '') throw new TypeError('admission-control: pause reason is required')
     return this.#persist({ paused: true, reason, updatedAtMs: this.now() })

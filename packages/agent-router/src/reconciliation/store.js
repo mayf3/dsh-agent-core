@@ -32,6 +32,7 @@
  * onto this class's prototype below — one class, one state machine.
  */
 
+import { captureDeliveryOrigin } from '../conversation/delivery-witness.js'
 import { randomUUID } from 'node:crypto'
 
 import {
@@ -334,7 +335,7 @@ export class TurnReconciliationStore {
    * and any prompt bytes. Capacity is enforced fail-loud BEFORE reservation.
    * @returns {string} reconciliationHandle
    */
-  mintTurnExecution({ agentId, processGeneration, sessionId, callerCorrelation = null, ingressCorrelation = null, trafficPlane = null }) {
+  mintTurnExecution({ delivery, agentId, processGeneration, sessionId, callerCorrelation = null, ingressCorrelation = null, trafficPlane = null }) {
     if (typeof agentId !== 'string' || agentId === '') throw new TypeError('mintTurnExecution: agentId required')
     if (!Number.isSafeInteger(processGeneration) || processGeneration <= 0) throw new TypeError('mintTurnExecution: processGeneration must be a positive integer')
     const correlationKey = callerCorrelation === null ? null : this.callerCorrelationKey(callerCorrelation)
@@ -419,6 +420,7 @@ export class TurnReconciliationStore {
       reservedMandatoryBytes: MANDATORY_TRANSITION_HEADROOM_BYTES,
       bytes: 0,
     }
+    captureDeliveryOrigin(this, record, delivery)
     record.bytes = recordByteSize(record)
     if (record.bytes + REQUIRED_RECORD_EVIDENCE_HEADROOM_BYTES > RECONCILIATION_CAPS.MAX_RECONCILIATION_RECORD_BYTES) {
       throw new ReconciliationCapacityError(`reconciliation: reserved record for ${agentId} leaves insufficient terminal output/audit headroom`)
@@ -471,83 +473,6 @@ export class TurnReconciliationStore {
       throw new ReconciliationCapacityError('reconciliation: caller correlation key exceeds byte cap')
     }
     return key
-  }
-
-
-  // ------------------------------------------------------ record lifecycle
-
-  requireRecord(handle) {
-    const record = this.records.get(handle)
-    if (record === undefined) throw new Error(`reconciliation: unknown handle ${JSON.stringify(handle)}`)
-    return record
-  }
-
-  /** Pre-write authoritative visibility (C-010: record exists before prompt bytes). */
-  markAdmitted(handle, { eventWatermarkSeq, promptRequestId, deadlineAtWallMs }) {
-    const record = this.requireRecord(handle)
-    this.mutateRecord(record, (candidate) => {
-      candidate.admitted = true
-      candidate.eventWatermarkSeq = eventWatermarkSeq ?? null
-      candidate.promptRequestId = promptRequestId ?? null
-      candidate.deadlineAtWallMs = deadlineAtWallMs ?? null
-      candidate.hardDeadlineAt = deadlineAtWallMs ?? null
-    })
-  }
-
-  markPromptWriteAttempted(handle) {
-    const record = this.requireRecord(handle)
-    this.mutateRecord(record, candidate => { candidate.promptWriteAttempted = true })
-  }
-
-  markPromptReceipt(handle, { messageId }) {
-    const record = this.requireRecord(handle)
-    this.mutateRecord(record, candidate => { candidate.messageId = messageId ?? null })
-  }
-
-  markCancelRequested(handle) {
-    const record = this.requireRecord(handle)
-    if (record.cancelRequested) return
-    this.mutateRecord(record, (candidate) => {
-      candidate.cancelRequested = true
-      candidate.cancelRequestedAtWallMs = Date.now()
-    })
-  }
-
-  /**
-   * Incremental final-assistant-output capture (C-018 + BOUNDED rule 10):
-   * the caller (AgentProcess matcher) owns UTF-8-safe tail truncation and
-   * pushes the bounded tail here; the store is the authoritative copy.
-   */
-  updateFinalOutput(handle, output) {
-    const record = this.requireRecord(handle)
-    this.mutateRecord(record, (candidate) => {
-      candidate.finalAssistantOutput = output === null || output === undefined ? null : {
-        text: String(output.text ?? ''),
-        truncated: output.truncated === true,
-        originalBytes: output.originalBytes ?? Buffer.byteLength(String(output.text ?? ''), 'utf8'),
-      }
-      if (candidate.finalAssistantOutput?.text !== '') {
-        candidate.reservedMandatoryBytes = Math.min(candidate.reservedMandatoryBytes ?? 0, 2048)
-      }
-    })
-  }
-
-  /** Trim optional evidence before an authoritative mutation can exceed byte caps. */
-
-  appendAudit(record, entry) {
-    const bounded = {
-      kind: entry.kind,
-      evidenceType: entry.evidenceType ?? null,
-      observedAtWallMs: Date.now(),
-    }
-    this.mutateRecord(record, (candidate) => {
-      candidate.audit.push(bounded)
-      while (candidate.audit.length > RECONCILIATION_CAPS.MAX_RECONCILIATION_AUDIT_ENTRIES_PER_RECORD
-          || Buffer.byteLength(JSON.stringify(candidate.audit), 'utf8') > RECONCILIATION_CAPS.MAX_RECONCILIATION_AUDIT_BYTES_PER_RECORD) {
-        candidate.audit.shift()
-        candidate.auditDroppedCount = (candidate.auditDroppedCount ?? 0) + 1
-      }
-    })
   }
 
 }

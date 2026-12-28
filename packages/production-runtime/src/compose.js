@@ -40,6 +40,7 @@ import { join } from 'node:path'
 import { composeInquiryWindow, installOwnerInquiry } from './agent-session/owner-inquiry/runtime.js'
 import { apply as applyBootstrap } from '../../workspace-bootstrap/src/index.js'
 import { apply as applyDefinition } from '../../agent-definition/src/index.js'
+import { createDeliveryWitness } from '../../agent-router/src/conversation/delivery-witness.js'
 import { apply as applyRouter, RECOGNIZED_PROXY_ENV_KEYS } from '../../agent-router/src/index.js'
 import { mountBrokerGateway } from './broker-composition.js'
 import { prepareSchedulerRuntime } from './scheduler/composition-runtime.js'
@@ -295,7 +296,9 @@ export async function composeProductionRuntime(options = {}) {
     log,
   })
   const inquiryWindow = composeInquiryWindow(layout, opts.ownerInquiryHarness, log)
+  const witness = createDeliveryWitness()
   const router = applyRouter(ctx, {
+    takeDeliveryWitness: witness.take,
     ...(inquiryWindow ? { inquiryWindow } : {}),
     // WPB R2-A port（B3）：Router 侧未绑定 ingress 失败 → 恢复观察。
     reportRecoveryIngressFailure: recoveryObserver?.unboundIngressFailure,
@@ -391,6 +394,7 @@ export async function composeProductionRuntime(options = {}) {
 
   mountIdentityCapabilityRuntime({ ctx, definition, brokerCredentialsFile, brokerAuthServiceOrigin, workflowServiceOrigin })
   const workflowExecution = mountWorkflowCapabilityRuntime({
+    bindDeliveryWitness: witness.bind,
     ctx, layout, router, log, opts, resolveRouteChain, recoveryObserver, feishuDeliver: deliver,
   })
 

@@ -1,3 +1,4 @@
+import { projectSample } from './restart/origin.js'
 import { staleObservation, validateObservationIdentity } from '../attempt-identity.js'
 
 const ID_FIELDS = ['workflowInstanceId', 'nodeVisitId', 'dispatchIntentId', 'ownerPrincipalId']
@@ -52,6 +53,7 @@ function validateEvent(current, event) {
  * Never changes delivery/WAL, the original baseline, or any Router outcome. */
 export function applyReadbackEvent(current, event) {
   validateEvent(current, event)
+  const previous = current.readback
   current.readback = {
     category: event.category, consumer: 'workflow_execution_due_poller',
     status: event.result === 'closed' ? 'closed' : event.result === 'revalidated' ? 'revalidated' : 'pending',
@@ -62,6 +64,7 @@ export function applyReadbackEvent(current, event) {
     ...(event.observationBaseline === undefined ? {} : { observationBaseline: event.observationBaseline }),
     ...(event.result === 'revalidated' ? { consumer: 'existing_stale_reconciler' } : {}),
   }
+  projectSample(current, previous, event)
   if (event.result === 'closed') {
     current.readback.priorVerdict = { state: current.state, judgment: current.judgment, reason: current.reason }
     current.state = 'SETTLED'

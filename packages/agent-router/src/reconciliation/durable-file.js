@@ -138,6 +138,10 @@ function assertDurableRecord(raw) {
   // Older V3 records omitted this optional field. Present non-null data has
   // exactly the closed authenticated-ingress shape.
   validatedIngressCorrelation(raw.ingressCorrelation ?? null)
+  if (Object.hasOwn(raw, 'deliveryOriginDigest') && (typeof raw.deliveryOriginDigest !== 'string'
+      || !/^[a-f0-9]{64}$/.test(raw.deliveryOriginDigest))) {
+    throw new TypeError('durable delivery origin is invalid')
+  }
   if (typeof raw.reconciliationHandle !== 'string'
       || raw.turnExecutionId !== raw.reconciliationHandle
       || raw.handle !== raw.reconciliationHandle

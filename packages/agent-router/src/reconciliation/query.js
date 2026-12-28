@@ -71,6 +71,9 @@ export const queryMethods = {
     return {
       handle: record.handle,
       turnExecutionId: record.handle,
+      // Never project a binding that conflicts with its own write evidence.
+      ...(Object.hasOwn(record, 'deliveryOriginDigest') && record.admitted === true && record.promptWriteAttempted === true
+        ? { deliveryOriginDigest: record.deliveryOriginDigest } : {}),
       runtimeEpoch: record.runtimeEpoch,
       agentId: record.agentId,
       processGeneration: record.processGeneration,
