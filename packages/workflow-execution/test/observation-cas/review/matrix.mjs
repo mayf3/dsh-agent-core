@@ -1,3 +1,4 @@
+import { samples, routes } from './receipts.mjs'
 import assert from 'node:assert/strict'
 import { attemptIdFor } from '../../../src/attempt-identity.js'
 import { readbackIdentity } from '../../../src/recovery/readback-ledger.js'
@@ -47,7 +48,7 @@ try {
       }
     }
   }
-  console.log(JSON.stringify({ outcomes, decisions }))
+  console.log(JSON.stringify({ outcomes, decisions, samples: await samples(seed), routes: await routes(seed) }))
 } finally {
   cleanup?.()
 }

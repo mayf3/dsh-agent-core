@@ -64,7 +64,7 @@ jobs:
             packages/workflow-execution/test/observation-cas/review/*.test.js packages/broker/test/capabilities/workflow-execution/exhaustion-receipt.test.js \
             packages/workflow-execution/test/continuation.test.js packages/workflow-execution/test/owner-assistance-resume-engine.test.js \
             | tee "$receipts/runtime.tap"
-          grep -Fxq '# pass 78' "$receipts/runtime.tap"
+          grep -Fxq '# pass 172' "$receipts/runtime.tap"
           grep -Fxq '# skipped 0' "$receipts/runtime.tap"
       - name: Verify scheduler model and implementation binding
         run: python3 formal/scheduler/verify.py --lean lean --node node --out "$RUNNER_TEMP/formal-proof-evidence/scheduler"

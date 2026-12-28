@@ -146,4 +146,20 @@ theorem yieldTurn (s : Sample) (now delay sibling : Nat) (pos : 0 < delay) (due 
   unfold later
   split <;> simp <;> omega
 
+-- Executable slice. The projection supplies visibility, terminal and
+-- activation coordinates separately and challenges each with raw detail.
+def versionSamples : List (Option Nat) :=
+  [0, 1, 7, 9007199254740991, 9007199254740992].flatMap fun v =>
+    (List.range 256).map fun mask =>
+      let x : Sample := ⟨!mask.testBit 0, mask / 2 == 0, v⟩
+      (ack .autoRecovery 1 (some 7) x).baseline
+
+def routes : String :=
+  let r : Case := ⟨3, 1, 4, 8⟩
+  String.mk ((List.range 1024).map fun mask =>
+    let matchRequest := mask / 4 == 0
+    let e : Evidence := ⟨if matchRequest then some r else none, !mask.testBit 0,
+      !mask.testBit 1, none, false⟩
+    if action (.pending r) e == .notify r then '1' else '0')
+
 end WorkflowReceipts

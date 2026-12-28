@@ -156,12 +156,18 @@ def compare(expected, actual):
     require(isinstance(actual, dict) and actual == expected, "Lean and native decision vectors differ")
 
 
-def oracle(src):
+def oracle(src, receipts):
     out = compile_lean(src + "\n#eval WorkflowReview.outcomes\n#eval WorkflowReview.decisions\n")
     bits, duties = out.split("\n", 1)
     expected = dict(outcomes=json.loads(bits), decisions=json.loads(duties))
     require(expected["outcomes"] == "1" + "0" * 4095 and len(expected["decisions"]) == 16,
             "incomplete observations")
+    data = compile_lean(receipts + "\n#eval WorkflowReceipts.versionSamples.map (fun n => n.getD 0)\n"
+                        "#eval WorkflowReceipts.routes\n")
+    samples, routes = data.strip().rsplit("\n", 1)
+    expected.update(samples=json.loads(samples), routes=json.loads(routes))
+    require(len(expected["samples"]) == 1280 and sum(bool(v) for v in expected["samples"]) == 3
+            and expected["routes"] == "1" + "0" * 1023, "incomplete receipt vectors")
     return expected
 
 
@@ -185,9 +191,11 @@ def main():
     unexpected = compile_lean("axiom unexpected : False\ntheorem untrusted : False := unexpected\n"
                               "#print axioms untrusted\n")
     negative_control(audit, unexpected, ["untrusted"])
-    expected = oracle(sources["Review"])
+    expected = oracle(sources["Review"], sources["Receipts"])
     negative_control(compare, expected, {**expected, "outcomes": "0" * 4096})
     negative_control(compare, expected, {**expected, "decisions": expected["decisions"][:-1]})
+    negative_control(compare, expected, {**expected, "routes": "1" * 1024})
+    negative_control(compare, expected, {**expected, "samples": [0] * 1280})
     report["native"] = None
     if not args.models_only:
         root = HERE.parent.parent
@@ -196,9 +204,12 @@ def main():
         actual = subprocess.check_output(["node", driver], cwd=root, encoding="utf8", timeout=60)
         compare(expected, json.loads(actual))
         report["native"] = dict(
-            vectors=4096, decisions=16, digest=hashlib.sha256(actual.encode()).hexdigest(),
+            vectors=4096, decisions=16, samples=1280, routes=1024, digest=hashlib.sha256(actual.encode()).hexdigest(),
             inputs={str(f): hashlib.sha256((root / f).read_bytes()).hexdigest()
-                    for f in [driver, pkg / "src/recovery/review.js",
+                    for f in [driver, driver.with_name("receipts.mjs"), driver.with_name("mounted-fixture.mjs"),
+                              pkg / "src/recovery/case-confirmation.js", pkg / "src/recovery/readback.js",
+                              pkg / "src/recovery/readback-ledger.js", pkg / "src/judgment.js",
+                              pkg / "src/recovery/review.js",
                               pkg / "src/recovery/review-consumer.js", pkg / "src/recovery/handoff.js", pkg / "src/engine.js",
                               pkg / "src/terminal-attempt-operations.js", pkg / "src/ledger-records.js",
                               pkg / "src/ledger-admission.js", pkg / "src/recovery/admission-evidence.js",

@@ -1,7 +1,7 @@
 # Workflow progress and custody
 
 This is a verification target for WEC V5 (004, 005, 008), PPR V2
-(EKRWAE 001–003) and SRE V2. It does not authorize a new ingress.
+(EKRWAE 001–006) and SRE V2. It does not authorize a new ingress.
 
 ## Boundary of each claim
 
@@ -93,3 +93,32 @@ facts. The workflow requires the exact passing test count with no skips.
   A service receipt is evidence about history. Separate reads do not
   create an atomic cross-service snapshot or prove a live Owner binding
   across a concurrent reassignment.
+
+## Delivery and confirmation
+
+Receipts.lean starts at Router admission. A single sample of the same
+nonterminal activation under the delivery lock can establish a dispatch
+version. All four admission paths use this operation. Neither a later
+observation nor the pre-plan version can fill a missing sample. An invalid
+read must still persist its next check so another due visit can run. This
+argument assumes successful WAL writes and the existing oldest-due order.
+The executable comparison covers 1,280 combinations of actual detail
+fields and version boundaries. The runtime suite exercises the four
+paths against a reopened ledger, including the delivery lock lifetime.
+
+After a new case opens, due discovery can disappear. The existing WEC
+issuer keeps the returned receipt and rechecks a bounded rotating subset
+on later ordinary passes. These checks use the original activation, cap,
+poller, current Owner view of the same pending case and the existing
+Router correlation check. They cannot create another case or business
+attempt. Later readback revisions are eligible only for confirmation of
+that issued case. The fresh revision must survive the final WAL comparison.
+The verifier compares 1,024 confirmation inputs. Mounted regressions
+exercise actual correlations including admission by another channel.
+
+The receipt schedule lives in one issuer. Recovery after losing that
+process or the service reply depends on the durable service outbox.
+An outbox admission alone does not repair a missing local escalation
+fact. The proofs do not claim that loss window is closed. The activation,
+Owner projection and Router decision are separate observations, subject
+to the existing concurrency assumptions.
