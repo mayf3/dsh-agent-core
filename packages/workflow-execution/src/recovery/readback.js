@@ -46,7 +46,7 @@ export function createReadbackOperations({
       const read = await readInstanceDetail({ agentId, workflowInstanceId: attempt.workflowInstanceId })
       if (read?.ok === true && detailMatchesActivation(read.body, attempt)) {
         const sample = judgeDispatchVersionFromDetail({ body: read.body })
-        if (sample.ok && Number.isSafeInteger(sample.version)) {
+        if (sample.ok) {
           return { ...receipt, workflowStateVersionAtDispatch: sample.version }
         }
       }
