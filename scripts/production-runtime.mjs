@@ -11,8 +11,15 @@ import { assertProductionArchitecture } from '../packages/production-runtime/src
 
 async function main() {
   assertProductionArchitecture()
+  const { takeOwnerFollowupInstallation } = await import(
+    '../packages/production-runtime/src/workflow/owner-round/launch.js'
+  )
+  const ownerFollowupInstallation = takeOwnerFollowupInstallation()
+  if (process.env.WORKFLOW_OWNER_FOLLOWUP_ENABLED?.trim().toLowerCase() === 'true' && !ownerFollowupInstallation) {
+    process.stderr.write('[production-runtime] WARN owner_followup_unavailable: trusted registration absent or invalid\n')
+  }
   const { runProductionRuntime } = await import('../packages/production-runtime/src/entry.js')
-  return runProductionRuntime()
+  return runProductionRuntime(undefined, undefined, { ownerFollowupInstallation })
 }
 
 main().catch((error) => {
