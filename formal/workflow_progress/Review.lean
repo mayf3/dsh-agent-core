@@ -377,3 +377,56 @@ theorem kickRequired (d : Bool) :
   simp [discovers]
 
 end WorkflowReview
+
+namespace WorkflowReview
+
+-- Resolving the Domain Owner can yield control. An earlier case read
+-- cannot witness the later Router call. The final ledger comparison is
+-- local and atomic. It cannot cancel an already submitted remote request.
+structure Dispatch where
+  service : Boundary
+  ownerResolved : Bool
+  afterLookup : Nat
+  stillEligible : Bool
+  expectedRevision : Option Nat
+  lockedRevision : Option Nat
+  deriving Repr
+
+def mayRoute (d : Dispatch) :=
+  canWake d.service && d.ownerResolved && d.stillEligible &&
+  d.afterLookup == d.service.receipt.returned
+
+def mayAppend (d : Dispatch) :=
+  mayRoute d && canRecord d.service && d.expectedRevision == d.lockedRevision
+
+theorem resolvedBeforeRouting (d : Dispatch) (ok : mayRoute d) :
+    d.ownerResolved ∧ d.stillEligible ∧ d.afterLookup = d.service.version + 1 := by
+  simp [mayRoute, canWake, wakeable] at ok
+  simp_all
+
+theorem lookupLost (d : Dispatch) (later : d.afterLookup ≠ d.service.receipt.returned) :
+    mayRoute d = false := by simp [mayRoute, later]
+
+theorem localWriteConflict (d : Dispatch) (lost : d.expectedRevision ≠ d.lockedRevision) :
+    mayAppend d = false := by simp [mayAppend, lost]
+
+theorem confirmedCuts (d : Dispatch) (ok : mayAppend d) :
+    d.service.receipt.admitted ∧ d.service.final = d.afterLookup ∧
+    d.lockedRevision = d.expectedRevision := by
+  simp [mayAppend, mayRoute, canRecord] at ok
+  simp_all
+
+def live (source : Source) (n : Nat) (r : Option Nat) : Dispatch :=
+  ⟨⟨source, n, n, true, true, ⟨n,n+1,n+1,true,true,true,true⟩, n+1⟩, true, n+1, true, r, r⟩
+
+-- A post-lookup change prevents routing. A later change can only
+-- prevent the local fact. All three sources have a positive control.
+theorem deliveryCuts (k : Source) (n : Nat) (r : Option Nat) (h : n > 0) :
+    let d := live k n r
+    mayAppend d = true ∧
+    (canWake d.service = true ∧ mayRoute {d with afterLookup := n+2} = false) ∧
+    (mayRoute {d with service := {d.service with final := n+2}} = true ∧
+     mayAppend {d with service := {d.service with final := n+2}} = false) := by
+  simp [live, mayAppend, mayRoute, canRecord, canWake, canOpen, wakeable, h]
+
+end WorkflowReview

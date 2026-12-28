@@ -72,6 +72,13 @@ facts. The workflow requires the exact passing test count with no skips.
   concurrent ledger revision is insufficient. Lost replies never justify
   a fourth business run. Svc's durable owner channel remains necessary
   after its transaction commits without a local confirmation.
+* Dispatch in Review.lean separates the early reply, a fresh sample
+  after resolving the Owner, and the locked revision at local append.
+  The runtime checks eligibility again after the asynchronous lookup,
+  before inspecting or invoking the Router. The final WAL comparison
+  can refuse the confirmation even when the notification was admitted.
+  In particular deliveryCuts exhibits the limit of revocation during a
+  remote call. It cannot establish atomicity across those operations.
 * The service-level argument applies to fully identified commands from
   one authenticated client under a stable binding. The wire test exercises
   trusted derivation and the in-process composition tests exercise the real

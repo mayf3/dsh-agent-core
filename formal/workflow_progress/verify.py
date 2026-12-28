@@ -19,7 +19,8 @@ MODELS = {
         notificationCap clockIsInsufficient reachable restartKey durable afterLoss bodyConflict roomRequired
         proofOfAdmission admissionIsSeparate validResponse
         authorized oldReceipt oldActivation resolvedDuringWake validSources
-        triggerAuthority kickRequired""".split())
+        triggerAuthority kickRequired
+        resolvedBeforeRouting lookupLost localWriteConflict confirmedCuts deliveryCuts""".split())
 }
 
 
@@ -102,6 +103,11 @@ MUTANTS = {
         ("s.receipt.original == s.version", "true", "oldReceipt"),
         ("!delegated && match", "true && match", "triggerAuthority"),
         ("| .boot periodic => periodic", "| .boot periodic => true", "kickRequired"),
+        ("d.ownerResolved &&", "true &&", "resolvedBeforeRouting"),
+        ("d.stillEligible &&", "true &&", "resolvedBeforeRouting"),
+        ("d.afterLookup == d.service.receipt.returned", "true", "lookupLost"),
+        ("d.expectedRevision == d.lockedRevision", "true", "localWriteConflict"),
+        ("mayRoute d && canRecord d.service", "mayRoute d", "confirmedCuts"),
         *((g, "true", "fenced") for g in ("e.current", "e.identity", "e.actor", "e.due", "e.unlocked", "e.sameRevision")),
     ]
 }
