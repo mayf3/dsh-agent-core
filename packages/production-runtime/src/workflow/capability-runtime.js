@@ -1,3 +1,4 @@
+import { bindOwnerEvidence } from './owner-round/provider.js'
 import { installOrdinaryOwnerFollowup } from './owner-round/installation.js'
 import { mountWorkflowExecutionRuntime } from '../workflow-execution-runtime.js'
 import { mountWorkflowExecutionContextRuntime } from '../workflow-execution-context-runtime.js'
@@ -92,6 +93,10 @@ export function mountWorkflowCapabilityRuntime({ bindDeliveryWitness, ctx, layou
     // WPB R2-A port：recovery-failure-observer 透传（B3 compose 语义）。
     ...(recoveryObserver === undefined ? {} : { recoveryObserver }),
   })
+
+  if (registration && workflowExecution.ownerFollowup) {
+    bindOwnerEvidence(registration, workflowExecution.ledger, router, ctx.get('brokerGateway'))
+  }
 
   // WORKFLOW_EXECUTION_CONTROL_V1 (CTR-WEC1-003/006): the product-api
   // /workflow-execution/* routes resolve this service at request time (the

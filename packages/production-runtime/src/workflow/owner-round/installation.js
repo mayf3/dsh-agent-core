@@ -1,5 +1,6 @@
 // CTR-OF-005/008. Only a trusted parent may pre-register these functions.
 // Never discover a writer, verifier or delegation from disk, argv or a packet.
+import { scopedReads } from './provider-routing.js'
 import { isDeepStrictEqual } from 'node:util'
 import { isRfc3339 } from '../owner-assistance-followup-contract.js'
 import { resolveOwnerIntent } from '../../../../broker/src/transport/http.js'
@@ -53,9 +54,10 @@ function register(channel, gateway, current) {
   }, { agentId })
   return Object.freeze({
     agentId, ownerPrincipalId, bindingId, authorized,
+    stopAfterResolve: channel.stopAfterResolve === true,
     ready, get resumeOnReady() { return resumeOnReady === true && channel.resumeOnReady === true },
     nextSuggestion,
-    async retestGate(context) {
+    async retestGate(context, reason) {
       const bound = normalizeRetestCoordinates(context)
       if (!bound.ok || bound.coordinates.ownerPrincipalId !== ownerPrincipalId) return denied()
       // Bind both original-execution reads to this round, even if another
@@ -63,7 +65,7 @@ function register(channel, gateway, current) {
       const coordinates = Object.freeze(bound.coordinates)
       const gate = createOwnerFollowupIndependentRetestGate({
         installerBinding, obtainReceipt,
-        trustedOriginalExecution: () => trustedOriginalExecution(coordinates),
+        trustedOriginalExecution: () => trustedOriginalExecution(coordinates, reason),
       })
       const result = await gate.verify(context)
       if (!result.ok) return result
@@ -83,7 +85,9 @@ function register(channel, gateway, current) {
       } }
     },
     io: Object.freeze({
-      readDetail: read('detail'), readDecisionRouting: read('decision_routing'),
+      ...(channel.stopAfterResolve === true
+        ? scopedReads(read('detail'), read('decision_routing'), authorized)
+        : { readDetail: read('detail'), readDecisionRouting: read('decision_routing') }),
       resolve: denied,
       reconcile,
       // The minimal ordinary path has no classification, custody, inbox
