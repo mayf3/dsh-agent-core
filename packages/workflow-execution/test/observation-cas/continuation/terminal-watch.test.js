@@ -1,5 +1,6 @@
 // Real persistent attempts. The only fixture seams are remote observations,
 // an actor resolver and a test clock. No business target is started.
+import { ownerCase } from '../../../test-support/owner-case.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
@@ -10,6 +11,7 @@ async function terminal(t) {
   t.after(fx.cleanup)
   const prior = await delivered(fx.writer)
   await runEnded(fx.writer,prior)
+  const svcCase = ownerCase(7)
   const state = { now: T0 + 100, source: 'ok', reply: 'forbidden', agent: AGENT, calls: [], reads: [] }
   fx.reader.clock = () => state.now
   const open = () => engine(fx,{
@@ -24,11 +26,11 @@ async function terminal(t) {
       if (state.source === 'moved') return { ok: true, body: {
         visibility: 'historical_participant', detail: { instance: { workflow_instance_id: INSTANCE } },
       } }
-      return detail(state.source === 'changed' ? 8 : 7)
+      return detail(state.source === 'changed' ? 8 : svcCase.version)
     },
-    escalateAttemptLimit: async payload => {
+    escalateAttemptLimit: async (payload, authorize) => {
       state.calls.push({ now: state.now, payload })
-      return state.reply === 'accepted' ? { ok: true, assistanceCaseId: 'fixture' } : { ok: false, code: state.reply }
+      return state.reply === 'accepted' ? svcCase.open(authorize) : { ok: false, code: state.reply }
     },
   })
   const read = async () => (await fx.reader.snapshotFresh())[0]

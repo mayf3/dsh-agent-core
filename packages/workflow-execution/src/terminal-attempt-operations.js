@@ -1,6 +1,7 @@
 import { DEFAULT_MAX_ATTEMPTS_PER_VISIT } from './ledger.js'
-import { attemptIdFor, sameAttemptIdentity } from './attempt-identity.js'
-import { attemptPolicyFor } from './recovery/admission-evidence.js'
+import { attemptIdFor, sameAttemptIdentity, staleObservation } from './attempt-identity.js'
+import { attemptPolicyFor, pinnedPolicy } from './recovery/admission-evidence.js'
+import { newReviewCase, reviewAdmission, reviewDuty, sameIssuedAttempt } from './recovery/review.js'
 import { mayEscalatePriorStale } from './recovery/continuation.js'
 
 /** Candidate selection only; commits still revalidate under the ledger lock. */
@@ -12,16 +13,14 @@ export function staleCandidates(attempts, thresholdMs, nowMs) {
     && attempt.retryReason !== 'owner_assistance_resolved'
     && nowMs - attempt.delivered.atMs >= thresholdMs
     && ((attempt.state === 'ACTIVE' && attempt.phase === 'run_delivered')
-      || (attempt.state === 'NEEDS_REVIEW' && attempt.judgment === 'run_ended_no_submission')))
+      || reviewDuty(attempt) === 'verifyRetry'))
 }
 
 export function runEndedCandidates(attempts, retryDelayMs, nowMs) {
   if (!Number.isInteger(retryDelayMs) || retryDelayMs < 1) {
     throw new TypeError('workflow-execution: listRunEndedCandidatesFresh requires a positive integer retryDelayMs')
   }
-  return attempts.filter(attempt => attempt.state === 'NEEDS_REVIEW'
-    && attempt.retryReason !== 'owner_assistance_resolved'
-    && attempt.judgment === 'run_ended_no_submission'
+  return attempts.filter(attempt => reviewDuty(attempt) === 'verifyRetry'
     && Number.isInteger(attempt.reconciledAtMs)
     && nowMs - attempt.reconciledAtMs >= retryDelayMs)
 }
@@ -46,7 +45,7 @@ export function createTerminalAttemptOperations({ ledger, escalateAttemptLimit }
   }
 
   async function isAtAttemptLimit(attempt) {
-    const policy = ledger.attemptPolicy ? await ledger.attemptPolicy(attempt)
+    const policy = ledger.attemptPolicy ? await pinnedPolicy(ledger, attempt, attempt.delivered?.agentId)
       : { limit: ledger.maxAttemptsPerVisit ?? DEFAULT_MAX_ATTEMPTS_PER_VISIT }
     return policy === undefined ? undefined : (attempt.generation ?? 1) >= policy.limit
   }
@@ -71,7 +70,8 @@ export function createTerminalAttemptOperations({ ledger, escalateAttemptLimit }
     const atLimit = await isAtAttemptLimit(attempt)
     if (atLimit === undefined) return
     if (atLimit) {
-      return maybeEscalateAtLimit(attempt)
+      if (attempt.escalation !== undefined) return
+      return escalateAttemptLimit({ attempt, reason: 'ATTEMPTS_EXHAUSTED' })
     }
     const recorded = await settleStale(attempt)
     if (recorded.committed) staleReentry.push(attempt.nodeVisitId)
@@ -108,11 +108,16 @@ export function createRefusalWindow({ clock, delayMs, maxDelayMs }) {
 }
 
 /** CTR-WEC1-005: external wake first, then bind its fact to the observed attempt. */
-export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log, window }) {
+export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log, window, current, clock, readbacks }) {
   const pending = new Set()
-  return async ({ attempt, reason }) => {
+  // Live issuer scheduling only. Never reconstruct a receipt from a
+  // version number, a due row, or the absence of an escalation fact.
+  const transfers = new Map()
+
+  async function issue({ attempt, reason, review = false }, prior) {
     const id = attempt.attemptId
     if (typeof escalateAttemptLimit !== 'function' || pending.has(id) || (window && !window.ready(id))) return
+    if (transfers.get(id) !== prior) return
     const payload = {
       workflowInstanceId: attempt.workflowInstanceId,
       nodeVisitId: attempt.nodeVisitId,
@@ -123,16 +128,49 @@ export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log
     }
     try {
       pending.add(id)
-      const result = await escalateAttemptLimit(payload)
+      let receipt = prior?.receipt
+      const verify = version => current(attempt, version, review, prior)
+      if (!await verify(receipt?.workflowStateVersion ?? attempt.workflowStateVersionAtDispatch)) return
+      const beforeWake = async (response, confirmation) => {
+        if (receipt || !newReviewCase(attempt, response)) return false
+        receipt = Object.freeze({ ...response })
+        if (typeof confirmation?.resume === 'function' && typeof confirmation.confirm === 'function') {
+          transfers.set(id, { origin: structuredClone(attempt), receipt, confirmation, delay: readbacks.delayMs,
+            next: clock() + readbacks.delayMs })
+        }
+        return verify(receipt.workflowStateVersion)
+      }
+      const afterLookup = agentId => {
+        const hold = transfers.get(id)
+        if (hold) {
+          if (hold.target !== undefined && hold.target !== agentId) return false
+          hold.target = agentId
+        }
+        return receipt !== undefined && verify(receipt.workflowStateVersion)
+      }
+      const result = prior ? await prior.confirmation.resume(afterLookup)
+        : await escalateAttemptLimit(payload, beforeWake, afterLookup)
       window?.observe(id, result)
-      if (!result?.ok) {
-        log.warn?.(`workflow-execution: escalation call failed for ${attempt.nodeVisitId} (${result?.code ?? 'unknown'}) — retried on a later pass`)
-        return
+      if (!result?.ok || !reviewAdmission(receipt, result) || !await verify(receipt.workflowStateVersion)
+        || (prior && !await prior.confirmation.confirm(result.ownerAgentId))) {
+        // A successor may now own this visit. Report a lost CAS even
+        // when the version fence rejected an old service response first.
+        const stale = await ledger.inspectFresh(rows => {
+          const latest = rows.find(row => row.nodeVisitId === attempt.nodeVisitId)
+          if (latest) return staleObservation(latest, {
+            kind: 'escalation_requested', ...payload,
+            expectedAttemptId: attempt.attemptId, expectedGeneration: attempt.generation ?? 1,
+          })
+        })
+        if (!stale) log.warn?.(`workflow-execution: escalation unconfirmed for ${attempt.nodeVisitId} (${result?.code ?? 'unknown'})`)
+        return stale
       }
       const recorded = await ledger.recordEscalationRequested({
-        ...payload, expectedAttemptId: attempt.attemptId, expectedGeneration: attempt.generation ?? 1,
+        ...payload, expectedReview: attempt, issuedOrigin: prior?.origin,
+        expectedAttemptId: attempt.attemptId, expectedGeneration: attempt.generation ?? 1,
       })
       if (recorded.committed) {
+        transfers.delete(id)
         log.log?.(`workflow-execution: owner assistance opened for ${attempt.nodeVisitId} (${reason}; svc case ${result.assistanceCaseId ?? 'n/a'})`)
       }
       return recorded
@@ -140,6 +178,33 @@ export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log
       log.error?.(`workflow-execution: escalation error for ${attempt.nodeVisitId}: ${error?.message ?? error}`)
     } finally {
       pending.delete(id)
+      if (prior?.expired) transfers.delete(id)
     }
   }
+
+  // The service suppresses open cases from due. Rotate a bounded number
+  // of original receipts independently and back off on unverified reads.
+  async function resume(attempts) {
+    if (!transfers.size) return
+    const rows = new Map(attempts.map(a => [a.attemptId, a]))
+    let room = readbacks.budget
+    const now = clock()
+    for (const [id, prior] of [...transfers]) {
+      if (pending.has(id)) continue
+      const attempt = rows.get(id)
+      if (!attempt || !sameIssuedAttempt(attempt, prior.origin)) {
+        transfers.delete(id)
+        continue
+      }
+      if (now < prior.next || !window.ready(id) || room <= 0) continue
+      room--
+      transfers.delete(id)
+      prior.delay = Math.min(readbacks.maxDelayMs, prior.delay * 2)
+      prior.next = now + prior.delay
+      transfers.set(id, prior)
+      await issue({ attempt, reason: 'ATTEMPTS_EXHAUSTED' }, prior)
+    }
+  }
+
+  return { issue: request => issue(request), resume }
 }

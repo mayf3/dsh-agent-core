@@ -16,6 +16,7 @@
  * and start() logs the honest disabled line — it never fakes liveness.
  */
 
+import { bindCaseConfirmation } from '../../workflow-execution/src/recovery/case-confirmation.js'
 import { createWorkflowRunDelivery } from './workflow/run-delivery.js'
 import { createWorkflowModelCheck } from './identity/model-routing/shared-availability.js'
 import { workflowTimerEscalationEnabled } from '../../workflow-execution/src/recovery/timer-escalation.js'
@@ -97,9 +98,10 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
   const ledger = new ExecutionLedger({
     dir: layout.workflowExecutionDir,
     log,
-    resolveManagedAttempt: async ({ ownerPrincipalId, workflowInstanceId, nodeVisitId }) => {
+    resolveManagedAttempt: async ({ ownerPrincipalId, workflowInstanceId, nodeVisitId, expectedReader }) => {
       const resolved = await resolveAdmission(ownerPrincipalId)
       if (!resolved.ok || !isAgentId(resolved.agentId)) return undefined
+      if (expectedReader !== undefined && resolved.agentId !== expectedReader) return undefined
       const read = await gateway.execute({ capabilityId: 'workflow_owner_obligation', operation: 'read',
         args: { workflowInstanceId } }, { agentId: resolved.agentId })
       // Carry the assignee selected for this policy into the locked replay.
@@ -300,7 +302,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
     // WORKFLOW_EXECUTION_CONTROL_V1 CTR-WEC1-005: the ONE escalation seam —
     // svc-workflow's system execution-escalation ingress, called as the
     // poller principal (GLOBAL_SCHEDULER_READ bound server-side).
-    escalateAttemptLimit: async (payload) => {
+    escalateAttemptLimit: async (payload, beforeWake, afterLookup) => {
       if (!legacyEnabled) return { ok: false, code: 'poller_unconfigured' }
       const res = await gateway.execute(
         {
@@ -318,23 +320,34 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
         { agentId: pollerAgentId },
       )
       if (!res.ok) return { ok: false, code: res.error?.code ?? 'escalation_failed', detail: res.error?.detail }
-      const ownerWake = await wakeOwnerAssistance({
-        workflowInstanceId: payload.workflowInstanceId,
-        nodeVisitId: payload.nodeVisitId,
-        assistanceCaseId: res.result?.assistanceCaseId,
-        ownerPrincipalId: res.result?.ownerPrincipalId,
-        reason: payload.reason,
+      const receipt = Object.freeze({ ...res.result })
+      const notify = async checked => {
+        const ownerWake = await wakeDomainOwnerAssistanceInitial({
+          router, principalAccess, pollerAgentId,
+          workflowInstanceId: payload.workflowInstanceId,
+          nodeVisitId: payload.nodeVisitId,
+          assistanceCaseId: receipt.assistanceCaseId,
+          ownerPrincipalId: receipt.ownerPrincipalId,
+          reason: payload.reason,
+        }, agent => isAgentId(agent) && checked(agent))
+        if (!ownerWake.ok) return { ok: false, code: ownerWake.code ?? 'owner_wake_failed', detail: ownerWake.detail }
+        return {
+          ok: true, escalated: receipt.escalated,
+          assistanceCaseId: receipt.assistanceCaseId, ownerPrincipalId: receipt.ownerPrincipalId,
+          ownerAgentId: ownerWake.ownerAgentId, requestId: ownerWake.requestId,
+        }
+      }
+      const confirmation = bindCaseConfirmation({
+        payload, receipt, notify, poller: pollerAgentId,
+        read: (agentId, assistanceCaseId) => gateway.execute({
+          capabilityId: 'workflow_assistance_read', operation: 'detail', args: { assistanceCaseId },
+        }, { agentId }),
+        resolve: principalId => principalAccess.handlers.agent_resolve_principal.resolve(
+          { principalId }, { callerAgentId: pollerAgentId }),
       })
-      if (!ownerWake.ok) {
-        return { ok: false, code: ownerWake.code ?? 'owner_wake_failed', detail: ownerWake.detail }
-      }
-      return {
-        ok: true,
-        escalated: res.result?.escalated,
-        assistanceCaseId: res.result?.assistanceCaseId,
-        ownerPrincipalId: res.result?.ownerPrincipalId,
-        ownerAgentId: ownerWake.ownerAgentId,
-      }
+      if (typeof beforeWake !== 'function' || typeof afterLookup !== 'function'
+        || await beforeWake(receipt, confirmation) !== true) return { ok: false, code: 'escalation_unconfirmed' }
+      return notify(afterLookup)
     },
   })
 

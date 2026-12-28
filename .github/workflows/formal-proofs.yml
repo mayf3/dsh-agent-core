@@ -53,6 +53,19 @@ jobs:
           node --test --test-concurrency=3 "$tests/recovery.test.js" "$tests/stale-quiescence.test.js" \
             "$tests/three-entry-wal-fence.test.js" "$tests"/observation-cas/*.test.js \
             "$tests"/observation-cas/continuation/*.test.js packages/production-runtime/test/identity/model-routing/workflow-model-wait.test.js
+      - name: Check Workflow budgets and handoff against the reopened ledger
+        shell: bash
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/formal-proof-evidence/workflow_progress"
+          mkdir -p "$receipts"
+          python3 -IB formal/workflow_progress/verify.py | tee "$receipts/progress.json"
+          node --test --test-concurrency=3 --test-reporter=tap \
+            packages/workflow-execution/test/observation-cas/review/*.test.js packages/broker/test/capabilities/workflow-execution/exhaustion-receipt.test.js \
+            packages/workflow-execution/test/continuation.test.js packages/workflow-execution/test/owner-assistance-resume-engine.test.js \
+            | tee "$receipts/runtime.tap"
+          grep -Fxq '# pass 193' "$receipts/runtime.tap"
+          grep -Fxq '# skipped 0' "$receipts/runtime.tap"
       - name: Verify scheduler model and implementation binding
         run: python3 formal/scheduler/verify.py --lean lean --node node --out "$RUNNER_TEMP/formal-proof-evidence/scheduler"
       - name: Verify Owner Follow-Up disposition & gate models (CTR-OF-007/008)

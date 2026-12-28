@@ -102,7 +102,7 @@ export function judgeDispatchVersionFromDetail({ body }) {
     return { ok: false, reason: 'dispatch_version_unavailable: unexpected visibility' }
   }
   const version = detail.instance?.workflow_state_version
-  if (!Number.isInteger(version) || version < 1) {
+  if (!Number.isSafeInteger(version) || version < 1) {
     return { ok: false, reason: 'dispatch_version_unavailable: no instance workflow_state_version' }
   }
   return { ok: true, version }
@@ -157,10 +157,10 @@ export function judgeStaleFromDetail({ body, nodeVisitId, workflowStateVersionAt
     return { kind: 'progressed', reason: 'instance_terminal' }
   }
   const version = detail.instance?.workflow_state_version
-  if (!Number.isInteger(version) || version < 1) {
+  if (!Number.isSafeInteger(version) || version < 1) {
     return { kind: 'unavailable', reason: 'stale_check_unavailable: no instance workflow_state_version' }
   }
-  if (!Number.isInteger(workflowStateVersionAtDispatch)) {
+  if (!Number.isSafeInteger(workflowStateVersionAtDispatch)) {
     return { kind: 'unavailable', reason: 'stale_check_unavailable: no workflowStateVersionAtDispatch recorded at delivery' }
   }
   if (version !== workflowStateVersionAtDispatch) {

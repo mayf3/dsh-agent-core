@@ -43,3 +43,18 @@ export async function confirmedTarget(attempt, source, agentId, readInstanceDeta
     return false
   }
 }
+
+// The source adapter must compare before its remote query. Also reject
+// a mismatching answer at the consumer. A fixed local budget has no actor.
+export async function pinnedPolicy(ledger, context, expectedReader) {
+  if (!isTarget(expectedReader)) return undefined
+  const policy = await ledger.attemptPolicy({ ...context, expectedReader })
+  if (policy?.agentId !== undefined && policy.agentId !== expectedReader) return undefined
+  return policy
+}
+
+// Even the larger budget cannot authorize a new automatic plan here.
+// This can select the reader only. A policy read is still mandatory.
+export function beyondBothCaps(generation, limit) {
+  return generation >= Math.max(limit, attemptPolicyFor(true, limit).limit)
+}

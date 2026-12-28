@@ -10,6 +10,8 @@ import { buildExecutionInstruction } from './instruction.js'
 import { createRecoveryOperation } from './recovery/operation.js'
 import { quiescent, stableDispatch, mayEscalatePriorStale } from './recovery/continuation.js'
 import { originalDetail, provenanceFor } from './recovery/original-evidence.js'
+import { createReviewConsumer } from './recovery/review-consumer.js'
+import { createHandoffFence } from './recovery/handoff.js'
 import { createReadbackOperations } from './recovery/readback.js'
 import { ordinaryObservation, fastContinuationAllowed } from './recovery/late-settlement.js'
 import { createExecutionCycle } from './recovery/execution-cycle.js'
@@ -97,19 +99,26 @@ export function createWorkflowExecutionEngine({
   const ownerResumeOps = createOwnerAssistanceResumeOperations({
     fetchDuePage, resolvePrincipalToAgent, readInstanceDetail, readOwnerAssistanceResumeEvidence,
     resolveCallerCorrelation, getTurnReconciliation, deliverRun, buildInstruction, provenanceFor, duePageLimit: DUE_PAGE_LIMIT,
+    deliveryReceipt: readbacks.deliveryReceipt,
   })
+  const issuer = createAttemptLimitEscalation({ ledger, escalateAttemptLimit: escalateAttemptLimitDep, log, window,
+    clock, readbacks, current: createHandoffFence({ ledger, window, control, resolvePrincipalToAgent, readInstanceDetail,
+      mayContinue: attempt => cycle.mayContinue(attempt) }) })
   const cycle = createExecutionCycle({
     observe: executionObserver, custody: attemptCustody, prepare: ownerResumeOps.prepareAttemptPlan, checkModel,
-    escalate: createAttemptLimitEscalation({ ledger, escalateAttemptLimit: escalateAttemptLimitDep, log, window }),
+    escalate: issuer.issue,
+  })
+  const serviceReviews = createReviewConsumer({
+    ledger, cycle, control, window, fetchDuePage, log,
+    enabled: typeof escalateAttemptLimitDep === 'function' && attemptCustody === undefined,
+    pageLimit: DUE_PAGE_LIMIT, budget: readbacks.budget,
   })
   const { escalateAttemptLimit } = cycle
   const { debt, maybeEscalateAtLimit, settleStale, reconcileTerminalCandidate } =
     createTerminalAttemptOperations({ ledger, escalateAttemptLimit })
 
   /**
-   * CTR-WAE-012/013: resolution may block recoverably, but delivery_started
-   * precedes Router invocation and post-invocation failures remain terminal.
-   * CTR-SRE-004: unproven quiescence defers before mint, preserving eligibility.
+   * CTR-WAE-012/013 and SRE-004 keep the delivery and quiescence fences.
    */
   async function admitDueIntent(rawIntent, recordAttemptResult = () => {}, settledThisPass = false, debtOnly) {
     // A debt hint can only veto. The locked classification still checks
@@ -161,17 +170,7 @@ export function createWorkflowExecutionEngine({
         // Even an explicit pre-execution rejection must terminate this attempt.
         const delivery = await deliverRun(request)
         if (!delivery.ok) return { kind: 'delivery_failed', reason: `delivery_rejected:${delivery.code}` }
-        // CTR-SRE-002: best-effort target-Agent dispatch baseline inside the admission lock.
-        const workflowStateVersionAtDispatch = await readbacks.sampleDispatch(attempt, resolved.agentId)
-        return {
-          kind: 'run_delivered',
-          agentId: resolved.agentId,
-          requestId,
-          sessionId: delivery.sessionId,
-          reconciliationHandle: delivery.reconciliationHandle,
-          messageId: delivery.messageId,
-          ...(workflowStateVersionAtDispatch === undefined ? {} : { workflowStateVersionAtDispatch }),
-        }
+        return { kind: 'run_delivered', ...await readbacks.deliveryReceipt(attempt, resolved.agentId, delivery) }
       } catch (error) {
         return {
           kind: 'delivery_failed',
@@ -286,14 +285,14 @@ export function createWorkflowExecutionEngine({
     })
   }
 
-  /** Reconcile ACTIVE attempts; blocked recovery uses the shared safe gate. */
-  async function reconcileOnce() {
+  async function reconcileOnce({ periodic = true } = {}) {
     // WPB R2-A port：reconcile 前故障观察导出（B3 reconcileFailureObservation）。
     if (reconcileFailureObservation !== undefined) await reconcileFailureObservation(ledger)
     await cycle.reconcile()
     const summary = { examined: 0, settled: [], needsReview: [], running: 0, blocked: 0, staleReentry: [], staleObservations: [], deliveryFailedReentry: [] }
     let candidates = await ledger.snapshotFresh(), refreshCandidates = false
     window.retain(candidates)
+    if (periodic && attemptCustody === undefined && !control.isPaused()) await issuer.resume(candidates)
     for (const attempt of candidates.filter(attempt => attempt.state === 'ACTIVE')) {
       if (attempt.phase !== 'planned' || attempt.retryReason !== 'owner_assistance_resolved') continue
       refreshCandidates = true
@@ -425,6 +424,7 @@ export function createWorkflowExecutionEngine({
       summary.quarantinedErrors.push({ phase: 'readbacks.reconcile', message: error?.message ?? String(error) })
       log.error?.(`workflow-execution: quarantined readbacks.reconcile error (healthy sweep continues): ${error?.message ?? error}`)
     }
+    if (periodic) await serviceReviews(candidates, summary)
     try {
       summary.deliveryReconciliation = await inspectDeliveries(true)
     } catch (error) {
@@ -466,7 +466,7 @@ export function createWorkflowExecutionEngine({
     ledger,
     // WPB R2-A port：system-poller 模式下恢复路径用 legacy poller 身份（B3 resolveRecoveryPrincipalToAgent）。
     resolvePrincipalToAgent: resolveRecoveryPrincipalToAgent,
-    deliverRun,
+    deliverRun, deliveryReceipt: readbacks.deliveryReceipt,
     readInstanceDetail,
     resolveCallerCorrelation,
     buildInstruction,

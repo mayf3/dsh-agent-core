@@ -24,6 +24,7 @@
  * surface covered by packages/broker/test/workflow-assistance-request.test.js.
  */
 
+import { ownerCase } from '../test-support/owner-case.js'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
@@ -73,6 +74,7 @@ test('AC2: a no-progress visit is dispatched at most maxAttempts times, then esc
     let t = 1_000_000
     const clock = () => t
     const ledger = new ExecutionLedger({ dir, clock })
+    const svcCase = ownerCase(9)
     const engine = createWorkflowExecutionEngine({
       ledger,
       clock,
@@ -84,10 +86,14 @@ test('AC2: a no-progress visit is dispatched at most maxAttempts times, then esc
         return { ok: true, sessionId: 'main', reconciliationHandle: `turn:${requestId}` }
       },
       getTurnReconciliation: () => ({ state: 'settled' }),
-      readInstanceDetail: async () => ({ ok: true, body: unchangedWorld }),
-      escalateAttemptLimit: async (payload) => {
+      readInstanceDetail: async () => {
+        const body = structuredClone(unchangedWorld)
+        body.detail.instance.workflow_state_version = svcCase.version
+        return { ok: true, body }
+      },
+      escalateAttemptLimit: async (payload, authorize) => {
         escalations.push(payload)
-        return { ok: true, escalated: true, assistanceCaseId: 'case-449' }
+        return svcCase.open(authorize)
       },
     })
 

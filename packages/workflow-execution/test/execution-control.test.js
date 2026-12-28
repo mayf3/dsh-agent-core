@@ -1,3 +1,4 @@
+import { ownerCase } from '../test-support/owner-case.js'
 import { expectedIdentity } from '../test-support/observation-identity.js'
 /**
  * WORKFLOW_EXECUTION_CONTROL_V1 — agent-core slice tests (CTR-WEC1-001..006).
@@ -139,6 +140,7 @@ test('CTR-WEC1-005: a terminal generation at the cap escalates once before stale
     let t = 1_000
     const clock = () => t
     const ledger = new ExecutionLedger({ dir, maxAttemptsPerVisit: 1, clock })
+    const svcCase = ownerCase(1)
     const engine = createWorkflowExecutionEngine({
       ledger,
       clock,
@@ -147,13 +149,13 @@ test('CTR-WEC1-005: a terminal generation at the cap escalates once before stale
       deliverRun: async () => ({ ok: true, sessionId: 'main', reconciliationHandle: 'turn:h1' }),
       getTurnReconciliation: () => ({ state: 'settled' }),
       readInstanceDetail: async () => ({ ok: true, body: { visibility: 'full', detail: {
-        instance: { workflow_instance_id: INSTANCE, workflow_state_version: 1, is_terminal: false },
+        instance: { workflow_instance_id: INSTANCE, workflow_state_version: svcCase.version, is_terminal: false },
         current_node_visit_id: VISIT,
         current_visit: { node_visit_id: VISIT, workflow_instance_id: INSTANCE, assignee_principal_id: OWNER },
       } } }),
-      escalateAttemptLimit: async (payload) => {
+      escalateAttemptLimit: async (payload, authorize) => {
         escalations.push(payload)
-        return { ok: true, escalated: true, assistanceCaseId: 'case-1' }
+        return svcCase.open(authorize)
       },
     })
     // generation 1: admitted, run delivered, then the run ends without a

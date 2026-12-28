@@ -1,6 +1,7 @@
 import { TransportControlError } from './control.js'
+import { commandKey } from './command-key.js'
 import { requestAccessToken, DEFAULT_TIMEOUT_MS } from './token.js'
-import { TransportBindingError, buildPath, buildQuery, buildRequestHeaders, createDerivedIdempotencyKey, createIdempotencyKey } from './binding.js'
+import { TransportBindingError, buildPath, buildQuery, buildRequestHeaders } from './binding.js'
 import {
   applyHttpBodyProjections,
   applyHttpReadBodyProjections,
@@ -171,14 +172,11 @@ export function createHttpTransport(opts = {}) {
     // manifest derivation descriptor instead binds the key to the trusted
     // credential clientId and exact request coordinates, never the body.
     let idempotencyKey
-    if (http.idempotencyKey === true) idempotencyKey = createIdempotencyKey(manifest.id, clock, rand)
-    else if (http.idempotencyKey !== undefined && http.idempotencyKey !== false) {
-      try {
-        idempotencyKey = createDerivedIdempotencyKey(http.idempotencyKey, credential, args)
-      } catch (err) {
-        if (err instanceof TransportBindingError) return { errorCode: 'binding_error', detail: err.message }
-        throw err
-      }
+    try {
+      idempotencyKey = commandKey(manifest.id, operation, http, credential, args, clock, rand)
+    } catch (err) {
+      if (err instanceof TransportBindingError) return { errorCode: 'binding_error', detail: err.message }
+      throw err
     }
 
     let accessToken

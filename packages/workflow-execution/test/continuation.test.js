@@ -125,10 +125,20 @@ test('#1364 scan cap also bounds already-attempted ledger probes; refusals are n
       assert.equal(result.admissionBudget.created, 2)
     }
     assert.equal(fixture.calls.deliveries.length, 8)
+    // Count native ledger entries directly. An ineligible attempt must
+    // not incur a policy read just to make the local scan observable.
+    const scanned = []
+    const begin = fixture.ledger.beginAttemptIfAbsent.bind(fixture.ledger)
+    fixture.ledger.beginAttemptIfAbsent = (intent, ...args) => {
+      scanned.push(intent.nodeVisitId)
+      return begin(intent, ...args)
+    }
     const before = fixture.calls.probes.length
     const replay = await fixture.engine.pollOnce()
     assert.equal(replay.admissionBudget.scanned, 4)
-    assert.equal(fixture.calls.probes.length - before, 4)
+    assert.equal(scanned.length, 4)
+    assert.equal(new Set(scanned).size, 4)
+    assert.equal(fixture.calls.probes.length - before, 0)
     assert.equal(replay.admissionBudget.created, 0)
     assert.equal(replay.admissionBudget.failed, 0)
     assert.equal(fixture.calls.deliveries.length, 8)

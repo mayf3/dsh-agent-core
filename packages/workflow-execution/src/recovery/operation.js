@@ -1,6 +1,6 @@
 import { originalDetail } from './original-evidence.js'
 import { attemptIdFor } from '../attempt-identity.js'
-import { isTarget, targetView } from './admission-evidence.js'
+import { isTarget, pinnedPolicy, targetView } from './admission-evidence.js'
 import { isInstanceTerminal, judgeSettleFromDetail } from '../judgment.js'
 import { createAutomaticRecovery } from './automatic.js'
 import { RECOVERY_RULE } from './automatic-ledger.js'
@@ -42,7 +42,7 @@ export function createRecoveryOperation({
   mayContinue,
   ready,
   resolvePrincipalToAgent,
-  deliverRun,
+  deliverRun, deliveryReceipt,
   readInstanceDetail,
   resolveCallerCorrelation,
   buildInstruction,
@@ -190,9 +190,9 @@ export function createRecoveryOperation({
             && Object.hasOwn(ledger, 'resolveManagedAttempt') && ledger.resolveManagedAttempt === undefined
           if (!standalone && await currentDispatchMatches(attempt) !== true) return hold('dispatch_unverified')
           const { dispatchIntentId, workflowInstanceId, ownerPrincipalId } = attempt
-          const policy = await ledger.attemptPolicy({ dispatchIntentId, nodeVisitId, workflowInstanceId, ownerPrincipalId })
-          if (!policy || (policy.agentId !== undefined && policy.agentId !== verified.agentId)
-            || ((!attempt.assistanceResume || policy.managed) && (attempt.generation ?? 1) > policy.limit)) {
+          const policy = await pinnedPolicy(ledger,
+            { dispatchIntentId, nodeVisitId, workflowInstanceId, ownerPrincipalId }, verified.agentId)
+          if (!policy || ((!attempt.assistanceResume || policy.managed) && (attempt.generation ?? 1) > policy.limit)) {
             return hold('attempt_policy_unverified')
           }
           if (!mayContinue(attempt)) return hold('retained_operation')
@@ -243,13 +243,7 @@ export function createRecoveryOperation({
             await record.deliveryFailed(`delivery_rejected:${delivery.code}`)
             return { outcome: `DELIVERY_REJECTED:${delivery.code}`, nodeVisitId, attemptId: attempt.attemptId }
           }
-          await record.runDelivered({
-            agentId: resolved.agentId,
-            requestId,
-            sessionId: delivery.sessionId,
-            reconciliationHandle: delivery.reconciliationHandle,
-            messageId: delivery.messageId,
-          })
+          await record.runDelivered(await deliveryReceipt(attempt, resolved.agentId, delivery))
           return {
             outcome: 'RECOVERED_RUN_ADMITTED',
             nodeVisitId,

@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { ownerCase } from '../../../../workflow-execution/test-support/owner-case.js'
 import assert from 'node:assert/strict'
 import { chmodSync, existsSync, readFileSync, readdirSync, renameSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -164,11 +165,16 @@ test('a later model hold preserves both custody veto and the original exhausted 
   d.hold()
   let released = false
   const escalations = []
+  const svcCase = ownerCase(7)
   const h = engine(fx, {
     fetchDuePage: async () => ({ ok: true, items: [intent()] }),
     executionObserver: { reconcile() {}, canPlan: () => true, inspect: () => true, mayContinue: () => released },
     checkModel: createWorkflowModelCheck({ layout: d.layout, resolveRouteChain: d.route }),
-    escalateAttemptLimit: async p => { escalations.push(p.lastAttemptId); return { ok: true } },
+    readInstanceDetail: async () => detail(svcCase.version),
+    escalateAttemptLimit: async (p, authorize) => {
+      escalations.push(p.lastAttemptId)
+      return svcCase.open(authorize)
+    },
   })
   await h.engine.pollOnce()
   assert.deepEqual(escalations, [])
