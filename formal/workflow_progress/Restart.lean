@@ -340,4 +340,37 @@ theorem eligibleSurvives (a : Origin) (r n : Nat) (p : Option (Origin × Nat)) :
     (Observation.eligible a r :: List.replicate n Observation.recheck).foldl anchor p = some (a,r) := by
   simp [retains, anchor]
 
+-- A process that saw the opening version for this exact live attempt
+-- may observe again. An older read cannot restore the first-command path.
+-- Forgetting this local veto on a fresh boot still requires a fresh read.
+def retain (held : Bool) (opening : Bool) : Bool := held || opening
+
+def firstPath (held current : Bool) := current && !held
+
+theorem noFallback (prefixSeen : Bool) (xs : List Bool) (current : Bool) :
+    firstPath ((true :: xs).foldl retain prefixSeen) current = false := by
+  have keep : ∀ ys : List Bool, ys.foldl retain true = true := by
+    intro ys
+    induction ys with
+    | nil => rfl
+    | cons x ys ih => simpa [retain] using ih
+  rw [List.foldl_cons]
+  have e : retain prefixSeen true = true := by simp [retain]
+  rw [e, keep]
+  simp [firstPath]
+
+theorem originalFirst (canIssue : Bool) : firstPath (retain false false) canIssue = canIssue := by
+  cases canIssue <;> rfl
+
+-- Direct admission returned to the issuer is its own evidence. Any
+-- reuse (including after a delivery anomaly) consumes the native proof.
+def reused (direct : Bool) (n : Native) (k : Wake) :=
+  direct || admittedKey k (authenticated n)
+
+theorem noLabel (n : Native) (k : Wake) (h : reused false n k = true) :
+    n.message = true ∧ n.negative = false := by
+  have a : admittedKey k (authenticated n) = true := by simpa [reused] using h
+  have b := nativeProof n k a
+  exact ⟨b.2.2.2.1, b.2.2.2.2.1⟩
+
 end WorkflowRestart
