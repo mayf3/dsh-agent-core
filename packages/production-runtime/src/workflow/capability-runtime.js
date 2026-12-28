@@ -14,7 +14,7 @@ import { createDefaultHrEscalationDeliver } from './hr-escalation-deliver.js'
 import { createHrEscalationWakeAccess } from '../../../product-api/src/hr-escalation-store.js'
 
 /** Mount the existing execution capabilities and their Workflow projections. */
-export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts, resolveRouteChain, recoveryObserver, feishuDeliver }) {
+export function mountWorkflowCapabilityRuntime({ bindDeliveryWitness, ctx, layout, router, log, opts, resolveRouteChain, recoveryObserver, feishuDeliver }) {
   // AGENT_CORE_DEVELOPMENT_EXECUTION_SURFACE_V1: shared local coding-executor
   // capability. Additive and agent-agnostic; refuses honestly (config_missing)
   // until the Operator provisions dev-execution/{repos.json,backend.json}.
@@ -71,6 +71,7 @@ export function mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts,
       }
 
   const workflowExecution = mountWorkflowExecutionRuntime({
+    bindDeliveryWitness,
     resolveRouteChain,
     ctx,
     layout,

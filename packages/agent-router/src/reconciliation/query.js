@@ -71,6 +71,7 @@ export const queryMethods = {
     return {
       handle: record.handle,
       turnExecutionId: record.handle,
+      ...(record.deliveryOriginDigest === undefined ? {} : { deliveryOriginDigest: record.deliveryOriginDigest }),
       runtimeEpoch: record.runtimeEpoch,
       agentId: record.agentId,
       processGeneration: record.processGeneration,

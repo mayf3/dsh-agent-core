@@ -1,7 +1,8 @@
 import { DEFAULT_MAX_ATTEMPTS_PER_VISIT } from './ledger.js'
 import { attemptIdFor, sameAttemptIdentity, staleObservation } from './attempt-identity.js'
 import { attemptPolicyFor, pinnedPolicy } from './recovery/admission-evidence.js'
-import { newReviewCase, reviewAdmission, reviewDuty, sameIssuedAttempt } from './recovery/review.js'
+import { createConfirmationQueue } from './recovery/restart/rotation.js'
+import { newReviewCase, reviewAdmission, reviewDuty } from './recovery/review.js'
 import { mayEscalatePriorStale } from './recovery/continuation.js'
 
 /** Candidate selection only; commits still revalidate under the ledger lock. */
@@ -108,7 +109,7 @@ export function createRefusalWindow({ clock, delayMs, maxDelayMs }) {
 }
 
 /** CTR-WEC1-005: external wake first, then bind its fact to the observed attempt. */
-export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log, window, current, clock, readbacks }) {
+export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log, window, current, clock, readbacks, recover }) {
   const pending = new Set()
   // Live issuer scheduling only. Never reconstruct a receipt from a
   // version number, a due row, or the absence of an escalation fact.
@@ -117,7 +118,7 @@ export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log
   async function issue({ attempt, reason, review = false }, prior) {
     const id = attempt.attemptId
     if (typeof escalateAttemptLimit !== 'function' || pending.has(id) || (window && !window.ready(id))) return
-    if (transfers.get(id) !== prior) return
+    if (transfers.get(id) !== (prior?.cold ? undefined : prior)) return
     const payload = {
       workflowInstanceId: attempt.workflowInstanceId,
       nodeVisitId: attempt.nodeVisitId,
@@ -128,9 +129,17 @@ export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log
     }
     try {
       pending.add(id)
-      let receipt = prior?.receipt
       const verify = version => current(attempt, version, review, prior)
-      if (!await verify(receipt?.workflowStateVersion ?? attempt.workflowStateVersionAtDispatch)) return
+      const baseline = attempt.workflowStateVersionAtDispatch
+      if (!await verify(prior?.receipt?.workflowStateVersion ?? (prior?.cold ? baseline + 1 : baseline))) return
+      // Restart has no live issuer. Recover only inside this pass, before
+      // any Owner read. No path from a miss to a new command or a wake.
+      if (prior?.cold) {
+        const evidence = await recover(payload, baseline + 1)
+        if (!evidence || !await verify(baseline + 1)) return
+        Object.assign(prior, evidence)
+      }
+      let receipt = prior?.receipt
       const beforeWake = async (response, confirmation) => {
         if (receipt || !newReviewCase(attempt, response)) return false
         receipt = Object.freeze({ ...response })
@@ -166,7 +175,7 @@ export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log
         return stale
       }
       const recorded = await ledger.recordEscalationRequested({
-        ...payload, expectedReview: attempt, issuedOrigin: prior?.origin,
+        ...payload, expectedReview: attempt, issuedOrigin: prior?.origin, recovering: prior?.cold,
         expectedAttemptId: attempt.attemptId, expectedGeneration: attempt.generation ?? 1,
       })
       if (recorded.committed) {
@@ -175,6 +184,7 @@ export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log
       }
       return recorded
     } catch (error) {
+      if (prior?.cold) { log.warn?.('workflow-execution: receipt check unavailable'); return }
       log.error?.(`workflow-execution: escalation error for ${attempt.nodeVisitId}: ${error?.message ?? error}`)
     } finally {
       pending.delete(id)
@@ -182,29 +192,10 @@ export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log
     }
   }
 
-  // The service suppresses open cases from due. Rotate a bounded number
-  // of original receipts independently and back off on unverified reads.
-  async function resume(attempts) {
-    if (!transfers.size) return
-    const rows = new Map(attempts.map(a => [a.attemptId, a]))
-    let room = readbacks.budget
-    const now = clock()
-    for (const [id, prior] of [...transfers]) {
-      if (pending.has(id)) continue
-      const attempt = rows.get(id)
-      if (!attempt || !sameIssuedAttempt(attempt, prior.origin)) {
-        transfers.delete(id)
-        continue
-      }
-      if (now < prior.next || !window.ready(id) || room <= 0) continue
-      room--
-      transfers.delete(id)
-      prior.delay = Math.min(readbacks.maxDelayMs, prior.delay * 2)
-      prior.next = now + prior.delay
-      transfers.set(id, prior)
-      await issue({ attempt, reason: 'ATTEMPTS_EXHAUSTED' }, prior)
-    }
-  }
+  const resume = createConfirmationQueue({
+    ledger, transfers, pending, window, clock, readbacks, recover,
+    inspect: (attempt, prior) => issue({ attempt, reason: 'ATTEMPTS_EXHAUSTED' }, prior),
+  })
 
   return { issue: request => issue(request), resume }
 }

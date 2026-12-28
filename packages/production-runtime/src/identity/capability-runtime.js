@@ -1,3 +1,4 @@
+import { createExecutionReceiptReader } from '../../../broker/src/transport/execution-receipt.js'
 import { loadCredentialFor } from '../../../broker/src/credential-store.js'
 import { requestAccessToken } from '../../../broker/src/transport.js'
 // Identity capability providers via the package's TRACKED PUBLIC ENTRY (DSH_AGENT_CORE_MODULARITY_PHASE_A_V1 closure amendment): a tracked relative path closes under plain source resolution in every checkout — no untracked node_modules bridge, no manual link step. package.json exports["."] exposes the same file.
@@ -100,6 +101,9 @@ export function mountIdentityCapabilityRuntime({ ctx, definition, brokerCredenti
     },
   }))
 
+  ctx.provide('workflowExecutionReceiptAccess', createExecutionReceiptReader({
+    workflowOrigin: workflowServiceOrigin, brokerCredentialsFile, brokerAuthServiceOrigin,
+  }))
   provideOwnerAssistanceResumeEvidenceAccess({ ctx, workflowOrigin: workflowServiceOrigin, brokerCredentialsFile, brokerAuthServiceOrigin })
   // WPB-B2 G2: 责任链登记 seam（engine 第四环发现→跨进程 CP1）。
   provideWorkflowResponsibilityRegistrationAccess({ ctx, workflowOrigin: workflowServiceOrigin, brokerCredentialsFile, brokerAuthServiceOrigin })

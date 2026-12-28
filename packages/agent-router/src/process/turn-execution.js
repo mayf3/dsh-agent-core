@@ -274,6 +274,7 @@ export const turnExecutionMethods = {
         processGeneration: this.processGeneration,
         sessionId,
         callerCorrelation: opts?.callerCorrelation ?? null,
+        delivery: mode === 'deliver' ? { opts, text } : undefined,
         ingressCorrelation: this.ingressCorrelationLookup?.(opts) ?? null,
         trafficPlane: opts?.trafficPlane ?? null,
       })

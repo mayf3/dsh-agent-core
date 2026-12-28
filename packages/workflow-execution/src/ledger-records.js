@@ -1,5 +1,6 @@
 import { UUID_RE, AGENT_ID_RE, ATTEMPT_ID_RE, validateObservationIdentity, staleObservation } from './attempt-identity.js'
 import { continuePlannedOwnerResume as continuePlannedOwnerResumeMutation } from './owner-assistance-resume-ledger.js'
+import { replaysOrigin } from './recovery/restart/origin.js'
 import { sameHandoff } from './recovery/review.js'
 import { buildStaleSupersededEvent } from './ledger-events.js'
 import { normalizeProgressCheckpoint } from './progress.js'
@@ -146,7 +147,7 @@ export async function recordStaleSuperseded(ledger, io, { nodeVisitId, expectedA
  * anything. Requires an existing terminal attempt — escalation rides the
  * attempt's own terminal evidence, never an ACTIVE attempt.
  */
-export async function recordEscalationRequested(ledger, io, { nodeVisitId, expectedAttemptId, expectedGeneration, reason, attemptCount, lastAttemptId, dispatchIntentId, expectedReview, issuedOrigin }) {
+export async function recordEscalationRequested(ledger, io, { nodeVisitId, expectedAttemptId, expectedGeneration, reason, attemptCount, lastAttemptId, dispatchIntentId, expectedReview, issuedOrigin, recovering }) {
   if (typeof reason !== 'string' || reason === '') throw new TypeError('workflow-execution: escalation reason is required')
   const observation = { kind: ESCALATION_REQUESTED_KIND, nodeVisitId, expectedAttemptId, expectedGeneration, reason, attemptCount, lastAttemptId, dispatchIntentId }
   validateObservationIdentity(observation)
@@ -158,6 +159,7 @@ export async function recordEscalationRequested(ledger, io, { nodeVisitId, expec
     const stale = staleObservation(current, observation)
     if (stale) return stale
     if (expectedReview !== undefined && (!sameHandoff(current, expectedReview, issuedOrigin)
+      || (recovering && !replaysOrigin(current, issuedOrigin))
       || reason !== 'ATTEMPTS_EXHAUSTED' || lastAttemptId !== current.attemptId
       || attemptCount !== current.generation || dispatchIntentId !== current.dispatchIntentId)) {
       return { committed: false, action: 'stale_observation', cause: 'stale_observation',

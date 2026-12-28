@@ -40,6 +40,7 @@ export function composeRoutes({
     resolveAgentById: (agentId) => agentDefinition.getAgent(agentId),
     resolveChannelConversation: bindingResolution.resolveChannelConversation,
     resolveEffectiveWorkspace: bindingResolution.resolveEffectiveWorkspace,
+    takeDeliveryWitness: cfg.takeDeliveryWitness,
     registerAuthenticatedIngress: (opts, correlation) => authenticatedIngressOpts.set(opts, correlation),
     reportRecoveryIngressFailure: cfg.reportRecoveryIngressFailure,
     resolveCallerWaitMs,

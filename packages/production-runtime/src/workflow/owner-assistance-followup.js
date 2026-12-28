@@ -12,6 +12,7 @@
  *     acceptance).
  */
 
+import { deliveryOriginDigest } from '../../../agent-router/src/conversation/delivery-witness.js'
 import {
   canonicalUuid,
   isCanonicalUuid,
@@ -392,7 +393,7 @@ export function classifyOwnerAssistanceWakeReuse({ record, requestId, ownerAgent
  * resolved target Agent and Router-recorded pending/settled state.
  */
 export async function wakeDomainOwnerAssistanceInitial({
-  router,
+  bindDeliveryWitness, router,
   principalAccess,
   pollerAgentId,
   workflowInstanceId,
@@ -467,10 +468,12 @@ export async function wakeDomainOwnerAssistanceInitial({
     reason,
   })
   try {
-    const receipt = await router.deliver(
-      { requestId, agentId: ownerAgentId, sessionMode: 'main', message },
-      { messageOrigin: Object.freeze({ kind: 'inter_agent', sourceAgentId: pollerAgentId, correlation }) },
-    )
+    const request = Object.freeze({ requestId, agentId: ownerAgentId, sessionMode: 'main', message })
+    const control = Object.freeze({
+      messageOrigin: Object.freeze({ kind: 'inter_agent', sourceAgentId: pollerAgentId, correlation }),
+    })
+    bindDeliveryWitness?.(request, control)
+    const receipt = await router.deliver(request, control)
     return { ok: true, ownerAgentId, requestId, sessionId: receipt?.sessionId }
   } catch (error) {
     const after = inspect()
@@ -482,4 +485,13 @@ export async function wakeDomainOwnerAssistanceInitial({
       detail: String(error?.message ?? error).slice(0, 200),
     }
   }
+}
+
+export function initialWakeDigest({ handle, agentId, poller, assistanceCaseId, payload }) {
+  return deliveryOriginDigest({ handle, agentId, sessionId: 'main',
+    requestId: ownerAssistanceInitialWakeRequestId(assistanceCaseId),
+    messageOrigin: { kind: 'inter_agent', sourceAgentId: poller,
+      correlation: ownerAssistanceWakeCorrelation(assistanceCaseId) },
+    message: buildOwnerAssistanceInitialWakeMessage({ ...payload, assistanceCaseId }),
+  })
 }

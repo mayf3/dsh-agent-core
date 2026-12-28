@@ -9,6 +9,8 @@
  * working state only, never a second truth source.
  */
 
+import { RECONCILIATION_CAPS } from './capacity.js'
+
 /** The mutually exclusive late outcomes (C-017). */
 export const LATE_OUTCOMES = Object.freeze(['late_completed', 'late_failed', 'terminated_without_outcome'])
 /** Direct (in-deadline) terminal outcomes (C-010 closed envelope). */
@@ -34,6 +36,83 @@ export function isLegacyUnprovenFenceClear(record) {
 }
 
 export const settlementMethods = {
+  // ------------------------------------------------------ record lifecycle
+
+  requireRecord(handle) {
+    const record = this.records.get(handle)
+    if (record === undefined) throw new Error(`reconciliation: unknown handle ${JSON.stringify(handle)}`)
+    return record
+  },
+
+  /** Pre-write authoritative visibility (C-010: record exists before prompt bytes). */
+  markAdmitted(handle, { eventWatermarkSeq, promptRequestId, deadlineAtWallMs }) {
+    const record = this.requireRecord(handle)
+    this.mutateRecord(record, (candidate) => {
+      candidate.admitted = true
+      candidate.eventWatermarkSeq = eventWatermarkSeq ?? null
+      candidate.promptRequestId = promptRequestId ?? null
+      candidate.deadlineAtWallMs = deadlineAtWallMs ?? null
+      candidate.hardDeadlineAt = deadlineAtWallMs ?? null
+    })
+  },
+
+  markPromptWriteAttempted(handle) {
+    const record = this.requireRecord(handle)
+    this.mutateRecord(record, candidate => { candidate.promptWriteAttempted = true })
+  },
+
+  markPromptReceipt(handle, { messageId }) {
+    const record = this.requireRecord(handle)
+    this.mutateRecord(record, candidate => { candidate.messageId = messageId ?? null })
+  },
+
+  markCancelRequested(handle) {
+    const record = this.requireRecord(handle)
+    if (record.cancelRequested) return
+    this.mutateRecord(record, (candidate) => {
+      candidate.cancelRequested = true
+      candidate.cancelRequestedAtWallMs = Date.now()
+    })
+  },
+
+  /**
+   * Incremental final-assistant-output capture (C-018 + BOUNDED rule 10):
+   * the caller (AgentProcess matcher) owns UTF-8-safe tail truncation and
+   * pushes the bounded tail here; the store is the authoritative copy.
+   */
+  updateFinalOutput(handle, output) {
+    const record = this.requireRecord(handle)
+    this.mutateRecord(record, (candidate) => {
+      candidate.finalAssistantOutput = output === null || output === undefined ? null : {
+        text: String(output.text ?? ''),
+        truncated: output.truncated === true,
+        originalBytes: output.originalBytes ?? Buffer.byteLength(String(output.text ?? ''), 'utf8'),
+      }
+      if (candidate.finalAssistantOutput?.text !== '') {
+        candidate.reservedMandatoryBytes = Math.min(candidate.reservedMandatoryBytes ?? 0, 2048)
+      }
+    })
+  },
+
+  /** Trim optional evidence before an authoritative mutation can exceed byte caps. */
+
+  appendAudit(record, entry) {
+    const bounded = {
+      kind: entry.kind,
+      evidenceType: entry.evidenceType ?? null,
+      observedAtWallMs: Date.now(),
+    }
+    this.mutateRecord(record, (candidate) => {
+      candidate.audit.push(bounded)
+      while (candidate.audit.length > RECONCILIATION_CAPS.MAX_RECONCILIATION_AUDIT_ENTRIES_PER_RECORD
+          || Buffer.byteLength(JSON.stringify(candidate.audit), 'utf8') > RECONCILIATION_CAPS.MAX_RECONCILIATION_AUDIT_BYTES_PER_RECORD) {
+        candidate.audit.shift()
+        candidate.auditDroppedCount = (candidate.auditDroppedCount ?? 0) + 1
+      }
+    })
+  },
+
+
   recordRecoveryAction(handle, { action, result, reasonCode }) {
     const record = this.requireRecord(handle)
     this.mutateRecord(record, (candidate) => {

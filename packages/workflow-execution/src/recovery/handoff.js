@@ -1,3 +1,4 @@
+import { replaysOrigin } from './restart/origin.js'
 import { pinnedPolicy } from './admission-evidence.js'
 import { sameAttemptIdentity } from '../attempt-identity.js'
 import { judgeDispatchVersionFromDetail } from '../judgment.js'
@@ -21,11 +22,12 @@ export function createHandoffFence({
     const read = await readInstanceDetail({ agentId: target.agentId, workflowInstanceId: a.workflowInstanceId })
     if (read?.ok !== true || !detailMatchesActivation(read.body, a)) return false
     const sample = judgeDispatchVersionFromDetail({ body: read.body })
-    if (transfer && sample.ok && sample.version > transfer.receipt.workflowStateVersion) transfer.expired = true
+    if (transfer?.receipt && sample.ok && sample.version > transfer.receipt.workflowStateVersion) transfer.expired = true
     if (!sample.ok || sample.version !== version) return false
     return ledger.inspectFresh((rows, tail) => {
       if (tail?.tailIncomplete !== false) return false
       const latest = rows.find(row => row.nodeVisitId === a.nodeVisitId)
+      if (transfer?.cold && !replaysOrigin(latest, origin)) return false
       if (transfer || handoffSource(a) !== 'readDebt') return unlocked(a) && sameHandoff(latest, a, transfer?.origin)
       return mayNotify(a, {
         consumer: 'ordinary', policy, target, active: !!item
