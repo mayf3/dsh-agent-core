@@ -11,6 +11,8 @@ HERE = Path(__file__).resolve().parent
 LEAN = os.getenv("LEAN") or os.getenv("LEAN_BIN") or "lean"
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 MODELS = {
+    "Receipts": ("WorkflowReceipts", """allRoutes retained versionConflict usable
+        binds nonIssuing confirmIff retrySame laterPass noRedelivery""".split()),
     "Lifecycle": ("WorkflowProgress", """noReplacement sibling acceptance_iff staleArtifact
         decreases unknownFence resumedNeedsCase spendOnce monotone paid budget cannotReplenish
         cannotReuse observationLoop service_cost serviceBound reworkTrace reworkResult""".split()),
@@ -68,6 +70,21 @@ def prove(file, src):
 # Mutate one implementation expression, leave the statement and proof
 # intact and demand that Lean reject *that exact proof*, not just the file.
 MUTANTS = {
+    "Receipts": [
+        (".autoRecovery => sample s", ".autoRecovery => none", "allRoutes"),
+        ("s.liveActivation = true ∧", "", "allRoutes"),
+        ("s.version ≤ 9007199254740991", "True", "allRoutes"),
+        ("then some s.version else none", "then some s.version else some 1", "retained"),
+        ("d with observed := some now", "d with observed := some now, baseline := some now", "retained"),
+        ("d.before = some v", "True", "versionConflict"),
+        ("issued && r.attempt == i", "issued", "binds"),
+        ("&& r.version == b + 1", "", "binds"),
+        ("then .notify r else .defer", "then .notify r else .issue", "nonIssuing"),
+        *((g, "true", "confirmIff") for g in ("e.current", "e.sameTarget", "e.detail == some r",
+                                          "e.router == some r", "e.finalCheck")),
+        ("then .confirmed r else p", "then .confirmed r else .initial r.attempt r.version", "retrySame"),
+        ("| .confirmed _ => .defer", "| .confirmed _ => .issue", "noRedelivery"),
+    ],
     "Lifecycle": [
         ("∧ b j = none", "", "noReplacement"),
         ("j = k ∧", "True ∧", "sibling"),
