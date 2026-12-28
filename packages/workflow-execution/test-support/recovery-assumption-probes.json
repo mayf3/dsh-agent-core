@@ -1,7 +1,7 @@
 {
   "schema_version": "core-recovery-assumption-profile/v1",
   "profile_id": "core-recovery-isolated",
-  "core_revision": "7d8fbdfd4beab024c5a6aafdc3223c98bd0f1911",
+  "core_revision": "11f56fabd1011fa42a7f8620f82ce1f6fa6151eb",
   "node_version": "26.7.0",
   "loaded_sources": [
     {
