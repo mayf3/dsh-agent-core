@@ -3,12 +3,13 @@
 // routing, identities and delivery target are synthetic. No service I/O.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { poller, ownerAgent, receipt, command, original } from './mounted-fixture.mjs'
+import { original } from './exhausted-turn.mjs'
+import { poller, ownerAgent, receipt, command } from './mounted-fixture.mjs'
 import { workflowExecutionEscalationManifest as manifest } from '../../../../broker/src/capabilities/workflow/dispatch.js'
 import { createHttpTransport } from '../../../../broker/src/transport/http.js'
 import { mountWorkflowExecutionRuntime } from '../../../../production-runtime/src/workflow-execution-runtime.js'
 import {
-  AGENT, INSTANCE, INTENT, OWNER, T0, VISIT, detail, intent, snapshot,
+  AGENT, INSTANCE, INTENT, OWNER, VISIT, detail, intent, snapshot,
 } from '../fixture.js'
 
 function controlled(cut) {

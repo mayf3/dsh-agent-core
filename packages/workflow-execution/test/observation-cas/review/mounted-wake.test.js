@@ -3,7 +3,8 @@
 // The supplemental check uses the current Owner's authenticated detail.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { poller, ownerAgent, receipt, command, original } from './mounted-fixture.mjs'
+import { original } from './exhausted-turn.mjs'
+import { poller, ownerAgent, receipt, command } from './mounted-fixture.mjs'
 import { workflowExecutionEscalationManifest as manifest } from '../../../../broker/src/capabilities/workflow/dispatch.js'
 import { createHttpTransport } from '../../../../broker/src/transport/http.js'
 import { mountWorkflowExecutionRuntime } from '../../../../production-runtime/src/workflow-execution-runtime.js'
