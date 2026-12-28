@@ -186,15 +186,22 @@ theorem heldAcrossRestart (d r a b c : Nat) (h : a ≠ b) (fresh : Bool) :
   simp [continuous, h]
 
 -- CTR-WAE-013 already requires verified current world, zero evidence
--- and an explicit authority. Only a first-generation manual resolution
--- on the old format retains that world check without a due projection.
-def dispatchEvidence (r : Row) (m : Mode) (world due : Bool) : Bool :=
+-- and an authorized caller. Only a first-generation resolution under
+-- the original standalone local budget (no policy provider installed)
+-- can retain that world check without a due projection. An unavailable
+-- remote policy is never a local rule. The service always installs it.
+def dispatchEvidence (r : Row) (p : Policy) (world due : Bool) : Bool :=
   decide (world = true ∧ (due = true ∨
-    (r.baseline = none ∧ r.kind = .first ∧ r.key.generation = 1 ∧ m = .manual)))
+    (r.baseline = none ∧ r.kind = .first ∧ r.key.generation = 1 ∧ p = .localRule)))
 
-theorem dispatchWithoutDue (r : Row) (m : Mode) (world : Bool) :
-    dispatchEvidence r m world false = true ↔
-    world = true ∧ r.baseline = none ∧ r.kind = .first ∧ r.key.generation = 1 ∧ m = .manual := by
+theorem dispatchWithoutDue (r : Row) (p : Policy) (world : Bool) :
+    dispatchEvidence r p world false = true ↔
+    world = true ∧ r.baseline = none ∧ r.kind = .first ∧ r.key.generation = 1 ∧ p = .localRule := by
+  simp [dispatchEvidence]
+
+theorem mountedAlwaysRequiresDue (r : Row) (x : Nat) (world : Bool) :
+    dispatchEvidence r (.remote x) world false = false ∧
+    dispatchEvidence r .unavailable world false = false := by
   simp [dispatchEvidence]
 
 -- A dependency wait observed before or after authorization retains the

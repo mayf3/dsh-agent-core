@@ -181,13 +181,14 @@ export function createRecoveryOperation({
             if (!Number.isSafeInteger(version) || version < 1
               || probe.body.detail.instance.workflow_state_version !== version) return hold('activation_version_changed')
           }
-          // The earlier resolution-only format predates the dispatch
-          // baseline. Preserve its manual first-attempt WAE-013 ruling
-          // after the original world checks above. Never extend that
-          // exception to automatic, Owner, successor or versioned rows.
-          const legacyManual = !auto && version === undefined && (attempt.generation ?? 1) === 1
+          // WAE-013's original resolution-only format can run with an
+          // embedded local budget. The mounted service always installs
+          // a policy provider. Failure or absence of its reply cannot
+          // select the standalone contract, even for a manual ruling.
+          const standalone = version === undefined && (attempt.generation ?? 1) === 1
             && attempt.retryReason === undefined && attempt.assistanceResume === undefined
-          if (!legacyManual && await currentDispatchMatches(attempt) !== true) return hold('dispatch_unverified')
+            && Object.hasOwn(ledger, 'resolveManagedAttempt') && ledger.resolveManagedAttempt === undefined
+          if (!standalone && await currentDispatchMatches(attempt) !== true) return hold('dispatch_unverified')
           const { dispatchIntentId, workflowInstanceId, ownerPrincipalId } = attempt
           const policy = await ledger.attemptPolicy({ dispatchIntentId, nodeVisitId, workflowInstanceId, ownerPrincipalId })
           if (!policy || (policy.agentId !== undefined && policy.agentId !== verified.agentId)

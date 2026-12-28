@@ -133,6 +133,7 @@ async function seed(fx) {
   assert.deepEqual(await run.exit, [0, null])
   assert.deepEqual(result.errors, [])
   assert.equal(result.attempt.phase, 'resolution_blocked')
+  assert.equal(result.attempt.preDeliveryWorkflowStateVersion, 7)
   assert.ok(Number.isSafeInteger(result.attempt.recoveryCheck.nextCheckAtMs))
   assert.equal(result.attempt.recoveryCheck.businessOutcome, 'UNKNOWN')
   assert.ok(fx.state.requests.some(request => request.path === '/resolve' && request.status === 503))

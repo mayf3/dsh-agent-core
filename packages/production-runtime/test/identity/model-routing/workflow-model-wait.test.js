@@ -241,6 +241,19 @@ test('failure after plan costs the original generation once, then uses only exac
   assert.equal(fresh.events().filter(e => e.kind === 'attempt_planned').length, 1)
 })
 
+test('the production mount requires current dispatch even for an unversioned first attempt', async t => {
+  const d = setup(t)
+  const h = mount(d, { items: [] })
+  const { ledger, engine } = h.runtime
+  t.after(() => engine.stop())
+  await ledger.beginAttemptIfAbsent(intent())
+  await ledger.recordResolutionBlocked({ nodeVisitId: VISIT, code: 'agent_mapping_missing' })
+  const r = await engine.recoverAttempt({ nodeVisitId: VISIT, authorityRef: 'SYNTHETIC' })
+  assert.equal(r.evidenceClass, 'dispatch_unverified')
+  assert.deepEqual(h.sent, [])
+  assert.deepEqual(h.events().map(x => x.kind), ['attempt_planned', 'resolution_blocked'])
+})
+
 test('restart of a planned Owner continuation cannot bypass the shared model hold', async t => {
   const d = setup(t)
   const fx = fixture()

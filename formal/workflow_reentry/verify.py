@@ -11,7 +11,7 @@ import subprocess
 SRC = Path(__file__).with_name('Reentry.lean').read_text(encoding='utf-8')
 NAMES = ['bound', 'negativeOnly', 'fenced', 'atMostOnce', 'missing', 'positive', 'matrix', 'observer',
          'sticky', 'acrossBlocks', 'collision', 'sendsOnly', 'continuity', 'heldAcrossRestart',
-         'dispatchWithoutDue', 'firstActor']
+         'dispatchWithoutDue', 'mountedAlwaysRequiresDue', 'firstActor']
 LEAN = Path(os.environ.get('LEAN', Path.home() / '.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean'))
 if not LEAN.is_absolute():
     raise RuntimeError('use an absolute local Lean binary')
@@ -133,16 +133,17 @@ def controls():
         expected.append(faulty.count('\n') + 1)
         faulty += probe.replace('continuous ', name + ' ')
     dispatch = SRC[SRC.index('def dispatchEvidence '):SRC.index('theorem dispatchWithoutDue')]
-    for i, (term, row, mode, world) in enumerate([
-        ('r.baseline = none', 'sample', '.manual', 'true'),
-        ('m = .manual', '{sample with baseline := none}', '.automatic', 'true'),
-        ('world = true', '{sample with baseline := none}', '.manual', 'false'),
-        ('r.kind = .first', '{sample with baseline := none, kind := .owner}', '.manual', 'true'),
-        ('r.key.generation = 1', '{sample with baseline := none, key := {sample.key with generation := 2}}', '.manual', 'true'),
+    for i, (term, row, policy, world) in enumerate([
+        ('r.baseline = none', 'sample', '.localRule', 'true'),
+        ('p = .localRule', '{sample with baseline := none}', '(.remote 1)', 'true'),
+        ('p = .localRule', '{sample with baseline := none}', '.unavailable', 'true'),
+        ('world = true', '{sample with baseline := none}', '.localRule', 'false'),
+        ('r.kind = .first', '{sample with baseline := none, kind := .owner}', '.localRule', 'true'),
+        ('r.key.generation = 1', '{sample with baseline := none, key := {sample.key with generation := 2}}', '.localRule', 'true'),
     ]):
         need(dispatch.count(term) == 1, term)
         name = 'loosened' + str(i)
-        probe = f'example : dispatchEvidence {row} {mode} {world} false = false := by decide\n'
+        probe = f'example : dispatchEvidence {row} {policy} {world} false = false := by decide\n'
         positive += probe
         ignored = term.split(' = ')[0]
         faulty += dispatch.replace(term, f'{ignored} = {ignored}').replace('dispatchEvidence ', name + ' ')

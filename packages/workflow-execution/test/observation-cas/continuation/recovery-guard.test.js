@@ -79,20 +79,26 @@ for (const auto of [false, true]) {
 }
 
 for (const auto of [false, true]) {
-  test('legacy resolution after a fresh world check, automatic=' + auto, async t => {
-    const fx = fixture()
-    t.after(fx.cleanup)
-    await fx.writer.beginAttemptIfAbsent(intent())
-    await fx.writer.recordResolutionBlocked({ nodeVisitId: VISIT, code: 'agent_mapping_missing' })
-    const h = engine(fx, { config: { automaticRecoveryEnabled: true },
-      fetchDuePage: async () => ({ ok: true, items: [] }) })
-    const result = auto ? (await h.engine.reconcileOnce()).recoveries[0] : await h.engine.recoverAttempt(request)
-    await h.engine.stop()
-    assert.equal(result.outcome, auto ? 'RECOVERY_INAPPLICABLE' : 'RECOVERED_RUN_ADMITTED')
-    assert.equal(h.calls.delivers.length, auto ? 0 : 1)
-    if (auto) assert.equal(result.evidenceClass, 'dispatch_unverified')
-    assert.equal((await fx.writer.snapshotFresh())[0].preDeliveryWorkflowStateVersion, undefined)
-  })
+  for (const source of ['local', 'remote', 'unavailable']) {
+    test('legacy resolution keeps the dispatch requirement of ' + source + ', automatic=' + auto, async t => {
+      const fx = fixture()
+      t.after(fx.cleanup)
+      await fx.writer.beginAttemptIfAbsent(intent())
+      await fx.writer.recordResolutionBlocked({ nodeVisitId: VISIT, code: 'agent_mapping_missing' })
+      const local = source === 'local'
+      const reader = new ExecutionLedger({ dir: fx.dir, clock: () => T0 + 100,
+        resolveManagedAttempt: local ? undefined
+          : async () => source === 'remote' ? { managed: false, agentId: AGENT } : undefined })
+      const h = engine({ ...fx, reader }, { config: { automaticRecoveryEnabled: true },
+        fetchDuePage: async () => ({ ok: true, items: [] }) })
+      const result = auto ? (await h.engine.reconcileOnce()).recoveries[0] : await h.engine.recoverAttempt(request)
+      await h.engine.stop()
+      assert.equal(result.outcome, local ? 'RECOVERED_RUN_ADMITTED' : 'RECOVERY_INAPPLICABLE')
+      assert.equal(h.calls.delivers.length, local ? 1 : 0)
+      if (!local) assert.equal(result.evidenceClass, 'dispatch_unverified')
+      assert.equal((await fx.writer.snapshotFresh())[0].preDeliveryWorkflowStateVersion, undefined)
+    })
+  }
 
   for (const cut of [1, 2]) {
     test('the first dependency wait binds both sides of authorization: automatic=' + auto + ' cut=' + cut, async t => {
