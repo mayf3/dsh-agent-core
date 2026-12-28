@@ -263,3 +263,41 @@ theorem roomRequired (s : Service) (r : Request) (current : Bool) :
   cases a : s.receipt <;> simp [submit,a] <;> split <;> simp
 
 end WorkflowReview
+
+namespace WorkflowReview
+
+-- WEC may log its side of a handoff only with positive admission of
+-- this exact stable wake. Service history can change during either I/O.
+structure Confirmation where
+  original : Nat
+  returned : Nat
+  sampled : Nat
+  issued : Bool
+  bound : Bool
+  sameReview : Bool
+  admitted : Bool
+  deriving Repr
+
+def wakeable (c : Confirmation) : Bool :=
+  c.original > 0 && c.issued && c.bound && c.sameReview &&
+    c.returned == c.original + 1 && c.sampled == c.returned
+
+def confirmed (c : Confirmation) : Bool := wakeable c && c.admitted
+
+theorem proofOfAdmission (c : Confirmation) (ok : confirmed c) :
+    c.issued ∧ c.bound ∧ c.sameReview ∧ c.admitted ∧
+    c.returned = c.original + 1 ∧ c.sampled = c.returned := by
+  simp [confirmed,wakeable] at ok
+  simp_all
+
+theorem admissionIsSeparate (c : Confirmation) (ok : wakeable c) :
+    confirmed {c with admitted := false} = false ∧
+    confirmed {c with admitted := true} = true := by
+  simp [confirmed,wakeable] at *
+  exact ok
+
+theorem validResponse (n : Nat) (h : n > 0) :
+    confirmed ⟨n,n+1,n+1,true,true,true,true⟩ = true := by
+  simp [confirmed,wakeable,h]
+
+end WorkflowReview
