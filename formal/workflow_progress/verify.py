@@ -17,7 +17,8 @@ MODELS = {
     "Review": ("WorkflowReview", """noAutomatic renewed capRequired noReadAuthority fenced
         unknownPreserved cutoff changed noAttemptChange lostConfirmation noDuplicate
         notificationCap clockIsInsufficient reachable restartKey durable afterLoss bodyConflict roomRequired
-        proofOfAdmission admissionIsSeparate validResponse""".split())
+        proofOfAdmission admissionIsSeparate validResponse
+        authorized oldReceipt oldActivation resolvedDuringWake validSources""".split())
 }
 
 
@@ -94,6 +95,10 @@ MUTANTS = {
         ("c.issued && c.bound", "true && c.bound", "proofOfAdmission"),
         ("c.sampled == c.returned", "true", "proofOfAdmission"),
         ("wakeable c && c.admitted", "wakeable c", "proofOfAdmission"),
+        ("s.version == s.atSend", "true", "oldActivation"),
+        ("s.exactCap && s.active", "s.active", "authorized"),
+        ("s.final == s.receipt.returned", "true", "resolvedDuringWake"),
+        ("s.receipt.original == s.version", "true", "oldReceipt"),
         *((g, "true", "fenced") for g in ("e.current", "e.identity", "e.actor", "e.due", "e.unlocked", "e.sameRevision")),
     ]
 }

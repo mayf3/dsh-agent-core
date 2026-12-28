@@ -301,3 +301,56 @@ theorem validResponse (n : Nat) (h : n > 0) :
   simp [confirmed,wakeable,h]
 
 end WorkflowReview
+
+-- All three exhaustion sources pass the same service boundary. In
+-- particular an old success after an intervening resolution is not
+-- evidence for a second wake, even under the original command key.
+namespace WorkflowReview
+
+inductive Source | ended | stale | readDebt
+  deriving Repr, DecidableEq
+
+structure Boundary where
+  source : Source
+  version : Nat
+  atSend : Nat
+  exactCap : Bool
+  active : Bool
+  receipt : Confirmation
+  final : Nat
+  deriving Repr
+
+def canOpen (s : Boundary) :=
+  0 < s.version && s.version == s.atSend && s.exactCap && s.active
+
+def canWake (s : Boundary) :=
+  canOpen s && s.receipt.original == s.version && wakeable s.receipt
+
+def canRecord (s : Boundary) :=
+  canWake s && s.receipt.admitted && s.final == s.receipt.returned
+
+theorem authorized (s : Boundary) (ok : canRecord s) :
+    s.atSend = s.version ∧ s.exactCap ∧ s.active ∧
+    s.receipt.sampled = s.version + 1 ∧ s.final = s.receipt.sampled ∧
+    s.receipt.admitted ∧ s.receipt.sameReview := by
+  simp [canRecord, canWake, canOpen, wakeable] at ok
+  simp_all
+
+theorem oldReceipt (s : Boundary) (late : s.version + 1 < s.receipt.sampled) :
+    canWake s = false := by
+  apply Bool.eq_false_iff.mpr
+  intro ok
+  simp [canWake, wakeable] at ok
+  omega
+
+theorem oldActivation (s : Boundary) (diff : s.atSend ≠ s.version) :
+    canOpen s = false := by simp [canOpen,Ne.symm diff]
+
+theorem resolvedDuringWake (s : Boundary) (diff : s.final ≠ s.receipt.returned) :
+    canRecord s = false := by simp [canRecord,diff]
+
+theorem validSources (k : Source) (n : Nat) (h : n > 0) :
+    canRecord ⟨k,n,n,true,true,⟨n,n+1,n+1,true,true,true,true⟩,n+1⟩ = true := by
+  simp [canRecord,canWake,canOpen,wakeable,h]
+
+end WorkflowReview
