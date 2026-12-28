@@ -97,9 +97,10 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
   const ledger = new ExecutionLedger({
     dir: layout.workflowExecutionDir,
     log,
-    resolveManagedAttempt: async ({ ownerPrincipalId, workflowInstanceId, nodeVisitId }) => {
+    resolveManagedAttempt: async ({ ownerPrincipalId, workflowInstanceId, nodeVisitId, expectedReader }) => {
       const resolved = await resolveAdmission(ownerPrincipalId)
       if (!resolved.ok || !isAgentId(resolved.agentId)) return undefined
+      if (expectedReader !== undefined && resolved.agentId !== expectedReader) return undefined
       const read = await gateway.execute({ capabilityId: 'workflow_owner_obligation', operation: 'read',
         args: { workflowInstanceId } }, { agentId: resolved.agentId })
       // Carry the assignee selected for this policy into the locked replay.
@@ -300,7 +301,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
     // WORKFLOW_EXECUTION_CONTROL_V1 CTR-WEC1-005: the ONE escalation seam —
     // svc-workflow's system execution-escalation ingress, called as the
     // poller principal (GLOBAL_SCHEDULER_READ bound server-side).
-    escalateAttemptLimit: async (payload, beforeWake) => {
+    escalateAttemptLimit: async (payload, beforeWake, afterLookup) => {
       if (!legacyEnabled) return { ok: false, code: 'poller_unconfigured' }
       const res = await gateway.execute(
         {
@@ -318,24 +319,28 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
         { agentId: pollerAgentId },
       )
       if (!res.ok) return { ok: false, code: res.error?.code ?? 'escalation_failed', detail: res.error?.detail }
-      if (typeof beforeWake !== 'function' || await beforeWake(res.result) !== true) {
+      const receipt = Object.freeze({ ...res.result })
+      if (typeof beforeWake !== 'function' || typeof afterLookup !== 'function' || await beforeWake(receipt) !== true) {
         return { ok: false, code: 'escalation_unconfirmed' }
       }
-      const ownerWake = await wakeOwnerAssistance({
+      // Use the local exhaustion guard only for the WEC issuer. External
+      // wake packets cannot supply or override this callback.
+      const ownerWake = await wakeDomainOwnerAssistanceInitial({
+        router, principalAccess, pollerAgentId,
         workflowInstanceId: payload.workflowInstanceId,
         nodeVisitId: payload.nodeVisitId,
-        assistanceCaseId: res.result?.assistanceCaseId,
-        ownerPrincipalId: res.result?.ownerPrincipalId,
+        assistanceCaseId: receipt.assistanceCaseId,
+        ownerPrincipalId: receipt.ownerPrincipalId,
         reason: payload.reason,
-      })
+      }, agent => isAgentId(agent) && afterLookup())
       if (!ownerWake.ok) {
         return { ok: false, code: ownerWake.code ?? 'owner_wake_failed', detail: ownerWake.detail }
       }
       return {
         ok: true,
-        escalated: res.result?.escalated,
-        assistanceCaseId: res.result?.assistanceCaseId,
-        ownerPrincipalId: res.result?.ownerPrincipalId,
+        escalated: receipt.escalated,
+        assistanceCaseId: receipt.assistanceCaseId,
+        ownerPrincipalId: receipt.ownerPrincipalId,
         ownerAgentId: ownerWake.ownerAgentId,
         requestId: ownerWake.requestId,
       }

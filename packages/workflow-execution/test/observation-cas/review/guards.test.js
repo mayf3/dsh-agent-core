@@ -82,7 +82,7 @@ async function supersede(ledger) {
 }
 
 test('stale observation before send or during confirmation cannot write the escalation', async t => {
-  for (const cut of ['before', 'case', 'confirmation']) {
+  for (const cut of ['before', 'case', 'confirmation', 'append']) {
     const f = await interrupted(t)
     const other = f.open()
     await f.open({ escalateAttemptLimit: undefined }).engine.reconcileOnce()
@@ -99,13 +99,28 @@ test('stale observation before send or during confirmation cannot write the esca
         if (cut === 'case') await supersede(other.ledger)
         if (!await validate(receipt)) return { ok: false }
         alerts.push(receipt.assistanceCaseId)
-        await supersede(other.ledger)
+        if (cut === 'confirmation') await supersede(other.ledger)
         return admitted
       },
     })
-    await pass.engine.reconcileOnce()
+    let recorded
+    if (cut === 'append') {
+      // Race a second WAL writer only after the last external check.
+      const append = pass.ledger.recordEscalationRequested.bind(pass.ledger)
+      pass.ledger.recordEscalationRequested = async req => {
+        await supersede(other.ledger)
+        recorded = await append(req)
+        return recorded
+      }
+    }
+    const summary = await pass.engine.reconcileOnce()
     assert.equal(offered, cut === 'before' ? 0 : 1)
-    assert.equal(alerts.length, cut === 'confirmation' ? 1 : 0)
+    assert.equal(alerts.length, ['confirmation', 'append'].includes(cut) ? 1 : 0)
+    if (cut === 'append') {
+      assert.equal(recorded?.committed, false)
+      assert.equal(recorded?.cause, 'stale_observation')
+      assert.equal(summary.review.confirmed, 0)
+    }
     assert.deepEqual(f.errors, [])
     assert.equal(pass.ledger.get(VISIT)?.state, 'NEEDS_REVIEW')
     await noEffect(f, pass.ledger)

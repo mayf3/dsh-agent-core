@@ -400,7 +400,7 @@ export async function wakeDomainOwnerAssistanceInitial({
   assistanceCaseId,
   ownerPrincipalId,
   reason,
-}) {
+}, afterLookup) {
   if (typeof assistanceCaseId !== 'string' || assistanceCaseId === '') {
     return { ok: false, code: 'assistance_case_missing' }
   }
@@ -451,6 +451,11 @@ export async function wakeDomainOwnerAssistanceInitial({
     detail: outcome.detail,
   })
 
+  // No awaited work between this WEC sample and the synchronous
+  // correlation decision or Router submission.
+  if (afterLookup !== undefined && await afterLookup(ownerAgentId) !== true) {
+    return { ok: false, code: 'escalation_unconfirmed' }
+  }
   const before = inspect()
   if (before.action === 'reuse') return { ok: true, ownerAgentId, requestId, reused: true }
   if (before.action === 'reject') return reject(before)

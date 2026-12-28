@@ -132,7 +132,8 @@ export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log
         receipt = observed
         return true
       }
-      const result = await escalateAttemptLimit(payload, beforeWake)
+      const afterLookup = () => receipt !== undefined && verify(receipt.workflowStateVersion)
+      const result = await escalateAttemptLimit(payload, beforeWake, afterLookup)
       window?.observe(id, result)
       if (!result?.ok || !reviewAdmission(receipt, result) || !await verify(receipt.workflowStateVersion)) {
         // A successor may now own this visit. Report a lost CAS even

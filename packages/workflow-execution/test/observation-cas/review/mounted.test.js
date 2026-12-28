@@ -67,7 +67,7 @@ async function original(t, source) {
 
 function controlled(cut) {
   const slots = new Map()
-  const writes = [], wakes = [], offered = [], violations = []
+  const writes = [], wakes = [], offered = [], violations = [], lookups = []
   let version = 7
 
   const resolve = async ({ principalId }, { callerAgentId }) => {
@@ -75,7 +75,13 @@ function controlled(cut) {
       violations.push('wrong resolver identity')
       return { ok: false }
     }
-    return { ok: true, result: { agentId: principalId === OWNER ? AGENT : ownerAgent } }
+    if (principalId === receipt.ownerPrincipalId) {
+      lookups.push(version)
+      if (cut === 'during lookup') version = 9
+      return { ok: true, result: { agentId: cut === 'bad target' ? 'malformed' : ownerAgent } }
+    }
+    const changed = cut === 'mapping changed' && lookups.length > 0
+    return { ok: true, result: { agentId: changed ? 'agt_new-assignee' : AGENT } }
   }
   const deliver = async ({ requestId, agentId, sessionMode }, { messageOrigin } = {}) => {
     wakes.push({ requestId, agentId, sessionMode, version,
@@ -133,7 +139,7 @@ function controlled(cut) {
       sessionMode: 'main', maxAttemptsPerVisit: 3, staleNoProgressThresholdMs: 1000, retryDelayMs: 50 },
     log: { log() {}, warn() {}, error() { violations.push('engine error') } },
   })
-  return { writes, wakes, offered, violations, mount, resolveExternally() {
+  return { writes, wakes, offered, violations, lookups, mount, resolveExternally() {
     assert.equal(version, 8)
     version = 9
   } }
@@ -142,7 +148,7 @@ function controlled(cut) {
 const judgments = { ended: 'run_ended_no_submission', stale: 'stale_no_progress', review: 'settle_check_unavailable' }
 
 for (const [source, judgment] of Object.entries(judgments)) {
-  for (const cut of ['lost reply', 'before wake', 'during wake', 'current']) {
+  for (const cut of ['lost reply', 'before wake', 'during lookup', 'mapping changed', 'bad target', 'during wake', 'current']) {
     test('mounted exhaustion via ' + source + ' / ' + cut, async t => {
       const seed = await original(t, source)
       const service = controlled(cut)
@@ -180,6 +186,7 @@ for (const [source, judgment] of Object.entries(judgments)) {
         await poll()
         assert.ok(service.offered.includes(9), 'the original visit must actually return to the ready feed')
       }
+      assert.deepEqual(service.lookups, ['lost reply', 'before wake'].includes(cut) ? [] : [8])
       assert.deepEqual(service.writes, [{
         key: command, version: 7, method: 'POST',
         url: 'https://workflow.invalid/internal/v1/workflow-instances/' + INSTANCE + '/execution-escalations',

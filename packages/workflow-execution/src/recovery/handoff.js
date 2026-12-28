@@ -12,7 +12,8 @@ export function createHandoffFence({
   const unlocked = a => mayContinue(a) && !control.isPaused() && window.ready(a.attemptId)
   return async function current(a, version, item) {
     if (!unlocked(a) || !handoffSource(a)) return false
-    const policy = await ledger.attemptPolicy(a)
+    const policy = await ledger.attemptPolicy({ ...a, expectedReader: a.delivered.agentId })
+    if (!policy) return false
     const target = await resolvePrincipalToAgent(a.ownerPrincipalId)
     if (!currentLimit(a, policy, target)) return false
     const read = await readInstanceDetail({ agentId: target.agentId, workflowInstanceId: a.workflowInstanceId })
