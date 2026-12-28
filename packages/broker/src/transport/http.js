@@ -172,14 +172,15 @@ export function createHttpTransport(opts = {}) {
     // manifest derivation descriptor instead binds the key to the trusted
     // credential clientId and exact request coordinates, never the body.
     let idempotencyKey
+    const prepared = preparedResolves.get(args)
     try {
-      if (preparedResolves.has(args)) {
+      if (prepared) {
         if (manifest.id !== 'workflow_assistance_action' || operation !== 'resolve'
             || http.target !== 'svc-workflow' || http.method !== 'POST' || http.idempotencyKey !== true
             || http.path !== '/internal/v1/assistance-cases/{assistanceCaseId}/resolve') {
           return { errorCode: 'binding_error' }
         }
-        idempotencyKey = preparedResolves.get(args)
+        idempotencyKey = prepared.idempotencyKey
       } else {
         idempotencyKey = commandKey(manifest.id, operation, http, credential, args, clock, rand)
       }
@@ -255,7 +256,10 @@ export function createHttpTransport(opts = {}) {
     let res
     try {
       control?.attempt()
-      const send = () => fetchImpl(`${target.allowedOrigin}${url}`, buildInit(accessToken))
+      const send = () => {
+        if (prepared && !prepared.maySend()) throw new Error('Owner dispatch stopped')
+        return fetchImpl(`${target.allowedOrigin}${url}`, buildInit(accessToken))
+      }
       res = control ? await control.wait(send) : await send()
     } catch (err) {
       if (err instanceof TransportControlError) throw err
@@ -276,6 +280,7 @@ export function createHttpTransport(opts = {}) {
         return { errorCode: err?.errorCode ?? 'transport_failure', status: err?.status, detail: sanitizeErrorDetail(`token refresh failed: ${err.message}`) }
       }
       try {
+        if (prepared && !prepared.maySend()) return { errorCode: 'transport_failure' }
         res = await fetchImpl(`${target.allowedOrigin}${url}`, buildInit(accessToken))
       } catch (err) {
         return { errorCode: 'transport_failure', detail: sanitizeErrorDetail(`network error on retry: ${err.message}`) }
@@ -347,13 +352,13 @@ export function createHttpHandlers(manifest, transport, { executeRead } = {}) {
 // Parent-only: the installed Owner writer supplies the already persisted
 // intent. An RPC argument, header or context cannot create this reference.
 const preparedResolves = new WeakMap()
-export async function resolveOwnerIntent(gateway, agentId, args, { idempotencyKey }) {
-  if (typeof idempotencyKey !== 'string' || !/^[0-9a-f]{64}$/.test(idempotencyKey)
+export async function resolveOwnerIntent(gateway, agentId, args, { idempotencyKey }, maySend) {
+  if (typeof maySend !== 'function' || typeof idempotencyKey !== 'string' || !/^[0-9a-f]{64}$/.test(idempotencyKey)
       || !args?.assistanceCaseId || args.governanceChildReview !== undefined) {
     throw new TypeError('invalid ordinary Owner resolve')
   }
   const copy = Object.freeze(structuredClone(args))
-  preparedResolves.set(copy, idempotencyKey)
+  preparedResolves.set(copy, { idempotencyKey, maySend })
   try {
     return await gateway.execute({ capabilityId: 'workflow_assistance_action',
       operation: 'resolve', args: copy }, { agentId })

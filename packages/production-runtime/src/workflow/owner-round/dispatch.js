@@ -38,9 +38,12 @@ export async function dispatchWrite({
     return writer(prepared.args, context)
   }
   let call
+  let active = true
+  const permitted = () => active && stopped(clock, caseEnd, roundEnd) === null
   try {
-    call = await bounded(() => withWriteAccess(WRITER_METHODS[prepared.operation], start))
+    call = await bounded(() => withWriteAccess(WRITER_METHODS[prepared.operation], start, permitted))
   } finally {
+    active = false
     armed = false
   }
   if (sent) return { sent: true, call }

@@ -411,9 +411,19 @@ test('only the installed ordinary Owner writer can bind its prior intent across 
   await gateway.execute(call, { agentId: ID.caller, idempotencyKey: key })
   assert.equal(svcRequests.length, 1)
   assert.notEqual(svcRequests[0].idempotencyKey, key)
-  const result = await resolveOwnerIntent(gateway, ID.caller, args, { idempotencyKey: key })
+  const result = await resolveOwnerIntent(gateway, ID.caller, args, { idempotencyKey: key }, () => true)
   assert.equal(result.ok, false)
   assert.equal(svcRequests.length, 2)
   assert.equal(svcRequests[1].idempotencyKey, key)
   assert.deepEqual(svcRequests[1].body, svcRequests[0].body)
+})
+
+test('an expired Owner permission stops the actual POST after token acquisition', async t => {
+  const { gateway, tokenRequests, svcRequests } = await gatewayFixture(t)
+  const args = { assistanceCaseId: ID.case, expectedWorkflowStateVersion: 5, resolution: { message: 'checked' } }
+  const result = await resolveOwnerIntent(gateway, ID.caller, args,
+    { idempotencyKey: 'd'.repeat(64) }, () => tokenRequests.length === 0)
+  assert.equal(result.ok, false)
+  assert.equal(tokenRequests.length, 1)
+  assert.equal(svcRequests.length, 0)
 })

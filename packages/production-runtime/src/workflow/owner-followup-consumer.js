@@ -113,7 +113,7 @@ export function createOwnerFollowupConsumer({
     if (!host) return unavailable
     const packet = Object.freeze({ ...record.packet })
     const ready = await timed(() => host.ready({ packet, target }), admissionMs)
-    if (select(consumers, target) !== host) return unavailable
+    if (select(consumers, target) !== host || (host.authorized && !host.authorized())) return unavailable
     if (ready !== true) {
       if (ready === false && host.resumeOnReady === true) onWait?.(host)
       return unavailable
@@ -146,7 +146,7 @@ export function createOwnerFollowupConsumer({
       if (!active || (stillReady && !stillReady()) || Date.now() >= until || !checked.ok || checked.host !== host) {
         throw new Error('owner channel unavailable')
       }
-      return call()
+      return call(() => active && Date.now() < until && (!stillReady || stillReady()))
     }
     const io = {}
     for (const name of reads) {
@@ -159,14 +159,23 @@ export function createOwnerFollowupConsumer({
       return result ? { ok: true, result } : failure('reconciliation_inconclusive')
     }
     const gate = host.retestGate
+    let prepareResolve
     try {
       const outcome = await runOwnerFollowupRound({
         store, io, packet: record.packet, ioTimeoutMs: timeoutMs, enforceDisposition: true,
         // The single-use start check runs inside guarded, after access()
         // and host.ready(), not when the runner first schedules the write.
-        withWriteAccess: (name, start) => guarded(() => start(host.io[name].bind(host.io))),
+        withWriteAccess: (name, start, permitted) => guarded(async stillActive => {
+          if (name !== 'resolve' || !prepareResolve) return start(host.io[name].bind(host.io))
+          const writer = await prepareResolve(() => stillActive() && permitted())
+          if (writer && stillActive()) return start(writer)
+        }),
         nextSuggestion: context => guarded(() => host.nextSuggestion(context)),
-        retestGate: context => guarded(() => typeof gate === 'function' ? gate(context) : gate.verify(context)),
+        retestGate: context => guarded(async () => {
+          const result = await (typeof gate === 'function' ? gate(context) : gate.verify(context))
+          prepareResolve = result?.ok === true ? result.prepareResolve : undefined
+          return result
+        }),
       })
       if (!outcome.ok) {
         await note(record.requestId, 'OWNER_ROUND', outcome.code)

@@ -1,3 +1,4 @@
+import { installOrdinaryOwnerFollowup } from '../../src/workflow/owner-round/installation.js'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createOwnerFollowupConsumer } from '../../src/workflow/owner-followup-consumer.js'
@@ -251,5 +252,85 @@ for (const fault of ['transient', 'persistent', 'corrupt', 'revoked', 'replay', 
     assert.equal(calls.filter(x => x.op === 'resolve').length, writes)
     assert.equal(errors, ({ transient: 1, persistent: 2, corrupt: 1 })[fault] ?? 0)
     assert.equal((await originalRead(REQUEST_ID)).record.state, writes ? 'COMPLETED' : 'ACCEPTED')
+  })
+}
+
+for (const mode of ['valid', 'transport', 'inner-error', 'conflict', 'expired', 'revoked', 'changed']) {
+  test('installed Owner resolves with current authority and exact evidence — ' + mode, async t => {
+    const { acceptance, store } = await makeAcceptanceStore(t, { register: false })
+    store.clock = Date.now
+    const now = Date.now()
+    let advance = 0
+    t.mock.method(Date, 'now', () => now + advance)
+    const { io } = makeIo({ detail: liveDetail() })
+    const binding = {
+      ownerPrincipalId: PACKET.ownerPrincipalId, agentId: 'agt_domain-owner',
+      enabled: true, bindingId: 'bind-runner', capabilities: ['workflow.read', 'workflow.execute'],
+    }
+    const verifier = { verifierId: 'peer', source: 'independent', authorizedRole: 'checker' }
+    let checks = 0, writes = 0, reads = 0
+    const channel = {
+      binding, verifier,
+      async ready() {
+        if (checks >= 2 && mode === 'expired') advance = 1500
+        if (checks >= 2 && mode === 'revoked') binding.enabled = false
+        return true
+      },
+      nextSuggestion: scriptedNext([writeSuggestion('resolve', resolvePayload()), { kind: 'stop' }]).next,
+      trustedOriginalExecution() {
+        return { originalOperationRef: 'execution', attemptRef: 'attempt',
+          termination: ++checks === 3 && mode === 'changed' ? 'PENDING' : 'TERMINATED' }
+      },
+      obtainReceipt({ coordinates, originalExecution }) {
+        return {
+          kind: 'owner-followup-independent-retest-receipt', version: 1, receiptRef: 'checked',
+          verifier, coordinates, originalExecution, blockerCleared: true,
+          effectFact: { kind: 'NO_EFFECT', independent: true, evidenceRef: 'attempt' },
+          businessEffectReplayed: false, checkedAt: new Date(now).toISOString(),
+          expiresAt: new Date(now + 1000).toISOString(),
+        }
+      },
+      reconcile(expected, options) {
+        assert.equal(options.readOnly, true)
+        assert.equal(options.idempotencyKey, expected.key)
+        reads++
+        return undefined
+      },
+    }
+    const gateway = { async execute({ operation, args }) {
+      if (operation === 'detail') return io.readDetail(args)
+      if (operation === 'decision_routing') return io.readDecisionRouting(args)
+      assert.equal(operation, 'resolve')
+      writes++
+      if (mode === 'transport') return { ok: false, error: { code: 'transport_failure' } }
+      if (mode === 'inner-error') return { ok: true, result: { ok: false } }
+      if (mode === 'conflict') return { ok: false, error: { code: 'workflow_state_version_conflict' } }
+      return { ok: true, result: { assistanceCaseId: args.assistanceCaseId, status: 'RESOLVED',
+        workflowInstanceId: PACKET.workflowInstanceId, nodeVisitId: PACKET.nodeVisitId,
+        workflowStateVersion: 6, eventSequence: 3, createdAt: new Date(now).toISOString() } }
+    } }
+    const { consumers } = installOrdinaryOwnerFollowup({ service, channels: [channel] }, gateway)
+    const build = () => createOwnerFollowupConsumer({ acceptance, service, consumers })
+    let worker = build()
+    t.after(() => worker.stop())
+    assert.ok((await worker.start()).ok)
+    assert.ok((await worker.accept(inputFor())).accepted)
+    await worker.drain()
+    const state = (await store.readRecord(REQUEST_ID)).record.state
+    const unknown = ['transport', 'inner-error'].includes(mode)
+    const stopped = ['revoked', 'expired', 'changed'].includes(mode)
+    assert.equal(writes, stopped ? 0 : 1)
+    assert.equal(state, unknown ? 'UNKNOWN' : mode === 'valid' ? 'COMPLETED' : 'FAILED')
+    if (unknown) {
+      await worker.stop()
+      worker = build()
+      assert.ok((await worker.start()).ok)
+      await worker.drain()
+      assert.equal(reads, 1)
+      assert.ok((await worker.accept(inputFor({ ...PACKET, round: 2 }))).accepted)
+      await worker.drain()
+      assert.equal(writes, 1)
+      assert.equal((await store.findUnresolvedCaseIntents(PACKET.assistanceCaseId)).intents.length, 1)
+    }
   })
 }
