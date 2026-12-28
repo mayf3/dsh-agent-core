@@ -1,6 +1,24 @@
 ---
 spec_id: AGENT_CORE_WORKFLOW_EXIT_RECEIPT_V1
-status: proposed
+status: accepted
+accepted_by: Root in the delegated technical maintainer role under CTR-SOD-003(C)
+accepted_date: 2026-12-28
+accepted_at: "2026-12-28T10:24:25Z"
+accepted_reviewed_head: dd054e046e97c0a39791b0749227b8b2a850941e
+accepted_proposal_spec_sha256: 43c5ff0133a88a68baca7ed8d2aa21f42b7cad9eeee8bd84b661619565980668
+independent_review_result: ACCEPT
+independent_review_blockers: NONE
+independent_review_sha256: dd31c5f852fd8da6eba2e1b5c17fe1ed8e8f64b86a51fa181e39b1c4002ac594
+acceptance_delta_class: lifecycle_provenance_only
+semantic_delta_from_reviewed_head: none
+acceptance_authority_basis: >-
+  The existing delegation covers bounded reliability, isolation and
+  attribution work. Scope is a continuation of an exact original child
+  observation by the same trusted Router package. No elevation, recovery
+  grant, signal authority, retroactive recovery or production operation.
+  Non-author review rejected the initial historical D-006 reference and
+  accepted the corrected D-008 proposal. Implementation requires merge to
+  the authority branch following independent final-head review.
 spec_kind: implementation
 authority_level: governing_spec
 implementation_authority: contracts

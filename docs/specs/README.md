@@ -144,7 +144,7 @@ Workspace migration or production change, and `production_apply_authority` stays
 
 | Spec | Current lifecycle | Implementation authority | Authority role |
 |---|---|---|---|
-| `AGENT_CORE_WORKFLOW_EXIT_RECEIPT_V1` | proposed | contracts upon acceptance | prospective native child exit observation for retired Workflow Visits |
+| `AGENT_CORE_WORKFLOW_EXIT_RECEIPT_V1` | accepted / current | contracts | prospective native child exit observation for retired Workflow Visits |
 | `AGENT_PROCESS_LIFECYCLE_HARDENING_V4` | accepted / current | contracts | current AgentProcess lifecycle authority; exact fresh HR lineage while retaining old unknown history |
 | `AGENT_PROCESS_LIFECYCLE_HARDENING_V3` | superseded | none | historical accepted AgentProcess lifecycle authority replaced by V4 |
 | `AGENT_PROCESS_LIFECYCLE_HARDENING_V2` | superseded | none | historical replaced authority |
