@@ -153,7 +153,7 @@ def main():
     if not args.models_only:
         root = HERE.parent.parent
         pkg = Path("packages/workflow-execution")
-        driver = pkg / "test/review/matrix.mjs"
+        driver = pkg / "test/observation-cas/review/matrix.mjs"
         actual = subprocess.check_output(["node", driver], cwd=root, encoding="utf8", timeout=60)
         compare(expected, json.loads(actual))
         report["native"] = dict(

@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { AGENT, VISIT, T0, detail, intent, snapshot } from '../observation-cas/fixture.js'
-import { interrupted, admitted, receipt } from './fixture.mjs'
-import { readbackIdentity } from '../../src/recovery/readback-ledger.js'
+import { AGENT, VISIT, T0, detail, intent, snapshot } from '../fixture.js'
+import { interrupted, admitted, receipt } from './interrupted-turn.mjs'
+import { readbackIdentity } from '../../../src/recovery/readback-ledger.js'
 
 const changed = '00000000-1111-2222-3333-444444444444'
 

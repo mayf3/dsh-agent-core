@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import { attemptIdFor } from '../../src/attempt-identity.js'
-import { readbackIdentity } from '../../src/recovery/readback-ledger.js'
-import { mayNotify, reviewDuty } from '../../src/recovery/review.js'
-import { AGENT, VISIT, snapshot } from '../observation-cas/fixture.js'
-import { interrupted } from './fixture.mjs'
+import { attemptIdFor } from '../../../src/attempt-identity.js'
+import { readbackIdentity } from '../../../src/recovery/readback-ledger.js'
+import { mayNotify, reviewDuty } from '../../../src/recovery/review.js'
+import { AGENT, VISIT, snapshot } from '../fixture.js'
+import { interrupted } from './interrupted-turn.mjs'
 
 // Seed with the actual projection from a reopened, three-generation WAL.
 // Vary raw evidence, never synthesize the expected decision here.

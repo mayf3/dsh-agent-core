@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { VISIT, intent } from '../observation-cas/fixture.js'
-import { interrupted } from './fixture.mjs'
+import { VISIT, intent } from '../fixture.js'
+import { interrupted } from './interrupted-turn.mjs'
 
 function page(s) {
   const nextEligibleAt = '2026-09-09T00:00:0' + s + '.019922Z'

@@ -61,7 +61,7 @@ jobs:
           mkdir -p "$receipts"
           python3 -IB formal/workflow_progress/verify.py | tee "$receipts/progress.json"
           node --test --test-concurrency=3 --test-reporter=tap \
-            packages/workflow-execution/test/review/*.test.js packages/broker/test/exhaustion-receipt.test.js \
+            packages/workflow-execution/test/observation-cas/review/*.test.js packages/broker/test/capabilities/workflow-execution/exhaustion-receipt.test.js \
             | tee "$receipts/runtime.tap"
           grep -Fxq '# pass 12' "$receipts/runtime.tap"
           grep -Fxq '# skipped 0' "$receipts/runtime.tap"

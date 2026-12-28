@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { VISIT, snapshot, advance, delivered, engine, fixture, intent, runEnded } from '../observation-cas/fixture.js'
-import { interrupted } from './fixture.mjs'
+import { VISIT, snapshot, advance, delivered, engine, fixture, intent, runEnded } from '../fixture.js'
+import { interrupted } from './interrupted-turn.mjs'
 
 test('a failed settlement read at the limit retains its verdict through one durable notification', async t => {
   const f = await interrupted(t)

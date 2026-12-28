@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { createHttpTransport } from '../src/transport/http.js'
-import { workflowExecutionEscalationManifest as manifest } from '../src/capabilities/workflow/dispatch.js'
+import { createHttpTransport } from '../../../src/transport/http.js'
+import { workflowExecutionEscalationManifest as manifest } from '../../../src/capabilities/workflow/dispatch.js'
 
 const original = {
   workflowInstanceId: '4d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e55',

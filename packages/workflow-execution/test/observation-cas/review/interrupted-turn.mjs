@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import { ExecutionLedger } from '../../src/ledger.js'
+import { ExecutionLedger } from '../../../src/ledger.js'
 import {
   AGENT, INSTANCE, T0, VISIT, advance, delivered, detail, engine, fixture, intent,
-} from '../observation-cas/fixture.js'
+} from '../fixture.js'
 
 export const receipt = {
   ok: true, escalated: true, workflowStateVersion: 8, eventSequence: 9,
