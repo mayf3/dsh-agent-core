@@ -11,11 +11,12 @@ import { createRecoveryOperation } from './recovery/operation.js'
 import { quiescent, stableDispatch, mayEscalatePriorStale } from './recovery/continuation.js'
 import { originalDetail } from './recovery/original-evidence.js'
 import { createReadbackOperations } from './recovery/readback.js'
+import { ordinaryObservation, outcomeCompatible } from './recovery/late-settlement.js'
 import { createExecutionCycle } from './recovery/execution-cycle.js'
 import { createPollLoop } from './recovery/poll-loop.js'
 import { createTurnEndObserver } from './recovery/turn-end.js'
 import { runAdmissionSweep } from './admission-control.js'
-import { judgeSettleFromDetail, judgeAttempt, judgeStaleFromDetail } from './judgment.js'
+import { judgeSettleFromDetail, judgeStaleFromDetail } from './judgment.js'
 import { confirmedTarget } from './recovery/admission-evidence.js'
 import { createOwnerAssistanceResumeOperations, detailMatchesActivation } from './owner-assistance-resume-engine.js'
 import { createRefusalWindow, createAttemptLimitEscalation, createTerminalAttemptOperations, staleCandidates, runEndedCandidates } from './terminal-attempt-operations.js'
@@ -56,6 +57,7 @@ export function createWorkflowExecutionEngine({
   buildInstruction = buildExecutionInstruction,
   registerResponsibility,
   executionObserver,
+  checkModel,
   attemptCustody,
   // WPB R2-A port（B3 运行控制）：admission pause / dependency gate / recovery observation。
   prepareAdmission,
@@ -97,14 +99,17 @@ export function createWorkflowExecutionEngine({
     })
   }
 
-  const readbacks = createReadbackOperations({ ledger, readInstanceDetail, resolvePrincipalToAgent, clock, config, log })
+  const readbacks = createReadbackOperations({
+    ledger, readInstanceDetail, resolvePrincipalToAgent, clock, config, log, recordVerdict,
+    queryTurnReconciliation: attempt => ownerResumeOps.queryTurnReconciliation(attempt),
+  })
   const window = createRefusalWindow({ clock, delayMs: readbacks.delayMs, maxDelayMs: readbacks.maxDelayMs })
   const ownerResumeOps = createOwnerAssistanceResumeOperations({
     fetchDuePage, resolvePrincipalToAgent, readInstanceDetail, readOwnerAssistanceResumeEvidence,
     resolveCallerCorrelation, getTurnReconciliation, deliverRun, buildInstruction, provenanceFor, duePageLimit: DUE_PAGE_LIMIT,
   })
   const cycle = createExecutionCycle({
-    observe: executionObserver, custody: attemptCustody, prepare: ownerResumeOps.prepareAttemptPlan,
+    observe: executionObserver, custody: attemptCustody, prepare: ownerResumeOps.prepareAttemptPlan, checkModel,
     escalate: createAttemptLimitEscalation({ ledger, escalateAttemptLimit: escalateAttemptLimitDep, log, window }),
   })
   const { escalateAttemptLimit } = cycle
@@ -138,6 +143,9 @@ export function createWorkflowExecutionEngine({
         }
         if (!await confirmedTarget(attempt, targetSource, resolved.agentId, readInstanceDetail, detailMatchesActivation)) {
           return { kind: 'resolution_blocked', code: 'admission_target_changed' }
+        }
+        if (!cycle.ready(attempt, resolved.agentId)) {
+          return { kind: 'resolution_blocked', code: 'target_dependency_unavailable', blockedAgentId: resolved.agentId }
         }
         const requestId = attempt.attemptId
         const message = buildInstruction({
@@ -209,12 +217,9 @@ export function createWorkflowExecutionEngine({
     return { action: 'admitted', nodeVisitId: attempt.nodeVisitId, attemptId: attempt.attemptId, agentId: attempt.delivered.agentId, sessionId: attempt.delivered.sessionId }
   }
 
-  function queryTurnState(attempt) {
-    return ownerResumeOps.queryTurnReconciliation(attempt)?.state
-  }
-
   function hasQuiescentTurn(attempt) {
-    return quiescent(ownerResumeOps.queryTurnReconciliation(attempt))
+    const fact = ownerResumeOps.queryTurnReconciliation(attempt)
+    return quiescent(fact) && (attempt.judgment !== 'run_ended_no_submission' || outcomeCompatible(attempt, fact))
   }
 
   /** ONE authoritative settle probe: the instance detail read AS THE TARGET
@@ -274,9 +279,9 @@ export function createWorkflowExecutionEngine({
     })
   }
 
-  function recordVerdict(attempt, verdict) {
+  function recordVerdict(attempt, verdict, expectedReadbackRevision) {
     return ledger.recordReconciled({
-      nodeVisitId: attempt.nodeVisitId,
+      nodeVisitId: attempt.nodeVisitId, expectedReadbackRevision,
       expectedAttemptId: attempt.attemptId, expectedGeneration: attempt.generation ?? 1,
       expectedPhase: attempt.phase,
       verdict: verdict.state,
@@ -297,9 +302,7 @@ export function createWorkflowExecutionEngine({
       if (attempt.phase !== 'planned' || attempt.retryReason !== 'owner_assistance_resolved') continue
       refreshCandidates = true
       try {
-        await ledger.continuePlannedOwnerResume(attempt.nodeVisitId,
-          (fresh) => ownerResumeOps.verifyPlannedOwnerResume(fresh),
-          (fresh, { recordDeliveryStarted }) => ownerResumeOps.continuePlannedOwnerResume(fresh, recordDeliveryStarted))
+        await ownerResumeOps.resumePlanned(ledger, attempt.nodeVisitId, cycle)
       } catch (error) {
         log.error?.(`workflow-execution: planned Owner-resume recovery failed for ${attempt.nodeVisitId}: ${error?.message ?? error}`)
       }
@@ -316,8 +319,8 @@ export function createWorkflowExecutionEngine({
       summary.examined += 1
       refreshCandidates = true
       try {
-        const turnState = queryTurnState(attempt)
-        const verdict = judgeAttempt(attempt, { turnState })
+        const observation = ordinaryObservation(attempt, ownerResumeOps.queryTurnReconciliation)
+        const verdict = observation.judge()
         if (verdict.state === 'ACTIVE') {
           // A live-looking stale run requires positive business evidence; never settle on age alone.
           if (attempt.retryReason !== 'owner_assistance_resolved' && attempt.phase === 'run_delivered'
@@ -338,8 +341,8 @@ export function createWorkflowExecutionEngine({
         }
         // Terminal turn/lost linkage needs the settle probe; the
         // delivery_unverified verdict does not (there is nothing to probe).
-        const settle = turnState !== undefined ? await probeSettle(attempt) : undefined
-        const finalVerdict = settle !== undefined ? judgeAttempt(attempt, { turnState, settle }) : verdict
+        const settle = observation.turnState !== undefined ? await probeSettle(attempt) : undefined
+        const finalVerdict = settle !== undefined ? observation.judge(settle) : verdict
         if (finalVerdict.state === 'ACTIVE') {
           summary.running += 1
           continue
@@ -439,9 +442,10 @@ export function createWorkflowExecutionEngine({
     turnEnd: createTurnEndObserver({
       subscribe: onTurnReconciled, ledger, readbacks, clock, log,
       query: ownerResumeOps.queryTurnReconciliation,
-      async observe(attempt) {
+      async observe(attempt, fact) {
         if (readbacks.owns(attempt)) return readbacks.observeEnd(attempt)
-        const verdict = judgeAttempt(attempt, { turnState: 'settled', settle: await probeSettle(attempt) })
+        const observation = ordinaryObservation(attempt, ownerResumeOps.queryTurnReconciliation, fact)
+        const verdict = observation.judge(await probeSettle(attempt))
         if (verdict.state === 'ACTIVE') return
         const written = await recordVerdict(attempt, verdict)
         if (written.committed && verdict.judgment === 'settle_check_unavailable') {
@@ -461,6 +465,7 @@ export function createWorkflowExecutionEngine({
   // CTR-WAE-013: explicit control-plane recovery over the same injected seams.
   const { recoverAttempt, reconcileBlocked } = createRecoveryOperation({
     clock, config,
+    currentDispatchMatches: ownerResumeOps.currentDispatchMatches, mayContinue: cycle.mayContinue, ready: cycle.ready,
     ledger,
     // WPB R2-A port：system-poller 模式下恢复路径用 legacy poller 身份（B3 resolveRecoveryPrincipalToAgent）。
     resolvePrincipalToAgent: resolveRecoveryPrincipalToAgent,

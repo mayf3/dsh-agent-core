@@ -214,7 +214,7 @@ async function commitPlan(ledger, io, { dispatchIntentId, nodeVisitId, workflowI
   recordDeliveryCompletion({ completion, nodeVisitId,
     recordRunDelivered: (fields) => io.recordRunDelivered(nodeVisitId, fields),
     recordDeliveryFailed: (reason) => io.recordDeliveryFailed(nodeVisitId, reason),
-    recordResolutionBlocked: (code) => io.recordResolutionBlocked(nodeVisitId, code),
+    recordResolutionBlocked: (code, actor) => io.recordResolutionBlocked(nodeVisitId, code, actor),
   })
   return { created: true, attempt: { ...io.attempt(nodeVisitId) }, completion }
 }

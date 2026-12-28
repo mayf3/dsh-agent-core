@@ -25,6 +25,6 @@ export async function ownerResumeEligible(existing, staleReentry, canOwnerResume
 export function recordDeliveryCompletion({ completion, nodeVisitId, recordRunDelivered, recordDeliveryFailed, recordResolutionBlocked }) {
   if (completion?.kind === 'run_delivered') recordRunDelivered(completion, nodeVisitId)
   else if (completion?.kind === 'delivery_failed') recordDeliveryFailed(completion.reason, nodeVisitId)
-  else if (completion?.kind === 'resolution_blocked') recordResolutionBlocked(completion.code, nodeVisitId)
+  else if (completion?.kind === 'resolution_blocked') recordResolutionBlocked(completion.code, completion.blockedAgentId)
   else throw new TypeError('workflow-execution: admission callback returned an unsupported completion')
 }

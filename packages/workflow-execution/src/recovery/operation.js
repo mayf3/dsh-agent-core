@@ -1,4 +1,5 @@
 import { originalDetail } from './original-evidence.js'
+import { attemptIdFor } from '../attempt-identity.js'
 import { isTarget, targetView } from './admission-evidence.js'
 import { isInstanceTerminal, judgeSettleFromDetail } from '../judgment.js'
 import { createAutomaticRecovery } from './automatic.js'
@@ -26,9 +27,8 @@ function findAssigneeOnDetail(detail) {
 
 /**
  * @param {object} deps
- * @param {object} deps.ledger - ExecutionLedger (mutateWithRecord is the only
- *   ledger surface this module touches: the whole dispatch is one atomic
- *   single-flight mutation).
+ * @param {object} deps.ledger - ExecutionLedger. Policy reads and dispatch
+ *   remain inside the same single-flight mutation.
  * @param {(principalId: string) => Promise<{ok:true, agentId:string}|{ok:false, code:string}>} deps.resolvePrincipalToAgent
  * @param {(req: {requestId:string, agentId:string, message:string, messageOrigin:object}) => Promise<object>} deps.deliverRun
  * @param {({agentId:string, workflowInstanceId:string}) => Promise<{ok:true, body:object}|{ok:false, code:string}>} deps.readInstanceDetail
@@ -38,6 +38,9 @@ function findAssigneeOnDetail(detail) {
  */
 export function createRecoveryOperation({
   ledger,
+  currentDispatchMatches,
+  mayContinue,
+  ready,
   resolvePrincipalToAgent,
   deliverRun,
   readInstanceDetail,
@@ -60,7 +63,7 @@ export function createRecoveryOperation({
   async function recoverAttempt({ nodeVisitId, authorityRef }, context) {
     const auto = context !== undefined && automaticCalls.has(context)
     if (auto) automaticCalls.delete(context)
-    if (!auto && (typeof authorityRef !== 'string' || authorityRef === '')) {
+    if (!auto && (typeof authorityRef !== 'string' || !authorityRef.trim() || authorityRef.trim() === RECOVERY_RULE)) {
       return { outcome: 'REFUSED_CALL', reason: 'authorityRef is required for every recovery invocation (CTR-WAE-013)' }
     }
     if (auto) authorityRef = RECOVERY_RULE
@@ -78,6 +81,9 @@ export function createRecoveryOperation({
           await record.recoveryRefused(authorityRef, refused, audit())
           return { outcome: 'RECOVERY_REFUSED', refused, nodeVisitId, attemptId: attempt.attemptId }
         }
+        function hold(evidenceClass) {
+          return { outcome: 'RECOVERY_INAPPLICABLE', evidenceClass, nodeVisitId, attemptId: attempt.attemptId }
+        }
         async function dispatch() {
           // E4 — ledger-side shape + delivery-domain evidence.
           if (attempt.phase !== 'resolution_blocked' || attempt.deliveryStartedAtMs !== undefined || attempt.delivered !== undefined) {
@@ -86,6 +92,11 @@ export function createRecoveryOperation({
               : `delivery_domain:${attempt.phase}`
             return { outcome: 'RECOVERY_INAPPLICABLE', evidenceClass, nodeVisitId, attemptId: attempt.attemptId }
           }
+          // A failed lookup can be repaired. A proven change after a
+          // selection cannot be repaired by merely repeating resolution.
+          if (attempt.attemptId !== attemptIdFor(attempt.nodeVisitId, attempt.generation ?? 1)) return hold('attempt_identity_unverified')
+          if (attempt.targetConflict) return hold('prior_target_conflict')
+          if (!mayContinue(attempt)) return hold('retained_operation')
           // E4 — fresh Router correlation for requestId = attemptId: the only
           // passing answer is exactly never_existed with NO attributable fields.
           // pending/settled/evicted/restart_lost/unreadable all refuse
@@ -107,7 +118,7 @@ export function createRecoveryOperation({
             || correlation.sessionId !== undefined || correlation.reconciliationHandle !== undefined) {
             return { outcome: 'RECOVERY_INAPPLICABLE', evidenceClass: 'attributable_delivery_evidence', nodeVisitId, attemptId: attempt.attemptId }
           }
-          if (auto && Object.keys(correlation).some(key => key !== 'state')) {
+          if (Object.keys(correlation).some(key => key !== 'state')) {
             return { outcome: 'RECOVERY_INAPPLICABLE', evidenceClass: 'unverified_router_evidence', nodeVisitId, attemptId: attempt.attemptId }
           }
           gateEvidence = { ...gateEvidence, router: 'fresh_exact_never_existed_without_linkage', requestId: attempt.attemptId }
@@ -127,6 +138,11 @@ export function createRecoveryOperation({
           }
           if (!isTarget(verified.agentId)) {
             return { outcome: 'RECOVERY_INAPPLICABLE', evidenceClass: 'resolved_agent_unverified', nodeVisitId, attemptId: attempt.attemptId }
+          }
+          // An earlier dependency hold on a resolved Agent is a veto,
+          // never authorization to reuse that Agent or switch to another.
+          if (attempt.blockedAgentId !== undefined && verified.agentId !== attempt.blockedAgentId) {
+            return hold('held_target_changed')
           }
           // E5 — world verification IN THE RESOLVED AGENT'S CONTEXT (the only
           // mechanically decidable view; a poller view cannot see visit
@@ -153,12 +169,27 @@ export function createRecoveryOperation({
             const refused = `assignee_no_longer_current:${assignee}`
             return refuse(refused)
           }
-          if (auto && isInstanceTerminal(probe.body?.detail?.instance)) {
+          if (isInstanceTerminal(probe.body?.detail?.instance)) {
             return refuse('instance_terminal')
           }
-          if (auto && !detailMatchesActivation(probe.body, attempt)) {
-            return { outcome: 'RECOVERY_INAPPLICABLE', evidenceClass: 'activation_identity_unverified', nodeVisitId, attemptId: attempt.attemptId }
+          if (!detailMatchesActivation(probe.body, attempt)) return hold('activation_identity_unverified')
+          // PPR2 keeps historical resolution-only rows eligible. A row
+          // with a recorded pre-delivery baseline is also bound to it,
+          // and to the exact active dispatch. Never manufacture a baseline.
+          const version = attempt.preDeliveryWorkflowStateVersion
+          if (version !== undefined) {
+            if (!Number.isSafeInteger(version) || version < 1
+              || probe.body.detail.instance.workflow_state_version !== version) return hold('activation_version_changed')
           }
+          if (await currentDispatchMatches(attempt) !== true) return hold('dispatch_unverified')
+          const { dispatchIntentId, workflowInstanceId, ownerPrincipalId } = attempt
+          const policy = await ledger.attemptPolicy({ dispatchIntentId, nodeVisitId, workflowInstanceId, ownerPrincipalId })
+          if (!policy || (policy.agentId !== undefined && policy.agentId !== verified.agentId)
+            || ((!attempt.assistanceResume || policy.managed) && (attempt.generation ?? 1) > policy.limit)) {
+            return hold('attempt_policy_unverified')
+          }
+          if (!mayContinue(attempt)) return hold('retained_operation')
+          if (!ready(attempt, verified.agentId)) return hold('target_dependency_unavailable')
           if (auto && !automatic.enabled()) return { outcome: 'REFUSED_CALL', reason: 'automatic_rule_disabled', nodeVisitId }
           gateEvidence = { ...gateEvidence, world: 'fresh_exact_current_activation', agentId: verified.agentId }
           // E6 — EVERY fresh precondition has now passed (E1–E5): record the
@@ -176,6 +207,11 @@ export function createRecoveryOperation({
           if ((auto && !automatic.enabled()) || targetView(verified.agentId, verified.agentId, resolved.agentId) !== 'dispatch') {
             await record.resolutionBlocked('recovery_authority_or_target_changed')
             return { outcome: 'STILL_BLOCKED:recovery_authority_or_target_changed', nodeVisitId, attemptId: attempt.attemptId }
+          }
+          if (!mayContinue(attempt)) return hold('retained_operation')
+          if (!ready(attempt, resolved.agentId)) {
+            await record.resolutionBlocked('target_dependency_unavailable', resolved.agentId)
+            return hold('target_dependency_unavailable')
           }
           const requestId = attempt.attemptId
           const message = buildInstruction({

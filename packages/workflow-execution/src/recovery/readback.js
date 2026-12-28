@@ -1,4 +1,6 @@
 import { isInstanceTerminal, judgeDispatchVersionFromDetail, judgeSettleFromDetail } from '../judgment.js'
+import { detailMatchesActivation } from '../owner-assistance-resume-engine.js'
+import { lateSettlement } from './late-settlement.js'
 import { stableDispatch } from './continuation.js'
 import { originalDetail } from './original-evidence.js'
 import { readbackCategory, readbackIdentity } from './readback-ledger.js'
@@ -21,7 +23,9 @@ export function selectLateReads(nextLookup, attempts, now, maxDelayMs, budget) {
   return selected.map(id => current.get(id))
 }
 
-export function createReadbackOperations({ ledger, readInstanceDetail, resolvePrincipalToAgent, clock, config, log }) {
+export function createReadbackOperations({
+  ledger, readInstanceDetail, resolvePrincipalToAgent, clock, config, log, queryTurnReconciliation, recordVerdict,
+}) {
   const budget = config.maxReadbackChecksPerPoll ?? 25
   const delayMs = config.readbackRetryDelayMs ?? 30_000
   const maxDelayMs = config.readbackMaxDelayMs ?? 300_000
@@ -65,6 +69,8 @@ export function createReadbackOperations({ ledger, readInstanceDetail, resolvePr
 
   async function check(attempt) {
     const category = readbackCategory(attempt)
+    const finish = lateSettlement(attempt, queryTurnReconciliation, recordVerdict)
+    let settle
     let result = 'unavailable', reason = 'read_unavailable', observationBaseline
     try {
       // Revalidate the original Principal mapping, never fall back to a poller
@@ -89,6 +95,8 @@ export function createReadbackOperations({ ledger, readInstanceDetail, resolvePr
             } else {
               const sample = judgeDispatchVersionFromDetail({ body: read.body })
               if (sample.ok) {
+                if (finish && resolved.ok === true && read.ok === true
+                  && detailMatchesActivation(read.body, attempt)) settle = settled
                 observationBaseline = { kind: 'late_current_read', source: 'target_agent_instance_detail',
                   version: sample.version, observedAtMs: clock() }
                 result = category === 'version' && stableDispatch(attempt)
@@ -107,9 +115,10 @@ export function createReadbackOperations({ ledger, readInstanceDetail, resolvePr
       ? Math.min(attempt.readback?.revision ?? 0, 5) : 0
     const backoffExp = result === 'unavailable' ? Math.min(failures, 30) : stillCurrentExp
     const retryDelayMs = Math.min(maxDelayMs, delayMs * 2 ** backoffExp)
-    return ledger.recordReadback({ ...readbackIdentity(attempt), category, result, reason,
+    const written = await ledger.recordReadback({ ...readbackIdentity(attempt), category, result, reason,
       failures, observedAtMs, retryDelayMs,
       ...(observationBaseline === undefined ? {} : { observationBaseline }) })
+    return finish ? finish(written, settle) : written
   }
 
   async function reconcile() {

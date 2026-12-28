@@ -22,7 +22,7 @@ function fixture(overrides = {}) {
   const ledger = new ExecutionLedger({ dir, clock })
   const makeEngine = (store = ledger) => createWorkflowExecutionEngine({
     ledger: store, clock, config,
-    fetchDuePage: async () => ({ ok: true, items: [] }),
+    fetchDuePage: async () => ({ ok: true, items: [state.due ?? intent()] }),
     resolvePrincipalToAgent: async owner => {
       calls.resolutions.push(owner)
       return state.resolve(owner)
@@ -144,6 +144,7 @@ test('B2 finite per-pass budget postpones failed items and lets another eligible
     fx.state.now += 1
     const otherIntent = { ...intent(), nodeVisitId: OTHER, ownerPrincipalId: OTHER, workflowInstanceId: OTHER }
     const second = await blocked(fx.ledger, otherIntent)
+    fx.state.due = otherIntent
     fx.state.resolve = async owner => owner === OWNER
       ? { ok: false, code: 'identity_resolution_unavailable' } : { ok: true, agentId: AGENT }
     fx.state.read = async () => {
@@ -377,7 +378,9 @@ test('B2 production mount binds automatic recovery to the existing configured po
   const services = {
     brokerGateway: { execute: async (request, caller) => {
       reads.push({ request, caller })
-      if (request.capabilityId === 'workflow_dispatch_intents') return { ok: true, result: { items: [] } }
+      if (request.capabilityId === 'workflow_dispatch_intents') {
+        return { ok: true, result: { items: [{ ...intent(), readinessStatus: 'READY' }] } }
+      }
       if (request.capabilityId === 'workflow_owner_obligation') {
         return { ok: false, error: { code: 'owner_obligation_not_managed' } }
       }

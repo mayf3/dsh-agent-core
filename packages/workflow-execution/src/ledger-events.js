@@ -1,6 +1,7 @@
 import { applyRecoveryCheck, validateAutomaticAudit } from './recovery/automatic-ledger.js'
 import { validateOwnerAssistanceResumeEvidence } from './owner-assistance-resume.js'
 import { applyReadbackEvent } from './recovery/readback-ledger.js'
+import { isTarget } from './recovery/admission-evidence.js'
 
 /**
  * @agent-core/workflow-execution/src/ledger-events.js — the event vocabulary
@@ -101,6 +102,12 @@ export function applyLedgerEvent(attempts, event) {
   const current = attempts.get(nodeVisitId)
   switch (event.kind) {
     case 'attempt_planned': {
+      // A malformed version is not evidence of a pre-version ledger.
+      // Fail replay before it can erase the comparison required at E5.
+      const version = event.preDeliveryWorkflowStateVersion
+      if (version !== undefined && (!Number.isSafeInteger(version) || version < 0)) {
+        throw new Error('workflow-execution: corrupt ledger — invalid pre-delivery baseline')
+      }
       const generation = event.generation ?? 1
       if (!Number.isInteger(generation) || generation < 1) {
         throw new Error(`workflow-execution: corrupt ledger — attempt_planned generation ${JSON.stringify(event.generation)} for nodeVisit ${nodeVisitId}`)
@@ -194,6 +201,17 @@ export function applyLedgerEvent(attempts, event) {
         throw new Error('workflow-execution: resolution_blocked requires a non-empty code')
       }
       current.phase = 'resolution_blocked'
+      if (event.code === 'target_dependency_unavailable' || event.blockedAgentId !== undefined) {
+        if (event.code !== 'target_dependency_unavailable' || !isTarget(event.blockedAgentId)
+          || (current.blockedAgentId !== undefined && current.blockedAgentId !== event.blockedAgentId)) {
+          current.targetConflict = true
+        } else current.blockedAgentId = event.blockedAgentId
+      }
+      // blockedCode is the latest diagnostic. A later lookup outage must
+      // not erase a target contradiction on this exact attempt at replay.
+      if (event.code === 'admission_target_changed' || event.code === 'recovery_authority_or_target_changed') {
+        current.targetConflict = true
+      }
       current.blockedCode = event.code
       current.blockedCount = (current.blockedCount ?? 0) + 1
       current.lastBlockedAtMs = event.atMs
@@ -437,10 +455,13 @@ export function buildDeliveryStartedEvent(current, nodeVisitId, observation) {
   return observation === undefined ? { kind: 'delivery_started' } : { kind: 'delivery_started', recoveryObservation: observation }
 }
 
-export function buildResolutionBlockedEvent(current, nodeVisitId, code) {
+export function buildResolutionBlockedEvent(current, nodeVisitId, code, blockedAgentId) {
   if (typeof code !== 'string' || code === '') throw new TypeError('workflow-execution: resolution_blocked code is required')
   if (current.phase !== 'planned' && current.phase !== 'resolution_blocked') {
     throw new Error(`workflow-execution: refusing resolution_blocked for nodeVisit ${nodeVisitId.toLowerCase()} — phase ${current.phase} is in the delivery domain`)
+  }
+  if (code === 'target_dependency_unavailable' && isTarget(blockedAgentId)) {
+    return { kind: 'resolution_blocked', code, blockedAgentId }
   }
   return { kind: 'resolution_blocked', code }
 }

@@ -54,7 +54,8 @@ if (process.env.EKR_BLOCKED_RECOVERY_CHILD === '1') {
         terminalSnapshot = { attempt: structuredClone(attempt), polls,
           ledgerBytes: readFileSync(join(dir, 'attempts.jsonl'), 'utf8') }
       }
-      return { ok: true, items: [] }
+      const response = await fetch(`${endpoint}/due`)
+      return response.ok ? response.json() : { ok: false, code: `http_${response.status}` }
     },
     resolvePrincipalToAgent: async principalId => {
       const response = await fetch(`${endpoint}/resolve`, { headers: { 'x-principal-id': principalId } })

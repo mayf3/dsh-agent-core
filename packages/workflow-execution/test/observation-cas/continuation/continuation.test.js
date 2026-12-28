@@ -3,16 +3,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { fixture, engine, intent, detail, ownerEvidence, runEnded, AGENT, VISIT, T0 } from '../fixture.js'
+import { fixture, engine, intent, detail, ownerEvidence, runEnded, VISIT, T0 } from '../fixture.js'
+import { issuedDelivery } from './issued-delivery.mjs'
 
 async function prepare(t, { sample = 7, plan = 7 } = {}) {
   const fx = fixture()
   t.after(fx.cleanup)
-  const { attempt } = await fx.writer.beginAttemptIfAbsent(intent(), async (a, { recordDeliveryStarted }) => {
-    recordDeliveryStarted()
-    return { kind: 'run_delivered', agentId: AGENT, requestId: a.attemptId, sessionId: 'main',
-      reconciliationHandle: 'original', workflowStateVersionAtDispatch: sample }
-  }, () => true, async () => ({ preDeliveryWorkflowStateVersion: plan }))
+  const { attempt, receipt } = await issuedDelivery(fx.writer, { sample, plan })
   await runEnded(fx.writer, attempt)
   const state = { version: sample, activeCase: true, evidence: true, fence: 'cleared', recovery: 'settled' }
   const make = () => engine(fx, {
@@ -20,8 +17,11 @@ async function prepare(t, { sample = 7, plan = 7 } = {}) {
     fetchDuePage: async () => ({ ok: true, items: state.activeCase ? [] : [intent()] }),
     readInstanceDetail: async () => detail(state.version),
     readOwnerAssistanceResumeEvidence: async () => ({ ok: true, evidence: state.evidence ? ownerEvidence() : null }),
-    getTurnReconciliation: () => ({ state: 'settled',
-      snapshot: { state: 'settled', fenceState: state.fence, recoveryState: state.recovery } }),
+    getTurnReconciliation() {
+      const fact = receipt()
+      Object.assign(fact.snapshot, { fenceState: state.fence, recoveryState: state.recovery })
+      return fact
+    },
   })
   const events = () => readFileSync(fx.writer.eventsFile, 'utf8').trim().split('\n').map(JSON.parse)
   const current = async () => (await fx.reader.snapshotFresh())[0]
