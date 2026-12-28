@@ -53,6 +53,7 @@ function register(channel, gateway, current) {
   }, { agentId })
   return Object.freeze({
     agentId, ownerPrincipalId, bindingId, authorized,
+    stopAfterResolve: channel.stopAfterResolve === true,
     ready, get resumeOnReady() { return resumeOnReady === true && channel.resumeOnReady === true },
     nextSuggestion,
     async retestGate(context) {

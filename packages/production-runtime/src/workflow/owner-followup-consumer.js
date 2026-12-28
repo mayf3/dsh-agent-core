@@ -170,7 +170,10 @@ export function createOwnerFollowupConsumer({
           const writer = await prepareResolve(() => stillActive() && permitted())
           if (writer && stillActive()) return start(writer)
         }),
-        nextSuggestion: context => guarded(() => host.nextSuggestion(context)),
+        // A single-action channel is done even when the write reply was
+        // lost. A closed case can no longer prove readiness. Never retry it.
+        nextSuggestion: context => host.stopAfterResolve && context.writeTypesUsed.includes('resolve')
+          ? { kind: 'stop' } : guarded(() => host.nextSuggestion(context)),
         retestGate: context => guarded(async () => {
           const result = await (typeof gate === 'function' ? gate(context) : gate.verify(context))
           prepareResolve = result?.ok === true ? result.prepareResolve : undefined

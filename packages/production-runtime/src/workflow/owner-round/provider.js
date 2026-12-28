@@ -1,0 +1,139 @@
+// CTR-OF-005/008. Only this installer can bind this provider to the runtime.
+import { isDeepStrictEqual } from 'node:util'
+import { AGENT_ID_RE } from '../../../../workflow-execution/src/attempt-identity.js'
+import { registerOwnerFollowupInstallation } from './launch.js'
+import { resolveTrustedWorkflowServiceConfig } from '../owner-assistance-followup.js'
+import { originalPending } from '../../../../workflow-execution/src/recovery/case-confirmation.js'
+import { settlementKey } from '../../../../workflow-execution/src/recovery/late-settlement.js'
+import { isCanonicalUuid, isRfc3339, requiresSpecialPath, validateOwnerFollowupDetail } from '../owner-assistance-followup-contract.js'
+import { normalizeRetestInstallerBinding } from '../owner-assistance-followup-retest.js'
+
+const mounts = new WeakMap()
+const stop = Object.freeze({ kind: 'stop' })
+const text = s => typeof s === 'string' && s.length > 0 && s === s.trim()
+
+// Never substitute the assistance command, Owner wake or last visit alone.
+export function originalTermination(detail, attempts, reconcile, owner, verifier) {
+  const found = attempts.filter(a => a.workflowInstanceId === detail.workflowInstanceId
+    && a.nodeVisitId === detail.nodeVisitId)
+  if (found.length !== 1) return
+  const [a] = found
+  const e = a.escalation
+  const d = a.delivered
+  if (a.state !== 'NEEDS_REVIEW' || e?.reason !== 'ATTEMPTS_EXHAUSTED'
+    || !isCanonicalUuid(a.dispatchIntentId) || a.dispatchIntentId !== e.dispatchIntentId
+    || !text(a.attemptId) || a.attemptId !== e.lastAttemptId
+    || !Number.isSafeInteger(a.generation) || a.generation < 1 || a.generation !== e.attemptCount
+    || !text(d?.reconciliationHandle) || !text(d.messageId) || d.requestId !== a.attemptId
+    || !text(d.agentId) || !isCanonicalUuid(a.ownerPrincipalId)
+    || !originalPending(detail, { ...e, workflowInstanceId: a.workflowInstanceId, nodeVisitId: a.nodeVisitId },
+      { assistanceCaseId: detail.assistanceCaseId, workflowStateVersion: detail.workflowStateVersion,
+        ownerPrincipalId: owner.ownerPrincipalId })) return
+  const participants = [owner.agentId, owner.ownerPrincipalId, verifier.verifierId].map(id => id.toLowerCase())
+  if ([a.ownerPrincipalId, d.agentId, detail.requestedByPrincipalId]
+    .some(id => participants.includes(id.toLowerCase()))) return
+  const fact = reconcile(d.reconciliationHandle)
+  if (!fact?.snapshot || !text(fact.snapshot.promptRequestId)
+    || fact.snapshot.messageId !== d.messageId || !settlementKey(a, fact)) return
+  return Object.freeze({ originalOperationRef: a.dispatchIntentId, attemptRef: a.attemptId, termination: 'TERMINATED' })
+}
+
+export function bindOwnerEvidence(installation, ledger, router, gateway) {
+  const attach = mounts.get(installation)
+  if (!attach) return
+  mounts.delete(installation)
+  attach({
+    detail: (agentId, assistanceCaseId) => gateway.execute({
+      capabilityId: 'workflow_assistance_read', operation: 'detail', args: { assistanceCaseId },
+    }, { agentId }),
+    inspect: (detail, owner, verifier) => ledger.inspectFresh((attempts, read) => {
+      if (read.tailIncomplete !== false) return
+      return originalTermination(detail, attempts, handle => router.getTurnReconciliation(handle), owner, verifier)
+    }),
+  })
+}
+
+// Installation inputs are pre-bound capabilities. Keep all live authority
+// checks at the existing acceptance and final Broker send boundaries.
+export function createBoundOwner({ approval, readDelegation, readReceipt }) {
+  const pinned = structuredClone(approval)
+  const { service, binding: original, scope, verifier } = pinned
+  const { ownerPrincipalId, agentId } = original
+  const { domainId, definitionKey, nodeKey, validFromMs, expiresAtMs } = scope
+  const independent = normalizeRetestInstallerBinding({ ...verifier, proposerId: agentId })
+  if (!independent.ok || !resolveTrustedWorkflowServiceConfig(service).ok
+    || !text(agentId) || !AGENT_ID_RE.test(agentId) || !isCanonicalUuid(domainId) || ![nodeKey, definitionKey].every(text)
+    || !isCanonicalUuid(ownerPrincipalId) || !text(original.bindingId) || original.enabled !== true
+    || !Number.isSafeInteger(validFromMs) || !Number.isSafeInteger(expiresAtMs) || validFromMs >= expiresAtMs
+    || !isDeepStrictEqual(original.capabilities?.slice().sort(), ['workflow.execute', 'workflow.read'])
+    || typeof readDelegation !== 'function' || typeof readReceipt !== 'function' || readDelegation === readReceipt
+    || independent.binding.verifierId.toLowerCase() === ownerPrincipalId.toLowerCase()) {
+    throw new TypeError('invalid scoped Owner installation')
+  }
+  const check = independent.binding
+  function valid() {
+    try {
+      return Date.now() >= validFromMs && Date.now() < expiresAtMs
+        && isDeepStrictEqual(approval, pinned) && isDeepStrictEqual(readDelegation(), pinned)
+    } catch { return false }
+  }
+  if (!valid()) throw new TypeError('Owner delegation unavailable')
+  let source
+  async function read(id) {
+    if (!source || !valid()) return
+    const reply = await source.detail(agentId, id)
+    const d = reply?.result
+    if (reply?.ok === false && ['service_unavailable', 'unavailable'].includes(reply.error?.code)) return false
+    if (reply?.ok !== true || d?.domainId !== domainId || d.definitionKey !== definitionKey
+      || d.node?.nodeKey !== nodeKey || d.assistanceCaseId !== id || d.ownerFollowup?.ownerPrincipalId !== ownerPrincipalId
+      || !isRfc3339(d.createdAt) || Date.parse(d.createdAt) < validFromMs
+      || d.status !== 'OWNER_PENDING' || d.nodeVisitId !== d.currentNodeVisitId
+      || d.requestedByPrincipalId === ownerPrincipalId || requiresSpecialPath(d).required || !valid()) return
+    return reply
+  }
+  const channel = Object.freeze({
+    binding: Object.freeze({ ...original, capabilities: Object.freeze(original.capabilities), get enabled() { return valid() } }),
+    verifier: check, resumeOnReady: true, stopAfterResolve: true,
+    async ready({ packet }) {
+      const reply = await read(packet.assistanceCaseId)
+      if (!reply) return reply
+      if (validateOwnerFollowupDetail(reply, packet).ok) return true
+    },
+    async nextSuggestion({ packet, step, basis }) {
+      if (step !== 0 || packet.reason === 'DEADLINE' || !valid()) return stop
+      return { kind: 'write', operation: 'resolve', basis, payload: {
+        expectedWorkflowStateVersion: basis.workflowStateVersion,
+        resolution: { message: 'Independent recheck cleared the original blocker. Resume on the same visit.' },
+      } }
+    },
+    async trustedOriginalExecution(c) {
+      const reply = await read(c.assistanceCaseId)
+      const d = reply?.result
+      const reason = d?.ownerFollowup?.reason
+      if (!d || reason === 'DEADLINE' || c.ownerPrincipalId !== ownerPrincipalId
+        || !validateOwnerFollowupDetail(reply, { ...c, reason }).ok
+        || d.requestCommandId !== c.requestCommandId || d.decisionCohort !== c.decisionCohort) return
+      const record = await source.inspect(d, original, check)
+      if (valid()) return record
+    },
+    async obtainReceipt(context) {
+      if (!valid()) return
+      // Send lookup coordinates only. The verifier must supply its own
+      // identity, execution, version, timestamps and effect facts.
+      const { assistanceCaseId, round } = context.coordinates
+      const receipt = await readReceipt(Object.freeze({ assistanceCaseId, round }))
+      if (valid()) return structuredClone(receipt)
+    },
+    // No authoritative per-write receipt reader. Preserve the UNKNOWN barrier.
+    async reconcile() { return undefined },
+  })
+  const installation = Object.freeze({ service: Object.freeze(structuredClone(service)), channels: Object.freeze([channel]) })
+  mounts.set(installation, readers => { source = readers })
+  return installation
+}
+
+// Called by the controlled launcher in the same process, before importing
+// scripts/production-runtime.mjs. There is no provider discovery or fallback.
+export function registerBoundOwner(inputs) {
+  registerOwnerFollowupInstallation(createBoundOwner(inputs))
+}
