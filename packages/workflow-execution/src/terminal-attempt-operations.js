@@ -1,6 +1,6 @@
 import { DEFAULT_MAX_ATTEMPTS_PER_VISIT } from './ledger.js'
 import { attemptIdFor, sameAttemptIdentity, staleObservation } from './attempt-identity.js'
-import { attemptPolicyFor } from './recovery/admission-evidence.js'
+import { attemptPolicyFor, pinnedPolicy } from './recovery/admission-evidence.js'
 import { newReviewCase, reviewAdmission, reviewDuty } from './recovery/review.js'
 import { mayEscalatePriorStale } from './recovery/continuation.js'
 
@@ -45,7 +45,7 @@ export function createTerminalAttemptOperations({ ledger, escalateAttemptLimit }
   }
 
   async function isAtAttemptLimit(attempt) {
-    const policy = ledger.attemptPolicy ? await ledger.attemptPolicy(attempt)
+    const policy = ledger.attemptPolicy ? await pinnedPolicy(ledger, attempt, attempt.delivered?.agentId)
       : { limit: ledger.maxAttemptsPerVisit ?? DEFAULT_MAX_ATTEMPTS_PER_VISIT }
     return policy === undefined ? undefined : (attempt.generation ?? 1) >= policy.limit
   }
@@ -70,7 +70,8 @@ export function createTerminalAttemptOperations({ ledger, escalateAttemptLimit }
     const atLimit = await isAtAttemptLimit(attempt)
     if (atLimit === undefined) return
     if (atLimit) {
-      return maybeEscalateAtLimit(attempt)
+      if (attempt.escalation !== undefined) return
+      return escalateAttemptLimit({ attempt, reason: 'ATTEMPTS_EXHAUSTED' })
     }
     const recorded = await settleStale(attempt)
     if (recorded.committed) staleReentry.push(attempt.nodeVisitId)

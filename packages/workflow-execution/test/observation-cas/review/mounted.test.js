@@ -68,6 +68,7 @@ async function original(t, source) {
 function controlled(cut) {
   const slots = new Map()
   const writes = [], wakes = [], offered = [], violations = [], lookups = []
+  const prospective = []
   let version = 7
 
   const resolve = async ({ principalId }, { callerAgentId }) => {
@@ -80,7 +81,7 @@ function controlled(cut) {
       if (cut === 'during lookup') version = 9
       return { ok: true, result: { agentId: cut === 'bad target' ? 'malformed' : ownerAgent } }
     }
-    const changed = cut === 'mapping changed' && lookups.length > 0
+    const changed = cut === 'before pass' || (cut === 'mapping changed' && lookups.length > 0)
     return { ok: true, result: { agentId: changed ? 'agt_new-assignee' : AGENT } }
   }
   const deliver = async ({ requestId, agentId, sessionMode }, { messageOrigin } = {}) => {
@@ -112,7 +113,9 @@ function controlled(cut) {
     })
     return { async execute({ capabilityId, operation, args }, { agentId }) {
       const read = ['workflow_owner_obligation', 'workflow_instance_detail'].includes(capabilityId)
-      if (agentId !== (read ? AGENT : poller)) violations.push('wrong caller for ' + capabilityId)
+      if (read && cut === 'before pass' && agentId === 'agt_new-assignee') {
+        prospective.push({ capabilityId, due: offered.length > 0 })
+      } else if (agentId !== (read ? AGENT : poller)) violations.push('wrong caller for ' + capabilityId)
       if (read && args.workflowInstanceId !== INSTANCE) violations.push('wrong instance')
       if (capabilityId === 'workflow_dispatch_intents' && operation === 'list_ready') {
         if (version !== 8) offered.push(version)
@@ -139,7 +142,7 @@ function controlled(cut) {
       sessionMode: 'main', maxAttemptsPerVisit: 3, staleNoProgressThresholdMs: 1000, retryDelayMs: 50 },
     log: { log() {}, warn() {}, error() { violations.push('engine error') } },
   })
-  return { writes, wakes, offered, violations, lookups, mount, resolveExternally() {
+  return { writes, wakes, offered, violations, lookups, prospective, mount, resolveExternally() {
     assert.equal(version, 8)
     version = 9
   } }
@@ -197,6 +200,29 @@ for (const [source, judgment] of Object.entries(judgments)) {
         requestId: 'wfassist-' + receipt.assistanceCaseId, agentId: ownerAgent,
         sessionMode: 'main', version: 8, origin: 'inter_agent', sender: poller,
       }] : [])
+    })
+  }
+}
+
+for (const source of Object.keys(judgments)) {
+  for (const pass of ['reconcileOnce', 'pollOnce']) {
+    test('identity changed before ' + pass + ' / ' + source, async t => {
+      const seed = await original(t, source)
+      const service = controlled('before pass')
+      const runtime = service.mount(seed)
+      try { await runtime.engine[pass]() } finally { await runtime.engine.stop() }
+      // Only the settled ended turn can collect fresh Owner-resume
+      // evidence for a possible new plan. A read cannot grant a permit.
+      assert.deepEqual(service.prospective, pass === 'pollOnce' && source === 'ended' ? [
+        { capabilityId: 'workflow_owner_obligation', due: true },
+        { capabilityId: 'workflow_instance_detail', due: true },
+      ] : [])
+      assert.deepEqual([service.violations, service.lookups, service.writes, service.wakes], [[], [], [], []])
+      const { attempts, bytes } = await snapshot(seed.fx.reader)
+      assert.equal(attempts[0].attemptId, seed.attempt.attemptId)
+      assert.equal(attempts[0].generation, 3)
+      assert.equal(attempts[0].escalation, undefined)
+      assert.equal(bytes.trim().split('\n').map(JSON.parse).filter(r => r.kind === 'attempt_planned').length, 3)
     })
   }
 }

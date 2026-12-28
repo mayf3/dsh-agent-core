@@ -318,7 +318,13 @@ test('planned Owner-resume crash continues the same attempt only on exact never_
       async () => true)
     assert.equal(planned.created, true)
     assert.equal(planned.attempt.attemptId, attemptIdFor(VISIT, 2))
+    const readers = []
+    fixture.ledger.resolveManagedAttempt = async ({ expectedReader }) => {
+      readers.push(expectedReader)
+      return { managed: false, agentId: AGENT }
+    }
     const result = await fixture.engine.reconcileOnce()
+    assert.deepEqual(readers, [AGENT])
     assert.equal(fixture.calls.delivers.length, 1)
     assert.equal(fixture.calls.delivers[0].requestId, planned.attempt.attemptId)
     assert.equal(fixture.ledger.snapshot()[0].attemptId, planned.attempt.attemptId)

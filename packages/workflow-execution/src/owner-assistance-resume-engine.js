@@ -1,4 +1,4 @@
-import { captureTarget, isTarget } from './recovery/admission-evidence.js'
+import { captureTarget, isTarget, pinnedPolicy } from './recovery/admission-evidence.js'
 import { attemptIdFor } from './attempt-identity.js'
 import { isInstanceTerminal, judgeDispatchVersionFromDetail, normalizeDueIntent } from './judgment.js'
 import { quiescent, staleCreditAt } from './recovery/continuation.js'
@@ -157,9 +157,8 @@ export function createOwnerAssistanceResumeOperations({
       if (principal?.ok !== true || !isTarget(principal.agentId)) return false
       selected = principal.agentId
       const { dispatchIntentId, workflowInstanceId, ownerPrincipalId } = attempt
-      const policy = await ledger.attemptPolicy({ dispatchIntentId, nodeVisitId, workflowInstanceId, ownerPrincipalId })
-      if (!policy || (policy.agentId !== undefined && policy.agentId !== selected)
-        || (policy.managed && attempt.generation > policy.limit)) return false
+      const policy = await pinnedPolicy(ledger, { dispatchIntentId, nodeVisitId, workflowInstanceId, ownerPrincipalId }, selected)
+      if (!policy || (policy.managed && attempt.generation > policy.limit)) return false
       const read = await readInstanceDetail({ agentId: selected, workflowInstanceId })
       return read?.ok === true && detailMatchesActivation(read.body, attempt)
         && read.body.detail.instance.workflow_state_version === attempt.preDeliveryWorkflowStateVersion

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { AGENT, VISIT, T0, detail, intent, snapshot } from '../fixture.js'
+import { AGENT, VISIT, T0, advance, delivered, detail, engine, fixture, intent, snapshot, staleInput } from '../fixture.js'
 import { interrupted, admitted, receipt } from './interrupted-turn.mjs'
 import { readbackIdentity } from '../../../src/recovery/readback-ledger.js'
 
@@ -217,4 +217,59 @@ test('a delegated issuer does not inherit new review authority', async t => {
   assert.equal(f.notices.length, 0)
   assert.equal(ledger.get(VISIT).readback.lastResult, 'still_current')
   await noEffect(f, ledger)
+})
+
+test('recovery policy is scoped to the verified reader before first delivery', async t => {
+  const f = fixture()
+  t.after(f.cleanup)
+  const first = await f.writer.beginAttemptIfAbsent(intent(),
+    () => ({ kind: 'resolution_blocked', code: 'agent_mapping_missing' }),
+    undefined, () => ({ preDeliveryWorkflowStateVersion: 7 }))
+  const readers = []
+  f.reader.resolveManagedAttempt = async ({ expectedReader }) => {
+    readers.push(expectedReader)
+    return { managed: false, agentId: 'agt_other-agent' }
+  }
+  const h = engine(f, { fetchDuePage: async () => ({ ok: true, items: [intent()] }) })
+  const result = await h.engine.recoverAttempt({ nodeVisitId: VISIT, authorityRef: 'LOCAL_TEST_APPROVAL' })
+  assert.deepEqual(readers, [AGENT])
+  assert.deepEqual(h.calls.delivers, [])
+  assert.deepEqual(result, { outcome: 'RECOVERY_INAPPLICABLE', evidenceClass: 'attempt_policy_unverified',
+    nodeVisitId: VISIT, attemptId: first.attempt.attemptId })
+  const [saved] = await f.reader.snapshotFresh()
+  assert.equal(saved.attemptId, first.attempt.attemptId)
+  assert.equal(saved.deliveryStartedAtMs, undefined)
+})
+
+test('a prospective retry uses the current assignee and still obeys the authoritative cap', async t => {
+  const next = 'agt_new-assignee'
+  for (const [used, limit, managed, allowed] of [
+    [1, 1, true, true], [1, 1, false, false], [3, 4, true, false], [3, 4, false, true],
+  ]) {
+    const f = fixture({ maxAttemptsPerVisit: limit })
+    t.after(f.cleanup)
+    let prior = await delivered(f.writer)
+    for (let n = 1; n < used; ++n) prior = await advance(f.writer, prior)
+    assert.ok((await f.writer.recordStaleSuperseded(staleInput(prior))).committed)
+    const reads = []
+    f.reader.resolveManagedAttempt = async ({ expectedReader }) => {
+      reads.push(expectedReader)
+      if (expectedReader !== undefined && expectedReader !== next) return undefined
+      return { managed, agentId: next }
+    }
+    const h = engine(f, {
+      resolvePrincipalToAgent: async () => ({ ok: true, agentId: next }),
+      fetchDuePage: async () => ({ ok: true, items: [intent()] }),
+    })
+    await h.engine.pollOnce()
+    await h.engine.stop()
+    assert.ok(reads.length >= 1)
+    assert.equal(reads[0], undefined)
+    const [saved] = await f.reader.snapshotFresh()
+    assert.equal(saved.generation, used + Number(allowed))
+    assert.equal(saved.ownerPrincipalId, prior.ownerPrincipalId)
+    assert.equal(saved.delivered.agentId, allowed ? next : AGENT)
+    assert.deepEqual(h.calls.delivers.map(r => r.agentId), allowed ? [next] : [])
+    assert.deepEqual(h.calls.errors, [])
+  }
 })

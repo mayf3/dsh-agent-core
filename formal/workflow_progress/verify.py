@@ -182,6 +182,8 @@ def main():
                     for f in [driver, pkg / "src/recovery/review.js",
                               pkg / "src/recovery/review-consumer.js", pkg / "src/recovery/handoff.js", pkg / "src/engine.js",
                               pkg / "src/terminal-attempt-operations.js", pkg / "src/ledger-records.js",
+                              pkg / "src/ledger-admission.js", pkg / "src/recovery/admission-evidence.js",
+                              pkg / "src/owner-assistance-resume-engine.js", pkg / "src/recovery/operation.js",
                               Path("packages/broker/src/transport/command-key.js"),
                               Path("packages/broker/src/transport/http.js"),
                               Path("packages/production-runtime/src/workflow-execution-runtime.js"),

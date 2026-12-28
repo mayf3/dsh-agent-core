@@ -1,3 +1,4 @@
+import { pinnedPolicy } from './admission-evidence.js'
 import { sameAttemptIdentity } from '../attempt-identity.js'
 import { judgeDispatchVersionFromDetail } from '../judgment.js'
 import { detailMatchesActivation } from '../owner-assistance-resume-engine.js'
@@ -12,7 +13,7 @@ export function createHandoffFence({
   const unlocked = a => mayContinue(a) && !control.isPaused() && window.ready(a.attemptId)
   return async function current(a, version, item) {
     if (!unlocked(a) || !handoffSource(a)) return false
-    const policy = await ledger.attemptPolicy({ ...a, expectedReader: a.delivered.agentId })
+    const policy = await pinnedPolicy(ledger, a, a.delivered.agentId)
     if (!policy) return false
     const target = await resolvePrincipalToAgent(a.ownerPrincipalId)
     if (!currentLimit(a, policy, target)) return false

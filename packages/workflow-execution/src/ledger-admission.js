@@ -1,3 +1,4 @@
+import { beyondBothCaps, pinnedPolicy } from './recovery/admission-evidence.js'
 import { assertSameAttemptIdentity, attemptIdFor, validateIntentIds } from './attempt-identity.js'
 import { buildAttemptPlannedEvent, isBoundedCollection, ledgerAttemptPlanContext, prepareLedgerAttemptPlan } from './ledger-plan.js'
 import { ownerResumeEligible, recordDeliveryCompletion } from './owner-assistance-resume-ledger.js'
@@ -109,19 +110,20 @@ const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 /** The original admission gates remain held, both at capture and commit. */
 async function classifyCandidate(ledger, io, { dispatchIntentId, nodeVisitId, workflowInstanceId, ownerPrincipalId }, canReenter, canOwnerResume) {
   const existing = io.attempt(nodeVisitId)
-  // Classify from Svc while holding the same FIFO/OwnerLock as the mint.
-  const policy = await ledger.attemptPolicy({ dispatchIntentId, nodeVisitId, workflowInstanceId, ownerPrincipalId })
-  if (!policy) return { refusal: refuse(existing, 'pre_plan_unavailable') }
-  const ownerResume = existing === undefined ? false
-    : await ownerResumeEligible(existing,
-      existing.state !== 'ACTIVE' && existing.judgment === STALE_NO_PROGRESS_JUDGMENT, canOwnerResume)
+  const intent = { dispatchIntentId, nodeVisitId, workflowInstanceId, ownerPrincipalId }
+  const stale = existing !== undefined && existing.state !== 'ACTIVE' && existing.judgment === STALE_NO_PROGRESS_JUDGMENT
+  const ownerResume = existing !== undefined && await ownerResumeEligible(existing, stale, canOwnerResume)
   if (existing !== undefined) {
-    const staleReentry = existing.state !== 'ACTIVE' && existing.judgment === STALE_NO_PROGRESS_JUDGMENT
-    if (!staleReentry && !ownerResume) {
-      return { refusal: refuse(existing, 'already_attempted') }
-    }
-    // CTR-SRE-003: reject contradictory identity before any append.
-    assertSameAttemptIdentity(existing, { dispatchIntentId, workflowInstanceId, ownerPrincipalId }, nodeVisitId)
+    if (!stale && !ownerResume) return { refusal: refuse(existing, 'already_attempted') }
+    assertSameAttemptIdentity(existing, intent, nodeVisitId)
+  }
+  // Classify under the mint lock. An exhausted stale row can only
+  // request a historical check. Prospective admissions resolve afresh.
+  const historical = stale && beyondBothCaps(existing.generation ?? 1, ledger.maxAttemptsPerVisit)
+  const policy = historical ? await pinnedPolicy(ledger, intent, existing.delivered?.agentId)
+    : await ledger.attemptPolicy(intent)
+  if (!policy) return { refusal: refuse(existing, 'pre_plan_unavailable') }
+  if (existing !== undefined) {
     // WORKFLOW_EXECUTION_CONTROL_V1 CTR-WEC1-004: the policy limit is
     // enforced INSIDE the fence, so no poller, race or double trigger can
     // mint past it. Refusal is a clean non-created outcome — the engine
