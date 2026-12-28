@@ -1,12 +1,27 @@
 import { UUID_RE } from '../attempt-identity.js'
 import { isTarget } from './admission-evidence.js'
 
+// Accepted Svc AssistanceCaseView. An extension could change the
+// meaning of access or closure. Defer confirmation until it is understood.
+const fields = new Set([
+  'ownerObligation', 'ownerFollowup', 'ownerFollowupGap', 'governanceBinding',
+  'governanceTerminalProof', 'prerequisiteReadiness', 'requestCommandId', 'decisionCohort',
+  'assistanceCaseId', 'workflowInstanceId', 'nodeVisitId', 'status', 'domainId', 'definitionKey',
+  'node', 'requestedByPrincipalId', 'request', 'workflowStateVersion', 'currentNodeVisitId', 'createdAt',
+  'escalatedByPrincipalId', 'escalation', 'resolvedByPrincipalId', 'resolution', 'escalatedAt', 'resolvedAt', 'voidedAt',
+])
+const closure = ['escalatedByPrincipalId', 'escalation', 'resolvedByPrincipalId', 'resolution',
+  'escalatedAt', 'resolvedAt', 'voidedAt']
+
 // The service returns requestCommandId and decisionCohort only in the
 // current Domain Owner's projection. Visibility as requester is insufficient.
 export function originalPending(detail, payload, receipt) {
   const facts = detail?.request?.supportingPayload
   const uuid = x => typeof x === 'string' && UUID_RE.test(x)
   return detail?.assistanceCaseId === receipt.assistanceCaseId
+    && Object.keys(detail).every(k => fields.has(k)) && closure.every(k => detail[k] === null)
+    && detail.ownerFollowupGap === undefined
+    && (detail.ownerFollowup === undefined || detail.ownerFollowup?.ownerPrincipalId === receipt.ownerPrincipalId)
     && detail.workflowInstanceId === payload.workflowInstanceId
     && detail.nodeVisitId === payload.nodeVisitId && detail.currentNodeVisitId === payload.nodeVisitId
     && detail.status === 'OWNER_PENDING' && detail.workflowStateVersion === receipt.workflowStateVersion

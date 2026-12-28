@@ -38,7 +38,10 @@ export async function routes(seed) {
   const payload = { workflowInstanceId: INSTANCE, nodeVisitId: VISIT, attemptCount: 3,
     lastAttemptId: seed.attemptId, dispatchIntentId: INTENT, reason: 'ATTEMPTS_EXHAUSTED' }
   for (let mask = 0; mask < 1024; mask++) {
-    const detail = { ...receipt, ...payload, requestCommandId: INTENT, currentNodeVisitId: VISIT,
+    const detail = { assistanceCaseId: receipt.assistanceCaseId, workflowStateVersion: receipt.workflowStateVersion,
+      workflowInstanceId: INSTANCE, nodeVisitId: VISIT, requestCommandId: INTENT, currentNodeVisitId: VISIT,
+      escalatedByPrincipalId: null, escalation: null, resolvedByPrincipalId: null,
+      resolution: null, escalatedAt: null, resolvedAt: null, voidedAt: null,
       status: 'OWNER_PENDING', requestedByPrincipalId: OWNER, decisionCohort: 'LEGACY',
       request: { supportingPayload: { ...payload, source: 'execution_policy' } } }
     if (mask & 4) detail.status = 'RESOLVED'

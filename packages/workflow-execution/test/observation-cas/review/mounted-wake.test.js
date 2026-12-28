@@ -41,6 +41,11 @@ function hold(seed, cut) {
     }
     if (pass > 0) {
       if (cut === 'closed') record.status = 'RESOLVED'
+      if (cut === 'opposing followup') record.ownerFollowup = { ownerPrincipalId: pollerPrincipal }
+      if (cut === 'other access') record.currentAccess = 'requester'
+      if (cut === 'denied access') record.ownerGrant = false
+      if (cut === 'lost authority') record.ownerFollowupGap = { kind: 'AUTHORITY_MISSING' }
+      if (cut === 'resolved timestamp') record.resolvedAt = record.createdAt
       if (cut === 'other case') record.assistanceCaseId = requestCommandId
       if (cut === 'wrong intent') record.request.supportingPayload.dispatchIntentId = requestCommandId
       if (cut === 'wrong attempt') record.request.supportingPayload.lastAttemptId = 'other'
@@ -160,6 +165,7 @@ function hold(seed, cut) {
 
 for (const source of ['ended', 'stale', 'review']) {
   for (const cut of ['current', 'resolver', 'router', 'outbox', 'closed', 'replaced', 'redacted',
+    'opposing followup', 'other access', 'denied access', 'lost authority', 'resolved timestamp',
     'other case', 'wrong intent', 'wrong attempt', 'wrong target', 'wrong requester']) {
     test('mounted original Owner wake / ' + source + ' / ' + cut, async t => {
       let service
