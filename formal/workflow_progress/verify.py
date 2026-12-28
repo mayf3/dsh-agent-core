@@ -12,7 +12,7 @@ LEAN = os.getenv("LEAN") or os.getenv("LEAN_BIN") or "lean"
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 MODELS = {
     "Receipts": ("WorkflowReceipts", """allRoutes retained versionConflict usable
-        binds nonIssuing confirmIff retrySame laterPass noRedelivery malformed yieldTurn consistent""".split()),
+        binds nonIssuing confirmIff retrySame laterPass noRedelivery malformed yieldTurn consistent withdrawn lostAfterAdmission sameOwner""".split()),
     "Lifecycle": ("WorkflowProgress", """noReplacement sibling acceptance_iff staleArtifact
         decreases unknownFence resumedNeedsCase spendOnce monotone paid budget cannotReplenish
         cannotReuse observationLoop service_cost serviceBound reworkTrace reworkResult""".split()),
@@ -71,6 +71,9 @@ def prove(file, src):
 # intact and demand that Lean reject *that exact proof*, not just the file.
 MUTANTS = {
     "Receipts": [
+        ("visible r c.routed", "true", "withdrawn"),
+        ("visible r c.sealed", "true", "lostAfterAdmission"),
+        ("allowRoute r e c &&", "false &&", "sameOwner"),
         *((guard, "true", "consistent") for guard in
           ("v.knownShape", "v.ownerProjection", "!v.authorityGap", "!v.closure", "v.followupOwner == some r.owner")),
         ("| none => (none, now + delay * 2)", "| none => (none, now)", "yieldTurn"),

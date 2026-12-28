@@ -165,6 +165,31 @@ theorem consistent (r : Case) (v : View) :
       (v.followupOwner = none ∨ v.followupOwner = some r.owner) := by
   simp [visible, and_assoc]
 
+-- A change of authority need not move the instance version. Sample the
+-- same authenticated projection after the lookups and after admission.
+structure Cuts where
+  initial : View
+  routed : View
+  sealed : View
+
+def allowRoute (r : Case) (e : Evidence) (c : Cuts) : Bool :=
+  action (.pending r) e == .notify r && visible r c.initial && visible r c.routed
+
+def sealReceipt (r : Case) (e : Evidence) (c : Cuts) : Bool :=
+  allowRoute r e c && finish (.pending r) e == .confirmed r && visible r c.sealed
+
+theorem withdrawn (r : Case) (e : Evidence) (c : Cuts) (h : c.routed.ownerProjection = false) :
+    allowRoute r e c = false ∧ sealReceipt r e c = false := by
+  simp [sealReceipt, allowRoute, visible, h]
+
+theorem lostAfterAdmission (r : Case) (e : Evidence) (c : Cuts) (h : c.sealed.ownerProjection = false) :
+    sealReceipt r e c = false := by
+  simp [sealReceipt, visible, h]
+
+theorem sameOwner (r : Case) (v : View) (h : visible r v = true) :
+    sealReceipt r (good r) ⟨v,v,v⟩ = true := by
+  simp [sealReceipt, allowRoute, action, finish, good, h]
+
 -- Executable slice. The projection supplies visibility, terminal and
 -- activation coordinates separately and challenges each with raw detail.
 def versionSamples : List (Option Nat) :=
