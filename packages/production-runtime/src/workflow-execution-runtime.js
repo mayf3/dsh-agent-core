@@ -16,6 +16,7 @@
  * and start() logs the honest disabled line — it never fakes liveness.
  */
 
+import { bindCaseConfirmation } from '../../workflow-execution/src/recovery/case-confirmation.js'
 import { createWorkflowRunDelivery } from './workflow/run-delivery.js'
 import { createWorkflowModelCheck } from './identity/model-routing/shared-availability.js'
 import { workflowTimerEscalationEnabled } from '../../workflow-execution/src/recovery/timer-escalation.js'
@@ -320,30 +321,33 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
       )
       if (!res.ok) return { ok: false, code: res.error?.code ?? 'escalation_failed', detail: res.error?.detail }
       const receipt = Object.freeze({ ...res.result })
-      if (typeof beforeWake !== 'function' || typeof afterLookup !== 'function' || await beforeWake(receipt) !== true) {
-        return { ok: false, code: 'escalation_unconfirmed' }
+      const notify = async checked => {
+        const ownerWake = await wakeDomainOwnerAssistanceInitial({
+          router, principalAccess, pollerAgentId,
+          workflowInstanceId: payload.workflowInstanceId,
+          nodeVisitId: payload.nodeVisitId,
+          assistanceCaseId: receipt.assistanceCaseId,
+          ownerPrincipalId: receipt.ownerPrincipalId,
+          reason: payload.reason,
+        }, agent => isAgentId(agent) && checked(agent))
+        if (!ownerWake.ok) return { ok: false, code: ownerWake.code ?? 'owner_wake_failed', detail: ownerWake.detail }
+        return {
+          ok: true, escalated: receipt.escalated,
+          assistanceCaseId: receipt.assistanceCaseId, ownerPrincipalId: receipt.ownerPrincipalId,
+          ownerAgentId: ownerWake.ownerAgentId, requestId: ownerWake.requestId,
+        }
       }
-      // Use the local exhaustion guard only for the WEC issuer. External
-      // wake packets cannot supply or override this callback.
-      const ownerWake = await wakeDomainOwnerAssistanceInitial({
-        router, principalAccess, pollerAgentId,
-        workflowInstanceId: payload.workflowInstanceId,
-        nodeVisitId: payload.nodeVisitId,
-        assistanceCaseId: receipt.assistanceCaseId,
-        ownerPrincipalId: receipt.ownerPrincipalId,
-        reason: payload.reason,
-      }, agent => isAgentId(agent) && afterLookup())
-      if (!ownerWake.ok) {
-        return { ok: false, code: ownerWake.code ?? 'owner_wake_failed', detail: ownerWake.detail }
-      }
-      return {
-        ok: true,
-        escalated: receipt.escalated,
-        assistanceCaseId: receipt.assistanceCaseId,
-        ownerPrincipalId: receipt.ownerPrincipalId,
-        ownerAgentId: ownerWake.ownerAgentId,
-        requestId: ownerWake.requestId,
-      }
+      const resume = bindCaseConfirmation({
+        payload, receipt, notify, poller: pollerAgentId,
+        read: (agentId, assistanceCaseId) => gateway.execute({
+          capabilityId: 'workflow_assistance_read', operation: 'detail', args: { assistanceCaseId },
+        }, { agentId }),
+        resolve: principalId => principalAccess.handlers.agent_resolve_principal.resolve(
+          { principalId }, { callerAgentId: pollerAgentId }),
+      })
+      if (typeof beforeWake !== 'function' || typeof afterLookup !== 'function'
+        || await beforeWake(receipt, resume) !== true) return { ok: false, code: 'escalation_unconfirmed' }
+      return notify(afterLookup)
     },
   })
 

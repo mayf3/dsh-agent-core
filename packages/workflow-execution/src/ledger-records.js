@@ -146,7 +146,7 @@ export async function recordStaleSuperseded(ledger, io, { nodeVisitId, expectedA
  * anything. Requires an existing terminal attempt — escalation rides the
  * attempt's own terminal evidence, never an ACTIVE attempt.
  */
-export async function recordEscalationRequested(ledger, io, { nodeVisitId, expectedAttemptId, expectedGeneration, reason, attemptCount, lastAttemptId, dispatchIntentId, expectedReview }) {
+export async function recordEscalationRequested(ledger, io, { nodeVisitId, expectedAttemptId, expectedGeneration, reason, attemptCount, lastAttemptId, dispatchIntentId, expectedReview, issuedOrigin }) {
   if (typeof reason !== 'string' || reason === '') throw new TypeError('workflow-execution: escalation reason is required')
   const observation = { kind: ESCALATION_REQUESTED_KIND, nodeVisitId, expectedAttemptId, expectedGeneration, reason, attemptCount, lastAttemptId, dispatchIntentId }
   validateObservationIdentity(observation)
@@ -157,7 +157,7 @@ export async function recordEscalationRequested(ledger, io, { nodeVisitId, expec
     }
     const stale = staleObservation(current, observation)
     if (stale) return stale
-    if (expectedReview !== undefined && (!sameHandoff(current, expectedReview)
+    if (expectedReview !== undefined && (!sameHandoff(current, expectedReview, issuedOrigin)
       || reason !== 'ATTEMPTS_EXHAUSTED' || lastAttemptId !== current.attemptId
       || attemptCount !== current.generation || dispatchIntentId !== current.dispatchIntentId)) {
       return { committed: false, action: 'stale_observation', cause: 'stale_observation',

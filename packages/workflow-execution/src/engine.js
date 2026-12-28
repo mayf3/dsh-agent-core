@@ -101,11 +101,12 @@ export function createWorkflowExecutionEngine({
     resolveCallerCorrelation, getTurnReconciliation, deliverRun, buildInstruction, provenanceFor, duePageLimit: DUE_PAGE_LIMIT,
     deliveryReceipt: readbacks.deliveryReceipt,
   })
+  const issuer = createAttemptLimitEscalation({ ledger, escalateAttemptLimit: escalateAttemptLimitDep, log, window,
+    clock, readbacks, current: createHandoffFence({ ledger, window, control, resolvePrincipalToAgent, readInstanceDetail,
+      mayContinue: attempt => cycle.mayContinue(attempt) }) })
   const cycle = createExecutionCycle({
     observe: executionObserver, custody: attemptCustody, prepare: ownerResumeOps.prepareAttemptPlan, checkModel,
-    escalate: createAttemptLimitEscalation({ ledger, escalateAttemptLimit: escalateAttemptLimitDep, log, window,
-      current: createHandoffFence({ ledger, window, control, resolvePrincipalToAgent, readInstanceDetail,
-        mayContinue: attempt => cycle.mayContinue(attempt) }) }),
+    escalate: issuer.issue,
   })
   const serviceReviews = createReviewConsumer({
     ledger, cycle, control, window, fetchDuePage, log,
@@ -291,6 +292,7 @@ export function createWorkflowExecutionEngine({
     const summary = { examined: 0, settled: [], needsReview: [], running: 0, blocked: 0, staleReentry: [], staleObservations: [], deliveryFailedReentry: [] }
     let candidates = await ledger.snapshotFresh(), refreshCandidates = false
     window.retain(candidates)
+    if (periodic && attemptCustody === undefined && !control.isPaused()) await issuer.resume(candidates)
     for (const attempt of candidates.filter(attempt => attempt.state === 'ACTIVE')) {
       if (attempt.phase !== 'planned' || attempt.retryReason !== 'owner_assistance_resolved') continue
       refreshCandidates = true

@@ -11,20 +11,22 @@ export function createHandoffFence({
   ledger, resolvePrincipalToAgent, readInstanceDetail, control, window, mayContinue,
 }) {
   const unlocked = a => mayContinue(a) && !control.isPaused() && window.ready(a.attemptId)
-  return async function current(a, version, item) {
-    if (!unlocked(a) || !handoffSource(a)) return false
+  return async function current(a, version, item, transfer) {
+    const origin = transfer?.origin ?? a
+    if (!unlocked(a) || !handoffSource(origin)) return false
     const policy = await pinnedPolicy(ledger, a, a.delivered.agentId)
     if (!policy) return false
     const target = await resolvePrincipalToAgent(a.ownerPrincipalId)
-    if (!currentLimit(a, policy, target)) return false
+    if (!currentLimit(origin, policy, target)) return false
     const read = await readInstanceDetail({ agentId: target.agentId, workflowInstanceId: a.workflowInstanceId })
     if (read?.ok !== true || !detailMatchesActivation(read.body, a)) return false
     const sample = judgeDispatchVersionFromDetail({ body: read.body })
+    if (transfer && sample.ok && sample.version > transfer.receipt.workflowStateVersion) transfer.expired = true
     if (!sample.ok || sample.version !== version) return false
     return ledger.inspectFresh((rows, tail) => {
       if (tail?.tailIncomplete !== false) return false
       const latest = rows.find(row => row.nodeVisitId === a.nodeVisitId)
-      if (handoffSource(a) !== 'readDebt') return unlocked(a) && sameHandoff(latest, a)
+      if (transfer || handoffSource(a) !== 'readDebt') return unlocked(a) && sameHandoff(latest, a, transfer?.origin)
       return mayNotify(a, {
         consumer: 'ordinary', policy, target, active: !!item
           && a.nodeVisitId === item.nodeVisitId.toLowerCase() && sameAttemptIdentity(a, item),

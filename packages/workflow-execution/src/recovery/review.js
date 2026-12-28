@@ -46,9 +46,15 @@ export function handoffSource(a) {
   if (a.phase === 'reconciled' && reviewDuty(a) === 'verifyRetry') return 'ended'
 }
 
-export function sameHandoff(current, previous) {
-  const from = handoffSource(previous)
-  return from !== undefined && handoffSource(current) === from
+// Only an existing receipt can cross the revision boundary after Svc
+// opens the case. All identifying facts of the issued attempt stay fixed.
+export function sameIssuedAttempt(current, previous) {
+  return handoffSource(previous) !== undefined && !!current && current.escalation === undefined
+    && exact(current) && stableDispatch(current)
+    && current.phase === previous.phase && current.state === previous.state && current.judgment === previous.judgment
+    && current.retryReason === previous.retryReason && current.reconciledAtMs === previous.reconciledAtMs
+    && current.delivered.atMs === previous.delivered.atMs
+    && current.preDeliveryWorkflowStateVersion === previous.preDeliveryWorkflowStateVersion
     && current.attemptId === previous.attemptId && current.generation === previous.generation
     && current.workflowInstanceId === previous.workflowInstanceId && current.nodeVisitId === previous.nodeVisitId
     && current.dispatchIntentId === previous.dispatchIntentId && current.ownerPrincipalId === previous.ownerPrincipalId
@@ -56,6 +62,12 @@ export function sameHandoff(current, previous) {
     && current.delivered.sessionId === previous.delivered.sessionId
     && current.delivered.reconciliationHandle === previous.delivered.reconciliationHandle
     && current.workflowStateVersionAtDispatch === previous.workflowStateVersionAtDispatch
+    && (current.readback?.revision ?? 0) >= (previous.readback?.revision ?? 0)
+}
+
+export function sameHandoff(current, previous, issued) {
+  return sameIssuedAttempt(current, issued ?? previous)
+    && (issued ? sameIssuedAttempt(previous, issued) : handoffSource(current) === handoffSource(previous))
     && current.readback?.revision === previous.readback?.revision
     && current.readback?.observedAtMs === previous.readback?.observedAtMs
 }
