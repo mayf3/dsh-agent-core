@@ -99,6 +99,7 @@ export function createWorkflowExecutionEngine({
   const ownerResumeOps = createOwnerAssistanceResumeOperations({
     fetchDuePage, resolvePrincipalToAgent, readInstanceDetail, readOwnerAssistanceResumeEvidence,
     resolveCallerCorrelation, getTurnReconciliation, deliverRun, buildInstruction, provenanceFor, duePageLimit: DUE_PAGE_LIMIT,
+    deliveryReceipt: readbacks.deliveryReceipt,
   })
   const cycle = createExecutionCycle({
     observe: executionObserver, custody: attemptCustody, prepare: ownerResumeOps.prepareAttemptPlan, checkModel,
@@ -168,17 +169,7 @@ export function createWorkflowExecutionEngine({
         // Even an explicit pre-execution rejection must terminate this attempt.
         const delivery = await deliverRun(request)
         if (!delivery.ok) return { kind: 'delivery_failed', reason: `delivery_rejected:${delivery.code}` }
-        // CTR-SRE-002: best-effort target-Agent dispatch baseline inside the admission lock.
-        const workflowStateVersionAtDispatch = await readbacks.sampleDispatch(attempt, resolved.agentId)
-        return {
-          kind: 'run_delivered',
-          agentId: resolved.agentId,
-          requestId,
-          sessionId: delivery.sessionId,
-          reconciliationHandle: delivery.reconciliationHandle,
-          messageId: delivery.messageId,
-          ...(workflowStateVersionAtDispatch === undefined ? {} : { workflowStateVersionAtDispatch }),
-        }
+        return { kind: 'run_delivered', ...await readbacks.deliveryReceipt(attempt, resolved.agentId, delivery) }
       } catch (error) {
         return {
           kind: 'delivery_failed',
@@ -473,7 +464,7 @@ export function createWorkflowExecutionEngine({
     ledger,
     // WPB R2-A port：system-poller 模式下恢复路径用 legacy poller 身份（B3 resolveRecoveryPrincipalToAgent）。
     resolvePrincipalToAgent: resolveRecoveryPrincipalToAgent,
-    deliverRun,
+    deliverRun, deliveryReceipt: readbacks.deliveryReceipt,
     readInstanceDetail,
     resolveCallerCorrelation,
     buildInstruction,

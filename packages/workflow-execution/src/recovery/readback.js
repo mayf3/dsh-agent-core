@@ -36,19 +36,24 @@ export function createReadbackOperations({
   if (maxDelayMs < delayMs) throw new TypeError('workflow-execution: readback max delay must cover initial delay')
   if (!Number.isSafeInteger(clock() + maxDelayMs)) throw new TypeError('workflow-execution: readback next-check exceeds safe timestamp')
 
-  async function sampleDispatch(attempt, agentId) {
+  // SRE-002. Every acknowledged path calls this once under the same
+  // admission/recovery lock, between delivery_started and run_delivered.
+  // The Router receipt survives failure of the optional version read.
+  async function deliveryReceipt(attempt, agentId, delivery) {
+    const receipt = { agentId, requestId: attempt.attemptId, sessionId: delivery.sessionId,
+      reconciliationHandle: delivery.reconciliationHandle, messageId: delivery.messageId }
     try {
       const read = await readInstanceDetail({ agentId, workflowInstanceId: attempt.workflowInstanceId })
-      // Delivery can settle before the sample returns. A full view may
-      // already name the successor. Its version is not our dispatch baseline.
-      const body = read?.body
-      const current = read?.ok === true && originalDetail(body, attempt)
-        && !isInstanceTerminal(body.detail.instance)
-        && judgeSettleFromDetail({ body, nodeVisitId: attempt.nodeVisitId }).kind === 'still_current'
-      const judged = current ? judgeDispatchVersionFromDetail({ body }) : { ok: false }
-      if (judged.ok) return judged.version
-      log.warn?.(`workflow-execution: dispatch version probe unavailable for ${attempt.nodeVisitId}`)
-    } catch { log.warn?.(`workflow-execution: dispatch version probe unavailable for ${attempt.nodeVisitId}`) }
+      if (read?.ok === true && detailMatchesActivation(read.body, attempt)) {
+        const sample = judgeDispatchVersionFromDetail({ body: read.body })
+        if (sample.ok && Number.isSafeInteger(sample.version)) {
+          return { ...receipt, workflowStateVersionAtDispatch: sample.version }
+        }
+      }
+    } catch { /* missing sample retains baseline read responsibility */ }
+    try { log.warn?.(`workflow-execution: dispatch version probe unavailable for ${attempt.nodeVisitId}`) }
+    catch { /* a broken logger cannot turn Router admission into delivery_failed */ }
+    return receipt
   }
 
   // A local Router query is not a B1/B4 settlement or another delivery.
@@ -146,5 +151,5 @@ export function createReadbackOperations({
     return check(attempt)
   }
 
-  return { sampleDispatch, owns, schedule, reconcile, lateCandidates, observeEnd, delayMs, maxDelayMs, budget }
+  return { deliveryReceipt, owns, schedule, reconcile, lateCandidates, observeEnd, delayMs, maxDelayMs, budget }
 }

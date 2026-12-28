@@ -42,7 +42,7 @@ export function createRecoveryOperation({
   mayContinue,
   ready,
   resolvePrincipalToAgent,
-  deliverRun,
+  deliverRun, deliveryReceipt,
   readInstanceDetail,
   resolveCallerCorrelation,
   buildInstruction,
@@ -243,13 +243,7 @@ export function createRecoveryOperation({
             await record.deliveryFailed(`delivery_rejected:${delivery.code}`)
             return { outcome: `DELIVERY_REJECTED:${delivery.code}`, nodeVisitId, attemptId: attempt.attemptId }
           }
-          await record.runDelivered({
-            agentId: resolved.agentId,
-            requestId,
-            sessionId: delivery.sessionId,
-            reconciliationHandle: delivery.reconciliationHandle,
-            messageId: delivery.messageId,
-          })
+          await record.runDelivered(await deliveryReceipt(attempt, resolved.agentId, delivery))
           return {
             outcome: 'RECOVERED_RUN_ADMITTED',
             nodeVisitId,

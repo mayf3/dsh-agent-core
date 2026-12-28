@@ -1,8 +1,8 @@
 import { captureTarget, isTarget, pinnedPolicy } from './recovery/admission-evidence.js'
 import { attemptIdFor } from './attempt-identity.js'
-import { isInstanceTerminal, judgeDispatchVersionFromDetail, normalizeDueIntent } from './judgment.js'
+import { isInstanceTerminal, normalizeDueIntent } from './judgment.js'
 import { quiescent, staleCreditAt } from './recovery/continuation.js'
-import { originalDetail, originalTurn } from './recovery/original-evidence.js'
+import { originalTurn } from './recovery/original-evidence.js'
 import { outcomeCompatible } from './recovery/late-settlement.js'
 import { validateOwnerAssistanceResumeEvidence } from './owner-assistance-resume.js'
 
@@ -26,7 +26,7 @@ export function detailMatchesActivation(body, identity) {
 
 export function createOwnerAssistanceResumeOperations({
   fetchDuePage, resolvePrincipalToAgent, readInstanceDetail,
-  readOwnerAssistanceResumeEvidence, resolveCallerCorrelation, getTurnReconciliation, deliverRun,
+  readOwnerAssistanceResumeEvidence, resolveCallerCorrelation, getTurnReconciliation, deliverRun, deliveryReceipt,
   buildInstruction, provenanceFor, duePageLimit,
 }) {
   // Only detail/evidence collection is unlocked. Principal resolution is
@@ -191,17 +191,7 @@ export function createOwnerAssistanceResumeOperations({
         messageOrigin: provenanceFor(attempt),
       })
       if (!delivery?.ok) return { kind: 'delivery_failed', reason: `delivery_rejected:${delivery?.code ?? 'unknown'}` }
-      let workflowStateVersionAtDispatch
-      try {
-        const after = await readInstanceDetail({ agentId: resolved.agentId, workflowInstanceId: attempt.workflowInstanceId })
-        if (after?.ok === true && originalDetail(after.body, attempt)) {
-          const judged = judgeDispatchVersionFromDetail({ body: after.body })
-          if (judged.ok) workflowStateVersionAtDispatch = judged.version
-        }
-      } catch { /* dispatch version remains optional for stale eligibility */ }
-      return { kind: 'run_delivered', agentId: resolved.agentId, requestId: attempt.attemptId, sessionId: delivery.sessionId,
-        reconciliationHandle: delivery.reconciliationHandle, messageId: delivery.messageId,
-        ...(workflowStateVersionAtDispatch === undefined ? {} : { workflowStateVersionAtDispatch }) }
+      return { kind: 'run_delivered', ...await deliveryReceipt(attempt, resolved.agentId, delivery) }
     } catch (error) {
       if (!deliveryStarted) return { kind: 'resume_proof_unavailable' }
       return { kind: 'delivery_failed', reason: `delivery_unverified: owner-resume continuation failed (${error?.code ?? error?.name ?? 'Error'})` }
