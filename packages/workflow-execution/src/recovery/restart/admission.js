@@ -55,17 +55,18 @@ function sample(fact, handle, requestId, owner, digest) {
     s.outcomeEvidence, s.terminationEvidence, s.settledAtWallMs])
 }
 
-export async function hasAdmission(router, assistanceCaseId, owner, expectedDigest) {
+export async function hasAdmission(router, assistanceCaseId, owner, expectedDigest, ready = () => true) {
   try {
     const requestId = 'wfassist-' + assistanceCaseId
+    if (!ready()) return false
     const hit = await router.resolveCallerCorrelation({ requestId })
     const handle = hit?.handle
     if (!text(handle)) return false
     const digest = expectedDigest(handle)
     if (typeof digest !== 'string' || !/^[0-9a-f]{64}$/.test(digest)) return false
     const first = sample(hit, handle, requestId, owner, digest)
-    if (!first) return false
+    if (!first || !ready()) return false
     const second = await router.getTurnReconciliation(handle)
-    return first === sample(second, handle, requestId, owner, digest)
+    return ready() && first === sample(second, handle, requestId, owner, digest)
   } catch { return false }
 }

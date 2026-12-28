@@ -24,33 +24,35 @@ function matches(e, payload, version) {
 // permission to look, never permission to replay a lost command.
 export function createReceiptRecovery({ poller, read, resolve, lookup, router, initialWakeDigest }) {
   if (!isTarget(poller) || typeof lookup !== 'function') return
-  return async (payload, version) => {
+  return async (payload, version, ready) => {
+    if (!ready()) return
     const result = await lookup(poller, payload)
-    if (result?.ok !== true || !matches(result.evidence, payload, version)) return
+    if (!ready() || result?.ok !== true || !matches(result.evidence, payload, version)) return
     const receipt = Object.freeze({ ...result.evidence })
     const { assistanceCaseId, ownerPrincipalId } = receipt
     let owner
     const sameOwner = async () => {
+      if (!ready()) return false
       const binding = await resolve(ownerPrincipalId)
-      if (binding?.ok !== true || binding.result?.principalId !== ownerPrincipalId
+      if (!ready() || binding?.ok !== true || binding.result?.principalId !== ownerPrincipalId
         || !isTarget(binding.result.agentId)) return false
       owner ??= binding.result.agentId
       return owner === binding.result.agentId
     }
     const confirmation = bindCaseConfirmation({
-      payload, receipt, poller, resolve,
+      payload, receipt, poller, resolve: id => ready() ? resolve(id) : undefined,
       read: async (agent, id) => {
-        if (owner !== agent || id !== assistanceCaseId || !await sameOwner()) return
+        if (owner !== agent || id !== assistanceCaseId || !await sameOwner() || !ready()) return
         const view = await read(agent, id)
         const d = view?.result
-        if (d?.requestedByPrincipalId !== receipt.requestedByPrincipalId || !uuid(d.requestCommandId)
+        if (!ready() || d?.requestedByPrincipalId !== receipt.requestedByPrincipalId || !uuid(d.requestCommandId)
           || Object.keys(d.request?.supportingPayload ?? {}).length !== 5) return
         return view
       },
       notify: async verify => {
         const expected = handle => initialWakeDigest({ handle, agentId: owner, poller, assistanceCaseId, payload })
         if (!await sameOwner() || !await verify(owner)
-          || !await hasAdmission(router, assistanceCaseId, owner, expected)) return
+          || !await hasAdmission(router, assistanceCaseId, owner, expected, ready)) return
         return { ok: true, assistanceCaseId, ownerPrincipalId, ownerAgentId: owner,
           requestId: 'wfassist-' + assistanceCaseId }
       },

@@ -103,7 +103,7 @@ export function createWorkflowExecutionEngine({
     deliveryReceipt: readbacks.deliveryReceipt,
   })
   const issuer = createAttemptLimitEscalation({ ledger, escalateAttemptLimit: escalateAttemptLimitDep, log, window,
-    clock, readbacks, recover: recoverEscalation, current: createHandoffFence({ ledger, window, control, resolvePrincipalToAgent, readInstanceDetail,
+    clock, readbacks, recover: recoverEscalation, begin: createHandoffFence({ ledger, window, control, resolvePrincipalToAgent, readInstanceDetail,
       mayContinue: attempt => cycle.mayContinue(attempt) }) })
   const cycle = createExecutionCycle({
     observe: executionObserver, custody: attemptCustody, prepare: ownerResumeOps.prepareAttemptPlan, checkModel,

@@ -93,11 +93,15 @@ const refused = new Set([
 
 export function createRefusalWindow({ clock, delayMs, maxDelayMs }) {
   const windows = new Map()
+  // A later sample may regress. Retain the veto, never a capability.
+  const openings = new Set()
   return {
+    holdOpening(id) { openings.add(id) },
+    firstPath(id) { return !openings.has(id) },
     retain(attempts) {
       const live = new Set(attempts.filter(a => !a.escalation &&
         (a.state === 'NEEDS_REVIEW' || a.judgment === 'stale_no_progress')).map(a => a.attemptId))
-      for (const id of windows.keys()) if (!live.has(id)) windows.delete(id)
+      for (const set of [windows, openings]) for (const id of set.keys()) if (!live.has(id)) set.delete(id)
     },
     ready(id) { return (windows.get(id)?.untilMs ?? -Infinity) <= clock() },
     observe(id, result) {
@@ -109,7 +113,7 @@ export function createRefusalWindow({ clock, delayMs, maxDelayMs }) {
 }
 
 /** CTR-WEC1-005: external wake first, then bind its fact to the observed attempt. */
-export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log, window, current, clock, readbacks, recover }) {
+export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log, window, begin, clock, readbacks, recover }) {
   const pending = new Set()
   // Live issuer scheduling only. Never reconstruct a receipt from a
   // version number, a due row, or the absence of an escalation fact.
@@ -118,6 +122,7 @@ export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log
   async function issue({ attempt, reason, review = false }, prior) {
     const id = attempt.attemptId
     if (typeof escalateAttemptLimit !== 'function' || pending.has(id) || (window && !window.ready(id))) return
+    if (!prior && !window.firstPath(id)) return
     if (transfers.get(id) !== (prior?.cold ? undefined : prior)) return
     const payload = {
       workflowInstanceId: attempt.workflowInstanceId,
@@ -129,13 +134,13 @@ export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log
     }
     try {
       pending.add(id)
-      const verify = version => current(attempt, version, review, prior)
+      const { ready, verify } = begin(attempt, review, prior)
       const baseline = attempt.workflowStateVersionAtDispatch
-      if (!await verify(prior?.receipt?.workflowStateVersion ?? (prior?.cold ? baseline + 1 : baseline))) return
+      if (!await verify(prior?.receipt?.workflowStateVersion ?? (prior?.cold ? baseline + 1 : baseline)) || !ready()) return
       // Restart has no live issuer. Recover only inside this pass, before
       // any Owner read. No path from a miss to a new command or a wake.
       if (prior?.cold) {
-        const evidence = await recover(payload, baseline + 1)
+        const evidence = await recover(payload, baseline + 1, ready)
         if (!evidence || !await verify(baseline + 1)) return
         Object.assign(prior, evidence)
       }
@@ -175,7 +180,7 @@ export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log
         return stale
       }
       const recorded = await ledger.recordEscalationRequested({
-        ...payload, expectedReview: attempt, issuedOrigin: prior?.origin, recovering: prior?.cold,
+        ...payload, canConfirm: ready, expectedReview: attempt, issuedOrigin: prior?.origin, recovering: prior?.cold,
         expectedAttemptId: attempt.attemptId, expectedGeneration: attempt.generation ?? 1,
       })
       if (recorded.committed) {
