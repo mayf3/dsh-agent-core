@@ -79,6 +79,9 @@ facts. The workflow requires the exact passing test count with no skips.
   can refuse the confirmation even when the notification was admitted.
   In particular deliveryCuts exhibits the limit of revocation during a
   remote call. It cannot establish atomicity across those operations.
+* A policy lookup for an already delivered attempt carries the original
+  recipient. A newly resolved recipient cannot be used even to start
+  this lookup. A first admission has no such previous delivery.
 * The service-level argument applies to fully identified commands from
   one authenticated client under a stable binding. The wire test exercises
   trusted derivation and the in-process composition tests exercise the real

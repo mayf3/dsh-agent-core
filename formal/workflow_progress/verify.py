@@ -20,7 +20,8 @@ MODELS = {
         proofOfAdmission admissionIsSeparate validResponse
         authorized oldReceipt oldActivation resolvedDuringWake validSources
         triggerAuthority kickRequired
-        resolvedBeforeRouting lookupLost localWriteConflict confirmedCuts deliveryCuts""".split())
+        resolvedBeforeRouting lookupLost localWriteConflict confirmedCuts deliveryCuts
+        pinnedPolicy availablePolicy""".split())
 }
 
 
@@ -108,6 +109,7 @@ MUTANTS = {
         ("d.afterLookup == d.service.receipt.returned", "true", "lookupLost"),
         ("d.expectedRevision == d.lockedRevision", "true", "localWriteConflict"),
         ("mayRoute d && canRecord d.service", "mayRoute d", "confirmedCuts"),
+        ("prior.isSome && prior != found", "false", "pinnedPolicy"),
         *((g, "true", "fenced") for g in ("e.current", "e.identity", "e.actor", "e.due", "e.unlocked", "e.sameRevision")),
     ]
 }
@@ -178,7 +180,8 @@ def main():
                               pkg / "src/terminal-attempt-operations.js", pkg / "src/ledger-records.js",
                               Path("packages/broker/src/transport/command-key.js"),
                               Path("packages/broker/src/transport/http.js"),
-                              Path("packages/production-runtime/src/workflow-execution-runtime.js")]})
+                              Path("packages/production-runtime/src/workflow-execution-runtime.js"),
+                              Path("packages/production-runtime/src/workflow/owner-assistance-followup.js")]})
     print(json.dumps(report, sort_keys=True))
 
 

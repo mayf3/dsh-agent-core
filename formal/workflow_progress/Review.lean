@@ -430,3 +430,24 @@ theorem deliveryCuts (k : Source) (n : Nat) (r : Option Nat) (h : n > 0) :
   simp [live, mayAppend, mayRoute, canRecord, canWake, canOpen, wakeable, h]
 
 end WorkflowReview
+
+namespace WorkflowReview
+
+-- The policy read precedes the detail read and has its own identity
+-- requirement. None at admission is distinct from a delivered attempt.
+def policyRead (prior found : Option Nat) : Option Nat :=
+  if prior.isSome && prior != found then none else found
+
+theorem pinnedPolicy (a b : Nat) (found : Option Nat)
+    (ok : policyRead (some a) found = some b) : found = some a ∧ a = b := by
+  by_cases h : some a = found
+  · subst found
+    simp [policyRead] at *
+    exact ok
+  · simp [policyRead, h] at ok
+
+theorem availablePolicy (a : Nat) :
+    policyRead none (some a) = some a ∧ policyRead (some a) (some a) = some a ∧
+    policyRead (some a) none = none := by simp [policyRead]
+
+end WorkflowReview
