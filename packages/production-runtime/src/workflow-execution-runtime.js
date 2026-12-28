@@ -256,6 +256,11 @@ export function mountWorkflowExecutionRuntime({ bindDeliveryWitness, ctx, layout
     // no longer an active unknown; fence lifecycle stays untouched.
     fetchDuePage: async ({ afterNextEligibleAt, afterDispatchIntentId } = {}) => {
       if (!enabled) return { ok: false, code: 'poller_unconfigured', detail: `set ${WORKFLOW_EXECUTION_POLLER_AGENT_ID_ENV} to enable the due-feed poller` }
+      // Check one local pre-run wait on the first page only. Never await it
+      // on the ordinary due-feed path. No scan of Svc or any business write.
+      if (afterNextEligibleAt === undefined && afterDispatchIntentId === undefined) {
+        ownerFollowup?.accept.checkWaitingHost()
+      }
       // Keyset continuation (CTR-WAE-001b): the engine only ever supplies
       // BOTH-or-NEITHER cursor params, and the strings are the EXACT
       // previously returned values (never reformatted).

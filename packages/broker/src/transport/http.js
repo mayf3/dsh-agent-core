@@ -173,7 +173,16 @@ export function createHttpTransport(opts = {}) {
     // credential clientId and exact request coordinates, never the body.
     let idempotencyKey
     try {
-      idempotencyKey = commandKey(manifest.id, operation, http, credential, args, clock, rand)
+      if (preparedResolves.has(args)) {
+        if (manifest.id !== 'workflow_assistance_action' || operation !== 'resolve'
+            || http.target !== 'svc-workflow' || http.method !== 'POST' || http.idempotencyKey !== true
+            || http.path !== '/internal/v1/assistance-cases/{assistanceCaseId}/resolve') {
+          return { errorCode: 'binding_error' }
+        }
+        idempotencyKey = preparedResolves.get(args)
+      } else {
+        idempotencyKey = commandKey(manifest.id, operation, http, credential, args, clock, rand)
+      }
     } catch (err) {
       if (err instanceof TransportBindingError) return { errorCode: 'binding_error', detail: err.message }
       throw err
@@ -333,4 +342,22 @@ export function createHttpHandlers(manifest, transport, { executeRead } = {}) {
     }
   }
   return handlers
+}
+
+// Parent-only: the installed Owner writer supplies the already persisted
+// intent. An RPC argument, header or context cannot create this reference.
+const preparedResolves = new WeakMap()
+export async function resolveOwnerIntent(gateway, agentId, args, { idempotencyKey }) {
+  if (typeof idempotencyKey !== 'string' || !/^[0-9a-f]{64}$/.test(idempotencyKey)
+      || !args?.assistanceCaseId || args.governanceChildReview !== undefined) {
+    throw new TypeError('invalid ordinary Owner resolve')
+  }
+  const copy = Object.freeze(structuredClone(args))
+  preparedResolves.set(copy, idempotencyKey)
+  try {
+    return await gateway.execute({ capabilityId: 'workflow_assistance_action',
+      operation: 'resolve', args: copy }, { agentId })
+  } finally {
+    preparedResolves.delete(copy)
+  }
 }

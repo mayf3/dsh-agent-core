@@ -75,12 +75,12 @@ function readSelfStopProof(processLike, readProcessInstance) {
  * Run the Production Runtime resident until SIGTERM/SIGINT.
  * @param {string[]} [argv] - CLI args (default process.argv.slice(2)).
  * @param {object} [processLike] - process stand-in (tests); default process.
- * @param {object} [dependencies] - external composition seam for isolated entry tests.
+ * @param {object} [dependencies] - host composition seams. Only the trusted embedding installer may supply ownerFollowupInstallation.
  */
 import { applyShutdownResult } from './shutdown-result.js'
 
 export async function runProductionRuntime(argv = process.argv.slice(2), processLike = process, {
-  compose = composeProductionRuntime, readProcessInstance = createLaunchdAdapter().readProcessInstance,
+  ownerFollowupInstallation, compose = composeProductionRuntime, readProcessInstance = createLaunchdAdapter().readProcessInstance,
 } = {}) {
   const nativeIdentity = assertProductionArchitecture({ required: argv.includes('--native-arm64') })
   const stopProof = readSelfStopProof(processLike, readProcessInstance)
@@ -108,6 +108,7 @@ export async function runProductionRuntime(argv = process.argv.slice(2), process
   }
   const productApi = conversationConfigFile ? { conversation: { enabled: true, authConfigFile: conversationConfigFile } } : undefined
   const runtime = await compose({ layout, tickMs, concurrency, catchup, log, schedulerReadinessRequired: true,
+    ...(ownerFollowupInstallation == null ? {} : { ownerFollowupInstallation }),
     websiteInquiry, ...(ownerInquiryHarness ? { ownerInquiryHarness } : {}), ...(productApi ? { productApi } : {}) })
   await runtime.start()
 

@@ -214,3 +214,42 @@ test('escalation ACK without authoritative readback survives restart and only ch
   assert.equal(after.calls[0].context.readOnly, true)
   assert.equal((await store.readRecord(REQUEST_ID)).record.state, 'UNKNOWN')
 })
+
+for (const fault of ['transient', 'persistent', 'corrupt', 'revoked', 'replay', 'not-opted-in']) {
+  test('pre-run readiness sweep — ' + fault, async t => {
+    const { acceptance, store } = await makeAcceptanceStore(t, { register: false })
+    store.clock = Date.now
+    let readyChecks = 0
+    const { worker, calls, host } = fixture(t, acceptance, {
+      overrides: { ready: () => ++readyChecks !== 2, resumeOnReady: fault !== 'not-opted-in' },
+      suggestions: [writeSuggestion('resolve', resolvePayload())],
+    })
+    assert.ok((await worker.start()).ok)
+    assert.ok((await worker.accept(inputFor())).accepted)
+    await worker.drain()
+    assert.equal(calls.length, 0)
+    const originalRead = store.readRecord.bind(store)
+    let errors = 0
+    store.readRecord = async id => {
+      if (fault === 'persistent' || (fault === 'transient' && errors === 0)) {
+        errors++
+        return { ok: false, code: 'storage_error' }
+      }
+      if (fault === 'corrupt') {
+        errors++
+        return { ok: false, code: 'storage_unverifiable', corrupt: true }
+      }
+      return originalRead(id)
+    }
+    if (fault === 'revoked') host.resumeOnReady = false
+    worker.checkWaitingHost()
+    if (fault === 'replay') await Promise.all([worker.accept(inputFor()), worker.accept(inputFor())])
+    await worker.drain()
+    worker.checkWaitingHost()
+    await worker.drain()
+    const writes = Number(fault === 'transient' || fault === 'replay')
+    assert.equal(calls.filter(x => x.op === 'resolve').length, writes)
+    assert.equal(errors, ({ transient: 1, persistent: 2, corrupt: 1 })[fault] ?? 0)
+    assert.equal((await originalRead(REQUEST_ID)).record.state, writes ? 'COMPLETED' : 'ACCEPTED')
+  })
+}
