@@ -116,6 +116,12 @@ that issued case. The fresh revision must survive the final WAL comparison.
 The verifier compares 1,024 confirmation inputs. Mounted regressions
 exercise actual correlations including admission by another channel.
 
+A retry requires the same Owner projection at collection, after the
+requester and activation lookups, and immediately before sealing the
+admission. A change observed during admission can prevent confirmation.
+It cannot retract a notification already admitted. All projections are
+point-in-time reads and do not create a distributed lock.
+
 The receipt schedule lives in one issuer. Recovery after losing that
 process or the service reply depends on the durable service outbox.
 An outbox admission alone does not repair a missing local escalation

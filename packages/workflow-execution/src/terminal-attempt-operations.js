@@ -131,11 +131,11 @@ export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log
       let receipt = prior?.receipt
       const verify = version => current(attempt, version, review, prior)
       if (!await verify(receipt?.workflowStateVersion ?? attempt.workflowStateVersionAtDispatch)) return
-      const beforeWake = async (response, resume) => {
+      const beforeWake = async (response, confirmation) => {
         if (receipt || !newReviewCase(attempt, response)) return false
         receipt = Object.freeze({ ...response })
-        if (typeof resume === 'function') {
-          transfers.set(id, { origin: structuredClone(attempt), receipt, resume, delay: readbacks.delayMs,
+        if (typeof confirmation?.resume === 'function' && typeof confirmation.confirm === 'function') {
+          transfers.set(id, { origin: structuredClone(attempt), receipt, confirmation, delay: readbacks.delayMs,
             next: clock() + readbacks.delayMs })
         }
         return verify(receipt.workflowStateVersion)
@@ -148,10 +148,11 @@ export function createAttemptLimitEscalation({ ledger, escalateAttemptLimit, log
         }
         return receipt !== undefined && verify(receipt.workflowStateVersion)
       }
-      const result = prior ? await prior.resume(afterLookup)
+      const result = prior ? await prior.confirmation.resume(afterLookup)
         : await escalateAttemptLimit(payload, beforeWake, afterLookup)
       window?.observe(id, result)
-      if (!result?.ok || !reviewAdmission(receipt, result) || !await verify(receipt.workflowStateVersion)) {
+      if (!result?.ok || !reviewAdmission(receipt, result) || !await verify(receipt.workflowStateVersion)
+        || (prior && !await prior.confirmation.confirm(result.ownerAgentId))) {
         // A successor may now own this visit. Report a lost CAS even
         // when the version fence rejected an old service response first.
         const stale = await ledger.inspectFresh(rows => {

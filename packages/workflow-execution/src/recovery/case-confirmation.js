@@ -35,18 +35,30 @@ export function originalPending(detail, payload, receipt) {
 // This closure has no capability to open a case. Its only dispatch is
 // through the same Router correlation gate as the first notification.
 export function bindCaseConfirmation({ payload, receipt, read, resolve, poller, notify }) {
-  let command, requester
-  return async afterLookup => notify(async agentId => {
-    if (!isTarget(agentId)) return false
+  let pinned
+  async function inspect(agentId) {
+    if (!isTarget(agentId)) return
     const view = await read(agentId, receipt.assistanceCaseId)
     const detail = view?.result
-    if (view?.ok !== true || !originalPending(detail, payload, receipt)) return false
-    if (command !== undefined && (command !== detail.requestCommandId || requester !== detail.requestedByPrincipalId)) return false
-    const actor = await resolve(detail.requestedByPrincipalId)
-    if (actor?.ok !== true || actor.result?.agentId !== poller
-      || actor.result?.principalId !== detail.requestedByPrincipalId) return false
-    command = detail.requestCommandId
-    requester = detail.requestedByPrincipalId
-    return afterLookup(agentId)
-  })
+    if (view?.ok !== true || !originalPending(detail, payload, receipt)) return
+    if (pinned && (agentId !== pinned.agentId || detail.requestCommandId !== pinned.command
+      || detail.requestedByPrincipalId !== pinned.requester || detail.decisionCohort !== pinned.cohort)) return
+    return detail
+  }
+  const confirm = async agentId => !!pinned && !!await inspect(agentId)
+  async function resume(afterLookup) {
+    return notify(async agentId => {
+      const detail = await inspect(agentId)
+      if (!detail) return false
+      const actor = await resolve(detail.requestedByPrincipalId)
+      if (actor?.ok !== true || actor.result?.agentId !== poller
+        || actor.result?.principalId !== detail.requestedByPrincipalId) return false
+      pinned ??= { agentId, command: detail.requestCommandId, requester: detail.requestedByPrincipalId,
+        cohort: detail.decisionCohort }
+      // Authority can change during the poller and Visit lookups without
+      // changing the instance version. Read the Owner view last.
+      return await afterLookup(agentId) === true && confirm(agentId)
+    })
+  }
+  return Object.freeze({ resume, confirm })
 }

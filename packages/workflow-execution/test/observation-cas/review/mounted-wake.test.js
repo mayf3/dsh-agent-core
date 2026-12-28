@@ -22,11 +22,11 @@ function hold(seed, cut) {
   const { attempt, fx, turns, getTurnReconciliation, resolveCallerCorrelation } = seed
   const postBody = { nodeVisitId: VISIT, reason: 'ATTEMPTS_EXHAUSTED', attemptCount: 3,
     lastAttemptId: attempt.attemptId, dispatchIntentId: INTENT }
-  let pass = 0, version = 7
+  let pass = 0, version = 7, revoked = false
   const writes = [], reads = [], wakes = [], violations = [], lookup = [], hidden = []
   const decline = code => ({ ok: false, error: { code } })
   function ownerView() {
-    if (pass > 0 && cut === 'replaced') return decline('assistance_case_not_found_or_not_visible')
+    if (revoked || (pass > 0 && cut === 'replaced')) return decline('assistance_case_not_found_or_not_visible')
     const record = {
       assistanceCaseId: receipt.assistanceCaseId, workflowInstanceId: INSTANCE,
       requestCommandId, decisionCohort: 'LEGACY', nodeVisitId: VISIT, currentNodeVisitId: VISIT,
@@ -62,6 +62,7 @@ function hold(seed, cut) {
       return decline('unavailable')
     }
     if (principalId === pollerPrincipal) {
+      if (cut === 'withdrawn during lookup') revoked = true
       return { ok: true, result: { principalId, agentId: cut === 'wrong requester' ? 'agt_elsewhere' : poller } }
     }
     if (principalId === OWNER) return { ok: true, result: { principalId, agentId: AGENT } }
@@ -83,6 +84,7 @@ function hold(seed, cut) {
       throw new Error('forbidden')
     }
     if (pass === 0 && cut === 'router') throw new Error('unavailable before admission')
+    if (cut === 'withdrawn during admission') revoked = true
     return admit()
   }
   const transport = createHttpTransport({
@@ -165,7 +167,7 @@ function hold(seed, cut) {
 
 for (const source of ['ended', 'stale', 'review']) {
   for (const cut of ['current', 'resolver', 'router', 'outbox', 'closed', 'replaced', 'redacted',
-    'opposing followup', 'other access', 'denied access', 'lost authority', 'resolved timestamp',
+    'withdrawn during lookup', 'withdrawn during admission', 'opposing followup', 'other access', 'denied access', 'lost authority', 'resolved timestamp',
     'other case', 'wrong intent', 'wrong attempt', 'wrong target', 'wrong requester']) {
     test('mounted original Owner wake / ' + source + ' / ' + cut, async t => {
       let service
@@ -186,10 +188,12 @@ for (const source of ['ended', 'stale', 'review']) {
       const expected = ['current', 'router', 'resolver', 'outbox'].includes(cut) ? 1 : 0
       assert.equal(await poll(2), expected, 'recheck the same open case despite its absence from due')
       assert.ok(hidden.includes(2))
-      assert.deepEqual(wakes, cut === 'router' ? [0, 2] : cut === 'resolver' ? [2] : cut === 'current' ? [0] : [])
+      assert.deepEqual(wakes, cut === 'router' ? [0, 2] : ['resolver', 'withdrawn during admission'].includes(cut) ? [2] : cut === 'current' ? [0] : [])
       if (!['current', 'closed', 'wrong target'].includes(cut)) {
         assert.ok(reads.includes(2), 'negative controls must reach Owner-only GET')
       }
+      if (cut === 'withdrawn during lookup') assert.deepEqual(reads, [2, 2])
+      if (cut === 'withdrawn during admission') assert.deepEqual(reads, [2, 2, 2])
       const before = [lookup.length, reads.length, wakes.length]
       assert.equal(await poll(3), expected)
       assert.deepEqual([lookup.length, reads.length, wakes.length], before, 'no spin')

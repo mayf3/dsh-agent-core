@@ -52,7 +52,7 @@ export async function routes(seed) {
     if (mask & 128) detail.request.supportingPayload.dispatchIntentId = OWNER
     if (mask & 256) detail.request.supportingPayload.lastAttemptId = seed.previousAttemptId
     if (mask & 512) detail.request.supportingPayload.attemptCount++
-    const resume = bindCaseConfirmation({ payload, receipt, poller,
+    const { resume } = bindCaseConfirmation({ payload, receipt, poller,
       read: async () => ({ ok: true, result: detail }),
       resolve: async principalId => ({ ok: true, result: { principalId, agentId: poller } }),
       notify: check => check(mask & 2 ? '' : ownerAgent),

@@ -337,7 +337,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
           ownerAgentId: ownerWake.ownerAgentId, requestId: ownerWake.requestId,
         }
       }
-      const resume = bindCaseConfirmation({
+      const confirmation = bindCaseConfirmation({
         payload, receipt, notify, poller: pollerAgentId,
         read: (agentId, assistanceCaseId) => gateway.execute({
           capabilityId: 'workflow_assistance_read', operation: 'detail', args: { assistanceCaseId },
@@ -346,7 +346,7 @@ export function mountWorkflowExecutionRuntime({ ctx, layout, router, log, config
           { principalId }, { callerAgentId: pollerAgentId }),
       })
       if (typeof beforeWake !== 'function' || typeof afterLookup !== 'function'
-        || await beforeWake(receipt, resume) !== true) return { ok: false, code: 'escalation_unconfirmed' }
+        || await beforeWake(receipt, confirmation) !== true) return { ok: false, code: 'escalation_unconfirmed' }
       return notify(afterLookup)
     },
   })
