@@ -146,6 +146,25 @@ theorem yieldTurn (s : Sample) (now delay sibling : Nat) (pos : 0 < delay) (due 
   unfold later
   split <;> simp <;> omega
 
+-- Only the Owner-specific projection can witness a pending case. Any
+-- contrary closure, authority gap or conflicting binding blocks the lookup.
+structure View where
+  knownShape : Bool
+  ownerProjection : Bool
+  followupOwner : Option Nat
+  authorityGap : Bool
+  closure : Bool
+
+def visible (r : Case) (v : View) : Bool :=
+  v.knownShape && v.ownerProjection && !v.authorityGap && !v.closure &&
+    (v.followupOwner == none || v.followupOwner == some r.owner)
+
+theorem consistent (r : Case) (v : View) :
+    visible r v = true ↔ v.knownShape = true ∧ v.ownerProjection = true ∧
+      v.authorityGap = false ∧ v.closure = false ∧
+      (v.followupOwner = none ∨ v.followupOwner = some r.owner) := by
+  simp [visible, and_assoc]
+
 -- Executable slice. The projection supplies visibility, terminal and
 -- activation coordinates separately and challenges each with raw detail.
 def versionSamples : List (Option Nat) :=
