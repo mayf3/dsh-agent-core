@@ -11,6 +11,9 @@ HERE = Path(__file__).resolve().parent
 LEAN = os.getenv("LEAN") or os.getenv("LEAN_BIN") or "lean"
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 MODELS = {
+    "Restart": ("WorkflowRestart", """exactSlot missingKey positiveOnly cannotResend
+        sufficientAndNecessary afterLoss settledRecovers nativeProof conservation idempotent
+        atMostOnce eventual noHeadBlock boundedSelection""".split()),
     "Receipts": ("WorkflowReceipts", """allRoutes retained versionConflict usable
         binds nonIssuing confirmIff retrySame laterPass noRedelivery malformed yieldTurn consistent withdrawn lostAfterAdmission sameOwner""".split()),
     "Lifecycle": ("WorkflowProgress", """noReplacement sibling acceptance_iff staleArtifact
@@ -70,6 +73,25 @@ def prove(file, src):
 # Mutate one implementation expression, leave the statement and proof
 # intact and demand that Lean reject *that exact proof*, not just the file.
 MUTANTS = {
+    "Restart": [
+        ("decide (a.slot = r.slot)", "true", "exactSlot"),
+        ("r.event == r.version", "true", "exactSlot"),
+        ("r.version == a.before + 1", "true", "exactSlot"),
+        ("| _ => false", "| _ => true", "positiveOnly"),
+        ("decide (s.owner1 = some s.pinned)", "true", "sufficientAndNecessary"),
+        ("decide (s.owner2 = some s.pinned)", "true", "sufficientAndNecessary"),
+        ("decide (s.owner3 = some s.pinned)", "true", "sufficientAndNecessary"),
+        ("decide (s.pinned.publicFacts = r)", "true", "sufficientAndNecessary"),
+        ("&& s.compareAndSwap", "&& true", "sufficientAndNecessary"),
+        ("n.byHandle = some w ∧", "True ∧", "nativeProof"),
+        ("n.sameTurn ∧", "True ∧", "nativeProof"),
+        ("n.message ∧", "True ∧", "nativeProof"),
+        ("∧ ¬n.negative then", "∧ True then", "nativeProof"),
+        ("| .restart | .hold => l", "| .restart | .hold => { l with effects := 1 }", "conservation"),
+        ("if l.recorded.isSome then", "if false then", "idempotent"),
+        ("| .restart | .hold => l", "| .restart | .hold => { l with recorded := none }", "atMostOnce"),
+        ("def advance (rank budget : Nat) := rank - budget", "def advance (rank budget : Nat) := rank - 0 * budget", "noHeadBlock"),
+    ],
     "Receipts": [
         ("visible r c.routed", "true", "withdrawn"),
         ("visible r c.sealed", "true", "lostAfterAdmission"),
