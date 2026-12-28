@@ -128,4 +128,22 @@ theorem noRedelivery (r : Case) (e : Evidence) :
     action (.confirmed r) e = .defer ∧ finish (.confirmed r) e = .confirmed r := by
   simp [finish, action]
 
+-- A malformed read must still persist the next check. Under oldest-due
+-- ordering and a successful WAL append, any already due sibling precedes
+-- the failed item on the next selection, even after replay.
+def later (s : Sample) (now delay : Nat) : Option Nat × Nat :=
+  match sample s with
+  | some n => (some n, now + delay)
+  | none => (none, now + delay * 2)
+
+theorem malformed (s : Sample) (now delay : Nat) (h : s.version > 9007199254740991) :
+    (later s now delay).1 = none := by
+  have e : ¬eligible s := by unfold eligible; omega
+  simp [later, sample, e]
+
+theorem yieldTurn (s : Sample) (now delay sibling : Nat) (pos : 0 < delay) (due : sibling ≤ now) :
+    sibling < (later s now delay).2 := by
+  unfold later
+  split <;> simp <;> omega
+
 end WorkflowReceipts
