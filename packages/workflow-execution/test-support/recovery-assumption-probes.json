@@ -1,18 +1,18 @@
 {
   "schema_version": "core-recovery-assumption-profile/v1",
   "profile_id": "core-recovery-isolated",
-  "core_revision": "0f5fd980fbae88257420b14c8009e4eb142acc24",
+  "core_revision": "068526424e2538b636dd8644a26d453597ca767c",
   "node_version": "26.7.0",
   "loaded_sources": [
     {
       "path": "packages/workflow-execution/src/ledger.js",
       "export": "ExecutionLedger",
-      "sha256": "d2d3c08f214bd1d48798a49add9334d08c3b0ddc21d6db2f0d34ee9be360023a"
+      "sha256": "174eb21294d868e6ee57d4b5a0057465b26680fdbd2e1da5ea6b0ad9eff29746"
     },
     {
       "path": "packages/workflow-execution/src/engine.js",
       "export": "createWorkflowExecutionEngine",
-      "sha256": "edffb46447067316f3cc44f670cd43dcad99141cfb064ddfbc8c4f220435371d"
+      "sha256": "aed34c2c8d6e19a3f7710cfe2dbb282bc71cfee76244a3d7675c2603f7cfc6f3"
     },
     {
       "path": "packages/agent-router/src/reconciliation/store.js",

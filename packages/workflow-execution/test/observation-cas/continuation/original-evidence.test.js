@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ExecutionLedger } from '../../../src/ledger.js'
+import { issuedDelivery } from './issued-delivery.mjs'
 import {
   AGENT, INSTANCE, OWNER, VISIT, INTENT, T0, advance, assertUnchanged,
   delivered, detail, engine, fixture, intent, runEnded, snapshot,
@@ -142,8 +143,8 @@ for (const source of ['primary', 'fallback']) {
   ]) {
     test(source + ' cannot borrow ' + label + ' evidence', async t => {
       const fx = scenario(t)
-      const a = await delivered(fx.writer)
-      const r = resolution(a)
+      const { receipt } = await issuedDelivery(fx.writer)
+      const r = receipt()
       change(r.snapshot)
       const runner = engine(fx, {
         getTurnReconciliation: () => source === 'primary' ? r : { state: 'restart_lost' },
@@ -160,14 +161,40 @@ for (const source of ['primary', 'fallback']) {
 
 test('exact original fallback still permits run-ended diagnosis', async t => {
   const fx = scenario(t)
-  const a = await delivered(fx.writer)
+  const { receipt } = await issuedDelivery(fx.writer)
   const runner = engine(fx, {
     getTurnReconciliation: () => ({ state: 'restart_lost' }),
-    resolveCallerCorrelation: () => resolution(a),
+    resolveCallerCorrelation: receipt,
   })
   await runner.engine.pollOnce()
   assert.equal((await fx.reader.snapshotFresh())[0].judgment, 'run_ended_no_submission')
 })
+
+for (const stored of [true, false]) {
+  test('incomplete legacy evidence cannot mint a retry, stored handle=' + stored, async t => {
+    const fx = scenario(t)
+    await fx.writer.beginAttemptIfAbsent(intent(), (a, { recordDeliveryStarted }) => {
+      recordDeliveryStarted()
+      return { kind: 'run_delivered', requestId: a.attemptId, agentId: AGENT, sessionId: 'main',
+        ...(stored ? { reconciliationHandle: 'original' } : {}), workflowStateVersionAtDispatch: 7 }
+    }, undefined, () => ({ preDeliveryWorkflowStateVersion: 7 }))
+    let clock = T0 + 100
+    const runner = engine(fx, {
+      clock: () => clock, fetchDuePage: async () => ({ ok: true, items: [intent()] }),
+      getTurnReconciliation: () => ({ state: 'settled', snapshot: {} }),
+      resolveCallerCorrelation: () => ({ state: 'settled' }),
+    })
+    await runner.engine.pollOnce()
+    clock += 60_000
+    await runner.engine.pollOnce()
+    await runner.engine.stop()
+    const [current] = await fx.reader.snapshotFresh()
+    assert.equal(current.judgment, 'run_outcome_unknown')
+    assert.equal(current.generation, 1)
+    assert.deepEqual(runner.calls.delivers, [])
+    assert.deepEqual(runner.calls.errors, [])
+  })
+}
 
 test('late exact receipt is a read-only observation of the original lost turn', async t => {
   const fx = scenario(t)

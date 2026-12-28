@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { TurnReconciliationStore } from '../../../agent-router/src/reconciliation/store.js'
-import { detail, VISIT, AGENT, INSTANCE, OWNER } from './fixture.js'
+import { detail, intent, VISIT, AGENT, INSTANCE, OWNER } from './fixture.js'
 
 const RULE = 'accepted:AGENT_CORE_WORKFLOW_RECOVERY_LIVENESS_V1#CTR-EKRWAE-005'
 const bytes = file => readFileSync(file, 'utf8')
@@ -36,7 +36,10 @@ async function fixture() {
         || req.url === '/detail' && state.detailUnavailable ? 503 : 200
       state.requests.push({ path: req.url, status, principalId: req.headers['x-principal-id'],
         agentId: req.headers['x-agent-id'], workflowInstanceId: req.headers['x-workflow-id'] })
-      if (req.url === '/deliver') {
+      if (req.url === '/due') {
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({ ok: true, items: state.worldDrift ? [] : [intent()] }))
+      } else if (req.url === '/deliver') {
         let body = ''
         for await (const chunk of req) body += chunk
         const request = JSON.parse(body)
@@ -130,6 +133,7 @@ async function seed(fx) {
   assert.deepEqual(await run.exit, [0, null])
   assert.deepEqual(result.errors, [])
   assert.equal(result.attempt.phase, 'resolution_blocked')
+  assert.equal(result.attempt.preDeliveryWorkflowStateVersion, 7)
   assert.ok(Number.isSafeInteger(result.attempt.recoveryCheck.nextCheckAtMs))
   assert.equal(result.attempt.recoveryCheck.businessOutcome, 'UNKNOWN')
   assert.ok(fx.state.requests.some(request => request.path === '/resolve' && request.status === 503))
@@ -197,6 +201,8 @@ test('B2 real process: resolution HTTP503 then dependency recovery and restart a
     assert.equal(count(fx.dir, 'delivery_started'), 1)
     assert.equal(count(fx.dir, 'run_delivered'), 1)
     assert.ok(fx.state.requests.filter(request => request.path === '/resolve').every(request => request.principalId === OWNER))
+    assert.ok(fx.state.requests.findLastIndex(request => request.path === '/due') >= 0)
+    assert.ok(fx.state.requests.slice(0, fx.state.requests.findIndex(r => r.path === '/deliver')).some(r => r.path === '/due'))
     assert.ok(fx.state.requests.filter(request => request.path === '/detail')
       .every(request => request.agentId === AGENT && request.workflowInstanceId === INSTANCE))
     receipt(t, 'B2-503-restart-automatic-first-admission', fx, initial, actual, { childExit: [0, null] })

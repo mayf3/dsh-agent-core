@@ -390,7 +390,9 @@ export async function composeProductionRuntime(options = {}) {
   agentSessionRuntime.mount(ctx); mountExecutionHistoryRuntime(ctx, { layout, broker: opts.broker, log })
 
   mountIdentityCapabilityRuntime({ ctx, definition, brokerCredentialsFile, brokerAuthServiceOrigin, workflowServiceOrigin })
-  const workflowExecution = mountWorkflowCapabilityRuntime({ ctx, layout, router, log, opts, recoveryObserver, feishuDeliver: deliver })
+  const workflowExecution = mountWorkflowCapabilityRuntime({
+    ctx, layout, router, log, opts, resolveRouteChain, recoveryObserver, feishuDeliver: deliver,
+  })
 
   const scheduler = new Scheduler({
     store,

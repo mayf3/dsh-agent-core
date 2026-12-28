@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { ExecutionLedger } from '../../src/ledger.js'
 import { createWorkflowExecutionEngine } from '../../src/engine.js'
 import { TurnReconciliationStore } from '../../../agent-router/src/reconciliation/store.js'
-import { intent, VISIT } from './fixture.js'
+import { intent, VISIT, AGENT } from './fixture.js'
 
 if (process.env.EKR_BLOCKED_RECOVERY_CHILD === '1') {
   const [dir, endpoint, mode] = process.argv.slice(2)
@@ -54,7 +54,8 @@ if (process.env.EKR_BLOCKED_RECOVERY_CHILD === '1') {
         terminalSnapshot = { attempt: structuredClone(attempt), polls,
           ledgerBytes: readFileSync(join(dir, 'attempts.jsonl'), 'utf8') }
       }
-      return { ok: true, items: [] }
+      const response = await fetch(`${endpoint}/due`)
+      return response.ok ? response.json() : { ok: false, code: `http_${response.status}` }
     },
     resolvePrincipalToAgent: async principalId => {
       const response = await fetch(`${endpoint}/resolve`, { headers: { 'x-principal-id': principalId } })
@@ -98,7 +99,17 @@ if (process.env.EKR_BLOCKED_RECOVERY_CHILD === '1') {
 
   try {
     if (mode === 'seed') {
-      const seeded = await ledger.beginAttemptIfAbsent(intent(), async () => ({ kind: 'resolution_blocked', code: 'http_503' }))
+      // Use the same versioned plan as the mounted writer. The resolution
+      // outage occurs after the detail read and before delivery_started.
+      const seeded = await ledger.beginAttemptIfAbsent(intent(),
+        async () => ({ kind: 'resolution_blocked', code: 'http_503' }), undefined, async () => {
+          const { workflowInstanceId } = intent()
+          const response = await fetch(`${endpoint}/detail`, {
+            headers: { 'x-agent-id': AGENT, 'x-workflow-id': workflowInstanceId },
+          })
+          if (!response.ok) throw new Error('fixture detail unavailable before plan')
+          return { preDeliveryWorkflowStateVersion: (await response.json()).detail.instance.workflow_state_version }
+        })
       if (!seeded.created) throw new Error(`seed refused: ${seeded.cause}`)
       const summary = await engine.reconcileOnce()
       await finish('seeded', { summary })

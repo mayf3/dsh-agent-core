@@ -45,7 +45,7 @@ export function createTurnEndObserver({ subscribe, ledger, readbacks, clock, log
           continue
         }
         if (fact.state === 'settled' && notification(fact.snapshot) === id && originalTurn(a, fact)) {
-          await observe(a)
+          await observe(a, fact)
         }
         delayed.delete(id)
       } catch {

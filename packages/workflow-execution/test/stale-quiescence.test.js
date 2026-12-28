@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
+import { TurnReconciliationStore } from '../../agent-router/src/reconciliation/store.js'
 import { createWorkflowExecutionEngine } from '../src/engine.js'
 import { ExecutionLedger } from '../src/ledger.js'
 
@@ -14,12 +15,15 @@ const INSTANCE = '4d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e55'
 const OWNER = '5d5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e66'
 const intent = { nodeVisitId: VISIT, dispatchIntentId: INTENT, workflowInstanceId: INSTANCE, ownerPrincipalId: OWNER }
 
-// Keep the real durable ledger, admission and reconciliation. Only external
-// Router/service reads and Run delivery are replaced; no worker is launched.
-function fixture(t) {
+// The delivery target and Workflow reads are synthetic. An optional isolated
+// Router store issues real handles and persists their authoritative receipts.
+function fixture(t, { withRouter = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'wfe-quiescence-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   let now = 1_700_000_000_000
+  const router = withRouter ? new TurnReconciliationStore({
+    runtimeEpoch: 'current', persistenceFile: join(dir, 'router.json'),
+  }) : undefined
   const observations = {
     primary: () => ({ state: 'pending' }),
     correlation: () => ({ state: 'pending' }),
@@ -37,9 +41,18 @@ function fixture(t) {
     resolvePrincipalToAgent: async () => ({ ok: true, agentId: 'agt_target-agent' }),
     deliverRun: async (request) => {
       delivered.push(request)
-      return { ok: true, sessionId: 'main', reconciliationHandle: 'turn:current:a1:g1:s1' }
+      if (!router) return { ok: true, sessionId: 'main', reconciliationHandle: 'turn:current:a1:g1:s1' }
+      const reconciliationHandle = router.mintTurnExecution({
+        agentId: request.agentId, processGeneration: 1, sessionId: 'main',
+        callerCorrelation: { requestId: request.requestId },
+      })
+      router.markAdmitted(reconciliationHandle, {
+        eventWatermarkSeq: 0, promptRequestId: request.requestId, deadlineAtWallMs: now + 5000,
+      })
+      router.markPromptWriteAttempted(reconciliationHandle)
+      return { ok: true, sessionId: 'main', reconciliationHandle }
     },
-    getTurnReconciliation: () => observations.primary(),
+    getTurnReconciliation: handle => router ? router.getTurnReconciliation(handle) : observations.primary(),
     resolveCallerCorrelation: () => observations.correlation(),
     readInstanceDetail: async () => ({
       ok: true,
@@ -55,7 +68,7 @@ function fixture(t) {
   }
   const engine = createWorkflowExecutionEngine({ ledger, ...dependencies })
   return {
-    ledger, engine, observations, delivered,
+    ledger, engine, observations, delivered, router,
     engineFor: (otherLedger, fetchDuePage) => createWorkflowExecutionEngine({
       ...dependencies, ledger: otherLedger, fetchDuePage,
     }),
@@ -189,9 +202,14 @@ for (const judgment of ['run_outcome_unknown', 'settle_check_unavailable', 'deli
 }
 
 test('proven run-ended-no-submission still continues after the stale threshold', async (t) => {
-  const f = fixture(t)
+  const f = fixture(t, { withRouter: true })
   await f.engine.admitDueIntent(intent)
-  f.observations.primary = () => ({ state: 'settled' })
+  const prior = f.ledger.get(VISIT)
+  const handle = prior.delivered.reconciliationHandle
+  f.router.settleDirect(handle, {
+    outcome: 'completed', outcomeEvidence: 'exact_turn_end_success', terminationEvidence: 'exact_terminal_then_idle',
+  })
+  assert.equal(f.router.getTurnReconciliation(handle).snapshot.callerCorrelation.requestId, prior.attemptId)
   await f.engine.reconcileOnce()
   assert.equal(f.ledger.get(VISIT).judgment, 'run_ended_no_submission')
   f.age()
@@ -199,6 +217,25 @@ test('proven run-ended-no-submission still continues after the stale threshold',
   assert.equal((await f.engine.admitDueIntent(intent)).action, 'admitted')
   assert.equal(f.ledger.get(VISIT).generation, 2)
   assert.equal(f.delivered.length, 2)
+})
+
+test('a modern handle with state alone remains UNKNOWN past the stale threshold', async (t) => {
+  const f = fixture(t)
+  await f.engine.admitDueIntent(intent)
+  const prior = f.ledger.get(VISIT)
+  assert.equal(prior.delivered.reconciliationHandle, 'turn:current:a1:g1:s1')
+  f.observations.primary = () => ({ state: 'settled' })
+  await f.engine.reconcileOnce()
+  assert.equal(f.ledger.get(VISIT).state, 'NEEDS_REVIEW')
+  assert.equal(f.ledger.get(VISIT).judgment, 'run_outcome_unknown')
+  const before = f.bytes()
+  f.age()
+  assert.deepEqual((await f.engine.reconcileOnce()).staleReentry, [])
+  assert.equal((await f.engine.admitDueIntent(intent)).action, 'already_attempted')
+  assert.equal(f.ledger.get(VISIT).attemptId, prior.attemptId)
+  assert.equal(f.ledger.get(VISIT).generation, 1)
+  assert.equal(f.delivered.length, 1)
+  assert.deepEqual(f.bytes(), before, 'an inconclusive receipt cannot spend a later generation')
 })
 
 for (const [name, primary, correlation] of unresolvedObservations.slice(0, 3)) {

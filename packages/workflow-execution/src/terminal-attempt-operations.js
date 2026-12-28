@@ -1,4 +1,7 @@
 import { DEFAULT_MAX_ATTEMPTS_PER_VISIT } from './ledger.js'
+import { attemptIdFor, sameAttemptIdentity } from './attempt-identity.js'
+import { attemptPolicyFor } from './recovery/admission-evidence.js'
+import { mayEscalatePriorStale } from './recovery/continuation.js'
 
 /** Candidate selection only; commits still revalidate under the ledger lock. */
 export function staleCandidates(attempts, thresholdMs, nowMs) {
@@ -24,6 +27,24 @@ export function runEndedCandidates(attempts, retryDelayMs, nowMs) {
 }
 
 export function createTerminalAttemptOperations({ ledger, escalateAttemptLimit }) {
+  // Local replay is only a hint to inspect a previously committed settlement.
+  // Never query Svc or decide the limit here. A managed visit can have a
+  // lower cap than the local one. The normal locked classification is final.
+  const debt = {
+    inspect(intent) {
+      const row = ledger.get?.(intent.nodeVisitId)
+      if (!mayEscalatePriorStale(row) || row.phase !== 'stale_superseded'
+        || row.nodeVisitId !== intent.nodeVisitId || !sameAttemptIdentity(row, intent)
+        || row.delivered?.requestId !== row.attemptId) return
+      const generation = row.generation ?? 1
+      const local = ledger.maxAttemptsPerVisit ?? DEFAULT_MAX_ATTEMPTS_PER_VISIT
+      const floor = Math.min(local, attemptPolicyFor(true, local).limit)
+      if (generation >= floor && row.attemptId === attemptIdFor(row.nodeVisitId, generation)) {
+        return row.attemptId
+      }
+    },
+  }
+
   async function isAtAttemptLimit(attempt) {
     const policy = ledger.attemptPolicy ? await ledger.attemptPolicy(attempt)
       : { limit: ledger.maxAttemptsPerVisit ?? DEFAULT_MAX_ATTEMPTS_PER_VISIT }
@@ -57,7 +78,7 @@ export function createTerminalAttemptOperations({ ledger, escalateAttemptLimit }
     return recorded
   }
 
-  return { isAtAttemptLimit, maybeEscalateAtLimit, settleStale, reconcileTerminalCandidate }
+  return { debt, isAtAttemptLimit, maybeEscalateAtLimit, settleStale, reconcileTerminalCandidate }
 }
 
 // A definite refusal conveys neither a business result nor an Owner wake.

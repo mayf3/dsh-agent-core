@@ -138,7 +138,7 @@ export class ExecutionLedger {
       recordDeliveryStarted: (id, observation) => this.#recordDeliveryStarted(id, observation),
       recordRunDelivered: (id, fields) => this.#recordRunDelivered(id, fields),
       recordDeliveryFailed: (id, reason) => this.#recordDeliveryFailed(id, reason),
-      recordResolutionBlocked: (id, code) => this.#recordResolutionBlocked(id, code),
+      recordResolutionBlocked: (id, code, actor) => this.#recordResolutionBlocked(id, code, actor),
       recordRecoveryAuthorized: (id, ref, audit) => this.#recordRecoveryAuthorized(id, ref, audit),
       recordRecoveryRefused: (id, ref, code, audit) => this.#recordRecoveryRefused(id, ref, code, audit),
       recordRecoveryCheck: (id, fields) => recordRecoveryCheck(this, this.#operationPort(), id, fields),
@@ -384,8 +384,8 @@ export class ExecutionLedger {
     return this.#recordForActive(nodeVisitId, (event) => Object.assign(event, patch))
   }
 
-  #recordResolutionBlocked(nodeVisitId, code) {
-    const patch = buildResolutionBlockedEvent(this.#precheckActive(nodeVisitId, 'resolution_blocked'), nodeVisitId, code)
+  #recordResolutionBlocked(nodeVisitId, code, actor) {
+    const patch = buildResolutionBlockedEvent(this.#precheckActive(nodeVisitId, 'resolution_blocked'), nodeVisitId, code, actor)
     return this.#recordForActive(nodeVisitId, (event) => Object.assign(event, patch))
   }
 

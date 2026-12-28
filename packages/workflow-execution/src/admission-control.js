@@ -146,6 +146,7 @@ export async function runAdmissionSweep({
         admissions.push({ action: 'paused', nodeVisitId: normalized.intent.nodeVisitId })
         continue
       }
+      let debtOnly
       if (prepareAdmission !== undefined) {
         let dependency
         try { dependency = await prepareAdmission({ intent: normalized.intent, resolvePrincipalToAgent }) }
@@ -160,10 +161,12 @@ export async function runAdmissionSweep({
           budget.recordResult('deferred_dependency')
           continue
         }
+        debtOnly = dependency.debtOnly
       }
       try {
         const result = await admitDueIntent(normalized.intent, budget.recordCreated,
-          settledThisPass.has(normalized.intent.nodeVisitId))
+          settledThisPass.has(normalized.intent.nodeVisitId), debtOnly)
+        if (result.action === 'attempt_limit_reached') settledThisPass.add(normalized.intent.nodeVisitId)
         admissions.push(result)
         budget.recordResult(result.action)
       } catch (error) {

@@ -60,7 +60,10 @@ test('explicit recovery cannot use a different actor after verification', async 
     async () => ({ kind: 'resolution_blocked', code: 'agent_mapping_missing' }),
     undefined, () => ({ preDeliveryWorkflowStateVersion: 7 }))
   const ids = [AGENT, other]
-  const h = engine(fx, { resolvePrincipalToAgent: async () => ({ ok: true, agentId: ids.shift() }) })
+  const h = engine(fx, {
+    fetchDuePage: async () => ({ ok: true, items: [intent()] }),
+    resolvePrincipalToAgent: async () => ({ ok: true, agentId: ids.shift() }),
+  })
   const answer = await h.engine.recoverAttempt({ nodeVisitId: VISIT, authorityRef: 'LOCAL_TEST_APPROVAL' })
   assert.deepEqual(h.calls.delivers, [])
   assert.deepEqual(ids, [])

@@ -61,7 +61,9 @@ export async function recordProgressCheckpoint(ledger, io, { nodeVisitId, attemp
   })
 }
 
-export async function recordReconciled(ledger, io, { nodeVisitId, expectedAttemptId, expectedGeneration, expectedPhase, verdict, judgment, reason }) {
+export async function recordReconciled(ledger, io, {
+  nodeVisitId, expectedAttemptId, expectedGeneration, expectedPhase, expectedReadbackRevision, verdict, judgment, reason,
+}) {
   if (verdict !== 'SETTLED' && verdict !== 'NEEDS_REVIEW') {
     throw new TypeError(`workflow-execution: reconciled verdict must be SETTLED | NEEDS_REVIEW (got ${JSON.stringify(verdict)})`)
   }
@@ -79,7 +81,11 @@ export async function recordReconciled(ledger, io, { nodeVisitId, expectedAttemp
     if (stale) return stale
     // A competing writer may have settled this ACTIVE observation already.
     // Reject its changed phase before attempting any terminal write.
-    if (current.phase !== expectedPhase) {
+    // Late settlement depends on one committed read. A competing read of
+    // the same attempt can supersede it without changing the phase.
+    if (current.phase !== expectedPhase || (expectedReadbackRevision !== undefined
+      && (!Number.isSafeInteger(expectedReadbackRevision) || expectedReadbackRevision < 0
+        || (current.readback?.revision ?? 0) !== expectedReadbackRevision))) {
       return { committed: false, attempt: { ...current }, cause: 'attempt_changed' }
     }
     if (current.state !== 'ACTIVE') io.terminalGuard(current, { kind: 'reconciled', nodeVisitId })
@@ -217,7 +223,7 @@ export async function continuePlannedOwnerResume(ledger, io, nodeVisitId, verify
       recordDeliveryStarted: (observation) => io.recordDeliveryStarted(nodeVisitId, observation),
       recordRunDelivered: (fields) => io.recordRunDelivered(nodeVisitId, fields),
       recordDeliveryFailed: (reason) => io.recordDeliveryFailed(nodeVisitId, reason),
-      recordResolutionBlocked: (code) => io.recordResolutionBlocked(nodeVisitId, code),
+      recordResolutionBlocked: (code, actor) => io.recordResolutionBlocked(nodeVisitId, code, actor),
     })
     return { ...result, ...(result.resumed ? { attempt: { ...io.attempt(nodeVisitId) } } : {}) }
   })
@@ -245,7 +251,7 @@ export async function mutateWithRecord(ledger, io, nodeVisitId, fn) {
     const record = {
       recoveryAuthorized: guard((authorityRef, audit) => io.recordRecoveryAuthorized(nodeVisitId, authorityRef, audit)),
       recoveryChecked: guard((fields) => io.recordRecoveryCheck(nodeVisitId, fields)),
-      resolutionBlocked: guard((code) => io.recordResolutionBlocked(nodeVisitId, code)),
+      resolutionBlocked: guard((code, actor) => io.recordResolutionBlocked(nodeVisitId, code, actor)),
       deliveryStarted: guard((observation) => io.recordDeliveryStarted(nodeVisitId, observation)),
       recoveryRefused: guard((authorityRef, refused, audit) => io.recordRecoveryRefused(nodeVisitId, authorityRef, refused, audit)),
       runDelivered: guard((fields) => io.recordRunDelivered(nodeVisitId, fields)),

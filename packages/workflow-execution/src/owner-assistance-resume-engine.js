@@ -1,7 +1,9 @@
-import { captureTarget } from './recovery/admission-evidence.js'
+import { captureTarget, isTarget } from './recovery/admission-evidence.js'
+import { attemptIdFor } from './attempt-identity.js'
 import { isInstanceTerminal, judgeDispatchVersionFromDetail, normalizeDueIntent } from './judgment.js'
 import { quiescent, staleCreditAt } from './recovery/continuation.js'
 import { originalDetail, originalTurn } from './recovery/original-evidence.js'
+import { outcomeCompatible } from './recovery/late-settlement.js'
 import { validateOwnerAssistanceResumeEvidence } from './owner-assistance-resume.js'
 
 function sameId(left, right) {
@@ -129,54 +131,46 @@ export function createOwnerAssistanceResumeOperations({
   function canOwnerResume(attempt, queryTurnReconciliation) {
     if (attempt.state !== 'NEEDS_REVIEW' || attempt.judgment !== 'run_ended_no_submission'
       || attempt.delivered === undefined) return false
-    return quiescent(queryTurnReconciliation(attempt), true)
+    const fact = queryTurnReconciliation(attempt)
+    return quiescent(fact, true) && outcomeCompatible(attempt, fact)
   }
 
-  async function verifyPlannedOwnerResume(attempt) {
+  function unissued(attempt) {
     if (typeof resolveCallerCorrelation !== 'function'
-      || !Number.isInteger(attempt.preDeliveryWorkflowStateVersion)) return false
-    let correlation
-    try { correlation = resolveCallerCorrelation({ requestId: attempt.attemptId }) } catch { return false }
-    if (correlation?.state !== 'never_existed' || Object.keys(correlation).length !== 1) return false
-    let cursor
-    for (let pageIndex = 0; pageIndex < 1000; pageIndex += 1) {
-      const page = await fetchDuePage({
-        limit: duePageLimit,
-        ...(cursor === undefined ? {} : { afterNextEligibleAt: cursor.afterNextEligibleAt, afterDispatchIntentId: cursor.afterDispatchIntentId }),
-      })
-      if (!page?.ok) return false
-      const items = Array.isArray(page.items) ? page.items : []
-      for (const raw of items) {
-        const normalized = normalizeDueIntent(raw)
-        if (!normalized.ok) continue
-        const intent = normalized.intent
-        if (intent.dispatchIntentId !== attempt.dispatchIntentId
-          || intent.nodeVisitId !== attempt.nodeVisitId
-          || intent.workflowInstanceId !== attempt.workflowInstanceId
-          || intent.ownerPrincipalId !== attempt.ownerPrincipalId) continue
-        const resolved = await resolvePrincipalToAgent(attempt.ownerPrincipalId)
-        if (!resolved?.ok || typeof resolved.agentId !== 'string') return false
-        const read = await readInstanceDetail({ agentId: resolved.agentId, workflowInstanceId: attempt.workflowInstanceId })
-        const detail = read?.body?.detail
-        return read?.ok === true && read.body?.visibility === 'full'
-          && detailMatchesActivation(read.body, attempt)
-          && detail?.instance?.workflow_state_version === attempt.preDeliveryWorkflowStateVersion
-      }
-      if (items.length < duePageLimit) return false
-      const last = items.at(-1)
-      if (typeof last?.nextEligibleAt !== 'string' || typeof last?.dispatchIntentId !== 'string') return false
-      const next = { afterNextEligibleAt: last.nextEligibleAt, afterDispatchIntentId: last.dispatchIntentId }
-      if (cursor !== undefined && cursor.afterNextEligibleAt === next.afterNextEligibleAt && cursor.afterDispatchIntentId === next.afterDispatchIntentId) return false
-      cursor = next
-    }
-    return false
+      || !Number.isSafeInteger(attempt.generation) || attempt.generation < 2
+      || attempt.attemptId !== attemptIdFor(attempt.nodeVisitId, attempt.generation)
+      || attempt.previousAttemptId !== attemptIdFor(attempt.nodeVisitId, attempt.generation - 1)
+      || !Number.isSafeInteger(attempt.preDeliveryWorkflowStateVersion)
+      || attempt.preDeliveryWorkflowStateVersion < 1) return false
+    const fact = resolveCallerCorrelation({ requestId: attempt.attemptId })
+    return fact?.state === 'never_existed' && Object.keys(fact).length === 1
   }
 
-  async function continuePlannedOwnerResume(attempt, recordDeliveryStarted) {
+  // Both callbacks execute inside the same locked ledger mutation. Keep
+  // the first verified binding local to this invocation, even across
+  // concurrent reconciles. Never transfer a permit to a different actor.
+  async function resumePlanned(ledger, nodeVisitId, cycle) {
+    let selected
+    return ledger.continuePlannedOwnerResume(nodeVisitId, async attempt => {
+      if (!unissued(attempt) || !await currentDispatchMatches(attempt)) return false
+      const principal = await resolvePrincipalToAgent(attempt.ownerPrincipalId)
+      if (principal?.ok !== true || !isTarget(principal.agentId)) return false
+      selected = principal.agentId
+      const { dispatchIntentId, workflowInstanceId, ownerPrincipalId } = attempt
+      const policy = await ledger.attemptPolicy({ dispatchIntentId, nodeVisitId, workflowInstanceId, ownerPrincipalId })
+      if (!policy || (policy.agentId !== undefined && policy.agentId !== selected)
+        || (policy.managed && attempt.generation > policy.limit)) return false
+      const read = await readInstanceDetail({ agentId: selected, workflowInstanceId })
+      return read?.ok === true && detailMatchesActivation(read.body, attempt)
+        && read.body.detail.instance.workflow_state_version === attempt.preDeliveryWorkflowStateVersion
+    }, (a, { recordDeliveryStarted }) => continuePlannedOwnerResume(a, recordDeliveryStarted, cycle, selected))
+  }
+
+  async function continuePlannedOwnerResume(attempt, recordDeliveryStarted, cycle, selected) {
     let deliveryStarted = false
     try {
       const resolved = await resolvePrincipalToAgent(attempt.ownerPrincipalId)
-      if (!resolved?.ok || typeof resolved.agentId !== 'string') {
+      if (resolved?.ok !== true || resolved.agentId !== selected) {
         return { kind: 'resume_proof_unavailable' }
       }
       const read = await readInstanceDetail({ agentId: resolved.agentId, workflowInstanceId: attempt.workflowInstanceId })
@@ -184,6 +178,10 @@ export function createOwnerAssistanceResumeOperations({
         || !detailMatchesActivation(read.body, attempt)
         || read.body.detail?.instance?.workflow_state_version !== attempt.preDeliveryWorkflowStateVersion) {
         return { kind: 'resume_proof_unavailable' }
+      }
+      if (!cycle.mayContinue(attempt) || !unissued(attempt)) return { kind: 'resume_proof_unavailable' }
+      if (!cycle.ready(attempt, selected)) {
+        return { kind: 'resolution_blocked', code: 'target_dependency_unavailable', blockedAgentId: selected }
       }
       recordDeliveryStarted()
       deliveryStarted = true
@@ -211,5 +209,6 @@ export function createOwnerAssistanceResumeOperations({
     }
   }
 
-  return { prepareAttemptPlan, canOwnerResume, queryTurnReconciliation, verifyPlannedOwnerResume, continuePlannedOwnerResume }
+  return { prepareAttemptPlan, canOwnerResume, currentDispatchMatches, queryTurnReconciliation,
+    resumePlanned }
 }
