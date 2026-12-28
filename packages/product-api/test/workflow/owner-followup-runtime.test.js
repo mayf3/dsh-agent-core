@@ -141,7 +141,7 @@ async function fixture(t) {
           return { ok: true, result: { principalId, agentId: 'agt_owner' } }
         },
       } } }],
-      ['brokerGateway', { execute: async () => { calls.broker += 1 } }],
+      ['brokerGateway', options.broker ?? { execute: async () => { calls.broker += 1 } }],
     ])
     const cleanups = []
     const ctx = {
@@ -155,7 +155,7 @@ async function fixture(t) {
       layout: { workflowExecutionDir: root, developmentExecutionDir: join(root, 'dev') },
       router,
       log: { log() {}, error() {}, warn() {} },
-      opts: { workflowExecution: {
+      opts: { ownerFollowupInstallation: options.installation, workflowExecution: {
         pollerAgentId: 'agt_resolver', ownerFollowup,
         dedicatedPollerEnabled: false, ...options.config,
       } },
@@ -334,4 +334,34 @@ test('the production start hook owns recovery before any new HTTP delivery', asy
   assert.equal(calls.deliver, 0)
   await restarted.close()
   assert.equal((await restarted.acceptance.accept({})).status, 503)
+})
+
+test('installer-owned channel requires opt-in, resolves the exact principal and reads only as the Owner', async t => {
+  const { start, calls } = await fixture(t)
+  const target = { ...binding(), bindingId: 'bound-owner' }
+  const runner = host()
+  const channel = {
+    binding: target, ready: runner.ready, nextSuggestion: runner.nextSuggestion,
+    verifier: { verifierId: 'checker', source: 'independent-check', authorizedRole: 'verifier' },
+    obtainReceipt: () => undefined, trustedOriginalExecution: () => undefined,
+    reconcile: () => undefined,
+  }
+  const installation = { service, channels: [channel] }
+  const seen = []
+  const broker = { execute(call, actor) { seen.push({ call, actor }); return runner.io.readDetail() } }
+  const disabled = await start(undefined, { installation, broker })
+  assert.equal((await disabled.post()).status, 503)
+  await disabled.close()
+  process.env.WORKFLOW_OWNER_FOLLOWUP_ENABLED = 'true'
+  const enabled = await start(undefined, { installation, broker })
+  assert.equal((await enabled.post()).status, 200)
+  await enabled.acceptance.drain()
+  assert.deepEqual(seen, [{
+    call: { capabilityId: 'workflow_assistance_read', operation: 'detail', args: { assistanceCaseId: packet.assistanceCaseId } },
+    actor: { agentId: target.agentId },
+  }])
+  assert.equal(calls.deliver, 0)
+  target.enabled = false
+  assert.equal((await enabled.post()).status, 403)
+  assert.equal(seen.length, 1)
 })

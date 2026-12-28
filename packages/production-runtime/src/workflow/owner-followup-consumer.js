@@ -92,6 +92,10 @@ export function createOwnerFollowupConsumer({
   // Transient scheduling only. These are accepted records that could not
   // enter the runner at startup. On restart the store rebuilds this state.
   const deferred = new Set()
+  // Only accepted, never-written packets for which a paired host explicitly
+  // reported a temporary outage. Do not infer that from denial or timeout.
+  const waiting = new Map()
+  let checking = false
 
   function paired(identity) {
     return trusted.ok && identity?.principalId === trusted.config.servicePrincipalId
@@ -99,7 +103,7 @@ export function createOwnerFollowupConsumer({
       && identity.clientId === trusted.config.serviceClientId
   }
 
-  async function access(record) {
+  async function access(record, onWait) {
     if (!paired(record.service)) return unavailable
     const checked = await timed(() => acceptance.verifyAuthority({ packet: record.packet }), admissionMs)
     if (!checked?.ok) return checked ?? unavailable
@@ -109,7 +113,11 @@ export function createOwnerFollowupConsumer({
     if (!host) return unavailable
     const packet = Object.freeze({ ...record.packet })
     const ready = await timed(() => host.ready({ packet, target }), admissionMs)
-    if (ready !== true || select(consumers, target) !== host) return unavailable
+    if (select(consumers, target) !== host || (host.authorized && !host.authorized())) return unavailable
+    if (ready !== true) {
+      if (ready === false && host.resumeOnReady === true) onWait?.(host)
+      return unavailable
+    }
     return { ok: true, host, target }
   }
 
@@ -128,17 +136,17 @@ export function createOwnerFollowupConsumer({
     if (!saved.ok) await note(record.requestId, 'RECONCILE', 'reconciliation_record_failed')
   }
 
-  async function run(record, host) {
+  async function run(record, host, stillReady) {
     // The runner bounds each step. Recheck the installer binding before any
     // capability use, including the actual write after intent persistence.
     let active = true
     async function guarded(call) {
       const until = Date.now() + timeoutMs
       const checked = await access(record)
-      if (!active || Date.now() >= until || !checked.ok || checked.host !== host) {
+      if (!active || (stillReady && !stillReady()) || Date.now() >= until || !checked.ok || checked.host !== host) {
         throw new Error('owner channel unavailable')
       }
-      return call()
+      return call(() => active && Date.now() < until && (!stillReady || stillReady()))
     }
     const io = {}
     for (const name of reads) {
@@ -151,14 +159,23 @@ export function createOwnerFollowupConsumer({
       return result ? { ok: true, result } : failure('reconciliation_inconclusive')
     }
     const gate = host.retestGate
+    let prepareResolve
     try {
       const outcome = await runOwnerFollowupRound({
         store, io, packet: record.packet, ioTimeoutMs: timeoutMs, enforceDisposition: true,
         // The single-use start check runs inside guarded, after access()
         // and host.ready(), not when the runner first schedules the write.
-        withWriteAccess: (name, start) => guarded(() => start(host.io[name].bind(host.io))),
+        withWriteAccess: (name, start, permitted) => guarded(async stillActive => {
+          if (name !== 'resolve' || !prepareResolve) return start(host.io[name].bind(host.io))
+          const writer = await prepareResolve(() => stillActive() && permitted())
+          if (writer && stillActive()) return start(writer)
+        }),
         nextSuggestion: context => guarded(() => host.nextSuggestion(context)),
-        retestGate: context => guarded(() => typeof gate === 'function' ? gate(context) : gate.verify(context)),
+        retestGate: context => guarded(async () => {
+          const result = await (typeof gate === 'function' ? gate(context) : gate.verify(context))
+          prepareResolve = result?.ok === true ? result.prepareResolve : undefined
+          return result
+        }),
       })
       if (!outcome.ok) {
         await note(record.requestId, 'OWNER_ROUND', outcome.code)
@@ -174,12 +191,33 @@ export function createOwnerFollowupConsumer({
     }
   }
 
-  async function processRecord(requestId) {
-    const read = await store.readRecord(requestId)
+  function eligible(record, host) {
+    const age = Date.now() - record.acceptedAtMs
+    return open && !stopping && age >= 0 && age < 60 * 60_000
+      && record.state === 'ACCEPTED' && record.writeIntent === null
+      && record.packet.reason !== 'DEADLINE' && host?.resumeOnReady === true
+      && select(consumers, record.target) === host
+  }
+  async function processRecord(requestId, freshHost, resumed) {
+    let read = await store.readRecord(requestId)
+    // A probe has already taken its one scheduling ticket. Retry a transient
+    // store read once, never a missing/corrupt record or any business I/O.
+    if (resumed && !read.ok && read.code === 'storage_error' && open && !stopping) {
+      read = await store.readRecord(requestId)
+      if (!read.ok && read.code === 'storage_error') deferred.add(requestId)
+    }
     if (!read.ok) throw new Error('accepted record unavailable')
     const record = read.record
     if (record.state === 'COMPLETED' || record.state === 'FAILED') return
-    const checked = await access(record)
+    // After restart ACCEPTED alone is not proof that no suggestion ran.
+    // Keep the existing recovery protocol, never arm an extra local probe.
+    if (resumed && !eligible(record, freshHost)) return note(requestId, 'AUTHORITY_CHECK', 'owner_readiness_stopped')
+    let paused = false
+    const checked = await access(record, host => { paused = host === freshHost })
+    if (paused && eligible(record, freshHost)) {
+      waiting.set(requestId, freshHost)
+      if (resumed) { deferred.add(requestId); return }
+    }
     if (!checked.ok) {
       if (record.state === 'ACCEPTED') deferred.add(requestId)
       return note(requestId, 'AUTHORITY_CHECK', checked.code)
@@ -191,13 +229,16 @@ export function createOwnerFollowupConsumer({
     if (!pending.ok || pending.corrupt.length || pending.intents.length) {
       return note(requestId, 'OWNER_ROUND', 'unresolved_prior_write')
     }
-    return run(record, checked.host)
+    if (resumed && (checked.host !== freshHost || !eligible(record, freshHost))) {
+      return note(requestId, 'AUTHORITY_CHECK', 'owner_readiness_stopped')
+    }
+    return run(record, checked.host, resumed ? () => eligible(record, freshHost) : undefined)
   }
 
-  function schedule(requestId) {
+  function schedule(requestId, freshHost, resumed = false) {
     // Drain only a running job on shutdown. Undispatched records stay
     // durable for the next owner of the processor lock.
-    queue = queue.then(() => stopping ? undefined : processRecord(requestId)).catch(async () => {
+    queue = queue.then(() => stopping ? undefined : processRecord(requestId, freshHost, resumed)).catch(async () => {
       log.warn?.('owner-followup: retained record requires review')
       await note(requestId, 'OWNER_ROUND', 'consumer_error').catch(() => {})
     })
@@ -226,13 +267,27 @@ export function createOwnerFollowupConsumer({
     }
     if (!open) return unavailable
     const ack = await store.accept({ ...input, target: checked.target })
-    if (ack.ok && ack.accepted && (!ack.reused || deferred.delete(ack.requestId))) schedule(ack.requestId)
+    if (ack.ok && ack.accepted && (!ack.reused || deferred.delete(ack.requestId))) {
+      waiting.delete(ack.requestId)
+      schedule(ack.requestId, ack.reused ? undefined : checked.host)
+    }
     return ack
   }
 
   const consumer = Object.freeze({
     store,
     scanRecovery: () => store.scanRecovery(),
+    // At most one pre-run probe per existing sweep. No new timer, no
+    // second registration. A concurrent replay consumes the same ticket.
+    checkWaitingHost() {
+      if (!open || stopping || checking || !waiting.size) return
+      const [id, host] = waiting.entries().next().value
+      waiting.delete(id)
+      if (!deferred.delete(id)) return
+      checking = true
+      schedule(id, host, true)
+      void queue.finally(() => { checking = false })
+    },
     start() {
       if (stopping) return Promise.resolve(unavailable)
       starting ??= recover().catch(() => unavailable).then(async result => {

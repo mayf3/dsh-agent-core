@@ -1,3 +1,4 @@
+import { installOrdinaryOwnerFollowup } from './owner-round/installation.js'
 import { mountWorkflowExecutionRuntime } from '../workflow-execution-runtime.js'
 import { mountWorkflowExecutionContextRuntime } from '../workflow-execution-context-runtime.js'
 import { mountWorkflowProgressRuntime } from '../workflow-progress-runtime.js'
@@ -49,7 +50,12 @@ export function mountWorkflowCapabilityRuntime({ bindDeliveryWitness, ctx, layou
 
   // Only the host can supply the Owner registry. Environment credentials
   // and a feature flag by themselves grant no restricted channel.
-  const installed = opts.workflowExecution?.ownerFollowup
+  const registration = opts.ownerFollowupInstallation
+  if (registration != null && opts.workflowExecution?.ownerFollowup != null) {
+    throw new TypeError('ambiguous Owner installation')
+  }
+  const installed = registration == null ? opts.workflowExecution?.ownerFollowup
+    : installOrdinaryOwnerFollowup(registration, ctx.get('brokerGateway'))
   // Disabling a channel must not remove the service identity gate from
   // kicks or initial wakes. Export only the pairing, never the registry.
   const trustedWorkflowService = envTrustedWorkflowService ?? (installed == null
