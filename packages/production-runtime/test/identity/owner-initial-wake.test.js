@@ -51,7 +51,7 @@ test('CTR-OF-004: initial wake keeps wfassist-<case> inter_agent main delivery a
     resolveCallerCorrelation: () => ({ state: 'never_existed' }),
     deliver: async (req, control) => {
       deliveries.push({ req, control })
-      return { sessionId: 'main' }
+      return { accepted: true, sessionId: 'main', messageId: 'm-1' }
     },
   }
   const principalAccess = {

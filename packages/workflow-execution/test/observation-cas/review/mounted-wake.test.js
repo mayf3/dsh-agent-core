@@ -3,6 +3,7 @@
 // The supplemental check uses the current Owner's authenticated detail.
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { native } from './restart/native.mjs'
 import { original } from './exhausted-turn.mjs'
 import { poller, ownerAgent, receipt, command } from './mounted-fixture.mjs'
 import { workflowExecutionEscalationManifest as manifest } from '../../../../broker/src/capabilities/workflow/dispatch.js'
@@ -85,7 +86,7 @@ function hold(seed, cut) {
     }
     if (pass === 0 && cut === 'router') throw new Error('unavailable before admission')
     if (cut === 'withdrawn during admission') revoked = true
-    return admit()
+    return { ...admit(), accepted: true, messageId: 'm-1' }
   }
   const transport = createHttpTransport({
     credentialProvider: { getCredential: async () => ({ clientId: 'synthetic', clientSecret: 'synthetic' }) },
@@ -137,7 +138,7 @@ function hold(seed, cut) {
   async function poll(n) {
     pass = n
     if (n === 2 && cut === 'closed') version = 9
-    if (n === 2 && cut === 'outbox') admit()
+    if (n === 2 && cut === 'outbox') await native(fx.dir, turns)
     if (n === 2 && cut === 'wrong target') admit('agt_elsewhere')
     const summary = await runtime.engine.pollOnce()
     assert.equal(summary.ok, true)

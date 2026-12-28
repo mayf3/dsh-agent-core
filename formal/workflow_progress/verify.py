@@ -225,7 +225,7 @@ def compare(expected, actual):
     require(isinstance(actual, dict) and actual == expected, "Lean and native decision vectors differ")
 
 
-def oracle(src, receipts):
+def oracle(src, receipts, restart):
     out = compile_lean(src + "\n#eval WorkflowReview.outcomes\n#eval WorkflowReview.decisions\n")
     bits, duties = out.split("\n", 1)
     expected = dict(outcomes=json.loads(bits), decisions=json.loads(duties))
@@ -237,6 +237,10 @@ def oracle(src, receipts):
     expected.update(samples=json.loads(samples), routes=json.loads(routes))
     require(len(expected["samples"]) == 1280 and sum(bool(v) for v in expected["samples"]) == 3
             and expected["routes"] == "1" + "0" * 1023, "incomplete receipt vectors")
+    expected["admissions"] = json.loads(compile_lean(restart + "\n#eval WorkflowRestart.oracle\n"))
+    bits = expected["admissions"]
+    require(len(bits) == 256 and set(bits) == {"0", "1"} and
+            [n for n, bit in enumerate(bits) if bit == "1"] == [16, 32], "incomplete admission vectors")
     return expected
 
 
@@ -260,11 +264,12 @@ def main():
     unexpected = compile_lean("axiom unexpected : False\ntheorem untrusted : False := unexpected\n"
                               "#print axioms untrusted\n")
     negative_control(audit, unexpected, ["untrusted"])
-    expected = oracle(sources["Review"], sources["Receipts"])
+    expected = oracle(sources["Review"], sources["Receipts"], sources["Restart"])
     negative_control(compare, expected, {**expected, "outcomes": "0" * 4096})
     negative_control(compare, expected, {**expected, "decisions": expected["decisions"][:-1]})
     negative_control(compare, expected, {**expected, "routes": "1" * 1024})
     negative_control(compare, expected, {**expected, "samples": [0] * 1280})
+    negative_control(compare, expected, {**expected, "admissions": "0" * 256})
     report["native"] = None
     if not args.models_only:
         root = HERE.parent.parent
@@ -273,9 +278,30 @@ def main():
         actual = subprocess.check_output(["node", driver], cwd=root, encoding="utf8", timeout=60)
         compare(expected, json.loads(actual))
         report["native"] = dict(
-            vectors=4096, decisions=16, samples=1280, routes=1024, digest=hashlib.sha256(actual.encode()).hexdigest(),
+            vectors=4096, decisions=16, samples=1280, routes=1024, admissions=256,
+            digest=hashlib.sha256(actual.encode()).hexdigest(),
             inputs={str(f): hashlib.sha256((root / f).read_bytes()).hexdigest()
                     for f in [driver, driver.with_name("receipts.mjs"), driver.with_name("mounted-fixture.mjs"),
+                              driver.parent / "restart/native.mjs",
+                              Path("packages/agent-router/src/conversation/delivery-witness.js"),
+                              Path("packages/agent-router/src/conversation/message-origin.js"),
+                              Path("packages/agent-router/src/conversation/routes.js"),
+                              Path("packages/agent-router/src/ingress-delivery.js"),
+                              Path("packages/agent-router/src/process/rpc-channel.js"),
+                              Path("packages/agent-router/src/process/turn-execution.js"),
+                              Path("packages/agent-router/src/reconciliation/durable-file.js"),
+                              Path("packages/agent-router/src/reconciliation/query.js"),
+                              Path("packages/agent-router/src/reconciliation/state-machine.js"),
+                              Path("packages/agent-router/src/reconciliation/store.js"),
+                              Path("packages/broker/src/transport/execution-receipt.js"),
+                              Path("packages/production-runtime/src/compose.js"),
+                              Path("packages/production-runtime/src/identity/capability-runtime.js"),
+                              Path("packages/production-runtime/src/workflow/capability-runtime.js"),
+                              Path("packages/workflow-execution/src/admission-control.js"),
+                              Path("packages/workflow-execution/src/recovery/restart/admission.js"),
+                              Path("packages/workflow-execution/src/recovery/restart/confirmation.js"),
+                              Path("packages/workflow-execution/src/recovery/restart/origin.js"),
+                              Path("packages/workflow-execution/src/recovery/restart/rotation.js"),
                               pkg / "src/recovery/case-confirmation.js", pkg / "src/recovery/readback.js",
                               pkg / "src/recovery/readback-ledger.js", pkg / "src/judgment.js",
                               pkg / "src/recovery/review.js",

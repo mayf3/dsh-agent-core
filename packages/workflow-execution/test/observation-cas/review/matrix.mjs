@@ -1,3 +1,4 @@
+import { nativeSamples } from './restart/native.mjs'
 import { samples, routes } from './receipts.mjs'
 import assert from 'node:assert/strict'
 import { attemptIdFor } from '../../../src/attempt-identity.js'
@@ -48,7 +49,8 @@ try {
       }
     }
   }
-  console.log(JSON.stringify({ outcomes, decisions, samples: await samples(seed), routes: await routes(seed) }))
+  console.log(JSON.stringify({ outcomes, decisions, samples: await samples(seed), routes: await routes(seed),
+    admissions: await nativeSamples() }))
 } finally {
   cleanup?.()
 }

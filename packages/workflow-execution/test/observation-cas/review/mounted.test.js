@@ -35,7 +35,9 @@ function controlled(cut) {
     wakes.push({ requestId, agentId, sessionMode, version,
       origin: messageOrigin?.kind, sender: messageOrigin?.sourceAgentId })
     if (cut === 'during wake') version = 9
-    return { sessionId: 'main' }
+    if (cut === 'reservation only') return { sessionId: 'main' }
+    if (cut === 'refused') return { sessionId: 'main', messageId: 'm-1', accepted: false }
+    return { sessionId: 'main', messageId: 'm-1', accepted: true }
   }
   function gateway() {
     const transport = createHttpTransport({
@@ -98,12 +100,12 @@ function controlled(cut) {
 const judgments = { ended: 'run_ended_no_submission', stale: 'stale_no_progress', review: 'settle_check_unavailable' }
 
 for (const [source, judgment] of Object.entries(judgments)) {
-  for (const cut of ['lost reply', 'before wake', 'during lookup', 'mapping changed', 'bad target', 'during wake', 'current']) {
+  for (const cut of ['lost reply', 'before wake', 'during lookup', 'mapping changed', 'bad target', 'during wake', 'reservation only', 'refused', 'current']) {
     test('mounted exhaustion via ' + source + ' / ' + cut, async t => {
       const seed = await original(t, source)
       const service = controlled(cut)
       const { attempt, fx } = seed
-      const wakeExpected = cut === 'during wake' || cut === 'current'
+      const wakeExpected = ['during wake', 'reservation only', 'refused', 'current'].includes(cut)
       const poll = async () => {
         const runtime = service.mount(seed)
         const summary = await runtime.engine.pollOnce()
