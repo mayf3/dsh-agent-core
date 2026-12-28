@@ -3,7 +3,7 @@ spec_id: AGENT_CORE_WORKFLOW_EXIT_RECEIPT_V1
 status: proposed
 spec_kind: implementation
 authority_level: governing_spec
-implementation_authority: none
+implementation_authority: contracts
 production_apply_authority: none
 authority_action: NEW
 repository: mayf3/dsh-agent-core
@@ -11,7 +11,7 @@ authoring_base: 99552c85cf228771a758c8337528f9d3cec3b698
 scope: [prospective-native-workflow-exit-receipt]
 governed_by:
   - AGENT_CORE_PRODUCT_ARCHITECTURE_V1
-  - AGENT_WORKSPACE_SESSION_MODEL_V2
+  - AGENT_WORKSPACE_SESSION_MODEL_V3
   - AGENT_PROCESS_LIFECYCLE_HARDENING_V4
   - AGENT_CORE_WORKFLOW_EXECUTION_CONTROL_V5
   - AGENT_CORE_WORKFLOW_PRE_ADMISSION_RECOVERY_V2
@@ -36,7 +36,7 @@ Prospective, admitted Workflow deliveries under the existing Router on one trust
 
 ## 3. Authority and dependencies
 
-This is the separately accepted supervisor receipt extension contemplated by Process Lifecycle V4 §13. C-013, C-015 through C-020 and C-023 through C-026 still apply. The original owner observes the exact generation through its own pre-bound kernel subscription. This is distinct from reconstructing ownership after a crash. The whole-host proof in HR_RESTART_LOST_FENCE_TRUSTED_RECOVERY_SPEC_V2, administration, chat isolation and V4-C027 through C031 are unchanged. The Workflow ledger owns Visit retirement. The Router store alone owns turn settlement. The trusted runtime wires them privately. Release must independently satisfy the accepted native closure and installation controls.
+This is the separately accepted supervisor receipt extension contemplated by Process Lifecycle V4 §13. C-013, C-015 through C-020 and C-023 through C-026 still apply. The original owner observes the exact generation through its own pre-bound kernel subscription. This is distinct from reconstructing ownership after a crash. The whole-host proof in HR_RESTART_LOST_FENCE_TRUSTED_RECOVERY_SPEC_V2, administration, chat isolation and V4-C027 through C031 are unchanged. Current Decision D-008 retains one Agent process, Workspace and native Session ownership. The observer runs no Agent and makes no routing decision. The Workflow ledger owns Visit retirement. The Router store alone owns turn settlement. The trusted runtime wires them privately. Release must independently satisfy the accepted native closure and installation controls.
 
 ## 4. Current State
 
