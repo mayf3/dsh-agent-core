@@ -10,7 +10,8 @@ import subprocess
 
 SRC = Path(__file__).with_name('Reentry.lean').read_text(encoding='utf-8')
 NAMES = ['bound', 'negativeOnly', 'fenced', 'atMostOnce', 'missing', 'positive', 'matrix', 'observer',
-         'sticky', 'acrossBlocks', 'collision', 'sendsOnly', 'continuity', 'heldAcrossRestart']
+         'sticky', 'acrossBlocks', 'collision', 'sendsOnly', 'continuity', 'heldAcrossRestart',
+         'dispatchWithoutDue', 'firstActor']
 LEAN = Path(os.environ.get('LEAN', Path.home() / '.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean'))
 if not LEAN.is_absolute():
     raise RuntimeError('use an absolute local Lean binary')
@@ -131,6 +132,27 @@ def controls():
         faulty += check.replace(term, weaker).replace('continuous ', name + ' ')
         expected.append(faulty.count('\n') + 1)
         faulty += probe.replace('continuous ', name + ' ')
+    dispatch = SRC[SRC.index('def dispatchEvidence '):SRC.index('theorem dispatchWithoutDue')]
+    for i, (term, row, mode, world) in enumerate([
+        ('r.baseline = none', 'sample', '.manual', 'true'),
+        ('m = .manual', '{sample with baseline := none}', '.automatic', 'true'),
+        ('world = true', '{sample with baseline := none}', '.manual', 'false'),
+        ('r.kind = .first', '{sample with baseline := none, kind := .owner}', '.manual', 'true'),
+        ('r.key.generation = 1', '{sample with baseline := none, key := {sample.key with generation := 2}}', '.manual', 'true'),
+    ]):
+        need(dispatch.count(term) == 1, term)
+        name = 'loosened' + str(i)
+        probe = f'example : dispatchEvidence {row} {mode} {world} false = false := by decide\n'
+        positive += probe
+        ignored = term.split(' = ')[0]
+        faulty += dispatch.replace(term, f'{ignored} = {ignored}').replace('dispatchEvidence ', name + ' ')
+        expected.append(faulty.count('\n') + 1)
+        faulty += probe.replace('dispatchEvidence ', name + ' ')
+    probe = 'example : [2,3].foldl remember (remember none 1) = some 1 := by decide\n'
+    positive += probe
+    faulty += 'def overwrite (_ : Option Nat) (actor : Nat) : Option Nat := some actor\n'
+    expected.append(faulty.count('\n') + 1)
+    faulty += probe.replace('remember', 'overwrite')
     rc, log = compile_text(positive + 'end Reentry\n')
     need(rc == 0 and not log, log)
     rc, log = compile_text(faulty + 'end Reentry\n')

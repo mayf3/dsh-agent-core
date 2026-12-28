@@ -1,7 +1,7 @@
 /-
   CTR-PPR-001..003, CTR-WAE-013 E4..E6 and CTR-WEC1-008.
   One versioned pre-delivery attempt. The earlier resolution-only format
-  without a recorded baseline is outside this model. This is a necessary permission ceiling,
+  has a separate dispatch requirement below. This is a necessary permission ceiling,
   not a new path for ordinary planned rows, stale rows or Owner grants.
   Trusted observations and the serialized WAL append are assumptions.
 -/
@@ -184,5 +184,29 @@ theorem continuity (d r : Nat) (h : Option Nat) (x y : Nat) (fresh : Bool) :
 theorem heldAcrossRestart (d r a b c : Nat) (h : a ≠ b) (fresh : Bool) :
     continuous d r (some a) b c fresh = false := by
   simp [continuous, h]
+
+-- CTR-WAE-013 already requires verified current world, zero evidence
+-- and an explicit authority. Only a first-generation manual resolution
+-- on the old format retains that world check without a due projection.
+def dispatchEvidence (r : Row) (m : Mode) (world due : Bool) : Bool :=
+  decide (world = true ∧ (due = true ∨
+    (r.baseline = none ∧ r.kind = .first ∧ r.key.generation = 1 ∧ m = .manual)))
+
+theorem dispatchWithoutDue (r : Row) (m : Mode) (world : Bool) :
+    dispatchEvidence r m world false = true ↔
+    world = true ∧ r.baseline = none ∧ r.kind = .first ∧ r.key.generation = 1 ∧ m = .manual := by
+  simp [dispatchEvidence]
+
+-- A dependency wait observed before or after authorization retains the
+-- selected actor. Repeating the same wait or rebooting cannot rebind it.
+def remember (prior : Option Nat) (actor : Nat) : Option Nat :=
+  prior.orElse (fun _ => some actor)
+
+theorem firstActor (x : Nat) (xs : List Nat) :
+    xs.foldl remember (remember none x) = some x := by
+  change xs.foldl remember (some x) = some x
+  induction xs with
+  | nil => rfl
+  | cons y ys ih => exact ih
 
 end Reentry

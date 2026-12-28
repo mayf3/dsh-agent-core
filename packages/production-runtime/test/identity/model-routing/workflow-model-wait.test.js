@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { chmodSync, existsSync, readFileSync, readdirSync, renameSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { createWorkflowModelCheck } from '../../src/identity/model-routing/shared-availability.js'
-import { canonicalDefaultGlobalRoute, validateCapturedModelOverrides } from '../../src/identity/model-routing/validator.js'
-import { AGENT, VISIT, T0, advance, detail, delivered, engine, fixture, intent, ownerEvidence, runEnded } from '../../../workflow-execution/test/observation-cas/fixture.js'
+import { createWorkflowModelCheck } from '../../../src/identity/model-routing/shared-availability.js'
+import { canonicalDefaultGlobalRoute, validateCapturedModelOverrides } from '../../../src/identity/model-routing/validator.js'
+import { AGENT, VISIT, T0, advance, detail, delivered, engine, fixture, intent, ownerEvidence, runEnded } from '../../../../workflow-execution/test/observation-cas/fixture.js'
 import { domain, mount, nativeCuts } from './model-admission-cuts.mjs'
 
 const other = { workflowInstanceId: 'fd5c2f0a-3f19-4a7e-9a3f-5d1c2b0a9e55',

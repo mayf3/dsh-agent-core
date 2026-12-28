@@ -78,6 +78,53 @@ for (const auto of [false, true]) {
   }
 }
 
+for (const auto of [false, true]) {
+  test('legacy resolution after a fresh world check, automatic=' + auto, async t => {
+    const fx = fixture()
+    t.after(fx.cleanup)
+    await fx.writer.beginAttemptIfAbsent(intent())
+    await fx.writer.recordResolutionBlocked({ nodeVisitId: VISIT, code: 'agent_mapping_missing' })
+    const h = engine(fx, { config: { automaticRecoveryEnabled: true },
+      fetchDuePage: async () => ({ ok: true, items: [] }) })
+    const result = auto ? (await h.engine.reconcileOnce()).recoveries[0] : await h.engine.recoverAttempt(request)
+    await h.engine.stop()
+    assert.equal(result.outcome, auto ? 'RECOVERY_INAPPLICABLE' : 'RECOVERED_RUN_ADMITTED')
+    assert.equal(h.calls.delivers.length, auto ? 0 : 1)
+    if (auto) assert.equal(result.evidenceClass, 'dispatch_unverified')
+    assert.equal((await fx.writer.snapshotFresh())[0].preDeliveryWorkflowStateVersion, undefined)
+  })
+
+  for (const cut of [1, 2]) {
+    test('the first dependency wait binds both sides of authorization: automatic=' + auto + ' cut=' + cut, async t => {
+      const fx = await blocked(t)
+      const recover = async (age, actor, checkModel) => {
+        const reader = new ExecutionLedger({ dir: fx.dir, clock: () => T0 + age,
+          resolveManagedAttempt: async () => ({ managed: false, agentId: actor }) })
+        const h = engine({ ...fx, reader, age }, {
+          config: { automaticRecoveryEnabled: true }, fetchDuePage: due,
+          resolvePrincipalToAgent: async () => ({ ok: true, agentId: actor }),
+          readInstanceDetail: async () => detail(7), checkModel,
+        })
+        const r = auto ? (await h.engine.reconcileOnce()).recoveries[0] : await h.engine.recoverAttempt(request)
+        await h.engine.stop()
+        assert.deepEqual(h.calls.delivers, [])
+        assert.deepEqual(h.calls.errors, [])
+        return r
+      }
+      let checks = 0
+      const prior = await recover(100, AGENT, () => ({ ready: ++checks !== cut }))
+      assert.equal(prior.evidenceClass, 'target_dependency_unavailable')
+      const next = await recover(60_000, 'agt_other', () => ({ ready: true }))
+      assert.equal(next.evidenceClass, 'held_target_changed')
+      const [kept] = await fx.writer.snapshotFresh()
+      assert.equal(kept.attemptId, prior.attemptId)
+      assert.equal(kept.blockedAgentId, AGENT)
+      assert.equal(kept.phase, 'resolution_blocked')
+      assert.equal(events(fx.writer).filter(k => k === 'delivery_started').length, 0)
+    })
+  }
+}
+
 for (const conflict of ['admission_target_changed', 'recovery_authority_or_target_changed']) {
   test('a later transient diagnostic does not erase ' + conflict + ' at replay', async t => {
     const fx = await blocked(t, conflict)

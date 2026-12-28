@@ -181,7 +181,13 @@ export function createRecoveryOperation({
             if (!Number.isSafeInteger(version) || version < 1
               || probe.body.detail.instance.workflow_state_version !== version) return hold('activation_version_changed')
           }
-          if (await currentDispatchMatches(attempt) !== true) return hold('dispatch_unverified')
+          // The earlier resolution-only format predates the dispatch
+          // baseline. Preserve its manual first-attempt WAE-013 ruling
+          // after the original world checks above. Never extend that
+          // exception to automatic, Owner, successor or versioned rows.
+          const legacyManual = !auto && version === undefined && (attempt.generation ?? 1) === 1
+            && attempt.retryReason === undefined && attempt.assistanceResume === undefined
+          if (!legacyManual && await currentDispatchMatches(attempt) !== true) return hold('dispatch_unverified')
           const { dispatchIntentId, workflowInstanceId, ownerPrincipalId } = attempt
           const policy = await ledger.attemptPolicy({ dispatchIntentId, nodeVisitId, workflowInstanceId, ownerPrincipalId })
           if (!policy || (policy.agentId !== undefined && policy.agentId !== verified.agentId)
@@ -189,7 +195,12 @@ export function createRecoveryOperation({
             return hold('attempt_policy_unverified')
           }
           if (!mayContinue(attempt)) return hold('retained_operation')
-          if (!ready(attempt, verified.agentId)) return hold('target_dependency_unavailable')
+          if (!ready(attempt, verified.agentId)) {
+            if (attempt.blockedAgentId === undefined) {
+              await record.resolutionBlocked('target_dependency_unavailable', verified.agentId)
+            }
+            return hold('target_dependency_unavailable')
+          }
           if (auto && !automatic.enabled()) return { outcome: 'REFUSED_CALL', reason: 'automatic_rule_disabled', nodeVisitId }
           gateEvidence = { ...gateEvidence, world: 'fresh_exact_current_activation', agentId: verified.agentId }
           // E6 — EVERY fresh precondition has now passed (E1–E5): record the

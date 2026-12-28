@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { canonicalOpenAICodexCredentialFileFor } from '../../../agent-provisioning/src/shared-codex.js'
-import { canonicalDefaultGlobalRoute, validateCapturedModelOverrides } from '../../src/identity/model-routing/validator.js'
-import { mountWorkflowExecutionRuntime } from '../../src/workflow-execution-runtime.js'
-import { AGENT, OWNER, detail, intent } from '../../../workflow-execution/test/observation-cas/fixture.js'
+import { canonicalOpenAICodexCredentialFileFor } from '../../../../agent-provisioning/src/shared-codex.js'
+import { canonicalDefaultGlobalRoute, validateCapturedModelOverrides } from '../../../src/identity/model-routing/validator.js'
+import { mountWorkflowExecutionRuntime } from '../../../src/workflow-execution-runtime.js'
+import { AGENT, OWNER, detail, intent } from '../../../../workflow-execution/test/observation-cas/fixture.js'
 
 export function domain() {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'model-availability-')))
