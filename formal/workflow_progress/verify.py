@@ -1,0 +1,163 @@
+"""Verify the lifecycle, the review decision, and native observations. Python 3.12+."""
+from pathlib import Path
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+
+HERE = Path(__file__).resolve().parent
+LEAN = os.getenv("LEAN") or os.getenv("LEAN_BIN") or "lean"
+ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
+MODELS = {
+    "Lifecycle": ("WorkflowProgress", """noReplacement sibling acceptance_iff staleArtifact
+        decreases unknownFence resumedNeedsCase spendOnce monotone paid budget cannotReplenish
+        cannotReuse observationLoop service_cost serviceBound reworkTrace reworkResult""".split()),
+    "Review": ("WorkflowReview", """noAutomatic renewed capRequired noReadAuthority fenced
+        unknownPreserved cutoff changed noAttemptChange lostConfirmation noDuplicate
+        notificationCap clockIsInsufficient reachable restartKey durable afterLoss bodyConflict roomRequired""".split())
+}
+
+
+def require(ok, why):
+    if not ok:
+        raise ValueError(why)
+
+
+def compile_lean(src, rejected=False):
+    p = subprocess.run([LEAN, "--stdin"], input=src, encoding="utf-8",
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+    if rejected:
+        # Reaching a theorem and failing a proof is different from breaking the parser.
+        require(p.returncode == 1 and "error:" in p.stdout and not re.search(
+            r"unexpected token|unexpected identifier|unknown (?:identifier|constant)|failed to open|not a function|invalid field|failed to synthesize",
+            p.stdout), "mutation did not challenge a proof: " + p.stdout[:420])
+    else:
+        require(p.returncode == 0 and "sorry" not in p.stdout and "warning:" not in p.stdout,
+                "Lean verification failed: " + p.stdout[:600])
+    return p.stdout
+
+
+def audit(out, expected):
+    rows = {}
+    for line in out.splitlines():
+        m = re.fullmatch(r"'([\w.]+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])", line)
+        require(m is not None and m[1] not in rows, "invalid audit line " + line[:100])
+        deps = m[2].split(", ") if m[2] else []
+        require(set(deps) <= ALLOWED, "unexpected axiom for " + m[1])
+        rows[m[1]] = deps
+    require(list(rows) == expected, "incomplete or reordered audit")
+    return rows
+
+
+def prove(file, src):
+    ns, inventory = MODELS[file]
+    names = [ns + "." + n for n in inventory]
+    require(re.findall(r"^theorem (\w+)", src, re.M) == inventory, "unexpected theorem inventory")
+    require(not re.search(r"\b(sorry|admit|axiom|unsafe|native_decide|extern|implemented_by|run_tac)\b", src),
+            "unexpected declaration")
+    return audit(compile_lean(src + "".join("#print axioms " + n + "\n" for n in names)), names)
+
+
+# Mutate one implementation expression, leave the statement and proof
+# intact and demand that Lean reject *that exact proof*, not just the file.
+MUTANTS = {
+    "Lifecycle": [
+        ("∧ b j = none", "", "noReplacement"),
+        ("j = k ∧", "True ∧", "sibling"),
+        ("r.ticket = key p s ∧", "True ∧", "acceptance_iff"),
+        ("s.artifact = some r.artifact ∧", "True ∧", "acceptance_iff"),
+        ("p.signer = r.signer then", "True then", "acceptance_iff"),
+        ("back then s.returns - 1", "back then s.returns", "decreases"),
+        ("s.grants.erase k", "s.grants", "spendOnce"),
+        ("s.automatic - 1", "s.automatic", "paid"),
+        ("ready : s.phase = .ready", "ready : s.phase = .uncertain", "unknownFence"),
+        ("s.resumed = false))", "True))", "resumedNeedsCase"),
+        ("| .acquire | .consume _ | .move .. | .approve _ => True",
+         "| .observe | .acquire | .consume _ | .move .. | .approve _ => True", "service_cost"),
+    ],
+    "Review": [
+        ("resumed then .freshCase", "resumed then .verifyRetry", "noAutomatic"),
+        ("e.periodicConsumer &&", "true &&", "noReadAuthority"),
+        ("e.generation == e.cap &&", "e.generation <= e.cap &&", "cutoff"),
+        ("e.originalVersion == e.sampleVersion", "true", "changed"),
+        ("!e.notified &&", "true &&", "notificationCap"),
+        ("accepts s x && x.admitted", "accepts s x", "lostConfirmation"),
+        ("revision := s.revision + 1", "revision := s.revision", "noDuplicate"),
+        ("s.queued + 1⟩", "s.queued⟩", "durable"),
+        ("if current && free", "if current", "roomRequired"),
+        ("if x.attempt = id", "if True", "bodyConflict"),
+        ("then .retained else", "then .newCase else", "afterLoss"),
+        ("r with consumerEpoch", "r with attempt := r.attempt+1, consumerEpoch", "restartKey"),
+        *((g, "true", "fenced") for g in ("e.current", "e.identity", "e.actor", "e.due", "e.unlocked", "e.sameRevision")),
+    ]
+}
+
+
+def challenge(src, row):
+    old, new, name = row
+    mutated = src.replace(old, new, 1)
+    require(mutated != src, f"mutation target missing for {name}")
+    block = re.search(r"(?ms)^theorem " + name + r"\b.*?(?=\n\n|\Z)", mutated)
+    require(block and block[0] in src, f"target statement changed for {name}")
+    start = mutated.count("\n", 0, block.start()) + 1
+    last = start + block[0].count("\n")
+    out = compile_lean(mutated, rejected=True)
+    lines = [int(x) for x in re.findall(r"^<stdin>:(\d+):\d+: error:", out, re.M)]
+    require(any(start <= n <= last for n in lines), f"mutation survived {name} ({old}): {out[:250]}")
+    return name
+
+
+def compare(expected, actual):
+    require(isinstance(actual, dict) and actual == expected, "Lean and native decision vectors differ")
+
+
+def oracle(src):
+    out = compile_lean(src + "\n#eval WorkflowReview.outcomes\n#eval WorkflowReview.decisions\n")
+    bits, duties = out.split("\n", 1)
+    expected = dict(outcomes=json.loads(bits), decisions=json.loads(duties))
+    require(expected["outcomes"] == "1" + "0" * 4095 and len(expected["decisions"]) == 16,
+            "incomplete observations")
+    return expected
+
+
+def negative_control(fn, *args):
+    try:
+        fn(*args)
+    except ValueError:
+        return
+    raise ValueError("invalid evidence was accepted")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--models-only", action="store_true")
+    args = parser.parse_args()
+    sources = {k: (HERE / (k + ".lean")).read_text(encoding="utf8") for k in MODELS}
+    report = {k: {"proofs": prove(k, s),
+                  "sha256": hashlib.sha256(s.encode()).hexdigest(),
+                  "challenged": [challenge(s, row) for row in MUTANTS[k]]}
+              for k, s in sources.items()}
+    unexpected = compile_lean("axiom unexpected : False\ntheorem untrusted : False := unexpected\n"
+                              "#print axioms untrusted\n")
+    negative_control(audit, unexpected, ["untrusted"])
+    expected = oracle(sources["Review"])
+    negative_control(compare, expected, {**expected, "outcomes": "0" * 4096})
+    negative_control(compare, expected, {**expected, "decisions": expected["decisions"][:-1]})
+    report["native"] = None
+    if not args.models_only:
+        root = HERE.parent.parent
+        pkg = Path("packages/workflow-execution")
+        driver = pkg / "test/review/matrix.mjs"
+        actual = subprocess.check_output(["node", driver], cwd=root, encoding="utf8", timeout=60)
+        compare(expected, json.loads(actual))
+        report["native"] = dict(
+            vectors=4096, decisions=16, digest=hashlib.sha256(actual.encode()).hexdigest(),
+            inputs={str(f): hashlib.sha256((root / f).read_bytes()).hexdigest()
+                    for f in [driver, pkg / "src/recovery/review.js"]})
+    print(json.dumps(report, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

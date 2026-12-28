@@ -1,0 +1,265 @@
+import Std
+/-!
+The WEC consumer reasons about a durable original review. A read-only
+callback lacks the authority of the ordinary WEC consumer. A notice neither
+removes the pending read nor changes the original effect or attempt.
+-/
+namespace WorkflowReview
+set_option autoImplicit false
+
+inductive Status | outside | ended | unreadable | uncertain
+  deriving DecidableEq, Repr
+
+inductive Duty | outside | verifyRetry | freshCase | check | notified
+  deriving DecidableEq, Repr
+
+def duty (s : Status) (resumed notified : Bool) : Duty :=
+  match s with
+  | .outside => .outside
+  | .ended => if notified then .notified else if resumed then .freshCase else .verifyRetry
+  | .unreadable | .uncertain => if notified then .notified else .check
+
+-- This is candidate selection, never a permit. SRE/Router admission
+-- and case authorization have separate, stronger conditions.
+theorem noAutomatic (s : Status) (r w : Bool) (ok : duty s r w = .verifyRetry) :
+    s = .ended ∧ r = false ∧ w = false := by
+  cases s <;> cases r <;> cases w <;> simp_all [duty]
+
+theorem renewed (w : Bool) :
+    duty .ended true w = (if w then .notified else .freshCase) := by
+  cases w <;> rfl
+
+structure Evidence where
+  status : Status
+  generation : Nat
+  cap : Nat
+  notified : Bool
+  periodicConsumer : Bool
+  identity : Bool
+  originalVersion : Nat
+  sampleVersion : Nat
+  current : Bool
+  actor : Bool
+  due : Bool
+  unlocked : Bool
+  sameRevision : Bool
+  deriving Repr
+
+def eligible (e : Evidence) : Bool :=
+  e.status == .unreadable && !e.notified && e.identity &&
+  e.current && 0 < e.originalVersion && e.originalVersion == e.sampleVersion
+
+def offer (e : Evidence) : Bool :=
+  e.periodicConsumer && eligible e && 0 < e.cap && e.generation == e.cap &&
+  e.actor && e.due && e.unlocked && e.sameRevision
+
+theorem capRequired (e : Evidence) (h : offer e) :
+    e.status = .unreadable ∧ 0 < e.cap ∧ e.generation = e.cap ∧
+    e.originalVersion = e.sampleVersion ∧ e.originalVersion > 0 ∧ e.notified = false := by
+  simp [offer, eligible] at h
+  simp_all <;> omega
+
+theorem noReadAuthority (e : Evidence) :
+    offer {e with periodicConsumer := false} = false := by
+  simp [offer]
+
+theorem fenced (e : Evidence) (h : offer e) :
+    e.current ∧ e.identity ∧ e.actor ∧ e.due ∧ e.unlocked ∧ e.sameRevision := by
+  simp [offer, eligible] at h
+  simp_all
+
+theorem unknownPreserved (e : Evidence) (r : Bool) (h : offer e) :
+    duty e.status r e.notified = .check ∧ duty e.status r true = .notified := by
+  obtain ⟨s,_,_,_,_,n⟩ := capRequired e h
+  simp [duty,s,n]
+
+-- A wrong predecessor can agree on the visit and generation alone.
+-- A contradictory final version, veto, or authorization blocks the offer.
+theorem cutoff (e : Evidence) (higher : e.generation < e.cap) : offer e = false := by
+  simp [offer, Nat.ne_of_lt higher]
+
+theorem changed (e : Evidence) (diff : e.originalVersion ≠ e.sampleVersion) :
+    offer e = false := by simp [offer, eligible, diff]
+
+-- Each ordinary consumer visits a durable read revision at most once
+-- in a continuous epoch. Replaying a revision after restart concerns
+-- the same assistance command. The count below is of *recorded*
+-- confirmations, not attempted requests across process crashes.
+structure State where
+  revision : Nat
+  asked : Bool
+  flight : Nat
+  verdict : Status
+  deriving DecidableEq, Repr
+
+structure Probe where
+  expected : Nat
+  facts : Evidence
+  admitted : Bool
+
+def accepts (s : State) (x : Probe) : Bool :=
+  x.expected == s.revision && x.facts.generation == s.flight &&
+  x.facts.status == s.verdict && offer {x.facts with notified := s.asked}
+
+def next (s : State) (x : Probe) : State :=
+  if x.expected = s.revision then
+    {s with
+      revision := s.revision + 1
+      asked := s.asked || (accepts s x && x.admitted)}
+  else s
+
+theorem noAttemptChange (s : State) (x : Probe) :
+    (next s x).flight = s.flight ∧ (next s x).verdict = s.verdict := by
+  unfold next
+  split <;> simp
+
+theorem lostConfirmation (s : State) (x : Probe) (h : x.admitted = false) :
+    (next s x).asked = s.asked := by
+  unfold next
+  split <;> simp [h]
+
+theorem noDuplicate (s : State) (x y : Probe) (same : y.expected = x.expected)
+    (first : accepts s x) : accepts (next s x) y = false := by
+  have eq : x.expected = s.revision := by
+    simp [accepts] at first
+    exact first.1.1.1
+  simp [accepts, next, same, eq]
+
+theorem notificationCap (s : State) (x : Probe) (l : List Probe) (h : s.asked = true) :
+    accepts (l.foldl next s) x = false := by
+  induction l generalizing s with
+  | nil => simp [accepts,offer,eligible,h]
+  | cons y tail ih =>
+    rw [List.foldl_cons]
+    apply ih
+    unfold next
+    split <;> simp [h]
+
+def healthy (n k : Nat) : Probe :=
+  ⟨n, ⟨.unreadable,k,k,false,true,true,5,5,true,true,true,true,true⟩,true⟩
+
+def wait (k n : Nat) := State.mk n false k .unreadable
+
+theorem clockIsInsufficient (n k : Nat) :
+    next (wait k n) {healthy n k with facts := {(healthy n k).facts with current := false}} =
+      wait k (n+1) := by
+  simp [wait,next,accepts,healthy,offer,eligible]
+
+theorem reachable (n k : Nat) (valid : k > 0) :
+    accepts (wait k n) (healthy n k) = true ∧
+    next (wait k n) (healthy n k) = ⟨n+1,true,k,.unreadable⟩ := by
+  simp [wait,next,accepts,healthy,offer,eligible,valid]
+
+end WorkflowReview
+
+-- Interchange with the native fixture. A set bit indicates a defect.
+-- Independent JS inputs mutate the actual attempt, admission and receipt.
+namespace WorkflowReview
+
+def bit (mask n : Nat) := !mask.testBit n
+
+def vector (n : Nat) : Evidence where
+  status := if bit n 0 then .unreadable else .uncertain
+  generation := if bit n 1 then 3 else 2
+  cap := 3
+  notified := !bit n 2
+  periodicConsumer := bit n 3
+  identity := bit n 4
+  originalVersion := if bit n 5 then 5 else 0
+  sampleVersion := if bit n 6 then 5 else 7
+  current := bit n 7
+  actor := bit n 8
+  due := bit n 9
+  unlocked := bit n 10
+  sameRevision := bit n 11
+
+def outcomes : String :=
+  String.mk ((List.range 4096).map fun m => if offer (vector m) then '1' else '0')
+
+def label : Duty → String
+  | .outside => "outside"
+  | .verifyRetry => "verifyRetry"
+  | .freshCase => "freshCase"
+  | .check => "check"
+  | .notified => "notified"
+
+def decisions : List String :=
+  ([.outside, .ended, .unreadable, .uncertain] : List Status).flatMap fun s =>
+    [false, true].flatMap fun r => [false, true].map fun n => label (duty s r n)
+
+end WorkflowReview
+
+-- The revision cursor is in one WEC consumer, not in the read-only
+-- callback or the durable service. The latter deduplicates by command.
+-- Replaying a command can return a receipt after the case was resolved.
+-- A caller still needs fresh evidence. Replays never mint a second case.
+namespace WorkflowReview
+
+structure Command where
+  client : Nat
+  instanceId : Nat
+  visit : Nat
+  intent : Nat
+  generation : Nat
+  deriving DecidableEq
+
+structure Request where
+  command : Command
+  attempt : Nat
+  consumerEpoch : Nat
+  readRevision : Nat
+
+inductive Result | newCase | retained | rejected
+  deriving DecidableEq
+
+structure Service where
+  receipt : Option Nat
+  opens : Nat
+  queued : Nat
+  deriving DecidableEq
+
+-- Projection of successful unmanaged opens for one immutable command
+-- slot. It omits unrelated receipts and has no authority over managed
+-- routes. Scope is fixed by the authenticated client,
+-- principal and canonical activation. A conflicting body cannot replace
+-- the first receipt. Queue count means durable insertion, not delivery.
+def submit (s : Service) (x : Request) (current free : Bool) : Result × Service :=
+  match s.receipt with
+  | some id => (if x.attempt = id then .retained else .rejected, s)
+  | none =>
+    if current && free then
+      (.newCase, ⟨some x.attempt, s.opens + 1, s.queued + 1⟩)
+    else (.rejected, s)
+
+def restart (r : Request) (rev : Nat) : Request :=
+  {r with consumerEpoch := r.consumerEpoch + 1, readRevision := rev}
+
+theorem restartKey (r : Request) (rev : Nat) :
+    (restart r rev).command = r.command ∧ (restart r rev).attempt = r.attempt := by
+  simp [restart]
+
+theorem durable (s : Service) (r : Request) (c f : Bool)
+    (ok : (submit s r c f).1 = .newCase) :
+    let u := (submit s r c f).2
+    u.receipt = some r.attempt ∧ u.opens = s.opens + 1 ∧ u.queued = s.queued + 1 := by
+  cases a : s.receipt <;> cases c <;> cases f <;> simp [submit,a] at * <;> split at ok <;> cases ok
+
+theorem afterLoss (s : Service) (r : Request) (c f c' f' : Bool) (rev : Nat)
+    (ok : (submit s r c f).1 = .newCase) :
+    let u := (submit s r c f).2
+    submit u (restart r rev) c' f' = (.retained, u) := by
+  have h := (durable s r c f ok).1
+  dsimp only
+  generalize hu : (submit s r c f).2 = u at *
+  simp [submit, h, restart]
+
+theorem bodyConflict (s : Service) (x : Request) (c f : Bool) (id : Nat)
+    (held : s.receipt = some id) (other : x.attempt ≠ id) :
+    submit s x c f = (.rejected, s) := by
+  simp [submit, held, other]
+
+theorem roomRequired (s : Service) (r : Request) (current : Bool) :
+    (submit s r current false).1 ≠ .newCase := by
+  cases a : s.receipt <;> simp [submit,a] <;> split <;> simp
+
+end WorkflowReview
