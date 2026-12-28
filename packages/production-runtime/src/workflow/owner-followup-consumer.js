@@ -175,7 +175,7 @@ export function createOwnerFollowupConsumer({
         nextSuggestion: context => host.stopAfterResolve && context.writeTypesUsed.includes('resolve')
           ? { kind: 'stop' } : guarded(() => host.nextSuggestion(context)),
         retestGate: context => guarded(async () => {
-          const result = await (typeof gate === 'function' ? gate(context) : gate.verify(context))
+          const result = await (typeof gate === 'function' ? gate(context, record.packet.reason) : gate.verify(context))
           prepareResolve = result?.ok === true ? result.prepareResolve : undefined
           return result
         }),

@@ -1,6 +1,7 @@
 // CTR-OF-005/008. Only this installer can bind this provider to the runtime.
 import { isDeepStrictEqual } from 'node:util'
-import { AGENT_ID_RE } from '../../../../workflow-execution/src/attempt-identity.js'
+import { AGENT_ID_RE, attemptIdFor } from '../../../../workflow-execution/src/attempt-identity.js'
+import { sameCustody } from './provider-routing.js'
 import { registerOwnerFollowupInstallation } from './launch.js'
 import { resolveTrustedWorkflowServiceConfig } from '../owner-assistance-followup.js'
 import { originalPending } from '../../../../workflow-execution/src/recovery/case-confirmation.js'
@@ -12,8 +13,16 @@ const mounts = new WeakMap()
 const stop = Object.freeze({ kind: 'stop' })
 const text = s => typeof s === 'string' && s.length > 0 && s === s.trim()
 
+export function confirmedOrigin(origin, coordinates, escalationPrincipalId) {
+  return origin?.commandType === 'SYSTEM_EXECUTION_ESCALATION'
+    && isCanonicalUuid(origin.systemCommandId) && origin.systemCommandId !== coordinates.requestCommandId
+    && origin.requestCommandId === coordinates.requestCommandId
+    && origin.assistanceCaseId === coordinates.assistanceCaseId
+    && origin.requestedByPrincipalId === escalationPrincipalId
+}
+
 // Never substitute the assistance command, Owner wake or last visit alone.
-export function originalTermination(detail, attempts, reconcile, owner, verifier) {
+export function originalTermination(detail, attempts, reconcile, owner, verifier, coordinates) {
   const found = attempts.filter(a => a.workflowInstanceId === detail.workflowInstanceId
     && a.nodeVisitId === detail.nodeVisitId)
   if (found.length !== 1) return
@@ -24,10 +33,13 @@ export function originalTermination(detail, attempts, reconcile, owner, verifier
     || !isCanonicalUuid(a.dispatchIntentId) || a.dispatchIntentId !== e.dispatchIntentId
     || !text(a.attemptId) || a.attemptId !== e.lastAttemptId
     || !Number.isSafeInteger(a.generation) || a.generation < 1 || a.generation !== e.attemptCount
+    || a.attemptId !== attemptIdFor(a.nodeVisitId, a.generation)
+    || !Number.isSafeInteger(a.workflowStateVersionAtDispatch) || a.workflowStateVersionAtDispatch < 1
+    || detail.workflowStateVersion !== a.workflowStateVersionAtDispatch + 1
     || !text(d?.reconciliationHandle) || !text(d.messageId) || d.requestId !== a.attemptId
     || !text(d.agentId) || !isCanonicalUuid(a.ownerPrincipalId)
     || !originalPending(detail, { ...e, workflowInstanceId: a.workflowInstanceId, nodeVisitId: a.nodeVisitId },
-      { assistanceCaseId: detail.assistanceCaseId, workflowStateVersion: detail.workflowStateVersion,
+      { assistanceCaseId: coordinates.assistanceCaseId, workflowStateVersion: coordinates.expectedWorkflowStateVersion,
         ownerPrincipalId: owner.ownerPrincipalId })) return
   const participants = [owner.agentId, owner.ownerPrincipalId, verifier.verifierId].map(id => id.toLowerCase())
   if ([a.ownerPrincipalId, d.agentId, detail.requestedByPrincipalId]
@@ -46,9 +58,12 @@ export function bindOwnerEvidence(installation, ledger, router, gateway) {
     detail: (agentId, assistanceCaseId) => gateway.execute({
       capabilityId: 'workflow_assistance_read', operation: 'detail', args: { assistanceCaseId },
     }, { agentId }),
-    inspect: (detail, owner, verifier) => ledger.inspectFresh((attempts, read) => {
+    routing: (agentId, assistanceCaseId) => gateway.execute({
+      capabilityId: 'workflow_assistance_read', operation: 'decision_routing', args: { assistanceCaseId },
+    }, { agentId }),
+    inspect: (detail, owner, verifier, coordinates) => ledger.inspectFresh((attempts, read) => {
       if (read.tailIncomplete !== false) return
-      return originalTermination(detail, attempts, handle => router.getTurnReconciliation(handle), owner, verifier)
+      return originalTermination(detail, attempts, handle => router.getTurnReconciliation(handle), owner, verifier, coordinates)
     }),
   })
 }
@@ -59,10 +74,11 @@ export function createBoundOwner({ approval, readDelegation, readReceipt }) {
   const pinned = structuredClone(approval)
   const { service, binding: original, scope, verifier } = pinned
   const { ownerPrincipalId, agentId } = original
-  const { domainId, definitionKey, nodeKey, validFromMs, expiresAtMs } = scope
+  const { domainId, definitionKey, nodeKey, escalationPrincipalId, validFromMs, expiresAtMs } = scope
   const independent = normalizeRetestInstallerBinding({ ...verifier, proposerId: agentId })
   if (!independent.ok || !resolveTrustedWorkflowServiceConfig(service).ok
     || !text(agentId) || !AGENT_ID_RE.test(agentId) || !isCanonicalUuid(domainId) || ![nodeKey, definitionKey].every(text)
+    || !isCanonicalUuid(escalationPrincipalId) || escalationPrincipalId === ownerPrincipalId
     || !isCanonicalUuid(ownerPrincipalId) || !text(original.bindingId) || original.enabled !== true
     || !Number.isSafeInteger(validFromMs) || !Number.isSafeInteger(expiresAtMs) || validFromMs >= expiresAtMs
     || !isDeepStrictEqual(original.capabilities?.slice().sort(), ['workflow.execute', 'workflow.read'])
@@ -88,7 +104,7 @@ export function createBoundOwner({ approval, readDelegation, readReceipt }) {
       || d.node?.nodeKey !== nodeKey || d.assistanceCaseId !== id || d.ownerFollowup?.ownerPrincipalId !== ownerPrincipalId
       || !isRfc3339(d.createdAt) || Date.parse(d.createdAt) < validFromMs
       || d.status !== 'OWNER_PENDING' || d.nodeVisitId !== d.currentNodeVisitId
-      || d.requestedByPrincipalId === ownerPrincipalId || requiresSpecialPath(d).required || !valid()) return
+      || d.requestedByPrincipalId !== escalationPrincipalId || requiresSpecialPath(d).required || !valid()) return
     return reply
   }
   const channel = Object.freeze({
@@ -106,14 +122,17 @@ export function createBoundOwner({ approval, readDelegation, readReceipt }) {
         resolution: { message: 'Independent recheck cleared the original blocker. Resume on the same visit.' },
       } }
     },
-    async trustedOriginalExecution(c) {
+    async trustedOriginalExecution(c, reason) {
       const reply = await read(c.assistanceCaseId)
       const d = reply?.result
-      const reason = d?.ownerFollowup?.reason
       if (!d || reason === 'DEADLINE' || c.ownerPrincipalId !== ownerPrincipalId
         || !validateOwnerFollowupDetail(reply, { ...c, reason }).ok
         || d.requestCommandId !== c.requestCommandId || d.decisionCohort !== c.decisionCohort) return
-      const record = await source.inspect(d, original, check)
+      if (d.decisionCohort === 'MANAGED') {
+        const view = await source.routing(agentId, c.assistanceCaseId)
+        if (!valid() || !sameCustody(view, d, c)) return
+      } else if (!c.decisionRevisionAbsent) return
+      const record = await source.inspect(d, original, check, c)
       if (valid()) return record
     },
     async obtainReceipt(context) {
@@ -122,7 +141,11 @@ export function createBoundOwner({ approval, readDelegation, readReceipt }) {
       // identity, execution, version, timestamps and effect facts.
       const { assistanceCaseId, round } = context.coordinates
       const receipt = await readReceipt(Object.freeze({ assistanceCaseId, round }))
-      if (valid()) return structuredClone(receipt)
+      // A requester can copy supportingPayload. Require the independent
+      // source to attest the completed system -> request receipt link.
+      if (valid() && confirmedOrigin(receipt?.origin, context.coordinates, escalationPrincipalId)) {
+        return structuredClone(receipt)
+      }
     },
     // No authoritative per-write receipt reader. Preserve the UNKNOWN barrier.
     async reconcile() { return undefined },
