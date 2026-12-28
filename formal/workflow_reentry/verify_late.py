@@ -8,7 +8,8 @@ SOURCE = Path(__file__).with_name('LateSettlement.lean').read_text(encoding='utf
 LEAN = Path(os.environ.get('LEAN', Path.home() / '.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean'))
 NAMES = ['exact', 'ordinaryExact', 'exitNotResult', 'positiveRequiresExactEnd',
          'changedReceiptRefused', 'downgradeRefused', 'respectsDelay', 'cannotSettleOnVersion',
-         'lateReceipt', 'newerObservationWins', 'restartAfterRead', 'reviewDoesNotReopen', 'priorStuck']
+         'lateReceipt', 'newerObservationWins', 'restartAfterRead', 'reviewDoesNotReopen', 'priorStuck',
+         'oldReviewNeedsOutcome', 'noReplayOnExit', 'independentStale', 'otherVetoStands']
 
 
 def require(cond, why):
@@ -99,7 +100,29 @@ def receipt_mutations():
         print('refuted:', label)
 
 
+def replay_mutations():
+    definitions = SOURCE.split('theorem exact', 1)[0]
+    for name, guard, replacement, case, answer in [
+        ('consume old no-submission label', 'decide (s.label = .noSubmission)', 'false',
+         '(replayReview 0 false) .terminationOnly true', 'false'),
+        ('forget prior review on supersession', 's.reconciledAt.isSome', 'false',
+         '(replayReview 0 true) .terminationOnly true', 'false'),
+        ('mistake independent stale for reviewed', 's.reconciledAt.isSome', 'true',
+         '(supersede ⟨.active, none⟩) .terminationOnly true', 'true'),
+        ('drop a verified result', '!fastSource s || positive turn', '!fastSource s && positive turn',
+         '(replayReview 1 true) (.snapshot success) true', 'true'),
+        ('ignore separate veto', 'otherGates &&', 'otherGates ||',
+         '(replayReview 1 true) (.snapshot failure) false', 'false'),
+    ]:
+        require(definitions.count(guard) == 1, name)
+        probe = 'example : keepContinuation ' + case + ' = ' + answer + ' := by decide\nend LateSettlement\n'
+        run(definitions + probe)
+        run(definitions.replace(guard, replacement) + probe, refute=True)
+        print('refuted:', name)
+
+
 if __name__ == '__main__':
     audit()
+    replay_mutations()
     mutations()
     receipt_mutations()

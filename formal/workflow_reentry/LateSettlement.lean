@@ -90,6 +90,29 @@ def ended (s : Sample) : Bool :=
   decide (s.target = .stillCurrent) && s.readbackWon &&
   decide (s.after = s.before) && decide (s.currentRevision = s.readRevision) && s.verdictWon
 
+-- A historical writer could label mere termination as no submission.
+-- Replay of stale_superseded replaces the judgment but retains the
+-- reconciled event's presence. Time is deliberately not proof of outcome.
+inductive Label | active | noSubmission | stale deriving DecidableEq
+
+structure Projection where
+  label : Label
+  reconciledAt : Option Nat
+
+def oldReview (atMs : Nat) : Projection := ⟨.noSubmission, some atMs⟩
+def supersede (s : Projection) : Projection := { s with label := .stale }
+
+def fastSource (s : Projection) : Bool :=
+  decide (s.label = .noSubmission) || (decide (s.label = .stale) && s.reconciledAt.isSome)
+
+def keepContinuation (s : Projection) (turn : Turn) (otherGates : Bool) : Bool :=
+  otherGates && (!fastSource s || positive turn)
+
+-- Reconstruct the relevant WAL prefix, including a crash after the old
+-- writer already appended stale_superseded. Never rewrite its verdict.
+def replayReview (atMs : Nat) (alreadyStale : Bool) : Projection :=
+  if alreadyStale then supersede (oldReview atMs) else oldReview atMs
+
 theorem exact (s : Sample) : ended s = true ↔
     (s.deadline ≤ s.now ∨ s.freshSignal = true) ∧ s.activeDelivery = true ∧
     positive s.before = true ∧ s.target = .stillCurrent ∧ s.readbackWon = true ∧
@@ -187,5 +210,21 @@ theorem priorStuck (n : Nat) :
       rw [List.replicate_succ, List.foldl_cons]
       exact ih
   · decide
+
+theorem oldReviewNeedsOutcome (atMs : Nat) (alreadyStale other : Bool) (turn : Turn) :
+    keepContinuation (replayReview atMs alreadyStale) turn other = true ↔
+    other = true ∧ positive turn = true := by
+  cases alreadyStale <;> simp [keepContinuation, replayReview, oldReview, supersede, fastSource]
+
+theorem noReplayOnExit (atMs : Nat) (alreadyStale other : Bool) :
+    keepContinuation (replayReview atMs alreadyStale) .terminationOnly other = false := by
+  cases alreadyStale <;> simp [keepContinuation, replayReview, oldReview, supersede, fastSource, positive]
+
+theorem independentStale (turn : Turn) (other : Bool) :
+    keepContinuation (supersede ⟨.active, none⟩) turn other = other := by
+  simp [keepContinuation, fastSource, supersede]
+
+theorem otherVetoStands (s : Projection) (turn : Turn) :
+    keepContinuation s turn false = false := by simp [keepContinuation]
 
 end LateSettlement

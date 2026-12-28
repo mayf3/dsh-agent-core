@@ -10,7 +10,8 @@ import sys
 source = Path(__file__).with_name("Outcome.lean").read_text(encoding="utf-8")
 names = ["blockedBefore", "evidenceForRetry", "accepted", "lost", "noRetroactiveCredit",
          "noBurn", "noRefund", "authority", "preservesDebt", "preservesFence",
-         "requiresBinding", "independentWitness", "neverReopen", "once", "controls"]
+         "requiresBinding", "independentWitness", "debtIndependent", "checkOnly",
+         "exhaustedCannotLaunch", "oneRequestPerPass", "neverReopen", "once", "controls"]
 lean = os.environ.get("LEAN", "lean")
 
 
@@ -44,7 +45,7 @@ def mutations():
         ("e.exactTerminal ∧ e.effect = .provenZero", "True ∧ e.effect = .provenZero",
          "classify ⟨.dispatched,false,true,false,.provenZero,true,1⟩ = .unknown"),
         ("e.remaining = 0", "False", "classify ⟨.dispatched,false,true,true,.provenZero,true,0⟩ = .exhausted"),
-        ("c.canonical &&", "true &&", "send ⟨false,true,true,true⟩ = false"),
+        ("c.canonical && c.preflight", "true && c.preflight", "send ⟨false,true,true,true⟩ = false"),
         ("c.preflight &&", "true &&", "charged 2 ⟨true,false,true,true⟩ = 2"),
         ("&& c.locked", "&& true", "charged 2 ⟨true,true,false,true⟩ = 2"),
         ("&& c.finalCheck", "&& true", "send ⟨true,true,true,false⟩ = false"),
@@ -61,10 +62,31 @@ def mutations():
         ("available || rs.any", "available && rs.any",
          "keep .launch true [⟨false,false,false⟩] false = true"),
         ("available || rs.any", "!available || rs.any", "keep .launch true [⟨true,true,true⟩] false = false"),
+        ("c.preflight || d.hint", "c.preflight && d.hint",
+         "handoff ⟨true,true,true,true,3,some 3,false,false⟩ ⟨true,false,true,true⟩ = true"),
+        ("d.exactReplay &&", "true &&",
+         "handoff ⟨true,false,true,true,3,some 3,false,false⟩ ⟨true,false,true,true⟩ = false"),
+        ("d.stale &&", "true &&",
+         "handoff ⟨true,true,false,true,3,some 3,false,false⟩ ⟨true,false,true,true⟩ = false"),
+        ("d.custody &&", "true &&",
+         "handoff ⟨true,true,true,false,3,some 3,false,false⟩ ⟨true,false,true,true⟩ = false"),
+        ("| none => false", "| none => true",
+         "handoff ⟨true,true,true,true,3,none,false,false⟩ ⟨true,false,true,true⟩ = false"),
+        ("k ≤ d.generation", "k ≥ d.generation",
+         "handoff ⟨true,true,true,true,2,some 3,false,false⟩ ⟨true,false,true,true⟩ = false"),
+        ("!d.recorded", "true",
+         "handoff ⟨true,true,true,true,3,some 3,true,false⟩ ⟨true,false,true,true⟩ = false"),
+        ("!d.spent", "true",
+         "handoff ⟨true,true,true,true,3,some 3,false,true⟩ ⟨true,false,true,true⟩ = false"),
+        ("{ c with canonical", "{ c with preflight := inspect d c, canonical",
+         "charged 3 (automatic ⟨true,true,true,true,3,some 4,false,false⟩ ⟨true,false,true,true⟩) = 3"),
+        ("d.generation < k", "d.generation ≤ k",
+         "send (automatic ⟨true,true,true,true,3,some 3,false,false⟩ ⟨true,true,true,true⟩) = false"),
         ("notices seen xs", "notices false xs", "notices false [.hold,.restart,.hold] = 1"),
     ]
     core = source[:source.index("theorem blockedBefore")] + source[source.index("structure Cut"):source.index("theorem noBurn")]
     core += source[source.index("inductive Use"):source.index("theorem preservesDebt")]
+    core += source[source.index("structure Debt"):source.index("theorem debtIndependent")]
     core += source[source.index("inductive Event"):source.index("theorem neverReopen")]
     good = source + "\nopen ExecutionOutcome\n"
     bad = ""

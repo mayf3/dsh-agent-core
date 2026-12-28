@@ -141,6 +141,57 @@ theorem independentWitness (rs : List Route) (p : Bool) (h : keep .launch p rs f
     · obtain ⟨s, member, independent⟩ := ih rest
       exact ⟨s, .tail _ member, independent⟩
 
+-- CTR-WEC1-005. A durable stale settlement may predate the successful
+-- handoff. A matching local hint permits a *check* after model refusal.
+-- Only the replayed row and current policy can establish the debt.
+structure Debt where
+  hint : Bool
+  exactReplay : Bool
+  stale : Bool
+  custody : Bool
+  generation : Nat
+  limit : Option Nat
+  recorded : Bool
+  spent : Bool
+
+def exhausted (d : Debt) : Bool :=
+  match d.limit with
+  | some k => 0 < k && k ≤ d.generation
+  | none => false
+
+def owed (d : Debt) : Bool :=
+  d.exactReplay && d.stale && d.custody && exhausted d && !d.recorded && !d.spent
+
+-- Model failure need not block the locked check. It still vetoes the
+-- plan, including if the limit or the generation changed before replay.
+def inspect (d : Debt) (c : Cut) := c.preflight || d.hint
+def handoff (d : Debt) (c : Cut) := inspect d c && owed d
+def automatic (d : Debt) (c : Cut) : Cut :=
+  { c with canonical := c.canonical && d.limit.any (fun k => d.generation < k) }
+
+theorem debtIndependent (d : Debt) (c : Cut) (h : d.hint) :
+    handoff d c = true ↔ d.exactReplay ∧ d.stale ∧ d.custody ∧
+      exhausted d ∧ ¬d.recorded ∧ ¬d.spent := by
+  simp [handoff, inspect, h, owed, and_assoc]
+
+theorem checkOnly (d : Debt) (c : Cut) (h : ¬c.preflight) :
+    send (automatic d c) = false ∧ charged d.generation (automatic d c) = d.generation := by
+  simp [automatic, send, charged, plan, h]
+
+theorem exhaustedCannotLaunch (d : Debt) (c : Cut) (h : exhausted d) :
+    send (automatic d c) = false ∧ charged d.generation (automatic d c) = d.generation := by
+  cases l : d.limit with
+  | none => simp [exhausted, l] at h
+  | some k =>
+    simp [exhausted, l] at h
+    have bound : ¬d.generation < k := Nat.not_lt.mpr h.2
+    simp [automatic, send, charged, plan, l, bound]
+
+theorem oneRequestPerPass (d : Debt) (c : Cut) :
+    handoff { d with spent := true } c = false ∧
+    handoff { d with spent := false, recorded := true } c = false := by
+  simp [handoff, owed]
+
 -- One permanent local notification key per dependency generation. In the
 -- implementation each publication linearizes at an exclusive same-dir link.
 inductive Event | hold | restart | clear deriving DecidableEq
