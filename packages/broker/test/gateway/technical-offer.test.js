@@ -26,8 +26,14 @@ function fixture() {
     evidenceRefs: args.evidenceRefs, disposition: { reason: 'condition', status: 'open' },
     questionDraft: null, questionDraftDigest: null, custodyState: 'PENDING_HANDOFF',
     custodyResponsiblePrincipalId: null, custodyReceiptRef: null }
-  const read = async ({ operation }) => ({ ok: true, result: { detail, get_owner: owner, decision_routing: row }[operation] })
-  return { args, owner, detail, row, offer, read }
+  const instance = { visibility: 'full', detail: { current_node_visit_id: detail.nodeVisitId,
+    current_visit: { node_visit_id: detail.nodeVisitId, workflow_instance_id: detail.workflowInstanceId,
+      assignee_principal_id: detail.requestedByPrincipalId },
+    instance: { domain_id: domainId, workflow_instance_id: detail.workflowInstanceId, workflow_state_version: 2,
+      domain_enabled: true, is_terminal: false, cancelled: false, archived_at: null } } }
+  const read = async ({ operation }) => ({ ok: true,
+    result: { detail, get_owner: owner, decision_routing: row, read: instance }[operation] })
+  return { args, owner, detail, row, offer, read, instance }
 }
 
 test('real gateway derives only the named proposal and stable key using authorized reads', async t => {
@@ -141,4 +147,57 @@ test('native coordinates are never silently repaired or used to impersonate a th
     assert.equal((await prepareTechnicalOffer({ ...args, disposition: { ...offer, ...override } }, read)).ok, false)
   }
   assert.equal((await prepareTechnicalOffer({ ...args, evidenceRefs: [] }, read)).ok, false)
+})
+
+test('the escalation sender has no implied assignment on the original visit', async () => {
+  const { detail, args, read, offer, instance } = fixture()
+  args.expectedDecisionRevision = 1
+  const actor = instance.detail.current_visit.assignee_principal_id
+  const propose = responsiblePrincipalId => prepareTechnicalOffer({
+    ...args, disposition: { ...offer, responsiblePrincipalId },
+  }, read)
+  detail.requestedByPrincipalId = randomUUID()
+  assert.equal((await propose(detail.requestedByPrincipalId)).ok, false)
+  assert.equal((await propose(actor)).ok, true)
+  for (const [key, value] of [['node_visit_id', randomUUID()], ['workflow_instance_id', randomUUID()],
+    ['assignee_principal_id', null]]) {
+    const visit = instance.detail.current_visit
+    const prior = visit[key]
+    visit[key] = value
+    assert.equal((await propose(actor)).ok, false)
+    visit[key] = prior
+  }
+  instance.visibility = 'summary'
+  assert.equal((await propose(actor)).ok, false)
+})
+
+test('explicit current Owner renewal never signs or redirects a pending named offer', async () => {
+  const { args, read, row, offer, detail } = fixture()
+  args.expectedDecisionRevision = 1
+  row.disposition = { ...offer, responsiblePrincipalId: randomUUID() }
+  assert.equal((await prepareTechnicalOffer(args, read)).ok, false)
+  const propose = disposition => prepareTechnicalOffer({ ...args, disposition }, read)
+  assert.deepEqual((await propose(offer)).args.disposition, offer)
+  assert.equal((await propose({ ...offer, responsiblePrincipalId: detail.requestedByPrincipalId })).ok, false)
+  row.disposition.originalOperationRef = randomUUID()
+  assert.equal((await propose(offer)).ok, false)
+  row.disposition = offer
+  assert.equal((await propose(offer)).ok, true)
+  row.custodyState = 'ACCEPTED'
+  assert.equal((await propose(offer)).ok, false)
+})
+
+test('failed reads preserve authorization and availability without exposing upstream data', async () => {
+  const { args, read } = fixture()
+  args.expectedDecisionRevision = 1
+  for (const [operation, code, status] of [
+    ['detail', 'authorization_denied', 403], ['get_owner', 'not_domain_owner', 403],
+    ['decision_routing', 'unavailable', 503], ['decision_routing', 'decision_revision_conflict', 409],
+  ]) {
+    const invoke = call => call.operation === operation
+      ? { ok: false, error: { code, status, detail: 'not-public', requestId: 'not-public' } } : read(call)
+    assert.deepEqual(await prepareTechnicalOffer(args, invoke), { ok: false, error: { code, status } })
+  }
+  assert.deepEqual(await prepareTechnicalOffer(args, () => { throw new Error('not-public') }),
+    { ok: false, error: { code: 'transport_failure' } })
 })

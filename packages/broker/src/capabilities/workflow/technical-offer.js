@@ -1,6 +1,9 @@
 // CTR-OF-001/002/007. A request to prepare the current Owner's proposal
 // is neither a custody receipt nor evidence about any business execution.
 import { isDeepStrictEqual } from 'node:util'
+import { TRANSPORT_ERRORS } from '../../transport/errors.js'
+import { decisionRoutingErrorList } from './assistance-followup.js'
+import { authErrors } from './definition-authoring.js'
 
 const uuid = value => typeof value === 'string'
   && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value)
@@ -13,6 +16,28 @@ const missing = () => refusal('custody_evidence_incomplete',
 const conflict = () => refusal('custody_conflict',
   'Check the current revision, holder and original receipt. Do not submit a replacement on an unknown outcome.')
 
+// Read failures are not evidence against a claim. Preserve only declared
+// error codes and a well-formed numeric status, never upstream free text.
+const errors = new Set([...decisionRoutingErrorList, 'assistance_case_not_found_or_not_visible',
+  ...[...TRANSPORT_ERRORS, ...authErrors].map(row => row.code)])
+function failedRead(reply) {
+  const { code, status } = reply?.error ?? {}
+  const error = { code: errors.has(code) ? code : 'unavailable' }
+  if (Number.isInteger(status) && status >= 400 && status <= 599) error.status = status
+  return { ok: false, error }
+}
+
+function assignedTo(reply, d, target) {
+  const detail = reply?.result?.detail
+  const { instance: i, current_visit: v } = detail ?? {}
+  return uuid(target) && reply.result?.visibility === 'full'
+    && i?.workflow_instance_id === d.workflowInstanceId && i.domain_id === d.domainId
+    && i.workflow_state_version === d.workflowStateVersion && i.domain_enabled === true
+    && i.cancelled === false && i.archived_at === null && i.is_terminal === false
+    && detail.current_node_visit_id === d.nodeVisitId && v?.node_visit_id === d.nodeVisitId
+    && v.workflow_instance_id === d.workflowInstanceId && v.assignee_principal_id === target
+}
+
 function validBasis(d, a) {
   return d?.assistanceCaseId === a.assistanceCaseId && d.decisionCohort === 'MANAGED'
     && d.status === 'OWNER_PENDING' && d.nodeVisitId === d.currentNodeVisitId
@@ -23,7 +48,7 @@ function validBasis(d, a) {
       && d.ownerFollowupGap.nextAction === 'REVIEW_OR_BIND'))
 }
 
-function latestAgrees(reply, d, args) {
+function latestAgrees(reply, d, args, explicitOwner) {
   const previous = args.expectedDecisionRevision
   if (reply?.ok === false) {
     return previous === 0 && reply.error?.code === 'decision_routing_not_found' && reply.result === undefined
@@ -42,14 +67,24 @@ function latestAgrees(reply, d, args) {
   if (r.decisionRevision !== previous || r.custodyState !== 'PENDING_HANDOFF'
     || r.custodyResponsiblePrincipalId !== null || r.custodyReceiptRef !== null
     || !object(r.disposition)) return false
-  // An unaddressed observation can be corrected. An actual assignment must
-  // never be silently replaced by a self-offer or a different assignee.
+  // A shorthand intent cannot displace a named offer. An explicit new
+  // Owner self-offer may renew a fully bound, still unaccepted revision.
   const prior = r.disposition
-  return Object.keys(prior).length === 2 && nonblank(prior.reason)
-    && (nonblank(prior.status) || nonblank(prior.type))
+  if (Object.keys(prior).length === 2 && nonblank(prior.reason)
+    && (nonblank(prior.status) || nonblank(prior.type))) return true
+  return explicitOwner && uuid(prior.responsiblePrincipalId)
+    && ['TECHNICAL', 'REPAIR'].includes(prior.kind)
+    && prior.originalOperationRef === d.requestCommandId
+    && [d.assistanceCaseId, 'case:' + d.assistanceCaseId].includes(prior.sourceAuthorityRef)
+    && prior.releaseConditionRef === args.disposition.releaseConditionRef
+    && Object.keys(prior).every(key => Object.hasOwn(args.disposition, key))
 }
 
 export async function prepareTechnicalOffer(args, executeRead) {
+  const lookup = async call => {
+    try { return await executeRead(call) }
+    catch { return refusal('transport_failure', 'The current source could not be read.') }
+  }
   const { assistanceCaseId, expectedWorkflowStateVersion: version, expectedDecisionRevision: revision,
     disposition: proposed, evidenceRefs } = args
   if (!uuid(assistanceCaseId) || !Number.isSafeInteger(version) || version < 1
@@ -60,19 +95,27 @@ export async function prepareTechnicalOffer(args, executeRead) {
     return refusal('invalid_arguments', 'A classification observation cannot be signed. Supply original evidence and {kind:"REPAIR"} only to propose taking responsibility yourself.')
   }
   const selfOffer = proposed.kind === 'REPAIR' && Object.keys(proposed).length === 1
-  const read = operation => executeRead({ capabilityId: 'workflow_assistance_read', operation, args: { assistanceCaseId } })
+  const read = operation => lookup({ capabilityId: 'workflow_assistance_read', operation, args: { assistanceCaseId } })
   const detail = await read('detail')
   const d = detail?.result
-  if (detail?.ok !== true || !validBasis(d, args)) return missing()
+  if (detail?.ok !== true) return failedRead(detail)
+  if (!validBasis(d, args)) return missing()
   // Svc authenticates the same caller, supplies the current enabled Owner
   // and rechecks that caller's actual role in the publication transaction.
-  const owner = await executeRead({ capabilityId: 'workflow_domain_admin', operation: 'get_owner',
+  const owner = await lookup({ capabilityId: 'workflow_domain_admin', operation: 'get_owner',
     args: { domainId: d.domainId } })
   const id = owner?.result?.ownerPrincipalId
-  if (owner?.ok !== true || owner.result?.domainId !== d.domainId || owner.result.ownerEnabled !== true
+  if (owner?.ok !== true) return failedRead(owner)
+  if (owner.result?.domainId !== d.domainId || owner.result.ownerEnabled !== true
     || !uuid(id) || (d.ownerFollowup !== undefined && d.ownerFollowup?.ownerPrincipalId !== id)) return missing()
   const target = selfOffer ? id : proposed.responsiblePrincipalId
-  if (target !== id && target !== d.requestedByPrincipalId) return missing()
+  if (target !== id) {
+    if (!uuid(target)) return missing()
+    const assignment = await lookup({ capabilityId: 'workflow_instance_detail', operation: 'read',
+      args: { workflowInstanceId: d.workflowInstanceId } })
+    if (assignment?.ok !== true) return failedRead(assignment)
+    if (!assignedTo(assignment, d, target)) return missing()
+  }
   const disposition = {
     kind: selfOffer ? 'TECHNICAL' : proposed.kind, responsiblePrincipalId: target,
     sourceAuthorityRef: 'case:' + assistanceCaseId, originalOperationRef: d.requestCommandId,
@@ -88,6 +131,8 @@ export async function prepareTechnicalOffer(args, executeRead) {
     if (!isDeepStrictEqual(proposed, disposition)) return missing()
   }
   const prepared = { ...args, disposition }
-  if (!latestAgrees(await read('decision_routing'), d, prepared)) return conflict()
+  const latest = await read('decision_routing')
+  if (latest?.ok !== true && latest?.error?.code !== 'decision_routing_not_found') return failedRead(latest)
+  if (!latestAgrees(latest, d, prepared, !selfOffer && target === id)) return conflict()
   return { ok: true, args: prepared }
 }
