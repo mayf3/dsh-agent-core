@@ -163,6 +163,7 @@ export function createOwnerFollowupConsumer({
     try {
       const outcome = await runOwnerFollowupRound({
         store, io, packet: record.packet, ioTimeoutMs: timeoutMs, enforceDisposition: true,
+        deadlineReadOnly: host.deadlineReadOnly === true,
         // The single-use start check runs inside guarded, after access()
         // and host.ready(), not when the runner first schedules the write.
         withWriteAccess: (name, start, permitted, basis) => guarded(async stillActive => {
