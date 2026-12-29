@@ -1,6 +1,6 @@
 ---
 spec_id: AGENT_CHILD_DEFAULT_TOOL_PATH_V1
-status: proposed
+status: accepted
 spec_kind: implementation
 authority_level: governing_spec
 implementation_authority: contracts
@@ -18,8 +18,8 @@ owners: [mayf3]
 
 # Default search path for optional Agent commands
 
-This proposal covers Core's macOS helper launch of an ordinary DSH child.
-Implementation requires acceptance on main. No installation or release is authorized.
+This contract covers Core's macOS helper launch of an ordinary DSH child.
+Implementation requires this accepted contract on main. No installation or release is authorized.
 
 At Core `c08f61328`, the [launch template](../../scripts/production-runtime-launchd.mjs)
 sets `/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin`. The [helper](../../scripts/dsh-agent-spawn-helper.c)
