@@ -1,6 +1,7 @@
 // CTR-OF-005/008. Only this installer can bind this provider to the runtime.
 import { isDeepStrictEqual } from 'node:util'
 import { AGENT_ID_RE, attemptIdFor } from '../../../../workflow-execution/src/attempt-identity.js'
+import { intakeReader } from './custody.js'
 import { sameCustody } from './provider-routing.js'
 import { registerOwnerFollowupInstallation } from './launch.js'
 import { resolveTrustedWorkflowServiceConfig } from '../owner-assistance-followup.js'
@@ -10,6 +11,10 @@ import { isCanonicalUuid, isRfc3339, requiresSpecialPath, validateOwnerFollowupD
 import { normalizeRetestInstallerBinding } from '../owner-assistance-followup-retest.js'
 
 const mounts = new WeakMap()
+const intakes = new WeakMap()
+// A cloned channel or arbitrary method cannot enable the custody writer.
+export const boundIntake = channel => intakes.get(channel)
+
 const stop = Object.freeze({ kind: 'stop' })
 const text = s => typeof s === 'string' && s.length > 0 && s === s.trim()
 
@@ -75,8 +80,12 @@ export function createBoundOwner({ approval, readDelegation, readReceipt }) {
   const { service, binding: original, scope, verifier } = pinned
   const { ownerPrincipalId, agentId } = original
   const { domainId, definitionKey, nodeKey, escalationPrincipalId, validFromMs, expiresAtMs } = scope
+  // Svc detail exposes the immutable node UUID, not its version UUID.
+  // A version-scoped installer must pin the pair before the first read.
+  const versioned = Object.hasOwn(scope, 'definitionVersionId') || Object.hasOwn(scope, 'nodeId')
   const independent = normalizeRetestInstallerBinding({ ...verifier, proposerId: agentId })
   if (!independent.ok || !resolveTrustedWorkflowServiceConfig(service).ok
+    || (versioned && (!isCanonicalUuid(scope.nodeId) || !isCanonicalUuid(scope.definitionVersionId)))
     || !text(agentId) || !AGENT_ID_RE.test(agentId) || !isCanonicalUuid(domainId) || ![nodeKey, definitionKey].every(text)
     || !isCanonicalUuid(escalationPrincipalId) || escalationPrincipalId === ownerPrincipalId
     || !isCanonicalUuid(ownerPrincipalId) || !text(original.bindingId) || original.enabled !== true
@@ -101,12 +110,15 @@ export function createBoundOwner({ approval, readDelegation, readReceipt }) {
     const d = reply?.result
     if (reply?.ok === false && ['service_unavailable', 'unavailable'].includes(reply.error?.code)) return false
     if (reply?.ok !== true || d?.domainId !== domainId || d.definitionKey !== definitionKey
-      || d.node?.nodeKey !== nodeKey || d.assistanceCaseId !== id || d.ownerFollowup?.ownerPrincipalId !== ownerPrincipalId
+      || d.node?.nodeKey !== nodeKey || (versioned && d.node.nodeId !== scope.nodeId)
+      || d.assistanceCaseId !== id || d.ownerFollowup?.ownerPrincipalId !== ownerPrincipalId
       || !isRfc3339(d.createdAt) || Date.parse(d.createdAt) < validFromMs
       || d.status !== 'OWNER_PENDING' || d.nodeVisitId !== d.currentNodeVisitId
       || d.requestedByPrincipalId !== escalationPrincipalId || requiresSpecialPath(d).required || !valid()) return
     return reply
   }
+  const readIntake = Object.hasOwn(scope, 'acceptTechnicalCustody') && scope.acceptTechnicalCustody === true
+    ? intakeReader({ read, routing: id => source.routing(agentId, id), ownerPrincipalId, valid }) : undefined
   const channel = Object.freeze({
     binding: Object.freeze({ ...original, capabilities: Object.freeze(original.capabilities), get enabled() { return valid() } }),
     verifier: check, resumeOnReady: true, stopAfterResolve: true,
@@ -117,6 +129,15 @@ export function createBoundOwner({ approval, readDelegation, readReceipt }) {
     },
     async nextSuggestion({ packet, step, basis }) {
       if (step !== 0 || packet.reason === 'DEADLINE' || !valid()) return stop
+      if (readIntake && basis.decisionCohort === 'MANAGED') {
+        const offer = await readIntake(packet, basis)
+        if (!offer) return stop
+        if (offer.route.result.custodyState === 'PENDING_HANDOFF') {
+          return { kind: 'write', operation: 'custody', basis, payload: {
+            decisionRevision: basis.decisionRevision, custodyState: 'ACCEPTED',
+          } }
+        }
+      }
       return { kind: 'write', operation: 'resolve', basis, payload: {
         expectedWorkflowStateVersion: basis.workflowStateVersion,
         resolution: { message: 'Independent recheck cleared the original blocker. Resume on the same visit.' },
@@ -151,6 +172,7 @@ export function createBoundOwner({ approval, readDelegation, readReceipt }) {
     async reconcile() { return undefined },
   })
   const installation = Object.freeze({ service: Object.freeze(structuredClone(service)), channels: Object.freeze([channel]) })
+  if (readIntake) intakes.set(channel, readIntake)
   mounts.set(installation, readers => { source = readers })
   return installation
 }

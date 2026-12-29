@@ -10,12 +10,12 @@ import { RETEST_RECEIPT_KIND } from '../../src/workflow/owner-assistance-followu
 
 const iso = delta => new Date(Date.now() + delta).toISOString()
 
-function setup() {
+function setup(pins = {}) {
   const service = { servicePrincipalId: randomUUID(), serviceClientId: 'paired', servicePrincipalType: 'service' }
   const ownerPrincipalId = randomUUID()
   const binding = { enabled: true, agentId: 'agt_owner', bindingId: 'owner', ownerPrincipalId,
     capabilities: ['workflow.execute', 'workflow.read'] }
-  const scope = { escalationPrincipalId: randomUUID(), domainId: randomUUID(), definitionKey: 'research', nodeKey: 'check',
+  const scope = { ...pins, escalationPrincipalId: randomUUID(), domainId: randomUUID(), definitionKey: 'research', nodeKey: 'check',
     validFromMs: Date.now() - 60_000, expiresAtMs: Date.now() + 60_000 }
   const verifier = { verifierId: 'checker', source: 'isolated', authorizedRole: 'inspector' }
   const approval = { service, binding, scope, verifier }
@@ -142,4 +142,16 @@ test('paired Svc routing separates the request command from real execution and b
     change(result)
     assert.equal(sameCustody({ ok: true, result }, detail, request), false, change.toString())
   }
+})
+
+test('version-scoped owner checks the exact node before accepting a packet', async () => {
+  const pins = { definitionVersionId: randomUUID(), nodeId: randomUUID() }
+  assert.throws(() => setup({ definitionVersionId: pins.definitionVersionId }))
+  assert.throws(() => setup({ nodeId: pins.nodeId }))
+  const { host, packet, detail } = setup(pins)
+  assert.equal(await host.ready({ packet }), undefined)
+  detail.node.nodeId = randomUUID()
+  assert.equal(await host.ready({ packet }), undefined)
+  detail.node.nodeId = pins.nodeId
+  assert.equal(await host.ready({ packet }), true)
 })

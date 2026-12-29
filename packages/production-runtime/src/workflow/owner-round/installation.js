@@ -1,5 +1,7 @@
 // CTR-OF-005/008. Only a trusted parent may pre-register these functions.
 // Never discover a writer, verifier or delegation from disk, argv or a packet.
+import { boundIntake } from './provider.js'
+import { custodyWriter } from './custody.js'
 import { scopedReads } from './provider-routing.js'
 import { isDeepStrictEqual } from 'node:util'
 import { isRfc3339 } from '../owner-assistance-followup-contract.js'
@@ -49,11 +51,14 @@ function register(channel, gateway, current) {
     && channel.obtainReceipt === obtainReceipt && channel.trustedOriginalExecution === trustedOriginalExecution
     && channel.nextSuggestion === nextSuggestion && channel.reconcile === reconcile
     && isDeepStrictEqual(normalizeRetestInstallerBinding({ ...channel.verifier, proposerId: agentId }).binding, installerBinding)
+  const readIntake = boundIntake(channel)
+  const prepareCustody = readIntake
+    ? custodyWriter({ gateway, agentId, readIntake, authorized }) : undefined
   const read = operation => ({ assistanceCaseId }) => gateway.execute({
     capabilityId: 'workflow_assistance_read', operation, args: { assistanceCaseId },
   }, { agentId })
   return Object.freeze({
-    agentId, ownerPrincipalId, bindingId, authorized,
+    agentId, ownerPrincipalId, bindingId, authorized, prepareCustody,
     stopAfterResolve: channel.stopAfterResolve === true,
     ready, get resumeOnReady() { return resumeOnReady === true && channel.resumeOnReady === true },
     nextSuggestion,
@@ -86,12 +91,12 @@ function register(channel, gateway, current) {
     },
     io: Object.freeze({
       ...(channel.stopAfterResolve === true
-        ? scopedReads(read('detail'), read('decision_routing'), authorized)
+        ? scopedReads(read('detail'), read('decision_routing'), authorized, prepareCustody && ownerPrincipalId)
         : { readDetail: read('detail'), readDecisionRouting: read('decision_routing') }),
       resolve: denied,
       reconcile,
-      // The minimal ordinary path has no classification, custody, inbox
-      // scan, personal escalation or business-execution capability.
+      // The optional custody writer is available only through the durable
+      // dispatch above, never through the ordinary I/O surface.
       readOwnerInbox: denied, classify: denied, custody: denied, escalateToHuman: denied,
     }),
   })

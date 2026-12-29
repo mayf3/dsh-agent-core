@@ -131,6 +131,8 @@ export function createHttpTransport(opts = {}) {
    *   or an error object `{ errorCode, status?, detail? }`.
    */
   async function executeCore({ manifest, operation, args, control, executeRead }) {
+    const prepared = preparedOwnerWrites.get(args)
+    if (prepared?.custody) prepared.sent ??= false
     const op = manifest.operations.find((o) => o.name === operation)
     const http = op && op.http
     if (!http) return { errorCode: 'unsupported_operation' }
@@ -172,9 +174,13 @@ export function createHttpTransport(opts = {}) {
     // manifest derivation descriptor instead binds the key to the trusted
     // credential clientId and exact request coordinates, never the body.
     let idempotencyKey
-    const prepared = preparedResolves.get(args)
     try {
-      if (prepared) {
+      if (prepared?.custody) {
+        if (manifest.id !== 'workflow_assistance_action' || operation !== 'custody'
+            || http.target !== 'svc-workflow' || http.method !== 'PUT' || http.idempotencyKey !== undefined
+            || http.path !== '/internal/v1/assistance-cases/{assistanceCaseId}/decision-routing/{decisionRevision}/custody/{requestId}'
+            || args.requestId !== prepared.custody) return { errorCode: 'binding_error' }
+      } else if (prepared) {
         if (manifest.id !== 'workflow_assistance_action' || operation !== 'resolve'
             || http.target !== 'svc-workflow' || http.method !== 'POST' || http.idempotencyKey !== true
             || http.path !== '/internal/v1/assistance-cases/{assistanceCaseId}/resolve') {
@@ -246,7 +252,7 @@ export function createHttpTransport(opts = {}) {
         method: http.method,
         headers,
         body: binding.body !== undefined ? JSON.stringify(binding.body) : undefined,
-        ...(control ? { redirect: 'error' } : {}),
+        ...(control || prepared?.custody ? { redirect: 'error' } : {}),
         signal: control?.signal ?? AbortSignal.timeout(http.timeoutMs ?? timeoutMs),
       }
     }
@@ -254,12 +260,13 @@ export function createHttpTransport(opts = {}) {
     const url = binding.path + (Object.keys(binding.query).length > 0 ? `?${buildQuery(binding.query)}` : '')
 
     let res
+    const send = () => {
+      if (prepared && !prepared.maySend()) throw new Error('Owner dispatch stopped')
+      if (prepared?.custody) prepared.sent = true
+      return fetchImpl(`${target.allowedOrigin}${url}`, buildInit(accessToken))
+    }
     try {
       control?.attempt()
-      const send = () => {
-        if (prepared && !prepared.maySend()) throw new Error('Owner dispatch stopped')
-        return fetchImpl(`${target.allowedOrigin}${url}`, buildInit(accessToken))
-      }
       res = control ? await control.wait(send) : await send()
     } catch (err) {
       if (err instanceof TransportControlError) throw err
@@ -271,8 +278,8 @@ export function createHttpTransport(opts = {}) {
     // writes are retried. A non-idempotent write (no Idempotency-Key) is NOT
     // retried: its first attempt may have been applied server-side, and a
     // retry could double-apply it. All real Broker write capabilities either
-    // carry an Idempotency-Key or are one-shot by design.
-    if (control?.retry401 !== false && res.status === 401 && (http.method === 'GET' || idempotencyKey !== undefined)) {
+    // carry an Idempotency-Key, use the fixed custody UUID in the PUT path, or are one-shot.
+    if (control?.retry401 !== false && res.status === 401 && (http.method === 'GET' || idempotencyKey !== undefined || prepared?.custody)) {
       invalidateAccessToken(credential, target, scope)
       try {
         accessToken = await getAccessToken(credential, target, scope, control)
@@ -280,13 +287,13 @@ export function createHttpTransport(opts = {}) {
         return { errorCode: err?.errorCode ?? 'transport_failure', status: err?.status, detail: sanitizeErrorDetail(`token refresh failed: ${err.message}`) }
       }
       try {
-        if (prepared && !prepared.maySend()) return { errorCode: 'transport_failure' }
-        res = await fetchImpl(`${target.allowedOrigin}${url}`, buildInit(accessToken))
+        res = await send()
       } catch (err) {
         return { errorCode: 'transport_failure', detail: sanitizeErrorDetail(`network error on retry: ${err.message}`) }
       }
     }
 
+    if (prepared?.custody) prepared.status = res.status
     if (control) {
       const text = await control.readEntity(res)
       if (!res.ok) return buildDownstreamError(res.status, text, res.headers)
@@ -351,18 +358,49 @@ export function createHttpHandlers(manifest, transport, { executeRead } = {}) {
 
 // Parent-only: the installed Owner writer supplies the already persisted
 // intent. An RPC argument, header or context cannot create this reference.
-const preparedResolves = new WeakMap()
+const preparedOwnerWrites = new WeakMap()
 export async function resolveOwnerIntent(gateway, agentId, args, { idempotencyKey }, maySend) {
   if (typeof maySend !== 'function' || typeof idempotencyKey !== 'string' || !/^[0-9a-f]{64}$/.test(idempotencyKey)
       || !args?.assistanceCaseId || args.governanceChildReview !== undefined) {
     throw new TypeError('invalid ordinary Owner resolve')
   }
   const copy = Object.freeze(structuredClone(args))
-  preparedResolves.set(copy, { idempotencyKey, maySend })
+  preparedOwnerWrites.set(copy, { idempotencyKey, maySend })
   try {
     return await gateway.execute({ capabilityId: 'workflow_assistance_action',
       operation: 'resolve', args: copy }, { agentId })
   } finally {
-    preparedResolves.delete(copy)
+    preparedOwnerWrites.delete(copy)
+  }
+}
+
+// Only the trusted gateway's exact pre-dispatch refusal can stand in for a
+// transport observation. Neither a copied reply nor its code proves non-send.
+export function beforeDispatchRefusal(call, code, detail) {
+  const reply = { ok: false, error: { code, detail } }
+  const slot = preparedOwnerWrites.get(call?.args)
+  if (slot?.custody && call.capabilityId === 'workflow_assistance_action' && call.operation === 'custody') {
+    slot.refusal = reply
+  }
+  return reply
+}
+
+// The custody UUID is the path key, never a second Idempotency-Key header.
+// Capture the actual response status before mapping any JSON error envelope.
+export async function acceptOwnerCustodyIntent(gateway, agentId, args, { idempotencyKey }, maySend) {
+  if (typeof maySend !== 'function' || typeof idempotencyKey !== 'string' || !idempotencyKey
+      || args?.requestId !== idempotencyKey
+      || args.custodyState !== 'ACCEPTED' || Object.hasOwn(args, 'receiptRef')) {
+    throw new TypeError('invalid Owner custody intent')
+  }
+  const copy = Object.freeze(structuredClone(args))
+  const slot = { custody: idempotencyKey, maySend }
+  preparedOwnerWrites.set(copy, slot)
+  try {
+    const reply = await gateway.execute({ capabilityId: 'workflow_assistance_action', operation: 'custody', args: copy }, { agentId })
+    const sent = slot.sent ?? (reply && slot.refusal === reply ? false : undefined)
+    return { reply, status: slot.status, sent }
+  } finally {
+    preparedOwnerWrites.delete(copy)
   }
 }

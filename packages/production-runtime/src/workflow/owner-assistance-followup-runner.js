@@ -348,7 +348,7 @@ export async function runOwnerFollowupRound(options = {}) {
       }, { idempotencyKey: preparedWrite.key }))
     } else {
       const dispatch = await dispatchWrite({
-        prepared: preparedWrite, bounded, clock, caseEnd, roundEnd: deadlineAtMs, withWriteAccess,
+        prepared: preparedWrite, basis: sug.basis, bounded, clock, caseEnd, roundEnd: deadlineAtMs, withWriteAccess,
       })
       if (!dispatch.sent) {
         const code = dispatch.code

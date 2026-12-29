@@ -31,6 +31,7 @@
 import { COMPLETE_BODY_ID, completeFailure } from './capabilities/workflow-definition-read/complete-contract.js'
 import { readCompleteBody } from './capabilities/workflow-definition-read/complete-reader.js'
 import { createHttpTransport, createHttpHandlers, requestAccessToken } from './transport.js'
+import { beforeDispatchRefusal } from './transport/http.js'
 import { validateHttpReadProjectionSource } from './transport/body-projection.js'
 import { buildTargetMap } from './targets.js'
 import { invoke, validateInvocation } from './mapping.js'
@@ -294,7 +295,7 @@ function assembleGateway({
     }
     const manifest = byCapability.get(call?.capabilityId)
     if (manifest === undefined) {
-      return { ok: false, error: { code: 'unsupported_operation', detail: `capability not served by the gateway: ${call?.capabilityId}` } }
+      return beforeDispatchRefusal(call, 'unsupported_operation', `capability not served by the gateway: ${call?.capabilityId}`)
     }
     // ── scheduler mutation readiness gate (§5.3): fail BEFORE validation,
     //    grant, handler, or store access with a deterministic, Agent-understandable
@@ -314,10 +315,10 @@ function assembleGateway({
         : { ok: false, error: { code: 'unsupported_operation', detail: `operation not served by the gateway: ${manifest.id}.${operation}` } }
     }
     if (!Array.isArray(manifest.operations)) {
-      return { ok: false, error: { code: 'unsupported_operation', detail: `capability has no operations: ${manifest.id}` } }
+      return beforeDispatchRefusal(call, 'unsupported_operation', `capability has no operations: ${manifest.id}`)
     }
     if (!isLocal && !manifest.operations.some((o) => o && o.http)) {
-      return { ok: false, error: { code: 'unsupported_operation', detail: `capability not served by the gateway: ${manifest.id}` } }
+      return beforeDispatchRefusal(call, 'unsupported_operation', `capability not served by the gateway: ${manifest.id}`)
     }
 
     let trustedContext = Object.freeze({ ...context, agentId, callerAgentId: agentId })
@@ -381,12 +382,12 @@ function assembleGateway({
       // call closed with the store error detail (never the secret).
       log(`[broker-gateway] credential store error for agent ${agentId}: ${error?.message ?? error}`)
       if (isLocal) noteDenial(manifest, operation, agentId, 'credential_unavailable')
-      return { ok: false, error: { code: 'credential_unavailable', detail: error?.message ?? 'credential store error' } }
+      return beforeDispatchRefusal(call, 'credential_unavailable', error?.message ?? 'credential store error')
     }
     if (credential === undefined && !credentialFreeCapability) {
       log(`[broker-gateway] agent ${agentId}: no credential bound (fails closed)`)
       if (isLocal) noteDenial(manifest, operation, agentId, 'credential_unavailable')
-      return { ok: false, error: { code: 'credential_unavailable', detail: `no MachineClient credential bound to agent ${agentId}` } }
+      return beforeDispatchRefusal(call, 'credential_unavailable', `no MachineClient credential bound to agent ${agentId}`)
     }
 
     // ── LOCAL (in-process) capability: optional Auth-grant check, then the
