@@ -1,6 +1,17 @@
 ---
 spec_id: AGENT_CORE_TRUSTED_NATIVE_TOOL_POLICY_V2
-status: proposed
+status: accepted
+accepted_by: Owner-delegated Codex maintainer for mayf3 (PR #779)
+accepted_at: "2026-12-29T15:27:22Z"
+accepted_reviewed_head: 8120e24ddc15b60e7c52dd4de349ed0358e71ab7
+accepted_reviewed_sha256: d00c2b5dff33ddc053bd2de1c401a61aa781c8c33f5ac06d6dac06f613b966d6
+acceptance_review_verdict: PASS
+acceptance_authority_basis: >-
+  The owner delegated acceptance and merge of the narrowly scoped successor
+  after independent review. A separate reviewer verified predecessor continuity,
+  unchanged existing grants, non-retroactivity and independent evidence at the
+  recorded head. This acceptance covers the contract only. It does not approve
+  installation, runtime activation or new grants.
 spec_kind: implementation
 authority_level: governing_spec
 implementation_authority: contracts
