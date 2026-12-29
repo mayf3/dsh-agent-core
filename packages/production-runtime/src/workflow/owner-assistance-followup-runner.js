@@ -442,6 +442,15 @@ export async function runOwnerFollowupRound(options = {}) {
   }
   let latestBasis = initial.basis
 
+  // A scoped historical handoff may only reconcile the owner's original
+  // inbox. Keep the blocker visible and never solicit a write or a retest.
+  if (options.deadlineReadOnly === true) {
+    if (packet.reason !== 'DEADLINE') return finishFail('deadline_required')
+    const handoff = await ownerReturn({ io, packet, reason: 'DEADLINE', bounded, clock,
+      read: () => readVerifiedDetail(initial.basis, 'owner_return') })
+    return finishFail('owner_followup_deadline', handoff)
+  }
+
   while (true) {
     if (suggestionsUsed >= maxSuggestions) return finishFail('suggestion_limit_reached')
     if (remainingMs() <= 0) return finishFail('round_timeout')

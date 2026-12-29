@@ -1,6 +1,6 @@
 // CTR-OF-005/008. Only a trusted parent may pre-register these functions.
 // Never discover a writer, verifier or delegation from disk, argv or a packet.
-import { boundIntake } from './provider.js'
+import { boundIntake, boundDeadlineReads } from './provider.js'
 import { custodyWriter } from './custody.js'
 import { scopedReads } from './provider-routing.js'
 import { isDeepStrictEqual } from 'node:util'
@@ -52,6 +52,7 @@ function register(channel, gateway, current) {
     && channel.nextSuggestion === nextSuggestion && channel.reconcile === reconcile
     && isDeepStrictEqual(normalizeRetestInstallerBinding({ ...channel.verifier, proposerId: agentId }).binding, installerBinding)
   const readIntake = boundIntake(channel)
+  const audit = boundDeadlineReads(channel)
   const prepareCustody = readIntake
     ? custodyWriter({ gateway, agentId, readIntake, authorized }) : undefined
   const read = operation => ({ assistanceCaseId }) => gateway.execute({
@@ -59,10 +60,12 @@ function register(channel, gateway, current) {
   }, { agentId })
   return Object.freeze({
     agentId, ownerPrincipalId, bindingId, authorized, prepareCustody,
+    deadlineReadOnly: Boolean(audit),
     stopAfterResolve: channel.stopAfterResolve === true,
     ready, get resumeOnReady() { return resumeOnReady === true && channel.resumeOnReady === true },
     nextSuggestion,
     async retestGate(context, reason) {
+      if (audit) return denied()
       const bound = normalizeRetestCoordinates(context)
       if (!bound.ok || bound.coordinates.ownerPrincipalId !== ownerPrincipalId) return denied()
       // Bind both original-execution reads to this round, even if another
@@ -90,14 +93,14 @@ function register(channel, gateway, current) {
       } }
     },
     io: Object.freeze({
-      ...(channel.stopAfterResolve === true
+      ...(audit ? { readDetail: audit.readDetail, readDecisionRouting: denied } : channel.stopAfterResolve === true
         ? scopedReads(read('detail'), read('decision_routing'), authorized, prepareCustody && ownerPrincipalId)
         : { readDetail: read('detail'), readDecisionRouting: read('decision_routing') }),
       resolve: denied,
       reconcile,
       // The optional custody writer is available only through the durable
       // dispatch above, never through the ordinary I/O surface.
-      readOwnerInbox: denied, classify: denied, custody: denied, escalateToHuman: denied,
+      readOwnerInbox: audit?.readOwnerInbox ?? denied, classify: denied, custody: denied, escalateToHuman: denied,
     }),
   })
 }

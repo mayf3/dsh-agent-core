@@ -781,6 +781,11 @@ export class OwnerFollowupAcceptanceStore {
       const record = { ...read.record }
       const failures = [...record.failures, { ...normalized.failure, atMs: now }]
       record.failures = failures.slice(-MAX_FAILURES)
+      // Later denials must not evict the durable stop for a returned
+      // deadline check. Keep the bound and the newest audit entries.
+      if (record.packet.reason === 'DEADLINE' && record.writeIntent === null
+        && failures.length > MAX_FAILURES && failures[0].step === 'OWNER_RETURN'
+        && !record.failures.some(f => f.step === 'OWNER_RETURN')) record.failures[0] = failures[0]
       record.updatedAtMs = now
       const replaced = replaceAtomic(this.dir, path, serializeRecord(record))
       if (!replaced.ok) return fail(replaced.corrupt ? 'storage_unverifiable' : 'storage_error')
