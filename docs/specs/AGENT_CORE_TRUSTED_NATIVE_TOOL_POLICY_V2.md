@@ -7,7 +7,7 @@ implementation_authority: contracts
 production_apply_authority: none
 authority_action: SUPERSEDE
 repository: mayf3/dsh-agent-core
-authoring_base: 88263858e461a236b278437c9b89fb4b995da296
+authoring_base: c59ddb1d74aafd5b86e0dd46b1a5d889810f80fc
 scope:
   - Existing opt-in native tool enforcement and one installation-pinned assignment-bound execution profile
 governed_by:
@@ -35,13 +35,13 @@ owners: [mayf3]
 
 ## 3. Authority and dependencies
 
-提议完整替代 V1。V1 仍有效，本稿无实施权。接受时须在同一事务中登记 V1 为 superseded 并反向指向 V2。先解决治理锁和旧元数据的原样校验问题。未通过时不得接受。主干包含经独立复核、有权人接受的最终文本后，才可按本文授权另行实施。
+V2 完整承接 V1。仅当主干在同一次变更中包含经独立复核并被有权人接受的 V2 及反向指向 V2 的已退役 V1 时，才可据本文另行实施。在此之前沿用 V1。前驱的正文与历史证据保持不变。
 
 保留 V1 记载的 DSH Agent Note 2026-10-28-trusted-native-tool-policy 约定，沿用其初始化和最终派发协议。上方固定的 DSH head 取自 V1 的接受记录，仅为历史复核坐标。实施前须核实配对原约定已审合并且目标制品兼容。无新增跨仓协议。WEC V5、PPR V2、Owner Followup V1、受派人提交 V3 仍分别控制派工、恢复、独立复测及提交。本文不授予其任何权限。若需改变任一上位规则，先重新定界。
 
 ## 4. Current State
 
-STATE-RP-001　基线 88263858e 的 Router 按精确 agentId 解析进程策略。同一主体的两次派工无法仅凭不同的受信节点绑定选择不同配置。
+STATE-RP-001　基线 c59ddb1d7 的 Router 按精确 agentId 解析进程策略。同一主体的两次派工无法仅凭不同的受信节点绑定选择不同配置。
 
 ## 5. Observations
 
@@ -72,7 +72,7 @@ The wire value is versioned and immutable for one process generation:
 ```json
 {
   "version": 1,
-  "agentId": "agt_example",
+  "agentId": "<stable-identity>",
   "mode": "native-allowlist",
   "allowedCalls": [
     { "toolName": "read" },
@@ -162,4 +162,4 @@ This contract limits calls made through the DSH native tool dispatcher. It does 
 
 ## 13. Open questions
 
-待独立复核与 Owner 决定是否接受受限选择。治理锁、前驱元数据原样校验以及引用 V1 的既有契约仍须逐项核实。安装与生产另行授权。
+无待定条款。既有契约对 V1 逐进程限制的引用由 CTR-RP-001 原范围承接，不扩大到配置选择或复测。已有的过期案只读核账权限不受影响，也不能作为追溯启用新配置的依据。安装与生产另行授权。
