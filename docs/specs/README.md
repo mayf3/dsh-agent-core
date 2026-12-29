@@ -433,8 +433,8 @@ Forum deployment, and Grant apply each remain separately authorized actions.
 
 ## Bounded governance adoption
 
-The [§15 distribution update](AGENT_DEVELOPMENT_GOVERNANCE_ADOPTION_V3.md#15-proposed-explicit-update-for-one-historical-predecessor)
-is proposed. It concerns the identity of one historical predecessor only.
+The [§15 distribution update](AGENT_DEVELOPMENT_GOVERNANCE_ADOPTION_V3.md#15-accepted-explicit-update-for-one-historical-predecessor)
+is accepted for activation on main. It concerns the identity of one historical predecessor only.
 
 | Spec | Lifecycle | Scope | Activation |
 |---|---|---|---|
