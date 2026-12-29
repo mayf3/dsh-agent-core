@@ -42,6 +42,8 @@ test('instruction states the special semantics (acks are not facts; transition r
   assert.match(text, /expectedWorkflowStateVersion/)
   assert.match(text, /detail\.outgoing_transitions\[\]\.executable_for_actor.*仅供参考/)
   assert.doesNotMatch(text, /detail\.current_visit\.executable_for_actor/)
+  assert.match(text, /submission_schema.*submissionPayload.*additionalProperties=false/)
+  assert.doesNotMatch(text, /assistanceCaseId=/)
   assert.match(text, /assignee_principal_id/)
   assert.match(text, /assignee_canonical_agent_id/)
   assert.match(text, /后继身份链路元数据/)
@@ -54,6 +56,7 @@ test('instruction states the special semantics (acks are not facts; transition r
 
 test('instruction rejects malformed ids (fail loud, never prompt with garbage coordinates)', () => {
   const bad = [
+    { workflowInstanceId: INSTANCE, nodeVisitId: VISIT, dispatchIntentId: INTENT, attemptId: ATTEMPT, resolvedAssistanceCaseId: 'bad' },
     { workflowInstanceId: 'nope', nodeVisitId: VISIT, dispatchIntentId: INTENT, attemptId: ATTEMPT },
     { workflowInstanceId: INSTANCE, nodeVisitId: VISIT, dispatchIntentId: INTENT, attemptId: 'bogus' },
     {},
