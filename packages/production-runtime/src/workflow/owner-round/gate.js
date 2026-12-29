@@ -1,5 +1,6 @@
 /** Current, authenticated routing and disposition checks for each write. */
 import { evaluateOwnerFollowupAction, parseOwnerFollowupCohort } from '../owner-assistance-followup-disposition.js'
+import { workOrderDisposition } from './technical-offer.js'
 import { plainObject } from './suggestion.js'
 import { verifySubmission } from './decision.js'
 
@@ -33,11 +34,18 @@ export function roundGate({ enforceDisposition, packet, bounded, io, events, ret
       && ['custody', 'resolve', 'escalate_to_human'].includes(sug.operation)) {
       routingRead = await freshRouting()
     }
+    // The disposition checker consumes only the validated local reference.
+    // Preserve the canonical Svc payload for the actual Broker write.
+    let payload = sug.payload
+    if (sug.operation === 'classify' && plainObject(payload)) {
+      const disposition = workOrderDisposition(payload.classification, payload.disposition, detail)
+      if (disposition !== payload.disposition) payload = { ...payload, disposition }
+    }
     const evaluated = await bounded(() => evaluateOwnerFollowupAction({
       action: sug.operation,
       detail,
       routingRead,
-      payload: sug.payload,
+      payload,
       escalation: plainObject(sug.payload) ? sug.payload.escalation : undefined,
       retestGate,
       nowMs: clock(),

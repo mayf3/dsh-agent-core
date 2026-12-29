@@ -165,7 +165,12 @@ export function createOwnerFollowupConsumer({
         store, io, packet: record.packet, ioTimeoutMs: timeoutMs, enforceDisposition: true,
         // The single-use start check runs inside guarded, after access()
         // and host.ready(), not when the runner first schedules the write.
-        withWriteAccess: (name, start, permitted) => guarded(async stillActive => {
+        withWriteAccess: (name, start, permitted, basis) => guarded(async stillActive => {
+          if (name === 'custody' && host.prepareCustody) {
+            const writer = await host.prepareCustody(record.packet, basis, () => stillActive() && permitted())
+            if (writer && stillActive()) return start(writer)
+            return
+          }
           if (name !== 'resolve' || !prepareResolve) return start(host.io[name].bind(host.io))
           const writer = await prepareResolve(() => stillActive() && permitted())
           if (writer && stillActive()) return start(writer)

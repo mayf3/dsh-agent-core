@@ -19,7 +19,7 @@ function stopped(clock, caseEnd, roundEnd) {
 // provides the real writer only after its final asynchronous authority check.
 // A timer winning the I/O race cannot cancel a pending host lookup by itself.
 export async function dispatchWrite({
-  prepared, bounded, clock, caseEnd, roundEnd, withWriteAccess,
+  prepared, basis, bounded, clock, caseEnd, roundEnd, withWriteAccess,
 }) {
   let reason = stopped(clock, caseEnd, roundEnd)
   if (reason) return { sent: false, code: reason }
@@ -41,7 +41,7 @@ export async function dispatchWrite({
   let active = true
   const permitted = () => active && stopped(clock, caseEnd, roundEnd) === null
   try {
-    call = await bounded(() => withWriteAccess(WRITER_METHODS[prepared.operation], start, permitted))
+    call = await bounded(() => withWriteAccess(WRITER_METHODS[prepared.operation], start, permitted, basis))
   } finally {
     active = false
     armed = false
