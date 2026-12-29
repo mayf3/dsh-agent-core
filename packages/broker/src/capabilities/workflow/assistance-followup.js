@@ -100,7 +100,7 @@ export const decisionRoutingArguments = {
       description: 'Latest decision routing classification.',
     },
     evidenceRefs: { type: 'array', items: { type: 'json' }, description: 'Evidence references forwarded to the service contract.' },
-    disposition: { type: 'json', description: 'Disposition forwarded to the service contract.' },
+    disposition: { type: 'json', description: 'For TECHNICAL self-intake use {kind:"REPAIR"} with original evidence references. The Broker binds the enabled Owner, original case and request command. A status/reason observation is not an offer.' },
     questionDraft: questionDraftSchema,
   },
   required: [
