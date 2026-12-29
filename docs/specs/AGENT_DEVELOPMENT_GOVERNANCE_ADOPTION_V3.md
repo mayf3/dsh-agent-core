@@ -238,3 +238,53 @@ requires that review and main merge. Neither a proposed lock nor this unmerged
 accepted update is represented as currently activated main authority. Product
 implementation, deployment, production access and runtime acceptance remain none.
 <!-- END PHASE2_READOPTION -->
+
+## 15. Accepted explicit update for one historical predecessor
+
+This distribution update takes effect only on main. It follows CTR-AD3-001
+through CTR-AD3-006 and preserves the original decisions, contracts, local
+routes and prior acceptances. The [upstream rule](https://github.com/mayf3/agent-development-governance/blob/43b1c6f4608a632aafa7cd8e674d7331f111237f/docs/specs/AGENT_HISTORICAL_PREDECESSOR_V1.md)
+defines the check. The accepted [lock](../../.agents/governance.lock.json)
+and [local registration](../../.agents/local/core-predecessor.json) bind
+the same distribution. The local acceptance below covers both files.
+
+| Reviewed distribution | Coordinate |
+|---|---|
+| Source | `mayf3/agent-development-governance` at `c687a0d759e7750d0272d07fd64a0f7a9876086c` |
+| Version | `development-governance-v0` / `2.0.0-rc.13` |
+| Manifest SHA-256 | `65a0e1055846dee3a6f0d28019a4891b1697369a420562b0462e7694d5b83f9c` |
+| Prepared lock SHA-256 | `577fdb21769228ecd86655e18b6eea60f1c4689cdb2f5f9a55a4373c34ea4075` |
+| Prepared registration SHA-256 | `8f27ce694e8dde33326e02a249b248207ff0de4754013d11717693a45aee5ec3` |
+
+The last accepted lock at Core `d2781a843a5511e6839ff89616330a954bfedf6c`
+covered 25 files. At Core `88263858e461a236b278437c9b89fb4b995da296` the
+rc.12 lock is proposed. Both sets match their source manifests. Of 33 files,
+17 are identical, 8 changed and 8 were added. Review includes the changed
+development guidance and templates and the additional repository quality,
+model comparison and evidence checks. The route schema and route validator
+are byte-identical. Earlier acceptance does not carry over to this update.
+The reviewed rc.13 distribution has 34 files. Relative to rc.12 only the
+grammar version and [format guidance](../../.agents/protocol/SPEC_FORMAT_V0.md#28-one-historical-predecessor)
+change, with one additional [checker](../../.agents/tools/check_core_predecessor.py).
+The ordinary transition validator and schema remain unchanged.
+
+The local recognition is limited to the original acceptance of
+`AGENT_CORE_TRUSTED_NATIVE_TOOL_POLICY_V1` in
+[`575782d712df9171a1d3e13398b846204a92b07a`](https://github.com/mayf3/dsh-agent-core/blob/575782d712df9171a1d3e13398b846204a92b07a/docs/specs/AGENT_CORE_TRUSTED_NATIVE_TOOL_POLICY_V1.md).
+Its acceptance record and §1 identify an accepted, contract-bearing Spec.
+Only for its whole replacement by `AGENT_CORE_TRUSTED_NATIVE_TOOL_POLICY_V2`
+does it qualify as a `governing_spec` under CTR-HP-001 and CTR-HP-002.
+Missing historical fields remain unknown. No other edge gains an exception.
+V1 remains active. V2 acceptance and V1 retirement require an independent
+whole-Spec transition. This record grants no implementation, tool access,
+deployment or runtime authority.
+
+Owner-delegated Codex maintainer for mayf3 (PR #780) accepted the independently reviewed preparation
+`ab63078380d9f6606d691f1956802251afb27f3b` at `2026-12-29T13:07:08Z`
+under explicit repository Owner delegation limited to this transition.
+The final acceptance delta requires independent verification before merge.
+
+| Accepted artifact | SHA-256 |
+|---|---|
+| Lock | `88021875a7014cd48975d7ce5dd594161116bba31fc4dfa2a7cf971ea4724d0e` |
+| Registration | `722348243942d3a6d08d47e3f70c995fe02c8c88682465fbae32dbbee6f86a6f` |

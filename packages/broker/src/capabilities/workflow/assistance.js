@@ -309,6 +309,7 @@ export const workflowAssistanceActionManifest = withTransportErrors(withManagedW
     description:
       'Record the latest managed decision routing revision for an open assistance case. '
       + 'PERSONAL_DECISION requires questionDraft; every other classification forbids a non-null questionDraft. '
+      + 'For TECHNICAL self-intake check the original evidence and offer {kind:"REPAIR"}. No offer accepts or resolves the case. '
       + 'The trusted Broker derives the publication Idempotency-Key from the exact case and versions; '
       + 'never supply identity, host, auth headers, or an idempotency key.',
     arguments: decisionRoutingArguments,
@@ -329,6 +330,7 @@ export const workflowAssistanceActionManifest = withTransportErrors(withManagedW
     description:
       'Acknowledge responsibility or waiting custody for a current positive decision routing revision. '
       + 'The caller must be the eligible actor matching the latest offer; supply only custodyState and optional receiptRef. '
+      + 'Confirm the original case, request command, named recipient and pending revision. Never sign a classification observation. '
       + 'The exact requestId path value is the original custody request key.',
     arguments: custodyArguments,
     result: { type: 'json' },

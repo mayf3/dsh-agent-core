@@ -39,6 +39,7 @@ import { sanitizeDispatchStatusError } from './agent-session-status-result.js'
 import { loadCredentialFor } from './credential-store.js'
 import { validateSchedulerTrustedContext } from './scheduler-validation.js'
 import { prepareWorkflowDraft } from './capabilities/workflow/linear-authoring.js'
+import { prepareTechnicalOffer } from './capabilities/workflow/technical-offer.js'
 import { routeOwnerObligation } from './capabilities/workflow/owner-obligation-guard.js'
 import { workflowExecuteManifest } from './capabilities/workflow/execute.js'
 import { workflowOwnerObligationManifest } from './capabilities/workflow/owner-obligation.js'
@@ -470,6 +471,15 @@ function assembleGateway({
       context: trustedContext, resolveWorkflowProvenance, transport,
       executeRead: (readCall) => executeCore(readCall, trustedContext) })
     if (managed !== undefined) return managed
+    if (manifest.id === 'workflow_assistance_action' && operation === 'decision_routing'
+      && localArgs?.classification === 'TECHNICAL') {
+      const validated = validateInvocation(manifest, { operation, args: localArgs })
+      if (!validated.ok) return validated
+      const prepared = await prepareTechnicalOffer(structuredClone(validated.args),
+        readCall => executeCore(readCall, trustedContext))
+      if (!prepared.ok) return prepared
+      localArgs = prepared.args
+    }
     const handlers = createHttpHandlers(manifest, transport, {
       executeRead: (readCall) => executeCore(readCall, trustedContext),
     })
