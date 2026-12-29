@@ -21,12 +21,14 @@
  */
 
 #include <unistd.h>
+#include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 #include <errno.h>
 
 #define FROZEN_CHILD_UID 502
 #define FROZEN_CHILD_GID 20
+#define DEFAULT_CHILD_PATH "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
 static int fail(const char *what)
 {
@@ -58,6 +60,12 @@ int main(int argc, char **argv)
         fprintf(stderr, "dsh-agent-spawn-helper: identity verification failed after drop\n");
         return 2;
     }
+
+    /* Only the verified child may search this user-writable directory. */
+    const char *path = getenv("PATH");
+    if (path && strcmp(path, DEFAULT_CHILD_PATH) == 0 &&
+        setenv("PATH", DEFAULT_CHILD_PATH ":/opt/homebrew/bin", 1) != 0)
+        return fail("setenv(PATH)");
 
     execv(argv[3], &argv[3]);
     return fail("execv");
