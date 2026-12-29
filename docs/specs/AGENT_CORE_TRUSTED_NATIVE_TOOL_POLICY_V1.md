@@ -1,6 +1,7 @@
 ---
 spec_id: AGENT_CORE_TRUSTED_NATIVE_TOOL_POLICY_V1
-status: accepted
+status: superseded
+superseded_by: AGENT_CORE_TRUSTED_NATIVE_TOOL_POLICY_V2
 accepted_date: 2026-10-28
 accepted_by: Owner-delegated Codex (/root)
 accepted_reviewed_head: 3bf9e9d4f58bd198161cf3046c54645ef25f5002
