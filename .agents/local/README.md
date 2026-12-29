@@ -121,6 +121,10 @@ The explicit rc.3 distribution update is accepted under adoption V3's unchanged
 Contracts; see its §14 and `RECEIPT-642-PHASE2.md` for exact lock/source/Owner
 coordinates. Accepted update status on this branch is not main activation.
 
+The accepted rc.13 [update](../../docs/specs/AGENT_DEVELOPMENT_GOVERNANCE_ADOPTION_V3.md#15-accepted-explicit-update-for-one-historical-predecessor)
+and [registration](core-predecessor.json) take effect together on `main`.
+They identify one predecessor for a separate review and grant no runtime permissions.
+
 Raw logs may remain outside Git, but every load-bearing Observation or Evidence relation must retain enough provenance to retrieve and interpret the source.
 
 ## Legacy transition

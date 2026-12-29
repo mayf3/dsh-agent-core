@@ -433,6 +433,9 @@ Forum deployment, and Grant apply each remain separately authorized actions.
 
 ## Bounded governance adoption
 
+The [§15 distribution update](AGENT_DEVELOPMENT_GOVERNANCE_ADOPTION_V3.md#15-accepted-explicit-update-for-one-historical-predecessor)
+is accepted for activation on main. It concerns the identity of one historical predecessor only.
+
 | Spec | Lifecycle | Scope | Activation |
 |---|---|---|---|
 | [AGENT_DEVELOPMENT_GOVERNANCE_ADOPTION_V3](AGENT_DEVELOPMENT_GOVERNANCE_ADOPTION_V3.md) | accepted by mayf3 2026-10-15; V2 superseded | exact upstream PR #21 fixes plus local bounded-development routing; no product implementation or production effect | docs-only activation separately approved from #497 CI; effective after final-head review and main merge |
