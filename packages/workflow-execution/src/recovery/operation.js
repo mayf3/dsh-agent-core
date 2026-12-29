@@ -1,3 +1,4 @@
+import { instructionCoordinates } from '../instruction.js'
 import { originalDetail } from './original-evidence.js'
 import { attemptIdFor } from '../attempt-identity.js'
 import { isTarget, pinnedPolicy, targetView } from './admission-evidence.js'
@@ -226,12 +227,7 @@ export function createRecoveryOperation({
             return hold('target_dependency_unavailable')
           }
           const requestId = attempt.attemptId
-          const message = buildInstruction({
-            workflowInstanceId: attempt.workflowInstanceId,
-            nodeVisitId: attempt.nodeVisitId,
-            dispatchIntentId: attempt.dispatchIntentId,
-            attemptId: attempt.attemptId,
-          })
+          const message = buildInstruction(instructionCoordinates(attempt))
           await record.deliveryStarted()
           const delivery = await deliverRun({
             requestId,

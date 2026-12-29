@@ -6,7 +6,7 @@
  * I/O wiring: production-runtime/src/workflow-execution-runtime.js.
  */
 
-import { buildExecutionInstruction } from './instruction.js'
+import { buildExecutionInstruction, instructionCoordinates } from './instruction.js'
 import { createRecoveryOperation } from './recovery/operation.js'
 import { quiescent, stableDispatch, mayEscalatePriorStale } from './recovery/continuation.js'
 import { originalDetail, provenanceFor } from './recovery/original-evidence.js'
@@ -151,12 +151,7 @@ export function createWorkflowExecutionEngine({
           return { kind: 'resolution_blocked', code: 'target_dependency_unavailable', blockedAgentId: resolved.agentId }
         }
         const requestId = attempt.attemptId
-        const message = buildInstruction({
-          workflowInstanceId: attempt.workflowInstanceId,
-          nodeVisitId: attempt.nodeVisitId,
-          dispatchIntentId: attempt.dispatchIntentId,
-          attemptId: attempt.attemptId,
-        })
+        const message = buildInstruction(instructionCoordinates(attempt))
         const request = {
           requestId,
           agentId: resolved.agentId,

@@ -1,3 +1,4 @@
+import { instructionCoordinates } from './instruction.js'
 import { captureTarget, isTarget, pinnedPolicy } from './recovery/admission-evidence.js'
 import { attemptIdFor } from './attempt-identity.js'
 import { isInstanceTerminal, normalizeDueIntent } from './judgment.js'
@@ -182,12 +183,13 @@ export function createOwnerAssistanceResumeOperations({
       if (!cycle.ready(attempt, selected)) {
         return { kind: 'resolution_blocked', code: 'target_dependency_unavailable', blockedAgentId: selected }
       }
+      const message = buildInstruction(instructionCoordinates(attempt))
       recordDeliveryStarted()
       deliveryStarted = true
       const delivery = await deliverRun({
         requestId: attempt.attemptId,
         agentId: resolved.agentId,
-        message: buildInstruction({ workflowInstanceId: attempt.workflowInstanceId, nodeVisitId: attempt.nodeVisitId, dispatchIntentId: attempt.dispatchIntentId, attemptId: attempt.attemptId }),
+        message,
         messageOrigin: provenanceFor(attempt),
       })
       if (!delivery?.ok) return { kind: 'delivery_failed', reason: `delivery_rejected:${delivery?.code ?? 'unknown'}` }

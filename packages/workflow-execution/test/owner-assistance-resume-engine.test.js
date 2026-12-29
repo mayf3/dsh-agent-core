@@ -57,7 +57,6 @@ function makeDeps({ turnState = () => 'pending', correlatedState = () => undefin
       }) } : read
     },
     readOwnerAssistanceResumeEvidence: async (req) => { calls.resumeReads.push(req); return resumeEvidence() },
-    buildInstruction: (input) => `instruction:${input.attemptId}`,
   })
   return { engine, ledger, calls, cleanup: () => rmSync(dir, { recursive: true, force: true }) }
 }
@@ -194,6 +193,7 @@ test('execution-policy Assistance proof is bound to the exact persisted opaque p
     const result = await fixture.engine.pollOnce()
     assert.equal(result.admissions[0].action, 'admitted')
     assert.equal(fixture.calls.resumeReads[0].previousAttemptId, predecessor.attemptId)
+    assert.ok(!fixture.calls.delivers[0].message.includes(policyEvidence.assistanceCaseId))
     assert.equal(fixture.ledger.snapshot()[0].assistanceResume.ingress, 'execution_policy')
     assert.equal(fixture.ledger.snapshot()[0].assistanceResume.lastAttemptId, predecessor.attemptId)
   } finally { fixture.cleanup() }
@@ -327,6 +327,7 @@ test('planned Owner-resume crash continues the same attempt only on exact never_
     assert.deepEqual(readers, [AGENT])
     assert.equal(fixture.calls.delivers.length, 1)
     assert.equal(fixture.calls.delivers[0].requestId, planned.attempt.attemptId)
+    assert.ok(fixture.calls.delivers[0].message.includes(ownerEvidence().assistanceCaseId))
     assert.equal(fixture.ledger.snapshot()[0].attemptId, planned.attempt.attemptId)
     assert.equal(fixture.ledger.snapshot()[0].retryReason, 'owner_assistance_resolved')
     assert.equal(fixture.ledger.snapshot()[0].delivered.requestId, planned.attempt.attemptId)
@@ -445,6 +446,12 @@ test('the same visit keeps every consumed case across intervening resumes and re
     await seedRunEndedPredecessor(ledger)
     for (const [id, version] of [[a, 3], [b, 5]]) {
       assert.equal(await poll(id, version), 'admitted')
+      const { message, messageOrigin } = calls.delivers.at(-1)
+      assert.ok(message.includes('assistanceCaseId=' + id))
+      assert.match(message, /workflow_assistance_read.*detail.*RESOLVED/)
+      assert.ok(!message.includes(id === a ? b : a))
+      assert.ok(!message.includes(OWNER))
+      assert.ok(!JSON.stringify(messageOrigin).includes(id))
       await ledger.recordReconciled({
         ...expectedIdentity(ledger.get(VISIT)), nodeVisitId: VISIT, expectedPhase: 'run_delivered',
         verdict: 'NEEDS_REVIEW', judgment: 'run_ended_no_submission', reason: 'no submission',
