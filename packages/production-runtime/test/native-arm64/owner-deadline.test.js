@@ -126,3 +126,33 @@ for (const [name, change] of Object.entries({
   assert.equal(record.failures.at(-1).code, 'owner_followup_handoff_unclosed')
 })
 
+
+test('recovery resumes a pending deadline once and retains its return through log rotation', async t => {
+  const { live, install } = fixture()
+  const { acceptance, store } = await makeAcceptanceStore(t, { register: false })
+  const input = inputFor(packet)
+  // Simulate interruption after durable acceptance and before the first read.
+  assert.equal((await acceptance.accept(input)).accepted, true)
+  async function restart() {
+    const worker = createOwnerFollowupConsumer({ acceptance, consumers: install(), service: { ...service, restrictedOwnerChannel: true } })
+    try {
+      assert.equal((await worker.start()).ok, true)
+      await worker.drain()
+    } finally { await worker.stop() }
+  }
+  await restart()
+  assert.equal(live.calls.filter(x => x === 'owner_inbox').length, 1)
+  const count = live.calls.length
+  await restart()
+  assert.equal(live.calls.length, count)
+  for (let i = 0; i < 33; i++) {
+    const note = await store.recordFailure(input.requestId, { step: 'AUTHORITY_CHECK', code: 'owner_readiness_stopped' })
+    assert.equal(note.ok, true)
+  }
+  await restart()
+  assert.equal(live.calls.length, count)
+  const { record } = await store.readRecord(input.requestId)
+  assert.equal(record.state, 'ACCEPTED')
+  assert.equal(record.writeIntent, null)
+  assert.equal(record.failures.filter(x => x.step === 'OWNER_RETURN').length, 1)
+})

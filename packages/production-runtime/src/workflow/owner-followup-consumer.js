@@ -218,6 +218,10 @@ export function createOwnerFollowupConsumer({
     if (!read.ok) throw new Error('accepted record unavailable')
     const record = read.record
     if (record.state === 'COMPLETED' || record.state === 'FAILED') return
+    // CTR-OF-007. A durable return ends this deadline check. It does
+    // not close the original Case or suppress unresolved write recovery.
+    if (record.packet.reason === 'DEADLINE' && record.state === 'ACCEPTED' && record.writeIntent === null
+      && record.failures.some(f => f.step === 'OWNER_RETURN')) return
     // After restart ACCEPTED alone is not proof that no suggestion ran.
     // Keep the existing recovery protocol, never arm an extra local probe.
     if (resumed && !eligible(record, freshHost)) return note(requestId, 'AUTHORITY_CHECK', 'owner_readiness_stopped')
