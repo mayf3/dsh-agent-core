@@ -1,6 +1,16 @@
 ---
 spec_id: AGENT_CORE_SESSION_HARNESS_BINDING_V1
-status: proposed
+status: accepted
+accepted_by: mayf3 (recorded by the owner-delegated Codex maintainer for PR #786)
+accepted_at: "2026-12-30T00:58:31Z"
+accepted_reviewed_head: 2564f4857a3db1bf300f4266e604b1cfd6490fd1
+accepted_reviewed_sha256: 2c84ccf1c6356a19549276b7c8431376dd7c66fd79c8ac17860fdfa91d0f6170
+acceptance_review_verdict: PASS
+acceptance_authority_basis: >-
+  After independent review the owner explicitly accepted CTR-SHB-01 and
+  CTR-SHB-02 and delegated recording and merge after the final checks.
+  This acceptance covers the source contract only. The installation
+  selection and any deployment still require separate approval.
 spec_kind: implementation
 authority_level: governing_spec
 implementation_authority: contracts
