@@ -1,6 +1,16 @@
 ---
 spec_id: AGENT_CORE_MAIN_SESSION_ROLLOVER_V1
-status: proposed
+status: accepted
+accepted_by: mayf3 (recorded by the owner-delegated Codex maintainer for PR #785)
+accepted_at: "2026-12-30T00:15:10Z"
+accepted_reviewed_head: db5aeb573d367fd2803dd5c917cbc9ced807192f
+accepted_reviewed_sha256: b9811e2be80bbc79af46cc94bfb3c2f6798eec90521a2a5390c8262f85731445
+acceptance_review_verdict: PASS
+acceptance_authority_basis: >-
+  After independent review the owner explicitly accepted CTR-MSR-01 through
+  CTR-MSR-03 and delegated recording and merge after the final checks.
+  This acceptance covers the source contract only. Deployment, changes to
+  external schedules and any operation on existing sessions remain separate.
 spec_kind: implementation
 authority_level: governing_spec
 implementation_authority: contracts
