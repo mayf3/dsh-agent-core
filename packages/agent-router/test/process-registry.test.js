@@ -12,16 +12,20 @@
  */
 
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { Context } from '@deepseek-ai/cordis'
+import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
 
 import { AgentDefinition } from '../../agent-definition/src/definition.js'
 import { writeAgentDefinition } from '../../agent-definition/src/config.js'
 import { AgentProcess } from '../src/process.js'
 import { makeFakeChild } from './helpers/fake-child.js'
 import { apply as applyRouter } from '../src/index.js'
+import { findMainSessionDirs } from '../src/main-session-reset.js'
 
 const AGT_ID = 'agt_registry-fx'
 
@@ -52,21 +56,21 @@ let fakePidSeq = 4100
  * child through the production wiring path instead of a real dsh process.
  */
 class FakeChildAgentProcess extends AgentProcess {
-  spawn() {
+  spawn(autoPrepare = false) {
     this.counters.spawnAttempts += 1
     fakePidSeq += 1
-    this.fakeChild = makeFakeChild({ pid: fakePidSeq })
+    this.fakeChild = makeFakeChild({ pid: fakePidSeq, autoPrepare })
     return this.attachChild(this.fakeChild)
   }
 }
 
-async function freshRig(t, { processFactory, workspaceBootstrap = stubBootstrap() } = {}) {
+async function freshRig(t, { processFactory, workspaceBootstrap = stubBootstrap(), mainSessionReset } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'acr-registry-'))
   t.after(() => rm(dir, { recursive: true, force: true }))
   const configFile = join(dir, 'agents.json')
   await writeAgentDefinition(configFile, {
     defaultAgentId: AGT_ID,
-    agents: [{ id: AGT_ID, name: 'Registry FX Agent' }],
+    agents: [{ id: AGT_ID, name: 'Registry FX Agent', mainSessionReset }],
   })
   const definition = new AgentDefinition({ configFile })
   const spawned = []
@@ -97,12 +101,123 @@ async function freshRig(t, { processFactory, workspaceBootstrap = stubBootstrap(
 
 const tick = () => new Promise((resolve) => setImmediate(resolve))
 
+// Native SessionStore assigns sequence numbers and writes a real JSONL file.
+async function writeMainTurn(home) {
+  const ctx = new Context()
+  await ctx.plugin(SessionStore)
+  const backend = await ctx.plugin(JsonlSessionPersistence, { root: join(home, 'sessions'), compression: 'none' })
+  try {
+    const main = ctx.sessions.create(SessionId('main'), { meta: { cwd: home } })
+    main.append('turn/start', { turn: 1 })
+    main.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+    await ctx.sessions.flush(main)
+  } finally {
+    await backend.dispose()
+  }
+}
+
+async function resetRig(t) {
+  const home = await mkdtemp(join(tmpdir(), 'acr-reset-'))
+  t.after(() => rm(home, { recursive: true, force: true }))
+  await writeMainTurn(home)
+  const [dir] = await findMainSessionDirs(home)
+  const file = join(dir, 'session.jsonl')
+  const maxBytes = (await stat(file)).size
+  const spawned = []
+  const shutdown = Promise.withResolvers()
+  class MainProcess extends FakeChildAgentProcess {
+    spawn() {
+      super.spawn(true)
+      setImmediate(() => answerInitialize(this, { deliveryReadiness: { version: 1 } }))
+    }
+    shutdown() {
+      const result = super.shutdown()
+      shutdown.resolve()
+      return result
+    }
+    async deliver(sessionId, message) {
+      if (this.processGeneration === 2 && message === 'write') await writeMainTurn(home)
+      return { accepted: true, sessionId, messageId: message }
+    }
+  }
+  const { router } = await freshRig(t, {
+    mainSessionReset: { mode: 'daily', at: '04:00', timezone: 'UTC', maxBytes },
+    workspaceBootstrap: { ...stubBootstrap(), resolveDshHome: () => home },
+    processFactory: opts => {
+      const proc = new MainProcess(opts)
+      spawned.push(proc)
+      return proc
+    },
+  })
+  const old = await router.ensureRunning(AGT_ID)
+  const send = message => router.deliver({ agentId: AGT_ID, requestId: message, sessionMode: 'main', message })
+  return { router, home, file, old, send, spawned, stopping: shutdown.promise }
+}
+
+test('main reset at maxBytes waits for exact REAP exit before a new native turn starts at seq 0', async t => {
+  const { router, home, file, old, send, stopping } = await resetRig(t)
+  const original = await readFile(file)
+  const pending = send('write')
+  await stopping
+  const slot = router.lifecycleSlotSnapshot(AGT_ID)
+  assert.equal(slot.state, 'REAP')
+  assert.equal(slot.cause, 'main_session_reset')
+  const request = old.fakeChild.writes.find(w => w.method === 'shutdown')
+  old.fakeChild.stdout.handler(JSON.stringify({ id: request.id, result: {} }) + '\n')
+  await tick()
+  assert.deepEqual(await readFile(file), original, 'shutdown ACK must not release the fence')
+  // An expired wait is not evidence that the old JSONL writer exited.
+  const later = Date.now() + 61_000
+  const clock = t.mock.method(Date, 'now', () => later)
+  try {
+    await assert.rejects(router.ensureRunning(AGT_ID), { code: 'AGENT_PROCESS_REAPING' })
+    assert.equal((await router.ensureRunningForRoute(AGT_ID)).status, 'reaping')
+  } finally {
+    clock.mock.restore()
+  }
+  old.fakeChild.handlers.exit(0, null)
+  assert.equal(router.lifecycleSlotSnapshot(AGT_ID).state, 'EMPTY')
+  assert.equal((await pending).accepted, true)
+  assert.equal(router.lifecycleSlotSnapshot(AGT_ID).generation, 2)
+  const [stamp] = await readdir(join(home, 'sessions-archive'))
+  assert.deepEqual(await readFile(join(home, 'sessions-archive', stamp, 'main', 'session.jsonl')), original)
+  const rows = (await readFile(file, 'utf8')).trim().split('\n').map(line => JSON.parse(line))
+  assert.deepEqual(rows.slice(1).map(row => row.seq), [0, 1])
+})
+
+test('five concurrent main deliveries share a single reap and archive', async t => {
+  const { home, old, send, spawned, stopping } = await resetRig(t)
+  const deliveries = Promise.all(Array.from({ length: 5 }, (_, i) => send('delivery-' + i)))
+  await stopping
+  old.fakeChild.handlers.exit(0, null)
+  assert.equal((await deliveries).filter(result => result.accepted).length, 5)
+  assert.equal(old.counters.shutdownInvocations, 1)
+  assert.equal((await readdir(join(home, 'sessions-archive'))).length, 1)
+  assert.equal(spawned.length, 2)
+})
+
+test('active executions defer main reset until the next idle entry', async t => {
+  const { router, file, old, send, stopping } = await resetRig(t)
+  const original = await readFile(file)
+  old.executions.set('active', {})
+  assert.equal((await send('busy')).accepted, true)
+  assert.equal(router.lifecycleSlotSnapshot(AGT_ID).state, 'READY')
+  assert.deepEqual(await readFile(file), original)
+  assert.equal(old.fakeChild.writes.some(w => w.method === 'shutdown'), false)
+  old.executions.delete('active')
+  const next = send('idle')
+  await stopping
+  old.fakeChild.handlers.exit(0, null)
+  assert.equal((await next).accepted, true)
+  assert.equal(router.lifecycleSlotSnapshot(AGT_ID).generation, 2)
+})
+
 /** Answer the pending initialize of the newest spawned process. */
-async function answerInitialize(proc, { providers } = {}) {
+async function answerInitialize(proc, { providers, deliveryReadiness } = {}) {
   const child = proc.fakeChild
   const write = [...child.writes].reverse().find(candidate => candidate.method === 'initialize')
   assert.ok(write !== undefined, 'initialize request written')
-  child.stdout.handler(`${JSON.stringify({ id: write.id, result: { registeredProviders: providers ?? [proc.provider] } })}\n`)
+  child.stdout.handler(`${JSON.stringify({ id: write.id, result: { registeredProviders: providers ?? [proc.provider], deliveryReadiness } })}\n`)
 }
 
 test('B01: STARTUP CAS precedes async bootstrap and all callers share the exact resultPromise', async (t) => {

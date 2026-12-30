@@ -160,7 +160,7 @@ function isValidIanaTimeZone(tz) {
  * Validate optional AgentDefinition.agents[].mainSessionReset per MAIN_SESSION_RESET_V1:
  *   - absent / undefined => omitted (equivalent to mode: 'never')
  *   - { mode: 'never' } (no at/timezone/unknown keys)
- *   - { mode: 'daily', at: 'HH:MM', timezone: '<IANA>' } (all 3 explicit & required)
+ *   - { mode: 'daily', at: 'HH:MM', timezone: '<IANA>', maxBytes?: positive integer }
  */
 export function normalizeMainSessionReset(raw, context = 'agent') {
   if (raw === undefined) return undefined
@@ -188,7 +188,7 @@ export function normalizeMainSessionReset(raw, context = 'agent') {
     }
     return { mode: 'never' }
   }
-  const allowedDaily = new Set(['mode', 'at', 'timezone'])
+  const allowedDaily = new Set(['mode', 'at', 'timezone', 'maxBytes'])
   for (const key of Object.keys(raw)) {
     if (!allowedDaily.has(key)) {
       throw Object.assign(
@@ -209,7 +209,14 @@ export function normalizeMainSessionReset(raw, context = 'agent') {
       { code: VALIDATION_ERROR },
     )
   }
-  return { mode: 'daily', at: raw.at, timezone: raw.timezone }
+  const { maxBytes } = raw
+  if (maxBytes !== undefined && (!Number.isSafeInteger(maxBytes) || maxBytes < 1)) {
+    throw Object.assign(
+      new TypeError(`agent-definition: ${context}.mainSessionReset.maxBytes must be a positive safe integer`),
+      { code: VALIDATION_ERROR },
+    )
+  }
+  return { mode: 'daily', at: raw.at, timezone: raw.timezone, ...(maxBytes === undefined ? {} : { maxBytes }) }
 }
 
 export function normalizeAgentEntry(entry, context = 'agent') {

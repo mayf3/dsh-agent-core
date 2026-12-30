@@ -205,15 +205,39 @@ test('real turn/end quota error rejects the turn with provider/account attributi
   assert.equal(proc.model, 'gpt-5.6-luna')
 })
 
-test('all frozen runtime classes traverse the real session.event turn/end shape', async () => {
+test('JSON-RPC committed log corruption retains the session classification', async () => {
+  const { proc, writes, readyNow } = fakeProcess()
+  await readyNow()
+  const pending = proc.turn('main', 'read session', {}, 2000)
+  await new Promise(resolve => setImmediate(resolve))
+  const error = { code: -32603, message: 'corrupt session log: seq gap in committed region at line 1 (expected 0, got 4788)' }
+  proc.onStdout(`${JSON.stringify({ jsonrpc: '2.0', id: writes[1].id, error })}\n`)
+  await assert.rejects(pending, {
+    message: `-32603: ${error.message}`,
+    code: 'session_log_corrupt',
+    class: 'session_log_corrupt',
+    layer: 'session',
+    status: 'failed',
+  })
+})
+
+test('provider and session classifications traverse the real session.event turn/end shape', async () => {
   const cases = [
-    [{ code: 'invalid_grant', message: 'oauth token revoked' }, 'oauth_expired_or_revoked'],
-    [{ code: 'UNAVAILABLE', message: 'provider unavailable' }, 'provider_unavailable'],
-    [{ code: 'QUOTA', message: 'insufficient_quota' }, 'account_quota_exhausted'],
-    [{ code: 'MODEL_NOT_FOUND', message: 'unknown model' }, 'model_unavailable'],
-    [{ code: 'AUTH_REJECTED', message: 'credential rejected by provider' }, 'provider_runtime_rejection'],
+    [{ code: 'invalid_grant', message: 'oauth token revoked' }, 'oauth_expired_or_revoked', 'provider/account'],
+    [{ code: 'UNAVAILABLE', message: 'provider unavailable' }, 'provider_unavailable', 'provider'],
+    [{ code: 'QUOTA', message: 'insufficient_quota' }, 'account_quota_exhausted', 'provider/account'],
+    [{ code: 'MODEL_NOT_FOUND', message: 'unknown model' }, 'model_unavailable', 'provider/model'],
+    [{ code: 'credential_missing', message: 'auth file not found' }, 'credential_missing', 'agent/credential'],
+    [{ code: 'AUTH_REJECTED', message: 'credential rejected by provider' }, 'provider_runtime_rejection', 'provider'],
+    [{ code: 'SESSION_WORKSPACE_MISMATCH' }, 'SESSION_WORKSPACE_MISMATCH', 'session'],
+    [{ code: 'NATIVE_GOAL_PROTOCOL_UNAVAILABLE' }, 'NATIVE_GOAL_PROTOCOL_UNAVAILABLE', 'provider'],
+    [{ code: -32603, message: 'corrupt session log' }, 'session_log_corrupt', 'session'],
+    [{ code: -32603, message: 'seq gap in committed region' }, 'session_log_corrupt', 'session'],
+    [{ code: 'SESSION_LOG_FENCED_MISMATCH' }, 'session_log_corrupt', 'session'],
+    [{ code: -32603, message: 'SESSION_LOG_FENCED_MISMATCH: file changed' }, 'session_log_corrupt', 'session'],
   ]
-  for (const [providerError, expected] of cases) {
+  for (const [providerError, expected, layer] of cases) {
+    assert.equal(classifyProviderError(providerError), expected)
     const { proc, writes, answer, readyNow } = fakeProcess()
     await readyNow()
     const pending = proc.turn('main', expected, {}, 2000)
@@ -223,7 +247,7 @@ test('all frozen runtime classes traverse the real session.event turn/end shape'
     // V2 C-015: `failed` requires exact_terminal_then_idle — the idle
     // status completes the termination evidence.
     proc.onStdout(`${JSON.stringify({ jsonrpc: '2.0', method: 'session.status', params: { sessionId: 'main', status: 'idle' } })}\n`)
-    await assert.rejects(pending, (error) => error.class === expected)
+    await assert.rejects(pending, { code: expected, class: expected, layer, status: 'failed' })
   }
 })
 

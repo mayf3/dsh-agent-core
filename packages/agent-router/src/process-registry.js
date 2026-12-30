@@ -1,12 +1,6 @@
 /**
- * @agent-core/agent-router/src/process-registry.js — the per-Agent process
- * registry and its lifecycle slots (AGENT_PROCESS_LIFECYCLE_HARDENING_V2
- * C-006..C-009, extracted from src/index.js in the PR #42 structure
- * refactor — no semantic change; the review F-1 no-child startup wedge
- * discipline and the F-2 apply-boundary cross-check live elsewhere/verbatim).
- *
- * The registry is the read-only READY view of ONE linearizable lifecycle
- * slot per Agent:
+ * AGENT_PROCESS_LIFECYCLE_HARDENING_V2 C-006..C-009.
+ * The registry exposes a read-only READY view of one lifecycle slot per Agent:
  *
  *   EMPTY (absent) | STARTUP { generation, entryId, resultPromise,
  *                             processRef } | READY { ..., ownershipToken }
@@ -21,6 +15,7 @@
  */
 
 import { randomUUID } from 'node:crypto'
+import { createMainResetReaper } from './main-session-reset.js'
 
 import { redactSensitiveText } from './process/index.js'
 import { fencedRejection } from './process/state-machine.js'
@@ -28,7 +23,7 @@ import { createParentRpcHandler } from './parent-rpc-relay.js'
 import { canonicalRouteIdentity } from './route-chain.js'
 import { createNativePolicyRegistryBinding } from './process-registry-native-policy.js'
 import { resolveProductionRoot } from './deadline-config.js'
-import { createRouteGate, installStartupSlot } from './process-registry-route-gate.js'
+import { createRouteGate, installStartupSlot, releaseTimedOutReap } from './process-registry-route-gate.js'
 import { hasExactDeathEvidence } from './process-registry-death-evidence.js'
 import { convergeStartedStartup, disposeProcessSlots, failNoChildStartup, reapExitedSlot,
   settleStartupEntry } from './process-registry-startup.js'
@@ -267,16 +262,7 @@ export function createProcessRegistry({
     } else if (initial?.state === 'STARTUP') {
       return initial.resultPromise
     } else if (initial?.state === 'REAP') {
-      // Bounded REAP Liveness (AGENT_CORE_CHAT_AVAILABILITY_V1): while within
-      // maxReapWaitMs, REAP rejects immediately (preserving V4 C-007). If an
-      // OS exit callback is lost beyond maxReapWaitMs, force-release the wedged
-      // slot and audit it so an agent cannot deadlock permanently in REAP.
-      const reapAgeMs = Date.now() - (initial.reapStartedAt ?? Date.now())
-      if (Number.isFinite(maxReapWaitMs) && maxReapWaitMs >= 0 && reapAgeMs >= maxReapWaitMs) {
-        lifecycleSlots.delete(agentId)
-        initial.resolveReap?.()
-        auditStaleSlot(`reap timeout (${reapAgeMs}ms >= ${maxReapWaitMs}ms) force-released wedged REAP slot for agent ${agentId} generation ${initial.generation}`)
-      } else {
+      if (!releaseTimedOutReap(lifecycleSlots, agentId, initial, maxReapWaitMs, auditStaleSlot)) {
         return Promise.reject(Object.assign(new Error(`agent-router: agent ${agentId} generation ${initial.generation} is reaping (${initial.cause ?? 'fatal'}) — new startup forbidden until its real exit`), { code: 'AGENT_PROCESS_REAPING' }))
       }
     }
@@ -500,6 +486,7 @@ export function createProcessRegistry({
 
   return {
     lifecycleSlots,
+    reapForMainReset: createMainResetReaper(lifecycleSlots, casReapSlot, maxReapWaitMs),
     ensureRunning,
     ensureRunningForRoute: routeGate.ensureRunningForRoute,
     findOwningProcess,
