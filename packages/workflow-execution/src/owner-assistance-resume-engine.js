@@ -1,3 +1,4 @@
+import { deliverPlanned } from './assignment-profile.js'
 import { instructionCoordinates } from './instruction.js'
 import { captureTarget, isTarget, pinnedPolicy } from './recovery/admission-evidence.js'
 import { attemptIdFor } from './attempt-identity.js'
@@ -186,12 +187,12 @@ export function createOwnerAssistanceResumeOperations({
       const message = buildInstruction(instructionCoordinates(attempt))
       recordDeliveryStarted()
       deliveryStarted = true
-      const delivery = await deliverRun({
+      const delivery = await deliverPlanned(deliverRun, {
         requestId: attempt.attemptId,
         agentId: resolved.agentId,
         message,
         messageOrigin: provenanceFor(attempt),
-      })
+      }, attempt)
       if (!delivery?.ok) return { kind: 'delivery_failed', reason: `delivery_rejected:${delivery?.code ?? 'unknown'}` }
       return { kind: 'run_delivered', ...await deliveryReceipt(attempt, resolved.agentId, delivery) }
     } catch (error) {

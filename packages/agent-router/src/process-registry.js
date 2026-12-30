@@ -1,3 +1,4 @@
+import { attachAssignment } from './assignment-profile.js'
 /**
  * AGENT_PROCESS_LIFECYCLE_HARDENING_V2 C-006..C-009.
  * The registry exposes a read-only READY view of one lifecycle slot per Agent:
@@ -231,8 +232,7 @@ export function createProcessRegistry({
    */
   function ensureRunning(agentId, opts = undefined) {
     if (disposing) return Promise.reject(Object.assign(new Error('agent-router: process registry is disposing'), { code: 'AGENT_PROCESS_DRAINING' }))
-    const policyStartup = resolveNativeToolPolicy === undefined ? undefined
-      : nativePolicyBinding.ensureIfBound(agentId, lifecycleSlots.get(agentId)?.processRef, routeGate, opts)
+    const policyStartup = nativePolicyBinding.ensureIfBound(agentId, lifecycleSlots.get(agentId)?.processRef, routeGate, opts)
     if (policyStartup !== undefined) return policyStartup
     // B01 / C-007: the EMPTY -> STARTUP linearization point is synchronous
     // and precedes every asynchronous bootstrap step, including workspace
@@ -377,6 +377,7 @@ export function createProcessRegistry({
         reconciliationStore,
         registryIntegration,
       })
+      attachAssignment(proc, processConfig)
     } catch (cause) {
       throw failStartupSlotNoChild(agentId, entry, cause)
     }

@@ -1,3 +1,4 @@
+import { transferAssignment } from './assignment-profile.js'
 /**
  * @agent-core/agent-router/src/ingress-delivery.js — ingress message
  * delivery and the AGENT ROUTER DELIVERY V0 admission seam (extracted from
@@ -408,6 +409,7 @@ export function createIngressDelivery({
       callerCorrelation: { requestId },
       ...(messageOrigin === undefined ? {} : { messageOrigin }),
     }
+    transferAssignment(controlOpts, opts, agent.id)
     bindOptions?.(opts)
     const receipt = await routeChain.admitWithRouteChain(agent.id, { sessionId, message, opts })
     deliveries.push({

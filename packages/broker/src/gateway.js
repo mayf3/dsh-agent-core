@@ -443,11 +443,7 @@ function assembleGateway({
       }
     }
 
-    // ── WPBC-T7: Lean oracle double-enforcement (client-side pre-flight). ─
-    // Blocks escalate_to_human BEFORE any HTTP reaches svc-workflow when the
-    // proven oracle (certified_preflight check-escalate) returns
-    // t3_escalation_locked. Passthrough (unknown node / oracle degraded /
-    // allow) defers to the AUTHORITATIVE server-side guard.
+    // WPBC-T7: deny locked escalations early. The service remains authoritative.
     if (t3Guard && manifest.id === 'workflow_assistance_action' && operation === 'escalate_to_human') {
       try {
         const verdict = await t3Guard.escalateToHuman(localArgs)
@@ -465,7 +461,6 @@ function assembleGateway({
       }
     }
 
-    // ── HTTP-bound capability: the existing generic authorized transport. ─
     const transport = transportFor(agentId)
     const managed = await routeOwnerObligation({ call: { capabilityId: manifest.id, operation, args: localArgs }, manifest,
       context: trustedContext, resolveWorkflowProvenance, transport,
@@ -481,6 +476,7 @@ function assembleGateway({
       localArgs = prepared.args
     }
     const handlers = createHttpHandlers(manifest, transport, {
+      maySend: context?.sourceRpc?.maySend,
       executeRead: (readCall) => executeCore(readCall, trustedContext),
     })
     return invoke(manifest, handlers, { operation, args: localArgs }, {

@@ -1,3 +1,4 @@
+import { assertAssignmentPrompt } from '../assignment-profile.js'
 /** Write one admitted prompt and bind its exact native receipt. */
 import { envelopeCarrier, promptFenceError } from './state-machine.js'
 
@@ -13,6 +14,7 @@ export async function promptWrite(execution, sessionId, text, opts) {
     opts?.admissionDeadlineMono ?? Infinity)
   const requestId = execution.promptRequestId
   execution.phase = 'prompt_sending'
+  assertAssignmentPrompt(this, opts, execution)
   this.store.markPromptWriteAttempted(execution.handle)
   if (this.counters !== undefined) {
     this.counters.explicitNewRequestExecutions ??= 0

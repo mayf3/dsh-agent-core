@@ -1,3 +1,4 @@
+import { hasAssignment, invokeAssignment } from './assignment-profile.js'
 /**
  * @agent-core/agent-router/src/parent-rpc-relay.js — the parent-RPC relay
  * the Router installs on every per-agent process (extracted from the former
@@ -47,10 +48,11 @@ function provenSourceTurnExecutionId(proc, rpcMeta) {
 
 // Keep the live RPC proof private to the immediate gateway. Spreading the
 // trusted context for unrelated LOCAL handlers must not copy this closure.
-function withRpcSource(context, proc, getProc, execution, signal) {
+function withRpcSource(context, proc, getProc, execution, signal, permit) {
   const source = Object.freeze({
     processGeneration: proc.processGeneration,
     sessionId: execution?.sessionId,
+    ...(permit === undefined ? {} : { maySend: () => source.isCurrent() && permit() === true }),
     isCurrent: () => execution !== undefined && getProc() === proc && proc.agentId === context.agentId
       && proc.state === 'READY' && proc.exit === undefined && !signal?.aborted
       && proc.executions?.get(context.sourceTurnExecutionId) === execution
@@ -84,6 +86,9 @@ export function createParentRpcHandler({ agentId, log, getProc, getBrokerGateway
     if (boundProc?.state === 'DRAINING' || boundProc?.state === 'EXITED'
         || boundProc?.exit !== undefined) {
       return { ok: false, error: { code: 'PROCESS_STOP_BARRIER_EFFECT_DENIED' } }
+    }
+    if (hasAssignment(boundProc) && method !== BROKER_RPC_METHOD) {
+      return { ok: false, error: { code: 'ASSIGNMENT_OPERATION_DENIED' } }
     }
     if (method === NATIVE_GOAL_RPC_METHOD) return admitNativeGoalContinuation(boundProc, params, rpcMeta)
     if (method === 'agent-core/websiteInquiryMap') return bindWebsiteNativeMessage(boundProc, params, rpcMeta)
@@ -137,8 +142,9 @@ export function createParentRpcHandler({ agentId, log, getProc, getBrokerGateway
       // break the relay's exact-shape unwrap — the production defect behind
       // every scheduler create returning mutation_outcome_unknown while the
       // store had committed (reads only leaked an extra {ok,result} layer).
-      return gateway.execute(
-        { capabilityId: params?.capabilityId, operation: params?.operation, args: params?.args },
+      const input = { capabilityId: params?.capabilityId, operation: params?.operation, args: params?.args }
+      return invokeAssignment(proc, execution, input, permit => gateway.execute(
+        input,
         withRpcSource({
           agentId, // ACTUAL identity — decided here, never from params
           // Re-verify the Router-owned process/generation/execution binding
@@ -158,8 +164,8 @@ export function createParentRpcHandler({ agentId, log, getProc, getBrokerGateway
             && /^[\x21-\x7e]+$/.test(params.invocationCorrelation)
             ? { invocationCorrelation: params.invocationCorrelation }
             : {}),
-        }, proc, getProc, execution, rpcMeta.signal),
-      )
+        }, proc, getProc, execution, rpcMeta.signal, permit),
+      ))
     }
     if (method !== SWITCH_RPC_METHOD) {
       throw new Error(`agent-router: unknown parent-RPC method ${method}`)

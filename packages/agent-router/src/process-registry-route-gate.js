@@ -1,3 +1,4 @@
+import { hasAssignment } from './assignment-profile.js'
 /**
  * @agent-core/agent-router/src/process-registry-route-gate.js — the
  * route-aware process reuse gate of the ordered route chain
@@ -34,6 +35,7 @@ import { hasExactDeathEvidence } from './process-registry-death-evidence.js'
 // AGENT_CORE_CHAT_AVAILABILITY_V1 permits expiring ordinary wedged slots.
 // Main rollover requires real exit before either startup path admits a writer.
 export function releaseTimedOutReap(slots, agentId, slot, maxReapWaitMs, auditStaleSlot) {
+  if (hasAssignment(slot.processRef)) return false
   if (slot.cause === 'main_session_reset' || !Number.isFinite(maxReapWaitMs) || maxReapWaitMs < 0) return false
   const age = Date.now() - (slot.reapStartedAt ?? Date.now())
   if (!(age >= maxReapWaitMs) || slots.get(agentId) !== slot) return false
@@ -148,7 +150,7 @@ export function createRouteGate({
       } else if (!proc.deliveryTransportFailed && (wanted.routeIdentity === undefined || slot.routeIdentity === wanted.routeIdentity)) {
         return { status: 'ready', proc }
       } else {
-        if (busyProcess(proc)) {
+        if (busyProcess(proc) || (hasAssignment(proc) && proc.executions?.size)) {
           // Busy mismatched process: never killed, never reused (DEC-IMPL-004).
           return { status: 'busy_mismatch', generation: slot.generation }
         }

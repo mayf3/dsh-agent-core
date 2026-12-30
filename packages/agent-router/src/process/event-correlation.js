@@ -1,3 +1,4 @@
+import { retireAssignment } from '../assignment-profile.js'
 /**
  * @agent-core/agent-router/src/process/event-correlation.js — exact event
  * attribution, terminal settlement and the outcome_unknown fence of the
@@ -265,6 +266,7 @@ export const eventCorrelationMethods = {
     }
     execution.releaseQueueOwnership?.()
     this.executions.delete(execution.handle)
+    retireAssignment(this)
   },
 
   markExecutionUnknown(execution, source) {
