@@ -1,0 +1,96 @@
+{
+  "pack_id": "wave1-workflow-scheduled-triggers-v1",
+  "created_at": "2026-12-21",
+  "timezone": "Asia/Shanghai",
+  "lean_proof_ref": "formal/ControlPlaneRecoveryAndOrphanClosure.lean",
+  "registration_policy": {
+    "forbid_manual_edit_of_live_jobs_json": true,
+    "require_drain_before_restart": true,
+    "require_atomic_cli_runtime_parity": true,
+    "note": "严禁在 agent-core 运行期间直接手改 scheduler/jobs.json。请通过正式调度器注册接口或安全维护窗口（重启前先 drain 排空在途回合，且保持 agentcore-cron 与现役运行时同版本）导入以下 6 条定时触发器，所有触发器均带幂等键与探索队列反压上限（<=2）。"
+  },
+  "triggers": [
+    {
+      "trigger_key": "sched_assistance_sla_watchdog_30m",
+      "display_name": "HR 平台级协助单超时巡检（每 30 分钟）",
+      "cron": "*/30 * * * *",
+      "tz": "Asia/Shanghai",
+      "target_workflow": "assistance_sla_escalation_v1",
+      "recommended_domain": "hr-governance",
+      "preferred_agent": "agt_hr-agent",
+      "idempotency_key_pattern": "sla:{assistance_case_id}:{half_hour_bucket}",
+      "lane": "production",
+      "watched_statuses": ["OPEN", "OWNER_PENDING"],
+      "sink_api_port": 18765,
+      "require_sink_auth_preflight": true,
+      "require_post_unfence_orphan_sweep": true,
+      "notes": "补齐当前 L0/L2 巡检空缺，同时监控 OPEN 与 OWNER_PENDING 全部等待态协助单，巡检前预检 18765 /api/human-cockpit/inbox 鉴权与 2xx 状态（严禁 401/500 静默吞单），并检查解围栏后的 delivery_failed 孤儿单，超 4 小时自动升级个人工作台（18765 API / 18768 前端）。"
+    },
+    {
+      "trigger_key": "sched_daily_thought_to_kb_2215",
+      "display_name": "每晚随想沉淀与本机知识自动入库（22:15）",
+      "cron": "15 22 * * *",
+      "tz": "Asia/Shanghai",
+      "target_workflow": "daily_thought_capture_v1",
+      "downstream_workflow": "knowledge_curation_v1",
+      "recommended_domain": "knowledge-os",
+      "preferred_agent": "agt_knowledge-curator-agent",
+      "idempotency_key_pattern": "thought:{yyyy_mm_dd}:{source_sha256_prefix}",
+      "lane": "silent_local",
+      "notes": "紧跟 22:00 每日摘要检查之后运行；知识类自动走 --access local 独立 QA 互审静默入库（review_tier=agent_qa_verified），全程零打扰。"
+    },
+    {
+      "trigger_key": "sched_weekly_ops_digest_sun_2000",
+      "display_name": "每周全局复盘与知识/流程巡检（周日 20:00）",
+      "cron": "0 20 * * 0",
+      "tz": "Asia/Shanghai",
+      "target_workflow": "weekly_ops_digest_v1",
+      "recommended_domain": "hr-governance",
+      "preferred_agent": "agt_hr-agent",
+      "idempotency_key_pattern": "weekly_digest:{iso_year_week}",
+      "lane": "exploration",
+      "auto_defer_hours": 72,
+      "notes": "拉取 wf-observer（8795）熔断与卡单指标 + knowledgeOS 达标主题，一页纸推到 18768。"
+    },
+    {
+      "trigger_key": "sched_monday_kb_tutorial_and_mvp_1030",
+      "display_name": "周一知识库转教材与商业 MVP 筛查（周一 10:30）",
+      "cron": "30 10 * * 1",
+      "tz": "Asia/Shanghai",
+      "target_workflow": "tutorial_from_kb_v1",
+      "companion_workflow": "biz_mvp_gate_v1",
+      "recommended_domain": "knowledge-os",
+      "preferred_agent": "agt_knowledge-curator-agent",
+      "idempotency_key_pattern": "mon_intake:{iso_year_week}",
+      "lane": "exploration",
+      "exploration_backpressure_cap": 2,
+      "auto_defer_hours": 72,
+      "notes": "承接周一早上需求雷达周报与前沿周报；若探索池待拍板卡片已满 2 张则自动暂停新提案，绝不刷屏。"
+    },
+    {
+      "trigger_key": "sched_baby_edu_3d_print_fri_2000",
+      "display_name": "周末宝宝教育 3D 教具预备（周五 20:00）",
+      "cron": "0 20 * * 5",
+      "tz": "Asia/Shanghai",
+      "target_workflow": "baby_edu_3d_print_v1",
+      "recommended_domain": "family-steward",
+      "preferred_agent": "agt_3d-print-agent",
+      "idempotency_key_pattern": "baby_3d:{iso_year_week}",
+      "lane": "exploration",
+      "auto_defer_hours": 72,
+      "notes": "完成教具设计、切片与安全核验，停在家长人工确认门禁，周末看一眼即可开打。"
+    },
+    {
+      "trigger_key": "sched_game_weekly_regression_sun_1800",
+      "display_name": "游戏周更自动化回归与录屏巡检（周日 18:00）",
+      "cron": "0 18 * * 0",
+      "tz": "Asia/Shanghai",
+      "target_workflow": "game_weekly_regression_v1",
+      "recommended_domain": "game-dev",
+      "preferred_agent": "agt_game-dev-agent",
+      "idempotency_key_pattern": "game_reg:{iso_year_week}",
+      "lane": "silent_local",
+      "notes": "跑 pixel-game-lab 全量 110+ 用例与 ./run.sh record，全绿静默归档，回归则分诊派修。"
+    }
+  ]
+}
