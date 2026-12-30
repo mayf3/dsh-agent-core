@@ -1,6 +1,6 @@
 // Installation choice is fixed before any route or per-agent environment is read.
 const selected = process.env.AGENT_CORE_SESSION_HARNESS_SHA
-const paired = '20906f5fd51aded0226178dc6f1e3089ae78ad87'
+const paired = '69f2b1903418ddd4466b076a28d3f70a1070bd7e'
 const base = '514ab7b0029141b88c807704764d0d3e1eea1da4'
 const version = '0.1.0-rc.8'
 
