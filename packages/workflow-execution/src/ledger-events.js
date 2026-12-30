@@ -1,3 +1,4 @@
+import { recordedProfile } from './assignment-profile.js'
 import { applyRecoveryCheck, validateAutomaticAudit } from './recovery/automatic-ledger.js'
 import { validateOwnerAssistanceResumeEvidence } from './owner-assistance-resume.js'
 import { applyReadbackEvent } from './recovery/readback-ledger.js'
@@ -150,6 +151,7 @@ export function applyLedgerEvent(attempts, event) {
         ownerPrincipalId: event.ownerPrincipalId.toLowerCase(),
         state: 'ACTIVE',
         phase: 'planned',
+        ...recordedProfile(current, event),
         ...(event.deliveryProtocol === undefined ? {} : { deliveryProtocol: event.deliveryProtocol }),
         ...(Number.isInteger(event.preDeliveryWorkflowStateVersion)
           ? { preDeliveryWorkflowStateVersion: event.preDeliveryWorkflowStateVersion }

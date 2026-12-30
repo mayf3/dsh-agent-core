@@ -1,3 +1,4 @@
+import { deliverPlanned } from '../assignment-profile.js'
 import { instructionCoordinates } from '../instruction.js'
 import { originalDetail } from './original-evidence.js'
 import { attemptIdFor } from '../attempt-identity.js'
@@ -229,12 +230,12 @@ export function createRecoveryOperation({
           const requestId = attempt.attemptId
           const message = buildInstruction(instructionCoordinates(attempt))
           await record.deliveryStarted()
-          const delivery = await deliverRun({
+          const delivery = await deliverPlanned(deliverRun, {
             requestId,
             agentId: resolved.agentId,
             message,
             messageOrigin: provenanceFor(attempt),
-          })
+          }, attempt)
           if (!delivery.ok) {
             await record.deliveryFailed(`delivery_rejected:${delivery.code}`)
             return { outcome: `DELIVERY_REJECTED:${delivery.code}`, nodeVisitId, attemptId: attempt.attemptId }

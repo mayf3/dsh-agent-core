@@ -379,3 +379,35 @@ test('D10 disabled enforcement (AGENT_DEFINITION_DISABLED_ENFORCEMENT_FIX): a di
   assert.equal(router2.deliveriesSnapshot().length, 0, 'nothing was delivered')
   assert.deepEqual(router2.freshSessionsSnapshot(), [], 'no fresh mapping is minted for a disabled agent')
 })
+
+test('route-only selection requires the original in-process approval and request id', async t => {
+  const { bindAssignment, hasAssignment } = await import('../src/assignment-profile.js')
+  const { resolveTrustedNativeToolPolicy } = await import('../../agent-provisioning/src/trusted-native-tool-policy.js')
+  const policy = resolveTrustedNativeToolPolicy({ version: 1, mode: 'native-allowlist', agentId: AGT_ID,
+    allowedCalls: [{ toolName: 'workflow_instance_detail', argumentEquals: { operation: 'read' } }] }, AGT_ID)
+  const origin = { kind: 'workflow_execution', attemptId: 'wfeat-' + 'e'.repeat(24),
+    workflowInstanceId: 'fb3ef83e-729c-48df-a9d9-2841dd731345', nodeVisitId: 'e18e09aa-f61b-47d6-8a16-16173804292b' }
+  const request = { requestId: origin.attemptId, agentId: AGT_ID, message: 'node_a', sessionMode: 'main' }
+  const control = { messageOrigin: origin }
+  const processes = [], delivered = []
+  const { router } = await freshRig(t, { config: { processFactory: init => {
+    const proc = new FakeProc(init)
+    proc.nativeToolPolicy = init.nativeToolPolicy
+    proc.deliver = async (_id, _text, opts) => {
+      delivered.push([hasAssignment(proc), hasAssignment(opts)])
+      return { accepted: true, messageId: 'm' }
+    }
+    proc.shutdown = async () => { proc.exit = { code: 0 }; proc.exitResolve(proc.exit) }
+    processes.push(proc)
+    return proc
+  } } })
+  bindAssignment(control, { agentId: AGT_ID, origin, current: () => true, policy, stamp: 'a'.repeat(64) })
+  await assert.rejects(router.deliver({ ...request, requestId: 'other' }, control), { code: 'ASSIGNMENT_BINDING_UNAVAILABLE' })
+  await router.deliver(request, control)
+  await router.deliver({ ...request, requestId: 'another', message: 'node_b' }, { ...control })
+  await router.deliver({ ...request, requestId: 'regular' })
+  assert.deepEqual(delivered, [[true, true], [false, false], [false, false]])
+  assert.equal(processes.length, 2)
+  assert.equal(processes[0].nativeToolPolicy.policyDigest, policy.policyDigest)
+  assert.equal(processes[1].nativeToolPolicy, undefined)
+})

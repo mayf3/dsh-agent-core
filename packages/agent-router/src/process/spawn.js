@@ -1,3 +1,4 @@
+import { assignmentCli } from '../assignment-profile.js'
 /**
  * @agent-core/agent-router/src/process/spawn.js — child spawn, ownership
  * binding and the child exit settlement order of the per-agent DSH process
@@ -23,15 +24,16 @@ export const spawnMethods = {
   /** Spawn the dsh CLI child. Does not wait for readiness. */
   spawn() {
     this.counters.spawnAttempts += 1
-    let spawnConfig
+    let spawnConfig, cli
     try {
       spawnConfig = childSpawnConfig(this.log)
+      cli = assignmentCli(this, cliBin)
     } catch (cause) {
       this.handleSpawnFailureWithoutChild(cause)
       throw cause
     }
     const program = spawnConfig.argv[0]
-    const args = [...spawnConfig.argv.slice(1), cliBin(), '--profile', this.profile]
+    const args = [...spawnConfig.argv.slice(1), cli, '--profile', this.profile]
     // Direct setuid is only legal from root or the same uid; anything else
     // (e.g. a 505 parent without the root-bootstrapped helper) must fail
     // LOUD rather than silently run the child at the parent's identity.

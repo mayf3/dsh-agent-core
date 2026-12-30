@@ -1,3 +1,4 @@
+import { acquireAssignment } from './assignment-profile.js'
 /**
  * @agent-core/agent-router/src/route-chain.js — the ONE ordered route-attempt
  * chain executor (IMPL V2 CTR-I2-005..015; policy Parent V2 POL-V2-004..012
@@ -285,18 +286,18 @@ export function createRouteChainExecutor({
   }
 
   // Wait inside the original deadline. Never kill a busy process.
-  async function acquire(agentId, route, deadlineMono, plane) {
+  async function acquire(agentId, route, deadlineMono, plane, opts) {
     for (;;) {
       const barrier = inquiryWindow?.wait(agentId, deadlineMono - monotonicNowMs())
       if (barrier) {
         await barrier
         if (monotonicNowMs() >= deadlineMono) throw chainDeadlineError(agentId)
       }
-      const outcome = await ensureRunningForRoute(agentId, {
+      const outcome = await ensureRunningForRoute(agentId, acquireAssignment(opts, {
         routeIdentity: route.identity,
         processConfig: route.processConfig,
         ...(plane === undefined ? {} : { plane }),
-      })
+      }))
       if (outcome.status === 'ready') return outcome.proc
       if (monotonicNowMs() >= deadlineMono) throw chainDeadlineError(agentId)
       await sleep(50)
@@ -382,7 +383,7 @@ export function createRouteChainExecutor({
           throw canaryOutcomeUnknownFixtureError(canary)
         }
         const plane = opts?.trafficPlane
-        const acquireForPlane = (a, r, d) => acquire(a, r, d, plane)
+        const acquireForPlane = (a, r, d) => acquire(a, r, d, plane, opts)
         const result = await resilience.run({ agentId, route, sessionId, message, opts, deadlineMono, acquire: acquireForPlane,
           onAcquired: acquired => { proc = acquired },
           invoke: async proc => {

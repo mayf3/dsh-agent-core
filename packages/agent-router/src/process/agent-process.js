@@ -1,3 +1,4 @@
+import { observeAssignment } from '../assignment-profile.js'
 /**
  * @agent-core/agent-router/src/process/agent-process.js — one owned DSH
  * agent process (AGENT_PROCESS_LIFECYCLE_HARDENING_V2 C-001..C-022 core).
@@ -176,6 +177,12 @@ export class AgentProcess {
   /** spawn → initialize (retries bounded by ONE total deadline; C-001). */
   async ready(timeoutMs) {
     if (this.state === 'READY') return this.initializeElapsedMs ?? 0
+    try {
+      observeAssignment(this, this.child)
+    } catch (error) {
+      void this.fatal('initialize_failed')
+      throw error
+    }
     const budgetMs = timeoutMs ?? this.deadlines.initializeTimeoutMs
     if (this.state === 'SPAWNING') this.transition('INITIALIZING')
     // Deadline starts at the INITIALIZING transition, before the first

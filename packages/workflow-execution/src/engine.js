@@ -1,3 +1,4 @@
+import { deliverPlanned, withAssignmentProfile } from './assignment-profile.js'
 /**
  * Workflow execution: reconcile, sweep due intents, resolve, write ahead, deliver.
  * WAE V2 owns admission/recovery; SRE V1 requires read-only quiescence before
@@ -59,7 +60,7 @@ export function createWorkflowExecutionEngine({
   recoverEscalation,
   buildInstruction = buildExecutionInstruction,
   registerResponsibility,
-  executionObserver,
+  executionObserver, assignmentProfile, canStartAssignment,
   checkModel,
   attemptCustody,
   // WPB R2-A port（B3 运行控制）：admission pause / dependency gate / recovery observation。
@@ -106,7 +107,8 @@ export function createWorkflowExecutionEngine({
     clock, readbacks, recover: recoverEscalation, begin: createHandoffFence({ ledger, window, control, resolvePrincipalToAgent, readInstanceDetail,
       mayContinue: attempt => cycle.mayContinue(attempt) }) })
   const cycle = createExecutionCycle({
-    observe: executionObserver, custody: attemptCustody, prepare: ownerResumeOps.prepareAttemptPlan, checkModel,
+    observe: executionObserver, custody: attemptCustody, prepare: withAssignmentProfile(
+      ownerResumeOps.prepareAttemptPlan, assignmentProfile, canStartAssignment), checkModel,
     escalate: issuer.issue,
   })
   const serviceReviews = createReviewConsumer({
@@ -164,7 +166,7 @@ export function createWorkflowExecutionEngine({
         recordDeliveryStarted(prepareRecoveryObservation?.(attempt, request))
         // PPR V2: the first invocation enters the delivery domain for good.
         // Even an explicit pre-execution rejection must terminate this attempt.
-        const delivery = await deliverRun(request)
+        const delivery = await deliverPlanned(deliverRun, request, attempt)
         if (!delivery.ok) return { kind: 'delivery_failed', reason: `delivery_rejected:${delivery.code}` }
         return { kind: 'run_delivered', ...await readbacks.deliveryReceipt(attempt, resolved.agentId, delivery) }
       } catch (error) {

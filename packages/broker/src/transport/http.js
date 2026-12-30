@@ -130,7 +130,7 @@ export function createHttpTransport(opts = {}) {
    * @returns {Promise<unknown>} the parsed business response (JSON or text),
    *   or an error object `{ errorCode, status?, detail? }`.
    */
-  async function executeCore({ manifest, operation, args, control, executeRead }) {
+  async function executeCore({ manifest, operation, args, control, executeRead, maySend }) {
     const prepared = preparedOwnerWrites.get(args)
     if (prepared?.custody) prepared.sent ??= false
     const op = manifest.operations.find((o) => o.name === operation)
@@ -261,6 +261,7 @@ export function createHttpTransport(opts = {}) {
 
     let res
     const send = () => {
+      if (maySend !== undefined && maySend(idempotencyKey) !== true) throw new Error('Assignment dispatch stopped')
       if (prepared && !prepared.maySend()) throw new Error('Owner dispatch stopped')
       if (prepared?.custody) prepared.sent = true
       return fetchImpl(`${target.allowedOrigin}${url}`, buildInit(accessToken))
@@ -344,12 +345,13 @@ export function createHttpTransport(opts = {}) {
  * @param {{ execute: Function }} transport - a transport instance.
  * @returns {Record<string, (operation: string, args: object, principal: unknown) => Promise<unknown>>}
  */
-export function createHttpHandlers(manifest, transport, { executeRead } = {}) {
+export function createHttpHandlers(manifest, transport, { executeRead, maySend } = {}) {
   const handlers = {}
   for (const op of manifest.operations) {
     if (!op.http) continue
     handlers[op.name] = async (_operation, args) => {
-      const res = await transport.execute({ manifest, operation: op.name, args, executeRead })
+      const res = await transport.execute({ manifest, operation: op.name, args, executeRead,
+        ...(maySend === undefined ? {} : { maySend }) })
       return res
     }
   }

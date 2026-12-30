@@ -1,3 +1,4 @@
+import { registeredProfile } from './assignment-profile.js'
 import {
   createExecutionUnrunnableFeedback, isDeterministicUnrunnableError,
 } from '../../../scheduler-router/src/execution-unrunnable.js'
@@ -14,9 +15,17 @@ function deriveDeterministicFreshSessionId(agentId, requestId) {
 /** Deliver each managed attempt on the existing Router seam. */
 export function createWorkflowRunDelivery({ router, workflowExecutionContextAccess, config, log, sessionMode = 'main' }) {
   const feedback = createExecutionUnrunnableFeedback({ ...config, log })
-  return async ({ requestId, agentId, message, messageOrigin }) => {
+  const profile = registeredProfile(config?.assignmentProfile)
+  return async ({ requestId, agentId, message, messageOrigin }, binding) => {
     try {
-      const receipt = await router.deliver({ requestId, agentId, sessionMode, message }, { messageOrigin })
+      const control = { messageOrigin }
+      if (binding !== undefined) {
+        if (!profile) return { ok: false, code: 'ASSIGNMENT_BINDING_UNAVAILABLE' }
+        profile.bind(control, { agentId, requestId }, binding)
+      } else if (profile && !profile.excludes(messageOrigin, agentId)) {
+        return { ok: false, code: 'ASSIGNMENT_BINDING_UNAVAILABLE' }
+      }
+      const receipt = await router.deliver({ requestId, agentId, sessionMode, message }, control)
       if (
         messageOrigin?.kind === 'workflow_execution'
         && typeof receipt?.turnExecutionId === 'string' && receipt.turnExecutionId !== ''

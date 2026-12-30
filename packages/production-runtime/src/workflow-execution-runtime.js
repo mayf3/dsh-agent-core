@@ -1,12 +1,11 @@
+import { registeredProfile } from './workflow/assignment-profile.js'
 /**
  * @agent-core/production-runtime/src/workflow-execution-runtime.js — the
  * production wiring for WORKFLOW_AGENT_EXECUTION_V2 (whole-authority successor of V1; mount + start/stop + the ONE control-plane recovery pass-through).
  *
- * This file owns ONLY the real-I/O seam injection; every semantic lives in
- * packages/workflow-execution (engine/ledger/judgment) and the reused seams:
- *
- * The due feed uses Broker workflow_dispatch_intents.list_ready with the
- * configured poller, exact principal resolution and keyset continuation.
+ * Inject real I/O. The engine, ledger and judgments live in workflow-execution.
+ * Broker workflow_dispatch_intents.list_ready uses the configured poller,
+ * principal resolution and keyset continuation.
  * Run admission uses the sole Router delivery seam with trusted provenance.
  * Reconciliation and stale re-entry rely on exact Router termination and
  * workflow_instance_detail.read under the target Agent, never reply text.
@@ -218,6 +217,7 @@ export function mountWorkflowExecutionRuntime({ bindDeliveryWitness, ctx, layout
     ledger,
     checkModel: resolveRouteChain === undefined ? undefined : createWorkflowModelCheck({ layout, resolveRouteChain, log }),
     executionObserver: bindRecovery(config.createExecutionObserver),
+    assignmentProfile: registeredProfile(config.assignmentProfile), canStartAssignment: router.canStartAssignment,
     attemptCustody: bindRecovery(config.createAttemptCustody),
     // WPB R2-A port：运行控制注入（pause/pollGovern/recovery observation）。
     admissionControl,

@@ -1,3 +1,4 @@
+import { recordedProfile } from './assignment-profile.js'
 import { beyondBothCaps, pinnedPolicy } from './recovery/admission-evidence.js'
 import { assertSameAttemptIdentity, attemptIdFor, validateIntentIds } from './attempt-identity.js'
 import { buildAttemptPlannedEvent, isBoundedCollection, ledgerAttemptPlanContext, prepareLedgerAttemptPlan } from './ledger-plan.js'
@@ -187,6 +188,9 @@ async function beginWithCollection(ledger, io, intent, complete, canReenter, col
     }
     let valid = false
     try { valid = await collection.validate(structuredClone(captured.context), structuredClone(prepared.plan), structuredClone(captured.reads)) === true } catch { /* no external equality, no append */ }
+    if (valid && prepared.plan.assignmentProfile !== undefined) {
+      try { valid = collection.beforeAppend?.(prepared.plan) === true } catch { valid = false }
+    }
     if (!valid) return refuse(existing, 'pre_plan_unavailable')
     return commitPlan(ledger, io, intent, complete, candidate, prepared.plan)
   })
@@ -200,6 +204,7 @@ async function commitPlan(ledger, io, { dispatchIntentId, nodeVisitId, workflowI
   if (ownerResume && !ownerResumePlanIsValid(existing, event, generation, true)) {
     return { created: false, attempt: { ...existing }, cause: 'owner_resume_proof_unavailable' }
   }
+  recordedProfile(existing, event)
   io.appendEvent(event)
   io.applyEvent(event)
   if (complete === undefined) return { created: true, attempt: { ...io.attempt(nodeVisitId) } }

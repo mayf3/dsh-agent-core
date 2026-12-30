@@ -1,3 +1,4 @@
+import { selectAssignment } from './assignment-profile.js'
 /** Binds only the trusted composition resolver's exact-agent policy snapshot. */
 import { resolveTrustedNativeToolPolicy } from '../../agent-provisioning/src/trusted-native-tool-policy.js'
 import { canonicalRouteIdentity } from './route-chain.js'
@@ -19,6 +20,8 @@ export function createNativePolicyRegistryBinding({ resolveNativeToolPolicy, res
   function prepareWanted(agentId, wanted) {
     const sourceConfig = wanted.processConfig ?? resolveProcessConfig(agentId) ?? {}
     const processConfig = resolveProcessConfigForAgent(agentId, sourceConfig, resolveNativeToolPolicy)
+    const bound = selectAssignment(wanted, agentId, processConfig)
+    if (bound) return bound
     const policyWasRemoved = processConfig.nativeToolPolicy === undefined
       && getCurrentPolicy(agentId) !== undefined
     return {

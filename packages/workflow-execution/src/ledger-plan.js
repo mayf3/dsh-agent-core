@@ -38,6 +38,7 @@ export function buildAttemptPlannedEvent({
     ...(generation === 1 ? {} : { generation }),
     ...(existing === undefined ? {} : { retryReason: ownerResume ? 'owner_assistance_resolved' : 'stale_no_progress' }),
     preDeliveryWorkflowStateVersion: plan.preDeliveryWorkflowStateVersion,
+    ...(plan.assignmentProfile === undefined ? {} : { assignmentProfile: plan.assignmentProfile }),
     ...(ownerResume ? {
       retryReason: 'owner_assistance_resolved', previousAttemptId: existing.attemptId,
       assistanceResume: plan.assistanceResume,
