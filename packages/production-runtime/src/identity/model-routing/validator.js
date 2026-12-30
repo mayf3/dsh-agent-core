@@ -32,6 +32,7 @@ import { captureModelOverrideFile } from './inputs.js'
 import { createHash } from 'node:crypto'
 
 import { canonicalRouteIdentity } from '../../../../agent-router/src/route-chain.js'
+import { subscriptionHarnessCommit } from './session-harness.js'
 import {
   CANONICAL_DEFAULT_MODEL_ROUTE,
   CHATGPT_SUBSCRIPTION_V1,
@@ -217,7 +218,7 @@ function subscriptionProcessConfigBlock(plugin, pluginVersion, credentialFile, r
     artifactSha256: binding?.artifactSha256 ?? tupleIdentity.artifactSha256,
     ...(binding === undefined ? {} : { artifactBinding: binding }),
     dshVersion: tupleIdentity.dshVersion,
-    dshCommit: tupleIdentity.dshCommit,
+    dshCommit: subscriptionHarnessCommit(tupleIdentity),
     ...(credentialFile === undefined ? {} : { credentialFile }),
     ...(reasoningEffort === undefined ? {} : { reasoningEffort }),
     ...(paths.packageArtifact === undefined ? {} : { packageArtifact: paths.packageArtifact }),
