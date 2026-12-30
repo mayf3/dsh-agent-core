@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-const paired = '20906f5fd51aded0226178dc6f1e3089ae78ad87'
+const paired = '69f2b1903418ddd4466b076a28d3f70a1070bd7e'
 const base = '514ab7b0029141b88c807704764d0d3e1eea1da4'
 
 // One process per installation. Only the launch coordinate and a temporary
@@ -67,7 +67,7 @@ test('exact pair covers default and both explicit variants while preserving plug
 })
 
 test('unrecognized or empty installation values cannot select a revision', t => {
-  for (const invalid of ['', base, 'a'.repeat(40)]) {
+  for (const invalid of ['', base, '20906f5fd51aded0226178dc6f1e3089ae78ad87', 'a'.repeat(40)]) {
     check(t, invalid, `
       assert.throws(() => canonicalDefaultGlobalRoute(), { code: 'dsh_commit_mismatch' })
       assert.throws(() => verifySessionHarness(identity), { code: 'dsh_commit_mismatch' })
