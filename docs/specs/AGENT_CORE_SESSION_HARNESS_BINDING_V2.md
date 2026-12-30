@@ -1,6 +1,16 @@
 ---
 spec_id: AGENT_CORE_SESSION_HARNESS_BINDING_V2
-status: proposed
+status: accepted
+accepted_by: "Codex Root under owner delegation for the exact rc.8 pair selection"
+accepted_at: "2026-12-30T04:38:45Z"
+accepted_reviewed_head: ad192201f273dd32e5828bd4f2e6fa342cc30ebc
+accepted_reviewed_sha256: 145677b257df179cc6e69ad87a8af0b687772119d57a250c711055237fbeba23
+acceptance_review_verdict: PASS
+acceptance_authority_basis: >-
+  The owner delegated selection between the original and corrected rc.8
+  revisions. The maintainer chose the corrected revision after independent
+  product review. Effective only after final review and merge to main.
+  This record authorizes no live installation.
 spec_kind: implementation
 authority_level: governing_spec
 implementation_authority: contracts

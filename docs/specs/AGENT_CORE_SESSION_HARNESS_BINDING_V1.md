@@ -1,6 +1,6 @@
 ---
 spec_id: AGENT_CORE_SESSION_HARNESS_BINDING_V1
-status: accepted
+status: superseded
 accepted_by: mayf3 (recorded by the owner-delegated Codex maintainer for PR #786)
 accepted_at: "2026-12-30T00:58:31Z"
 accepted_reviewed_head: 2564f4857a3db1bf300f4266e604b1cfd6490fd1
@@ -18,7 +18,7 @@ scope: [production-runtime]
 governed_by: [AGENT_CORE_MAIN_SESSION_ROLLOVER_V1, AGENT_CORE_FLEET_SHARED_CODEX_AUTH_V3, AGENT_CORE_GPT6_LUNA_REASONING_ROUTE_V1]
 external_authorities: []
 supersedes: []
-superseded_by: null
+superseded_by: AGENT_CORE_SESSION_HARNESS_BINDING_V2
 owners: [mayf3]
 ---
 
