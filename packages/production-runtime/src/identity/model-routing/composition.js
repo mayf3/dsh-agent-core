@@ -2,6 +2,7 @@ import { canonicalDefaultGlobalRoute, createModelArtifactContext } from './valid
 import { CANONICAL_DEFAULT_MODEL_ROUTE } from '../../../../agent-provisioning/src/shared-codex.js'
 import { createRoutingConfigRuntime } from './generation.js'
 import { readHarnessIdentity } from '../../../../agent-provisioning/src/index.js'
+import { verifySessionHarness } from './session-harness.js'
 
 /** Thin composition adapter: closed default priority and exact explicit states. */
 export function composeRoutingConfig({ layout, opts, definition, agentProfile, log, file }) {
@@ -20,7 +21,7 @@ export function composeRoutingConfig({ layout, opts, definition, agentProfile, l
       env: { provider: process.env.DSH_AGENT_PROVIDER, model: process.env.DSH_AGENT_MODEL },
       builtin: CANONICAL_DEFAULT_MODEL_ROUTE,
       harnessRoot: process.env.DSH_HARNESS_ROOT,
-      harnessIdentity: readHarnessIdentity(process.env.DSH_HARNESS_ROOT),
+      harnessIdentity: verifySessionHarness(readHarnessIdentity(process.env.DSH_HARNESS_ROOT)),
       artifactPaths: { packageArtifact: process.env.DSH_CODEX_PACKAGE_TARBALL, sourceStamp: process.env.DSH_CODEX_SOURCE_STAMP },
     } }
   }
