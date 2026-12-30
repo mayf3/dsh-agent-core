@@ -10,6 +10,7 @@ import { createBrokerGateway } from '../../src/gateway.js'
 import { workflowAssistanceReadManifest, workflowAssistanceActionManifest } from '../../src/capabilities/workflow/assistance.js'
 import { workflowDomainAdminManifest } from '../../src/capabilities/workflow/domains.js'
 import { prepareTechnicalOffer } from '../../src/capabilities/workflow/technical-offer.js'
+import { buildToolDefinition } from '../../src/registry.js'
 
 function fixture() {
   const assistanceCaseId = randomUUID(), domainId = randomUUID(), nodeVisitId = randomUUID()
@@ -147,6 +148,20 @@ test('native coordinates are never silently repaired or used to impersonate a th
     assert.equal((await prepareTechnicalOffer({ ...args, disposition: { ...offer, ...override } }, read)).ok, false)
   }
   assert.equal((await prepareTechnicalOffer({ ...args, evidenceRefs: [] }, read)).ok, false)
+})
+
+test('a technical self-offer describes the exact evidence fields and rejects misplaced ones', async () => {
+  const { definition } = buildToolDefinition({ manifest: workflowAssistanceActionManifest, handlers: {} })
+  assert.match(definition.parameters.evidenceRefs.description, /sourceType.*\bid\b/)
+  assert.match(definition.parameters.disposition.description, /exactly \{kind:"REPAIR"\}/)
+  const { args, read } = fixture()
+  const ref = { kind: 'case', assistanceCaseId: args.assistanceCaseId }
+  const invalid = await prepareTechnicalOffer({ ...args, evidenceRefs: [ref] }, read)
+  assert.equal(invalid.ok, false)
+  assert.match(invalid.error.detail, /sourceType.*\bid\b/)
+  for (const extra of [{ reason: 'observed' }, { evidenceRefs: args.evidenceRefs }]) {
+    assert.equal((await prepareTechnicalOffer({ ...args, disposition: { kind: 'REPAIR', ...extra } }, read)).ok, false)
+  }
 })
 
 test('the escalation sender has no implied assignment on the original visit', async () => {

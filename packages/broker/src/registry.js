@@ -242,7 +242,21 @@ export function buildToolDefinition({ manifest: rawManifest, handlers, deps = {}
  */
 export function registerCapability(capability, registry, define) {
   const { definition } = buildToolDefinition(capability)
+  const [selector] = definition.nativePolicyDiscriminators
   const tool = define ? define(definition) : definition
+  // The Broker's defineTool and the child's dispatcher may be supplied by
+  // different installations. Older schema builders omit extension fields.
+  // Preserve only the selector consumed by this validated Broker definition.
+  if (tool.name !== definition.name) throw new TypeError('Broker tool identity changed')
+  if (!('nativePolicyDiscriminators' in tool)) {
+    Object.defineProperty(tool, 'nativePolicyDiscriminators', {
+      value: Object.freeze([selector]), enumerable: true,
+    })
+  }
+  const declared = tool.nativePolicyDiscriminators
+  if (!Array.isArray(declared) || declared.length !== 1 || declared[0] !== selector) {
+    throw new TypeError('Broker operation discriminator mismatch')
+  }
   registry.register(tool)
   return tool
 }

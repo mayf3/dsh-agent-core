@@ -1,5 +1,6 @@
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { buildToolDefinition } from '../../../src/registry.js'
+import { buildToolDefinition, registerCapability } from '../../../src/registry.js'
+import { schedulerManifest } from '../../../src/capabilities/scheduler.js'
 // AGENT_CORE_WORKFLOW_EXECUTION_CLASS_BROKER_V1 — implementation closure tests.
 //
 // Physically separate from workflow-execute.test.js (structure gate 500-line
@@ -337,4 +338,23 @@ test('Broker exposes only the validated operation selector as a trusted native d
     execute: async () => 'ok',
   })
   assert.equal(ordinaryTool.nativePolicyDiscriminators, undefined)
+})
+
+test('registration preserves the validated selector through a schema-only defineTool', () => {
+  const read = workflowManifests.find(m => m.id === 'workflow_instance_detail')
+  for (const [manifest, selector] of [[read, 'operation'], [schedulerManifest, 'action']]) {
+    const registered = []
+    const registry = { register(tool) { registered.push(tool) } }
+    const cap = { manifest, handlers: {} }
+    const tool = registerCapability(cap, registry, ({ nativePolicyDiscriminators, ...options }) => {
+      assert.deepEqual(nativePolicyDiscriminators, [selector])
+      return defineTool(options)
+    })
+    assert.equal(registered[0], tool)
+    assert.deepEqual(tool.nativePolicyDiscriminators, [selector])
+    assert.throws(() => registerCapability(cap, registry, def => ({
+      ...defineTool(def), nativePolicyDiscriminators: [selector, 'other'],
+    })), /discriminator/)
+    assert.equal(registered.length, 1)
+  }
 })

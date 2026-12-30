@@ -99,8 +99,8 @@ export const decisionRoutingArguments = {
       enum: ['PERSONAL_DECISION', 'TECHNICAL', 'EFFECT_UNKNOWN', 'THIRD_PARTY_WAIT', 'EXISTING_DECISION', 'UNCLASSIFIED'],
       description: 'Latest decision routing classification.',
     },
-    evidenceRefs: { type: 'array', items: { type: 'json' }, description: 'Evidence references forwarded to the service contract.' },
-    disposition: { type: 'json', description: 'For TECHNICAL self-intake use {kind:"REPAIR"} with original evidence references. The Broker binds the enabled Owner, original case and request command. A status/reason observation is not an offer.' },
+    evidenceRefs: { type: 'array', items: { type: 'json' }, description: 'For TECHNICAL supply a nonempty top-level array. Each verified original reference needs nonblank strings sourceType and id. Never infer references from status or reason.' },
+    disposition: { type: 'json', description: 'For TECHNICAL self-intake use exactly {kind:"REPAIR"} without reason or nested evidenceRefs. The Broker binds the enabled Owner, original case and request command. A status/reason observation is not an offer.' },
     questionDraft: questionDraftSchema,
   },
   required: [

@@ -92,7 +92,7 @@ export async function prepareTechnicalOffer(args, executeRead) {
     || !['TECHNICAL', 'REPAIR'].includes(proposed.kind)
     || !Array.isArray(evidenceRefs) || !evidenceRefs.length
     || !evidenceRefs.every(ref => object(ref) && nonblank(ref.sourceType) && nonblank(ref.id))) {
-    return refusal('invalid_arguments', 'A classification observation cannot be signed. Supply original evidence and {kind:"REPAIR"} only to propose taking responsibility yourself.')
+    return refusal('invalid_arguments', 'Supply verified top-level evidenceRefs, each with nonblank sourceType and id. For self-intake use exactly {kind:"REPAIR"} without other fields. Do not invent evidence.')
   }
   const selfOffer = proposed.kind === 'REPAIR' && Object.keys(proposed).length === 1
   const read = operation => lookup({ capabilityId: 'workflow_assistance_read', operation, args: { assistanceCaseId } })
