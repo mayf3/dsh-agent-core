@@ -22,6 +22,8 @@ export function redactSensitiveText(value) {
 /** Provider/account failures stay truthful and never trigger route fallback. */
 export function classifyProviderError({ code, message } = {}) {
   const text = `${code ?? ''} ${message ?? ''}`.toLowerCase()
+  // DSH may wrap the session log error in a generic JSON-RPC -32603 response.
+  if (/\b(?:corrupt session log|seq gap|session_log_fenced_mismatch)\b/u.test(text)) return 'session_log_corrupt'
   if (/insufficient[_ -]?quota|account[_ -]?quota|quota (?:exhausted|exceeded)|usage limit/u.test(text)) return 'account_quota_exhausted'
   if (/oauth.*(?:expired|revoked)|(?:expired|revoked).*oauth|invalid[_ -]?grant/u.test(text)) return 'oauth_expired_or_revoked'
   if (/credential[_ -]?missing|auth(?:entication)? file.*(?:missing|not found)|provider is not configured/u.test(text)) return 'credential_missing'
@@ -41,7 +43,7 @@ export function sanitizeProviderError(providerError, { agentId, provider, model 
       ? 'provider/model'
       : classification === 'credential_missing'
         ? 'agent/credential'
-        : classification === 'SESSION_WORKSPACE_MISMATCH'
+        : classification === 'SESSION_WORKSPACE_MISMATCH' || classification === 'session_log_corrupt'
           ? 'session'
         : 'provider'
   return Object.assign(new Error(`${safeCode}: ${safeMessage}`), {

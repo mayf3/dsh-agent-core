@@ -2,6 +2,7 @@ import { dirname, join } from 'node:path'
 import { createRouteChainExecutor } from '../route-chain.js'
 import { createProductSurfaceConversation } from './surface.js'
 import { createIngressDelivery } from '../ingress-delivery.js'
+import { maybeRolloverStaleMain } from '../main-session-reset.js'
 import { createWebsiteInquiryAdmission } from '../process/website-inquiry-admission.js'
 
 // Assemble all routes before exposing any callback. The inquiry window
@@ -9,7 +10,7 @@ import { createWebsiteInquiryAdmission } from '../process/website-inquiry-admiss
 export function composeRoutes({
   cfg, log, registry, recoveryFile, storeFile, resolveCallerWaitMs, reconciliationStore,
   feishu, workspaceBootstrap, store, bindingResolution, agentDefinition, authenticatedIngressOpts,
-  maybeRolloverStaleMain, admitDelivery,
+  admitDelivery,
 }) {
   // AGT_CTO_AGENT_ORDERED_ROUTE_CHAIN_IMPL_V2 CTR-I2-005. Ingress, Delivery
   // and scheduler share an immutable chain. Missing overrides preserve the
@@ -44,7 +45,15 @@ export function composeRoutes({
     registerAuthenticatedIngress: (opts, correlation) => authenticatedIngressOpts.set(opts, correlation),
     reportRecoveryIngressFailure: cfg.reportRecoveryIngressFailure,
     resolveCallerWaitMs,
-    maybeRolloverStaleMain,
+    maybeRolloverStaleMain: async agentId => {
+      const agent = agentDefinition.getAgent(agentId)
+      if (agent?.mainSessionReset?.mode !== 'daily') return
+      // An empty slot after restart cannot prove the previous writer exited.
+      if (reconciliationStore.stuckFenceWithoutDurableExitEvidenceForAgent(agentId)) return
+      await maybeRolloverStaleMain({
+        agent, registry, log, agentHomeDir: workspaceBootstrap.resolveDshHome(agentId),
+      })
+    },
     admitDelivery,
   })
 

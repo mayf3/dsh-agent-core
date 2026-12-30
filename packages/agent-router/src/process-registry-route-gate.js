@@ -31,6 +31,18 @@ import { randomUUID } from 'node:crypto'
 
 import { hasExactDeathEvidence } from './process-registry-death-evidence.js'
 
+// AGENT_CORE_CHAT_AVAILABILITY_V1 permits expiring ordinary wedged slots.
+// Main rollover requires real exit before either startup path admits a writer.
+export function releaseTimedOutReap(slots, agentId, slot, maxReapWaitMs, auditStaleSlot) {
+  if (slot.cause === 'main_session_reset' || !Number.isFinite(maxReapWaitMs) || maxReapWaitMs < 0) return false
+  const age = Date.now() - (slot.reapStartedAt ?? Date.now())
+  if (!(age >= maxReapWaitMs) || slots.get(agentId) !== slot) return false
+  slots.delete(agentId)
+  slot.resolveReap?.()
+  auditStaleSlot?.(`reap timeout (${age}ms >= ${maxReapWaitMs}ms) force-released wedged REAP slot for agent ${agentId} generation ${slot.generation}`)
+  return true
+}
+
 /**
  * CAS(EMPTY -> STARTUP) — synchronous, before any further async work.
  *
@@ -157,16 +169,7 @@ export function createRouteGate({
       await slot.resultPromise.catch(() => {})
       return resolveSlot(agentId, wanted, seenStates)
     } else if (slot?.state === 'REAP') {
-      // Bounded REAP Liveness (AGENT_CORE_CHAT_AVAILABILITY_V1): while within
-      // maxReapWaitMs, report 'reaping' so the executor keeps its bounded wait.
-      // Once maxReapWaitMs elapses without an OS exit event, force-release the
-      // wedged REAP slot and audit it so route-chain chat cannot deadlock.
-      const reapAgeMs = Date.now() - (slot.reapStartedAt ?? Date.now())
-      if (Number.isFinite(maxReapWaitMs) && maxReapWaitMs >= 0 && reapAgeMs >= maxReapWaitMs) {
-        lifecycleSlots.delete(agentId)
-        slot.resolveReap?.()
-        auditStaleSlot?.(`reap timeout (${reapAgeMs}ms >= ${maxReapWaitMs}ms) force-released wedged REAP slot for agent ${agentId} generation ${slot.generation}`)
-      } else {
+      if (!releaseTimedOutReap(lifecycleSlots, agentId, slot, maxReapWaitMs, auditStaleSlot)) {
         return { status: 'reaping', generation: slot.generation }
       }
     }

@@ -8,8 +8,12 @@
  *   cancel the next human/main rollover).
  */
 
-import { mkdir, readdir, readFile, rename, stat } from 'node:fs/promises'
+import { renameSync } from 'node:fs'
+import { mkdir, readdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
+
+const DEFAULT_MAX_BYTES = 3 * 1024 * 1024
+const flightsByRegistry = new WeakMap()
 
 function wallClockParts(epochMs, timeZone) {
   const fmt = new Intl.DateTimeFormat('en-US', {
@@ -126,20 +130,61 @@ function formatArchiveStamp(epochMs) {
   return new Date(epochMs).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z')
 }
 
-/**
- * Lazy rollover for canonical `main` trajectory per MAIN_SESSION_RESET_V1 §3.2.
- */
-export async function maybeRolloverStaleMain({
+// Keep the idle check, exact ownership CAS and start of shutdown in one JS turn.
+export function createMainResetReaper(slots, casReapSlot, maxReapWaitMs) {
+  return async function reapForMainReset(agentId) {
+    const slot = slots.get(agentId)
+    if (!slot) return true
+    const proc = slot.processRef
+    if (slot.state !== 'READY' || proc?.executions?.size !== 0
+        || proc.turnInFlight || proc.turnQueueEntries?.length) return false
+    const shutdown = proc.shutdown ?? proc.stop
+    if (typeof shutdown !== 'function') return false
+    const fence = casReapSlot(agentId, proc, 'main_session_reset')
+    if (!fence) return false
+    let timer
+    try {
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Object.assign(
+          new Error(`main-session-reset: timed out waiting for ${agentId} to exit`),
+          { code: 'MAIN_SESSION_RESET_REAP_TIMEOUT' },
+        )), maxReapWaitMs)
+        timer.unref()
+      })
+      await Promise.race([Promise.all([shutdown.call(proc), fence.reapPromise]), timeout])
+      return !slots.has(agentId)
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+}
+
+// A registry owns one namespace of agent IDs. Join before the first disk read.
+export function maybeRolloverStaleMain(options) {
+  const { agent, registry } = options
+  if (agent?.mainSessionReset?.mode !== 'daily') {
+    return Promise.resolve({ rolledOver: false, reason: 'policy_never' })
+  }
+  let flights = flightsByRegistry.get(registry)
+  if (!flights) {
+    flights = new Map()
+    flightsByRegistry.set(registry, flights)
+  }
+  if (!flights.has(agent.id)) {
+    const flight = rollover(options).finally(() => flights.delete(agent.id))
+    flights.set(agent.id, flight)
+  }
+  return flights.get(agent.id)
+}
+
+async function rollover({
   agent,
   agentHomeDir,
-  stopLiveProcess,
+  registry,
   nowMs = Date.now(),
   log,
 }) {
-  const policy = agent?.mainSessionReset
-  if (!policy || policy.mode !== 'daily') {
-    return { rolledOver: false, reason: 'policy_never' }
-  }
+  const policy = agent.mainSessionReset
   if (!agentHomeDir) {
     return { rolledOver: false, reason: 'no_home_dir' }
   }
@@ -155,18 +200,21 @@ export async function maybeRolloverStaleMain({
   }
   const mainDir = mainDirs[0]
   const sessionFile = join(mainDir, 'session.jsonl')
+  const before = await stat(sessionFile, { bigint: true }).catch(error => {
+    if (error.code !== 'ENOENT') throw error
+  })
+  if (!before) return { rolledOver: false, reason: 'no_session_header' }
   const startedAt = await readMainGenerationStartedAt(sessionFile)
   if (startedAt === null) {
     return { rolledOver: false, reason: 'no_session_header' }
   }
   const boundaryMs = mostRecentBoundaryMs(nowMs, policy.at, policy.timezone)
-  if (startedAt >= boundaryMs) {
+  if (startedAt >= boundaryMs && before.size < (policy.maxBytes ?? DEFAULT_MAX_BYTES)) {
     return { rolledOver: false, reason: 'fresh', startedAt, boundaryMs }
   }
 
-  // Step 1: Stop live process before archiving so append fd cannot write old file.
-  if (typeof stopLiveProcess === 'function') {
-    await stopLiveProcess(agent.id)
+  if (!await registry.reapForMainReset(agent.id)) {
+    return { rolledOver: false, reason: 'busy' }
   }
   // Step 2: Atomic archive outside sessions root; refuse overwrite if target exists.
   const stamp = formatArchiveStamp(nowMs)
@@ -182,7 +230,15 @@ export async function maybeRolloverStaleMain({
   } catch (err) {
     if (err?.code !== 'ENOENT') throw err
   }
-  await rename(mainDir, archiveTarget)
-  log?.log?.(`main-session-reset: rolled over stale main for ${agent.id} (startedAt=${new Date(startedAt).toISOString()} < boundary=${new Date(boundaryMs).toISOString()}) -> ${archiveTarget}`)
+  const current = await stat(sessionFile, { bigint: true })
+  if (before.dev !== current.dev || before.ino !== current.ino) {
+    return { rolledOver: false, reason: 'generation_changed' }
+  }
+  // No JS yield between checking EMPTY and the local directory rename.
+  if (registry.lifecycleSlotSnapshot(agent.id).state !== 'EMPTY') {
+    return { rolledOver: false, reason: 'busy' }
+  }
+  renameSync(mainDir, archiveTarget)
+  log?.log?.(`main-session-reset: rolled over main for ${agent.id} (${startedAt < boundaryMs ? 'daily' : 'size'}) -> ${archiveTarget}`)
   return { rolledOver: true, archiveTarget, startedAt, boundaryMs }
 }

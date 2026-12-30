@@ -56,20 +56,14 @@
  * this router's `switchAgent`. It owns none of the policy (persistence,
  * agent lookup, session selection, entry branching, history).
  *
- * Module split (structure refactor, semantics unchanged): this file is the
- * apply/service composition entry. channel-conversation.js owns the pure
- * ChannelConversation identity helpers; binding-resolution.js the Binding
- * resolve/switch operations; process-registry.js the per-Agent lifecycle
- * slots (C-006..C-009 + F-1 discipline) and process factory wiring;
- * ingress-delivery.js the ingress delivery + Delivery V0 admission seam;
- * process/ + reconciliation/ own the AgentProcess client and the
- * reconciliation store.
+ * conversation/routes.js wires main rollover at ingress and delivery.
+ * process-registry.js owns per-Agent lifecycle slots (C-006..C-009).
  */
 
 import z from '@deepseek-ai/schemastery'
 import { homedir, hostname } from 'node:os'
 import { join } from 'node:path'
-import { AgentProcess } from './process/index.js'
+import { AgentProcess, agentEnv, AGENT_CHILD_TMPDIR, RECOGNIZED_PROXY_ENV_KEYS } from './process/index.js'
 import { resolveDeadlineConfig } from './deadline-config.js'
 import { createCallerWaitResolver } from './process/caller-wait-config.js'
 import { TurnReconciliationStore } from './reconciliation/index.js'
@@ -77,7 +71,6 @@ import { BindingStore } from './binding-store.js'
 import { createProcessRegistry } from './process-registry.js'
 import { composeRoutes } from './conversation/routes.js'
 import { createBindingResolution } from './binding-resolution.js'
-import { maybeRolloverStaleMain as runMainSessionReset } from './main-session-reset.js'
 
 import { channelConversationId } from './channel-conversation.js'
 import { SWITCH_RPC_METHOD, BROKER_RPC_METHOD } from './parent-rpc-relay.js'
@@ -333,26 +326,6 @@ export function apply(ctx, config) {
     processHealthWatch.check().catch(error => log.error(`agent process health check failed ${error?.message ?? error}`))
   }, processHealthIntervalMs)
   processHealthTimer.unref?.()
-  // MAIN_SESSION_RESET_V1: lazy daily rollover hook handed to ingress
-  // delivery; invoked before logical-main turns for agents configured with
-  // mainSessionReset.mode === 'daily'.
-  const maybeRolloverStaleMain = async (agentId) => {
-    const agent = agentDefinition.getAgent(agentId)
-    if (!agent?.mainSessionReset || agent.mainSessionReset.mode !== 'daily') return
-    const procCfg = resolveProcessConfig(agentId)
-    const agentHomeDir = procCfg?.dshHome ?? (typeof cfg.productionRoot === 'string' && cfg.productionRoot !== '' ? join(cfg.productionRoot, 'homes', agentId) : undefined)
-    await runMainSessionReset({
-      agent,
-      agentHomeDir,
-      log,
-      stopLiveProcess: async (id) => {
-        const slot = registry.lifecycleSlots.get(id)
-        if (slot?.process && typeof slot.process.stop === 'function') {
-          await slot.process.stop()
-        }
-      },
-    })
-  }
   const tokenBudget = cfg.tokenBudgetGate instanceof TokenBudgetGate
     ? cfg.tokenBudgetGate
     : new TokenBudgetGate({ now: () => Date.now() })
@@ -371,7 +344,7 @@ export function apply(ctx, config) {
   const { routeChain, ingressDelivery, product, admitWebsiteInquiry } = composeRoutes({
     cfg, log, registry, recoveryFile, storeFile, resolveCallerWaitMs, reconciliationStore,
     feishu, workspaceBootstrap, store, bindingResolution, agentDefinition, authenticatedIngressOpts,
-    maybeRolloverStaleMain, admitDelivery,
+    admitDelivery,
   })
   log.log(`binding store loaded: ${store.list().length} binding(s) from ${storeFile}`)
   log.log(`delivery v0 fresh mapping table loaded: ${store.freshSessionsSnapshot().length} mapping(s)`)
@@ -524,4 +497,4 @@ export function apply(ctx, config) {
   return service
 }
 
-export { agentEnv, AGENT_CHILD_TMPDIR, RECOGNIZED_PROXY_ENV_KEYS } from './process/index.js'
+export { agentEnv, AGENT_CHILD_TMPDIR, RECOGNIZED_PROXY_ENV_KEYS }
