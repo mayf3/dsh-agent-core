@@ -11,7 +11,7 @@ import { transferAssignment, acquireAssignment, selectAssignment, attachAssignme
   assignmentCli, observeAssignment, assertAssignmentPrompt } from '../../agent-router/src/assignment-profile.js'
 import { BROKER_RPC_METHOD, SWITCH_RPC_METHOD, createParentRpcHandler } from '../../agent-router/src/parent-rpc-relay.js'
 
-const agentId = 'agt_worker-a'
+const agentId = `agt_${randomUUID()}`
 const selectors = Object.entries({ workflow_instance_detail: 'read', workflow_submission_history: 'list',
   workflow_assistance_read: 'detail', workflow_assistance_request: 'open', workflow_execute: 'transition' })
   .map(([toolName, operation]) => ({ toolName, argumentEquals: { operation } }))
@@ -93,7 +93,7 @@ test('on the original RPC path verify source, exact target and live permit throu
   const send = createWorkflowRunDelivery({ router, config: { assignmentProfile: profile } })
   assert.equal((await send(request, { ...arg, stamp })).ok, true)
   assert.equal(selectAssignment({ ...wanted }, agentId, {}), undefined)
-  assert.throws(() => selectAssignment(wanted, 'agt_worker-b', {}))
+  assert.throws(() => selectAssignment(wanted, 'agt_' + randomUUID(), {}))
   const narrower = resolveTrustedNativeToolPolicy({ ...pin.policy, allowedCalls: selectors.slice(0, 1) }, agentId)
   assert.throws(() => selectAssignment(wanted, agentId, { nativeToolPolicy: narrower }))
   const { processConfig } = selectAssignment(wanted, agentId, {})
@@ -115,7 +115,10 @@ test('on the original RPC path verify source, exact target and live permit throu
   const rpc = createParentRpcHandler({ agentId, log: { log() {} }, getProc: () => proc,
     getBrokerGateway: () => ({ execute(input, context) {
       maySend = context.sourceRpc.maySend
-      assert.equal(maySend(), true)
+      assert.equal(maySend(), false)
+      assert.equal(maySend('ik-test-1'), true)
+      assert.equal(maySend('ik-test-1'), true)
+      assert.equal(maySend('ik-test-2'), false)
       sends++
       return { ok: true, result: { received: true } }
     } }) })
@@ -137,6 +140,61 @@ test('on the original RPC path verify source, exact target and live permit throu
   assert.throws(() => assignmentCli(proc, assert.fail))
   child.emit('close', 0, null)
   assert.deepEqual(observations.filter(e => e.kind !== 'denied').map(e => e.kind),
-    ['spawn', 'begin', 'request', 'reply', 'close'])
+    ['spawn', 'begin', 'request', 'dispatch', 'reply', 'close'])
+  assert.equal(observations.find(r => r.kind === 'dispatch').commandKey, 'ik-test-1')
   assert.equal(JSON.stringify(observations).includes('received'), false)
+})
+
+test('loss after the original write is unknown and retains its exact key', async () => {
+  const { assignmentRelay } = await import('../src/workflow/assignment-relay.js')
+  const { arg, pin, authority } = fixture()
+  const input = { capabilityId: 'workflow_execute', operation: 'transition', args: {
+    workflowInstanceId: arg.intent.workflowInstanceId, transitionDefinitionId: pin.transitions[0], expectedWorkflowStateVersion: 2 } }
+  for (const code of ['transport_failure', 'mutation_outcome_unknown', 'malformed_response']) {
+    const ops = []
+    const send = assignmentRelay(pin, { ...arg.intent, stateVersion: 2 }, authority, () => true, row => {
+      ops.push(row)
+      return true
+    })
+    const reply = await send('h', input, async permit => {
+      assert.equal(permit('ik-call-1'), true)
+      assert.equal(ops.at(-1).commandKey, 'ik-call-1')
+      assert.equal(ops.at(-1).kind, 'dispatch')
+      return { ok: false, error: { code } }
+    })
+    assert.equal(reply.ok, false)
+    assert.equal(ops.at(-1).commandKey, 'ik-call-1')
+    assert.equal(ops.at(-1).result, 'unknown')
+    assert.equal((await send('h', input, assert.fail)).ok, false)
+  }
+})
+
+test('busy work, unconfirmed reap and lost authorization prevent admission and bytes', async () => {
+  const { assignmentSlotIdle } = await import('../../agent-router/src/assignment-profile.js')
+  const { createRouteGate } = await import('../../agent-router/src/process-registry-route-gate.js')
+  const { promptWrite } = await import('../../agent-router/src/process/prompt-write.js')
+  const { arg, pin, profile, request, revoke } = fixture()
+  const control = { messageOrigin: request.messageOrigin }
+  profile.bind(control, request, { ...arg, stamp: await profile.select(arg) })
+  const opts = { messageOrigin: request.messageOrigin, callerCorrelation: { requestId: request.requestId } }
+  transferAssignment(control, opts, agentId)
+  const wanted = selectAssignment(acquireAssignment(opts, {}), agentId, {})
+  const proc = { agentId, processGeneration: 10, state: 'READY', nativeToolPolicy: wanted.processConfig.nativeToolPolicy,
+    turnInFlight: true, turnQueueEntries: [], executions: new Map(), activeUnknownFences: new Map() }
+  assert.equal(assignmentSlotIdle({ state: 'READY', processRef: proc }), false)
+  proc.turnInFlight = false
+  assert.equal(assignmentSlotIdle({ state: 'READY', processRef: proc }), true)
+  const old = { state: 'REAP', generation: 9, reapStartedAt: 1, processRef: {} }
+  const slots = new Map([[agentId, old]])
+  const gate = createRouteGate({ lifecycleSlots: slots, installStartup: assert.fail,
+    assertRunnable() {}, isDisposing: () => false, maxReapWaitMs: 1 })
+  assert.equal((await gate.ensureRunningForRoute(agentId, wanted)).status, 'reaping')
+  assert.equal(slots.get(agentId), old)
+  attachAssignment(proc, wanted.processConfig)
+  observeAssignment(proc, Object.assign(new EventEmitter(), { pid: 1 }))
+  proc.initializeEvidence = { nativeToolPolicy: resolveTrustedNativeToolPolicy(pin.policy, agentId) }
+  proc.store = { markPromptWriteAttempted: assert.fail }
+  revoke()
+  await assert.rejects(promptWrite.call(proc, { handle: 'h', workflowProvenance: request.messageOrigin },
+    'main', 'task', opts), { envelope: 'not_admitted', proven: 'zero_byte', reconciliationHandle: 'h' })
 })

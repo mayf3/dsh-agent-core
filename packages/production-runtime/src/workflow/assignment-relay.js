@@ -49,15 +49,27 @@ export function assignmentRelay(pin, c, authority, current, record) {
       return deny()
     }
     if (write) writePending = true
-    let reply
+    let reply, sentKey
+    const maySend = commandKey => {
+      if (!authorized()) return false
+      if (!write) return commandKey === undefined
+      if (typeof commandKey !== 'string' || !/^[a-zA-Z0-9._:-]{1,128}$/.test(commandKey)) return false
+      if (sentKey !== undefined) return sentKey === commandKey
+      if (!record({ kind: 'dispatch', ...action, commandKey })) return false
+      sentKey = commandKey
+      return authorized()
+    }
     try {
-      reply = await invoke(authorized)
+      reply = await invoke(maySend)
       return reply
     } finally {
       // No output text or tokens are forwarded. A disconnection or a failed
       // publication leaves the original request unresolved, never reissued.
-      const result = reply?.ok === true ? 'accepted' : reply?.ok === false ? 'rejected' : 'unknown'
-      record({ kind: 'reply', ...action, result, outputDigest: reply === undefined ? null : key(reply) })
+      // A negative Broker envelope includes lost and malformed responses.
+      // Even success requires an independent service-side receipt.
+      const result = reply?.ok === true && (!write || sentKey) ? 'observed' : 'unknown'
+      record({ kind: 'reply', ...action, result, ...(sentKey ? { commandKey: sentKey } : {}),
+        outputDigest: reply === undefined ? null : key(reply) })
     }
   }
 }

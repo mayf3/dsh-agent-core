@@ -12,6 +12,7 @@ const registrations = new WeakSet()
 const id = x => typeof x === 'string' && UUID_RE.test(x)
 const digest = x => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x)
 const token = x => typeof x === 'string' && /^[a-z0-9][a-z0-9._-]{0,127}$/i.test(x)
+const actor = x => typeof x === 'string' && AGENT_ID_RE.test(x)
 const positive = n => Number.isSafeInteger(n) && n > 0
 const hash = values => createHash('sha256').update(JSON.stringify(values)).digest('hex')
 const intentFields = ['workflowInstanceId', 'nodeVisitId', 'dispatchIntentId', 'ownerPrincipalId']
@@ -30,7 +31,7 @@ function pinned(input) {
   const p = structuredClone(input)
   requireBound(ids.every(k => id(p[k])) && names.every(k => token(p[k])) && digests.every(k => digest(p[k]))
     && numbers.every(k => positive(p[k])) && p.startsAt < p.expiresAt && p.expiresAt - p.startsAt <= 86_400_000
-    && typeof p.agentId === 'string' && AGENT_ID_RE.test(p.agentId) && typeof p.cli === 'string'
+    && actor(p.agentId) && typeof p.cli === 'string'
     && isAbsolute(p.cli) && Array.isArray(p.transitions) && p.transitions.length > 0
     && p.transitions.every(id) && new Set(p.transitions).size === p.transitions.length)
   p.policy = resolveTrustedNativeToolPolicy(p.policy, p.agentId)

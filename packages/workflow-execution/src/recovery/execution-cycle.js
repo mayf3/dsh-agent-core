@@ -50,6 +50,7 @@ export function createExecutionCycle({ observe, custody, escalate, prepare, chec
   // attempt WAL append. The observer only receives copies of the evidence.
   const collection = observe === undefined && checkModel === undefined ? prepare : {
     capture: prepare.capture,
+    beforeAppend: prepare.beforeAppend,
     collect: prepare.collect,
     async validate(context, plan, reads) {
       if (await prepare.validate(context, plan, reads) !== true) return false

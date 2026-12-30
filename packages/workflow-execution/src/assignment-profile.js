@@ -11,10 +11,14 @@ export function recordedProfile(current, event) {
   return stamp === undefined ? {} : { assignmentProfile: stamp }
 }
 
-export function withAssignmentProfile(prepare, installed) {
+export function withAssignmentProfile(prepare, installed, canStart) {
   // Neither the service's detail nor a task provides an installer.
   return {
     capture: prepare.capture,
+    // Synchronous last check under ledger ownership, with no yield before append.
+    beforeAppend(plan) {
+      return plan.assignmentProfile === undefined || canStart?.(plan.agentId) === true
+    },
     async collect(context, reads) {
       const plan = await prepare.collect(context, reads)
       if (plan === undefined) return

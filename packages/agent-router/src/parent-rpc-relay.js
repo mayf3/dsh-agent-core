@@ -52,7 +52,7 @@ function withRpcSource(context, proc, getProc, execution, signal, permit) {
   const source = Object.freeze({
     processGeneration: proc.processGeneration,
     sessionId: execution?.sessionId,
-    ...(permit === undefined ? {} : { maySend: () => source.isCurrent() && permit() === true }),
+    ...(permit === undefined ? {} : { maySend: key => source.isCurrent() && permit(key) === true }),
     isCurrent: () => execution !== undefined && getProc() === proc && proc.agentId === context.agentId
       && proc.state === 'READY' && proc.exit === undefined && !signal?.aborted
       && proc.executions?.get(context.sourceTurnExecutionId) === execution

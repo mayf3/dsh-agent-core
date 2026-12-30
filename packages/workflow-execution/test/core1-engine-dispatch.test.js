@@ -43,13 +43,13 @@ function ledgerEvents(dir) {
   return readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line))
 }
 
-function engineFor(ledger, deliverRun, assignmentProfile) {
+function engineFor(ledger, deliverRun, assignmentProfile, canStartAssignment) {
   return createWorkflowExecutionEngine({
     ledger,
     clock: () => 1_000,
     fetchDuePage: async () => ({ ok: true, items: [dueIntent()] }),
     resolvePrincipalToAgent: async () => ({ ok: true, agentId: AGENT }),
-    deliverRun, assignmentProfile,
+    deliverRun, assignmentProfile, canStartAssignment,
     getTurnReconciliation: () => ({ state: 'settled' }),
     readInstanceDetail: async () => ({ ok: true, body: { visibility: 'full', detail: {
       instance: { workflow_instance_id: INSTANCE, workflow_state_version: 1, is_terminal: false },
@@ -184,7 +184,7 @@ test('binding is checked under admission and reaches only the matching send, per
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const ledger = new ExecutionLedger({ dir, clock: () => 1000 })
   const stamp = 'b'.repeat(64)
-  let current = false, count = 0, observed
+  let current = false, idle = false, count = 0, observed
   const profile = {
     select: ({ agentId, stateVersion }) => agentId === AGENT && stateVersion === 1 ? stamp : undefined,
     current: a => current && a.stamp === stamp && a.generation === 1,
@@ -193,10 +193,13 @@ test('binding is checked under admission and reaches only the matching send, per
     count++
     observed = { req, binding, plan: ledgerEvents(dir)[0] }
     return { ok: true, sessionId: 'main', reconciliationHandle: 'turn:t', messageId: 'm' }
-  }, profile)
+  }, profile, id => id === AGENT && idle)
   assert.equal((await engine.admitDueIntent(dueIntent())).action, 'pre_plan_unavailable')
   assert.equal(count, 0)
   current = true
+  assert.equal((await engine.admitDueIntent(dueIntent())).action, 'pre_plan_unavailable')
+  assert.equal(ledger.get(VISIT), undefined)
+  idle = true
   assert.equal((await engine.admitDueIntent(dueIntent())).action, 'admitted')
   assert.equal(count, 1)
   assert.equal(observed.req.assignmentProfile, undefined)

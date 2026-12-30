@@ -261,7 +261,7 @@ export function createHttpTransport(opts = {}) {
 
     let res
     const send = () => {
-      if (maySend !== undefined && maySend() !== true) throw new Error('Assignment dispatch stopped')
+      if (maySend !== undefined && maySend(idempotencyKey) !== true) throw new Error('Assignment dispatch stopped')
       if (prepared && !prepared.maySend()) throw new Error('Owner dispatch stopped')
       if (prepared?.custody) prepared.sent = true
       return fetchImpl(`${target.allowedOrigin}${url}`, buildInit(accessToken))

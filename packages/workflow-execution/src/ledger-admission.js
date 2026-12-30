@@ -188,6 +188,9 @@ async function beginWithCollection(ledger, io, intent, complete, canReenter, col
     }
     let valid = false
     try { valid = await collection.validate(structuredClone(captured.context), structuredClone(prepared.plan), structuredClone(captured.reads)) === true } catch { /* no external equality, no append */ }
+    if (valid && prepared.plan.assignmentProfile !== undefined) {
+      try { valid = collection.beforeAppend?.(prepared.plan) === true } catch { valid = false }
+    }
     if (!valid) return refuse(existing, 'pre_plan_unavailable')
     return commitPlan(ledger, io, intent, complete, candidate, prepared.plan)
   })

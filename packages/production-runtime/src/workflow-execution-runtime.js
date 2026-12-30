@@ -217,7 +217,7 @@ export function mountWorkflowExecutionRuntime({ bindDeliveryWitness, ctx, layout
     ledger,
     checkModel: resolveRouteChain === undefined ? undefined : createWorkflowModelCheck({ layout, resolveRouteChain, log }),
     executionObserver: bindRecovery(config.createExecutionObserver),
-    assignmentProfile: registeredProfile(config.assignmentProfile),
+    assignmentProfile: registeredProfile(config.assignmentProfile), canStartAssignment: router.canStartAssignment,
     attemptCustody: bindRecovery(config.createAttemptCustody),
     // WPB R2-A port：运行控制注入（pause/pollGovern/recovery observation）。
     admissionControl,

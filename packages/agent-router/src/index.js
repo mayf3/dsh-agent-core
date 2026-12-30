@@ -1,3 +1,4 @@
+import { assignmentSlotIdle } from './assignment-profile.js'
 /**
  * @agent-core/agent-router — the Agent Core Router / Control Plane.
  *
@@ -403,10 +404,8 @@ export function apply(ctx, config) {
     /** HR_RESET_AND_RESUME_V1 read projection: the Agent's durable
      *  abandonment declarations (non-consuming; authenticated admin entry). */
     abandonmentDeclarationsSnapshot: (agentId) => reconciliationStore.adminAbandonmentsForAgent?.(agentId) ?? [],
-    /** HR_RESET_AND_RESUME_V1 entry-gate projection: the Agent's first stuck
-     *  fence record WITHOUT durable exit/termination evidence (restart-lost
-     *  class) — the authenticated admin entry fails closed on it, because an
-     *  EMPTY lifecycle slot after a restart is not termination evidence. */
+    /** EMPTY alone cannot prove durable exit after restart. */
+    canStartAssignment: agentId => assignmentSlotIdle(registry.lifecycleSlots.get(agentId)),
     stuckFenceWithoutDurableExitEvidenceForAgent: (agentId) => reconciliationStore.stuckFenceWithoutDurableExitEvidenceForAgent?.(agentId) ?? null,
     ensureRunning: registry.ensureRunning,
     /** WPB R2-A port（R22 操作员/管理面）：仅限精确 agentId+generation。 */

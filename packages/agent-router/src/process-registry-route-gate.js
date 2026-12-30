@@ -150,7 +150,8 @@ export function createRouteGate({
       } else if (!proc.deliveryTransportFailed && (wanted.routeIdentity === undefined || slot.routeIdentity === wanted.routeIdentity)) {
         return { status: 'ready', proc }
       } else {
-        if (busyProcess(proc) || (hasAssignment(proc) && proc.executions?.size)) {
+        if (busyProcess(proc) || ((hasAssignment(proc) || hasAssignment(wanted.processConfig)) &&
+            (proc.executions?.size || proc.activeUnknownFences?.size))) {
           // Busy mismatched process: never killed, never reused (DEC-IMPL-004).
           return { status: 'busy_mismatch', generation: slot.generation }
         }
@@ -171,7 +172,8 @@ export function createRouteGate({
       await slot.resultPromise.catch(() => {})
       return resolveSlot(agentId, wanted, seenStates)
     } else if (slot?.state === 'REAP') {
-      if (!releaseTimedOutReap(lifecycleSlots, agentId, slot, maxReapWaitMs, auditStaleSlot)) {
+      if (hasAssignment(wanted.processConfig) ||
+          !releaseTimedOutReap(lifecycleSlots, agentId, slot, maxReapWaitMs, auditStaleSlot)) {
         return { status: 'reaping', generation: slot.generation }
       }
     }

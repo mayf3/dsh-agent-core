@@ -60,7 +60,7 @@ export function createWorkflowExecutionEngine({
   recoverEscalation,
   buildInstruction = buildExecutionInstruction,
   registerResponsibility,
-  executionObserver, assignmentProfile,
+  executionObserver, assignmentProfile, canStartAssignment,
   checkModel,
   attemptCustody,
   // WPB R2-A port（B3 运行控制）：admission pause / dependency gate / recovery observation。
@@ -107,7 +107,8 @@ export function createWorkflowExecutionEngine({
     clock, readbacks, recover: recoverEscalation, begin: createHandoffFence({ ledger, window, control, resolvePrincipalToAgent, readInstanceDetail,
       mayContinue: attempt => cycle.mayContinue(attempt) }) })
   const cycle = createExecutionCycle({
-    observe: executionObserver, custody: attemptCustody, prepare: withAssignmentProfile(ownerResumeOps.prepareAttemptPlan, assignmentProfile), checkModel,
+    observe: executionObserver, custody: attemptCustody, prepare: withAssignmentProfile(
+      ownerResumeOps.prepareAttemptPlan, assignmentProfile, canStartAssignment), checkModel,
     escalate: issuer.issue,
   })
   const serviceReviews = createReviewConsumer({

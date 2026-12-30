@@ -62,6 +62,14 @@ export function assignmentCli(proc, fallback) {
 
 export function hasAssignment(object) { return seals.has(object) }
 
+export function assignmentSlotIdle(slot) {
+  if (slot === undefined) return true
+  const p = slot.processRef
+  return slot.state === 'READY' && p?.state === 'READY' && p.exit === undefined &&
+    p.turnInFlight === false && p.turnQueueEntries?.length === 0 && p.executions?.size === 0 &&
+    p.activeUnknownFences?.size === 0 && !p.deliveryTransportFailed
+}
+
 export function observeAssignment(proc, child) {
   const scope = seals.get(proc)
   if (!scope) return
