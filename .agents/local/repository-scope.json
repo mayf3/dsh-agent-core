@@ -1,0 +1,1046 @@
+{
+  "schema_version": 1,
+  "project": "受信派工、执行隔离与生命周期管理，通用能力调用、回执核对与恢复；不按具体业务节点硬编码执行策略与工具选择，不指定部署端点、实例身份或凭据。",
+  "responsibilities": [
+    {
+      "id": "kernel",
+      "statement": "与业务无关的内核包：调度、路由、执行、凭据、会话与恢复"
+    },
+    {
+      "id": "assemblies",
+      "statement": "演示、集成与生产装配及示例：只做装配，不写业务"
+    },
+    {
+      "id": "operations",
+      "statement": "运维、迁移与验证脚本及部署制品；不写业务状态"
+    },
+    {
+      "id": "verification",
+      "statement": "测试与形式化模型"
+    },
+    {
+      "id": "records",
+      "statement": "本仓的 Spec、决策、变更记录与证据"
+    },
+    {
+      "id": "governance",
+      "statement": "本仓采用的治理分发与本地声明"
+    },
+    {
+      "id": "community",
+      "statement": "社区健康文件与 CI"
+    },
+    {
+      "id": "entrypoints",
+      "statement": "入口、依赖锁与顶层脚本"
+    },
+    {
+      "id": "third_party",
+      "statement": "vendored 第三方代码，只随上游升级"
+    }
+  ],
+  "non_goals": [
+    "按具体业务节点硬编码执行策略与工具选择",
+    "指定部署端点、实例身份或凭据"
+  ],
+  "scope_roots": [
+    {
+      "path": ".",
+      "kind": "units"
+    },
+    {
+      "path": "docs",
+      "kind": "docs"
+    },
+    {
+      "path": "packages",
+      "kind": "units"
+    }
+  ],
+  "entrypoint_owner": "entrypoints",
+  "units": [
+    {
+      "path": ".agents",
+      "owner": "governance"
+    },
+    {
+      "path": ".github",
+      "owner": "community"
+    },
+    {
+      "path": ".gitignore",
+      "owner": "entrypoints"
+    },
+    {
+      "path": "AGENTS.md",
+      "owner": "entrypoints"
+    },
+    {
+      "path": "README.md",
+      "owner": "entrypoints"
+    },
+    {
+      "path": "bundle-agent-switch",
+      "owner": "assemblies"
+    },
+    {
+      "path": "bundle-broker",
+      "owner": "assemblies"
+    },
+    {
+      "path": "bundle-demo",
+      "owner": "assemblies"
+    },
+    {
+      "path": "bundle-integration",
+      "owner": "assemblies"
+    },
+    {
+      "path": "bundle-memory",
+      "owner": "assemblies"
+    },
+    {
+      "path": "deployment-artifacts",
+      "owner": "operations"
+    },
+    {
+      "path": "docs",
+      "owner": "records"
+    },
+    {
+      "path": "evidence",
+      "owner": "records"
+    },
+    {
+      "path": "examples",
+      "owner": "assemblies"
+    },
+    {
+      "path": "formal",
+      "owner": "verification"
+    },
+    {
+      "path": "package.json",
+      "owner": "entrypoints"
+    },
+    {
+      "path": "packages",
+      "owner": "kernel"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "owner": "entrypoints"
+    },
+    {
+      "path": "profile-demo",
+      "owner": "assemblies"
+    },
+    {
+      "path": "profile-integration-agent",
+      "owner": "assemblies"
+    },
+    {
+      "path": "profile-integration",
+      "owner": "assemblies"
+    },
+    {
+      "path": "profile-memory",
+      "owner": "assemblies"
+    },
+    {
+      "path": "profile-production",
+      "owner": "assemblies"
+    },
+    {
+      "path": "scripts",
+      "owner": "operations"
+    },
+    {
+      "path": "tests",
+      "owner": "verification"
+    },
+    {
+      "path": "ts_normalize.py",
+      "owner": "entrypoints"
+    },
+    {
+      "path": "vendor",
+      "owner": "third_party"
+    },
+    {
+      "path": "docs/audits",
+      "owner": "conformance"
+    },
+    {
+      "path": "docs/changes",
+      "owner": "change"
+    },
+    {
+      "path": "docs/contracts",
+      "owner": "contract"
+    },
+    {
+      "path": "docs/decisions",
+      "owner": "decision"
+    },
+    {
+      "path": "docs/designs",
+      "owner": "architecture"
+    },
+    {
+      "path": "docs/evidence",
+      "owner": "evidence"
+    },
+    {
+      "path": "docs/investigations",
+      "owner": "investigation"
+    },
+    {
+      "path": "docs/reviews",
+      "owner": "assurance"
+    },
+    {
+      "path": "docs/runbooks",
+      "owner": "guide"
+    },
+    {
+      "path": "docs/specs",
+      "owner": "authority"
+    },
+    {
+      "path": "docs/superpowers",
+      "owner": "plan"
+    },
+    {
+      "path": "packages/agent-credential-provisioning",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/agent-definition",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/agent-identity-capabilities",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/agent-memory",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/agent-provisioning",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/agent-router",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/agent-switch",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/broker",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/demo-server",
+      "owner": "assemblies"
+    },
+    {
+      "path": "packages/development-execution",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/execution-history",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/feishu-connector",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/fixed-operation",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/notification-ingress",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/owner-guard",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/product-api",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/production-runtime",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/scheduler-router",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/scheduler",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/session-history",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/token-budget",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/transport-morphism",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/workflow-execution",
+      "owner": "kernel"
+    },
+    {
+      "path": "packages/workspace-bootstrap",
+      "owner": "kernel"
+    }
+  ],
+  "legacy": [
+    {
+      "path": "ALIGNMENT-REPORT-20261108.md",
+      "reason": "报告、规范或授权文件散落在仓根；应进 docs/ 对应的家，待迁移后删除本条"
+    },
+    {
+      "path": "ASSESSMENT-603-REVERIFY.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-1257-R1-R4.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-1364-ADMISSION-BUDGET.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-1365-RETIRE.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-1366-LOCKTIMING-IMPL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-1367-READSEP.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-1370-IMPL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-1376-AMEND-AUTHOR.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-1376-WAIT-BUDGET.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-1377-B2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-523-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-523-R3.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-523.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-547-D-RELEASE-PREP.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-547-STORE-DIAG.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-603-REVERIFY.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-605-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-637-DEFECT-A-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-637-DEFECT-A.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-642-PHASE2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-643-ACCEPT.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-ARR002-IMPL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-BUSINESS-RECON-20261108.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-C-GATE-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-C-GATE.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-C7.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-CAPTAIN-AUTH-CREATE.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-D0-ENTRY-PROVENANCE.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-D1D2-IMPL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-DELEGATION-FORMAL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-DISK-STAGE1.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-E1380-CENSUS-RESULT.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-E1380-CENSUS.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-EKR-B1B4.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-EKR-B3-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-EKR-B3.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-EKR-P0A.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-EKR-P1B-ONLY.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-EKR-PRE-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-EKR-PRE-R3.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-EKR-PREFLIGHT.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-ENTRY-BINDING.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-GOV-ALIGN-20261108.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-MERGE-C7.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-MERGE-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-PERTARGET-SUCCESSOR-RECON.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-PLANNED-PROPOSAL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-RC3-READOPT-TEV1-V3.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-REFUSAL-PROPOSAL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-RTH-CORE-SUCCESSOR.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-S05-MANDATE-FINAL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-SETTLE.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-SRA-CONTROL-CENSUS.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-SRA-FORMALIZE.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-SUCCESSION-ORDER.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-SUCCESSION-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-V3-EXCEPTION-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-V3-EXCEPTION.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-W1-IMPL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-W123-CENSUS-RESULT.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-W123-CENSUS.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-W2-IMPL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-W3-IMPL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-W681X-RECON-RESULT.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-W681X-RECON.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-WINDOW-ANARROWED-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-WINDOW-ANARROWED.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-XATTRFIX-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-XATTRFIX-R3.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-XATTRFIX-R4.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BRIEF-XATTRFIX.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "BUSINESS-RECON-20261108.md",
+      "reason": "报告、规范或授权文件散落在仓根；应进 docs/ 对应的家，待迁移后删除本条"
+    },
+    {
+      "path": "CAPTAIN-APPOINTMENT-REGISTRATION-20261109.md",
+      "reason": "报告、规范或授权文件散落在仓根；应进 docs/ 对应的家，待迁移后删除本条"
+    },
+    {
+      "path": "CAPTAIN-AUTH-CREATE-RECEIPT.md",
+      "reason": "报告、规范或授权文件散落在仓根；应进 docs/ 对应的家，待迁移后删除本条"
+    },
+    {
+      "path": "CAPTAIN-REMAINING-CONDITIONS-20261109.md",
+      "reason": "报告、规范或授权文件散落在仓根；应进 docs/ 对应的家，待迁移后删除本条"
+    },
+    {
+      "path": "CONTROL-CENSUS-SRA-EFFECTIVENESS.md",
+      "reason": "报告、规范或授权文件散落在仓根；应进 docs/ 对应的家，待迁移后删除本条"
+    },
+    {
+      "path": "D-RELEASE-PACKAGE-547.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "D-STORE-QA-547.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "D0-ENTRY-PROVENANCE-CENSUS.md",
+      "reason": "报告、规范或授权文件散落在仓根；应进 docs/ 对应的家，待迁移后删除本条"
+    },
+    {
+      "path": "DISK-STAGE1-INVENTORY.md",
+      "reason": "报告、规范或授权文件散落在仓根；应进 docs/ 对应的家，待迁移后删除本条"
+    },
+    {
+      "path": "ENTRY-BINDING-CENSUS.md",
+      "reason": "报告、规范或授权文件散落在仓根；应进 docs/ 对应的家，待迁移后删除本条"
+    },
+    {
+      "path": "EXECUTION-MANDATE-W6-V1.md",
+      "reason": "报告、规范或授权文件散落在仓根；应进 docs/ 对应的家，待迁移后删除本条"
+    },
+    {
+      "path": "EXECUTION-MANDATE-W6-V2.md",
+      "reason": "报告、规范或授权文件散落在仓根；应进 docs/ 对应的家，待迁移后删除本条"
+    },
+    {
+      "path": "HR-OBSERVATION-STANDARD-V2.md",
+      "reason": "报告、规范或授权文件散落在仓根；应进 docs/ 对应的家，待迁移后删除本条"
+    },
+    {
+      "path": "IMPL-RECEIPT-1370.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "INVESTIGATION-W6-S05.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "P1P2-BINDING-1351.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "PERTARGET-SUCCESSOR-RECON.md",
+      "reason": "报告、规范或授权文件散落在仓根；应进 docs/ 对应的家，待迁移后删除本条"
+    },
+    {
+      "path": "POLICY-PROPOSAL-1370.md",
+      "reason": "报告、规范或授权文件散落在仓根；应进 docs/ 对应的家，待迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-1364-BUDGET.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-1365-RETIRE.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-1366-IMPL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-1366-SUPERSEDE.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-1367-READSEP.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-1376-AMEND.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-1376-BUDGET.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-1377-B2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-523-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-523-R3.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-523.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-603-REVERIFY.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-605-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-642-PHASE2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-C7.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-D1D2-IMPL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-DELEGATION-FORMAL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-EKR-B1B4.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-EKR-B3-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-EKR-B3.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-EKR-P0A.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-EKR-P1B.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-EXECUTION-MANDATE.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-FIX-629.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-MERGE-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-MERGE.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-PLANNED-PROPOSAL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-REFUSAL-PROPOSAL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-RTH-CORE-SUCCESSOR.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-S05-MANDATE-FINAL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-SEMANTIC-DELTA-CONSOLIDATION.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-SETTLE.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-SRA-V1.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-SUCCESSION-ORDER.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-V3-EXCEPTION-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-VERIFIER-ADAPT.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-W6-S04-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-W6-S04.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-WINDOW-ANARROWED-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-XATTRFIX-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-XATTRFIX-R3.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-XATTRFIX-R4.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "RECEIPT-XATTRFIX.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "SEMANTIC-DELTA-CONSOLIDATION.md",
+      "reason": "报告、规范或授权文件散落在仓根；应进 docs/ 对应的家，待迁移后删除本条"
+    },
+    {
+      "path": "SEMANTIC-VERIFY-1370.md",
+      "reason": "报告、规范或授权文件散落在仓根；应进 docs/ 对应的家，待迁移后删除本条"
+    },
+    {
+      "path": "STANDING-RELEASE-AUTHORIZATION-V1-DRAFT.md",
+      "reason": "报告、规范或授权文件散落在仓根；应进 docs/ 对应的家，待迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-1364-BUDGET.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-1365-RETIRE.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-1366-IMPL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-1366-LOCKSCOPE.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-1367-READSEP.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-1370-IMPL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-1376-BUDGET.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-1377-B2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-523-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-523.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-547-D-RELEASE-PREP.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-547-STORE-DIAG.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-603-REVERIFY.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-605-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-637-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-637.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-CAPTAIN-AUTH-CREATE.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-DELEGATION-FORMAL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-EKR-B1B4.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-EKR-B3.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-EKR-P0A.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-EKR-PRE-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-EKR-PRE.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-EXECUTION-MANDATE.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-GOV-ALIGN.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-MERGE-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-MERGE.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-REFUSAL-PROPOSAL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-S05-MANDATE-FINAL.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-SRA-V1.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-SUCCESSION-ORDER.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-V3-EXCEPTION.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-W6-S04.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-WINDOW-ANARROWED.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-XATTRFIX-R2.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-XATTRFIX-R3.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-XATTRFIX-R4.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "STOPPED-XATTRFIX.md",
+      "reason": "交付记录（BRIEF/RECEIPT/STOPPED/ASSESSMENT 等）散落在仓根；应进 docs/changes 家，待归档或迁移后删除本条"
+    },
+    {
+      "path": "SUCCESSION-ORDER-AND-CONFLICTS.md",
+      "reason": "报告、规范或授权文件散落在仓根；应进 docs/ 对应的家，待迁移后删除本条"
+    },
+    {
+      "path": "docs/AGENT_CORE_COMPONENT_MAP_V1.md",
+      "reason": "文档散落在 docs/ 顶层、不在任何家中；应按种类迁入对应的家后删除本条"
+    },
+    {
+      "path": "docs/AGENT_CORE_PRODUCT_ARCHITECTURE_V1.md",
+      "reason": "文档散落在 docs/ 顶层、不在任何家中；应按种类迁入对应的家后删除本条"
+    },
+    {
+      "path": "docs/AGENT_CORE_ROADMAP_V1.md",
+      "reason": "文档散落在 docs/ 顶层、不在任何家中；应按种类迁入对应的家后删除本条"
+    },
+    {
+      "path": "docs/AGENT_ROUTER_CALLER_WAIT_CONFIG.md",
+      "reason": "文档散落在 docs/ 顶层、不在任何家中；应按种类迁入对应的家后删除本条"
+    },
+    {
+      "path": "docs/CAPABILITY_MATRIX.md",
+      "reason": "文档散落在 docs/ 顶层、不在任何家中；应按种类迁入对应的家后删除本条"
+    },
+    {
+      "path": "docs/TRUST-BOUNDARY-REPORT.md",
+      "reason": "文档散落在 docs/ 顶层、不在任何家中；应按种类迁入对应的家后删除本条"
+    },
+    {
+      "path": "docs/reports",
+      "reason": "报告与记录的第二个家：与 docs/evidence、docs/reviews 同类；按种类拆分归家后删除本条"
+    },
+    {
+      "path": "docs/workflows",
+      "reason": "工作流定义，不是文档；业务流程定义不属内核仓，迁出后删除本条"
+    }
+  ],
+  "ignore": []
+}
