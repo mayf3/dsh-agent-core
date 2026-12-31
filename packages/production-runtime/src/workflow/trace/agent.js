@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { commandPosition } from '../../../../workflow-execution/src/command-positions.js'
+import { commandPosition } from '../../../../workflow-execution/src/ledger-plan.js'
 import { createIsolatedWorkflowGateway } from '../../../../broker/src/gateway.js'
 import { check, fields, hashBytes, encode, same, string } from '../../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 

@@ -44,7 +44,7 @@ import { priorDelivery, validateRunReceipt } from './recovery/original-evidence.
 import { OwnerLock } from '../../scheduler/src/store/lock.js'
 
 import { applyLedgerEvent, buildDeliveryStartedEvent, buildRecoveryAuthorizedEvent, buildRecoveryRefusedEvent, buildResolutionBlockedEvent, terminalRefusal } from './ledger-events.js'
-import { withinLedgerMutation, noteDeliveryStart } from './command-positions.js'
+import { withinLedgerMutation, noteDeliveryStart } from './ledger-plan.js'
 import { attemptPolicyFor } from './recovery/admission-evidence.js'
 import { UUID_RE } from './attempt-identity.js'
 

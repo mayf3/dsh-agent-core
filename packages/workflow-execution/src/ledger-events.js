@@ -1,4 +1,4 @@
-import { replayPlanIdentity } from './command-positions.js'
+import { replayPlanIdentity } from './ledger-plan.js'
 import { recordedProfile } from './assignment-profile.js'
 import { applyRecoveryCheck, validateAutomaticAudit } from './recovery/automatic-ledger.js'
 import { validateOwnerAssistanceResumeEvidence } from './owner-assistance-resume.js'
