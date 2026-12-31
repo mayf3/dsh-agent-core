@@ -166,7 +166,7 @@ test('WAE rejects non-main config and environment without rerouting a Run', asyn
 test('mounted gateway binds both early and admitted RPCs to the same plan and client', { timeout: 10000 }, async t => {
   const dir = await mkdtemp(join(tmpdir(), 'mounted-command-'))
   const ctx = createPluginContext()
-  const agentId = 'agt_' + randomUUID()
+  const agentId = `agt_${randomUUID()}`
   const clientId = 'service-fixture'
   const fx = makeFx({ agentId, deadlines: { promptReceiptTimeoutMs: 5000, turnTimeoutMs: 15000 } })
   const log = { log() {}, warn() {}, error() {} }
