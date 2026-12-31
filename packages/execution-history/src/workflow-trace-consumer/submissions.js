@@ -39,7 +39,8 @@ function planner(attempt, tool) {
   const next = one(calls,m => m.step !== tool.step && m.statusCode === '200')
   const shown = json(tool.presented())
   const [block] = array(shown.content,1)
-  const actual = one(json(next.request()).messages,m => m.role === 'tool')
+  const actual = json(next.request()).messages.at(-1)
+  check(actual.role === 'tool')
   check(shown.source.callId === tool.callId && block.type === 'tool-result' && !block.isError &&
     block.toolCallId === tool.callId && actual.tool_call_id === tool.callId &&
     block.content.map(c => { check(c.type === 'text'); return c.text }).join('') === actual.content)
@@ -128,6 +129,7 @@ function executionIndex(view, select) {
       intent.native.nodeVisitId === nodeVisitId && intent.native.agentId === session.agentId)
     const history = []
     for (const turn of session.attempts()) {
+      if (turn.nodeVisitId !== nodeVisitId) continue
       const plan = plans.get(turn.attemptId)
       check(plan && same(plan.root,view.manifest.root) && plan.native.generation === turn.generation &&
         turn.nodeVisitId === nodeVisitId && turn.dispatchIntentId === dispatchIntentId,'ATTEMPT_MISMATCH')

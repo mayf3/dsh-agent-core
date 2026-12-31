@@ -46,10 +46,13 @@ try {
       const result = recipient.accept(request.envelope,deadline)
       check(Date.now() < deadline,'SNAPSHOT_EXPIRED')
       send(result)
-    } catch {
+    } catch (error) {
+      const where = (error?.stack ?? '').split('\n').slice(1).map(line =>
+        line.match(/\/([\w-]+\.m?js:\d+):\d+\)?$/)?.[1]).filter(Boolean).slice(0,5)
+      if (error?.code === 'INTERRUPTED' && error.stack?.includes('at requireEndOfPartitions (')) where.push('PENDING_PARTITION')
       rejected = true
       recipient.stop()
-      send({rejected:true,where:['RECIPIENT_REFUSED']})
+      send({rejected:true,where:['RECIPIENT_REFUSED',...where]})
     }
   }
 } catch (error) {

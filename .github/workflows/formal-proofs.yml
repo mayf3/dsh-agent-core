@@ -90,6 +90,8 @@ jobs:
         run: python3 formal/chat_availability/verify.py --lean lean --out "$RUNNER_TEMP/formal-proof-evidence/chat_availability"
       - name: Verify Workflow Trace composition and paired conformance
         run: python3 -I -B scripts/governance/workflow-trace/verify.py --lean lean --node node --out "$RUNNER_TEMP/formal-proof-evidence/workflow_trace"
+      - name: Reject WTI source drift and compare ordered partitions to Lean
+        run: python3 -IB scripts/governance/workflow-trace/evolution.py --lean lean --node node
       - name: Preserve verification receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -1,4 +1,4 @@
-/** Only this closed, two-transition installation is admitted. Source proof
+/** Require the pre-admitted transition count at both ends. Source proof
  * is pending delivery until the last authorized, audited receipt check. */
 import { PROFILE, SOURCES, check, array, same, hash, clone, fields, ordinal, digest,
 } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
@@ -13,12 +13,13 @@ const counters = 'edges handoffs members objects bytes modelRequests modelRetrie
 
 // The business result is a fact about this workflow's Svc event sequence.
 // Never manufacture a business acknowledgement from successful delivery.
-function outcome(source) {
+function outcome(source,count = 2) {
+  check([2,5,6].includes(count))
   const rows = [...source.events.values()]
   const events = rows.filter(e=>e.kind === 'SVC_EVENT')
     .sort((a,b)=>Number(a.native.eventSequence)-Number(b.native.eventSequence))
   const [fence] = array(rows.filter(e=>e.kind === 'SVC_CHECKPOINT'),1)
-  for (const [i,row] of array(events,3).entries()) {
+  for (const [i,row] of array(events,count+1).entries()) {
     const n = row.native
     check(row.stage === 'COMMITTED' && n.eventSequence === String(i+1) &&
       n.workflowStateVersion === n.eventSequence &&
@@ -29,8 +30,8 @@ function outcome(source) {
   return {source:'svc',fact:'TRANSITIONS_COMMITTED',workflowStateVersion,eventSequence}
 }
 
-export function pendingCoverage(sources,proof,measured) {
-  const businessOutcome = outcome(sources.svc)
+export function pendingCoverage(sources,proof,measured,count) {
+  const businessOutcome = outcome(sources.svc,count)
   const value = { ...measured, ...axes, businessOutcome,business:businessOutcome.fact,
     gaps:[],accounting:proof.accounting }
   requirePending(value)
@@ -61,10 +62,10 @@ export function requirePending(value) {
   check(String(members) === value.members,'INDEX_LAG')
 }
 
-export function verifyAccounting(manifest,sources,proof) {
+export function verifyAccounting(manifest,sources,proof,count) {
   requirePending(manifest.coverage)
   for (const [k,v] of Object.entries(proof.sizes)) check(manifest.coverage[k] === v,'INDEX_LAG')
-  check(same(manifest.coverage.businessOutcome,outcome(sources.svc)) &&
+  check(same(manifest.coverage.businessOutcome,outcome(sources.svc,count)) &&
     same(manifest.coverage.accounting,proof.accounting) &&
     digest(manifest.evidenceDigest) === proof.digest,'DIGEST_MISMATCH')
 }

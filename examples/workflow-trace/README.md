@@ -1,6 +1,6 @@
 # 通过实例 ID 读取受保护的 Workflow Trace
 
-本目录给出了 WTI/1 首个可运行的隔离配置。它通过已安装的读端取得完整的应用层执行历史。程序只在一个新建域中接受已登记的双任务工作流。每个 TASK 由不同的 MachineClient、Principal 和 Agent 完成。每位 Agent 从空白的 canonical main 开始，执行一次工具并读取其结果。每个模型步骤分别适用原生的单次 SERVER 重试上限。专门的 continuation 配置另验证同一个 Visit 发生真实执行续办时的完整历史。
+本目录验证 WTI/1 的新建隔离域。每个主体有独立的 MachineClient、Principal、Agent 和初始空白 canonical main。同一个主体可多次办理，退回创建新的 Visit，同一 Visit 续办则产生新执行代次。入口仅接受登记的双任务、五人串行及双人多轮配置。模型步骤在本次配置下仅允许一次 SERVER 重试。新增提供方、任意图或新工具不能沿用旧实验的准入。
 
 ## 已经得到执行和读取许可的程序怎样使用
 
@@ -62,7 +62,7 @@ for (const session of view.sessions()) {
 }
 ```
 
-`session.participant` 顶层的尝试字段指向最后一代，`participant.turns` 和 `session.attempts()` 保留全部代次，包括工具数为零的首轮。`session.modelAttempts()` 和 `session.toolCalls()` 分别遍历整场会话中的请求和工具。
+单 Visit 时 `session.participant` 顶层的尝试字段指向最后一代。多 Visit 共享一条流时，按 `session.attempts()` 的 Visit、派发意图和尝试 ID 查找，轮次与代次分别计数，`participant.turns` 和 `session.attempts()` 保留全部代次，包括工具数为零的首轮。`session.modelAttempts()` 和 `session.toolCalls()` 分别遍历整场会话中的请求和工具。
 
 只有预先审定并安装在隔离接收器内的程序能访问这些字节。本例固定消费程序读取全部对象、工具呈现和模型流，重新计算每场会话的原始摘要，向父进程返回计数和签名。普通 Agent、浏览器、模型和命令行不能拿走原文。禁止把消息内容当作命令执行。认证头、密钥、令牌以及模型不可见内部状态在采集域外。
 
@@ -104,14 +104,16 @@ for (const group of view.evidence()) {
 
 ## 在独立的本机环境复现
 
-使用没有业务数据的新检出目录。此运行器需要非 root 的 macOS、sandbox-exec、Node 26.7.0、pnpm 11.7.0、PostgreSQL 16、OpenSSL、Rust 工具链和可离线运行的 llama-server。本次采用 llama.cpp 10210、Qwen2.5 3B Instruct 的本地 GGUF 权重，以及 Harness 的 deepseek-official 兼容适配器。推理在本机 Unix socket 上运行。测试代理按所选场景返回受控 503，正常请求才进入推理。全程使用合成工作流、临时 TLS、真实数据库和临时客户。非 WTI 的 Forum 和执行唤醒使用受管隔离 HTTPS 接收方，不代表外部业务完成。
+使用没有业务数据的新检出目录。此运行器需要非 root 的 macOS、sandbox-exec、Node 26.7.0、pnpm 11.7.0、PostgreSQL 16 客户端、Docker 本地缓存的固定 PostgreSQL 16 镜像、OpenSSL、Rust 工具链和可离线运行的 llama-server。本次采用 llama.cpp 10210、Qwen2.5 3B Instruct 的本地 GGUF 权重，以及 Harness 的 deepseek-official 兼容适配器。推理在本机 Unix socket 上运行。测试代理按所选场景返回受控 503，正常请求才进入推理。全程使用合成工作流、临时 TLS、真实数据库和临时客户。非 WTI 的 Forum 和执行唤醒使用受管隔离 HTTPS 接收方，不代表外部业务完成。
 
 | 输入 | 固定版本 | 构建 |
 |---|---|---|
-| mayf3/auth-service | `dc25846d9093e848b664707a1a21109fa96759f9` | `npm ci --ignore-scripts --no-audit --no-fund && ./node_modules/.bin/prisma generate && npm run contract:v1:prepare` |
-| mayf3/svc-workflow | `70c5afee41e5f4144ebff4def92a4cfd4e1e1542` | 在运行目录内执行 `cargo build --locked --features wti-isolated --bin wti-svc-isolated`。迁移目录随构建固定 |
-| mayf3/deepseek-harness | `29f45b4c8dae976c0b5d18d812724c87eab15643` | `pnpm install --frozen-lockfile --ignore-scripts && pnpm run build:lib:host && node scripts/workflow-trace/build.mjs` |
+| mayf3/auth-service | `dcdf91d99fd0b021a59646e566518486a87f150b` | `npm ci --ignore-scripts --no-audit --no-fund && ./node_modules/.bin/prisma generate && npm run contract:v1:prepare` |
+| mayf3/svc-workflow | `1723ad07e4cd265acfed4478b64860485dd5df36` | 在运行目录内执行 `cargo build --locked --features wti-isolated --bin wti-svc-isolated`。迁移目录随构建固定 |
+| mayf3/deepseek-harness | `b507f3d3ad71075669beba63c96c628fc1cd3b61` | `pnpm install --frozen-lockfile --ignore-scripts && pnpm run build:lib:host && node scripts/workflow-trace/build.mjs` |
 | mayf3/dsh-agent-core | 含本目录的已审源码 | `pnpm install --frozen-lockfile`，在该隔离副本中连到同一 Harness 的 tools 和 llm 模块 |
+
+每个伙伴按上表提交检出。预检按完整 Git 树固定同内容的合并提交。两套临时数据库都只走私有 Unix socket。容器不开放网络、主机目录或主机端口。一次只启动一套联验，出现清理未知须先核查资源归属。连续演进核验与未证范围见[验收 Spec](../../docs/designs/WORKFLOW_TRACE_EVOLUTION_V1.md)。
 
 在 Core 根目录运行。前三个目录为对应仓库的绝对路径。三个 SHA256 值须来自受信构建和模型清册。预检核对伙伴 Git 树、安装路径和制品，启动前及清理前复核四个工作树。没有授权使用的模型或审核过的构建时不要运行。禁止把现有账户、服务地址、工作流或数据目录传入。
 
@@ -132,6 +134,10 @@ env -i PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin LANG=
 
 | --case | 预期 |
 |---|---|
+| author-review | 两个主体在自己的 main 中完成四次撰写和一次核验，按五次办理核对两条原生历史 |
+| author-return | 核验后退回首节点，新 Visit 回到原作者，随后终止。核验六次办理和关联的原始返工原因 |
+| podcast-five | 五个隔离主体走五次办理。使用合成输入，不读取或派发真实播客工单 |
+| author-review-lost / author-return-lost / podcast-five-lost | 上述三条路径下丢最后一页，拒绝完整签收 |
 | joint | 首个物理请求 503，随后成功。签收两轮，撤销后拒绝 |
 | no-retry | 4 次成功，0 次重试 |
 | all-retries | 两个 Agent 各两步，每步首次 503，重试成功，共 8 次请求 |

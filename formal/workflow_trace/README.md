@@ -40,7 +40,7 @@ E = ⋃ Eᵢ
 
 ## 2. 证明如何对接四仓
 
-[版本与逐文件摘要](source-bindings.json)绑定的实测版本如下。文件按仓内相对路径记录，原始 commit 和 tree 以清单为准。
+[绑定清单](source-bindings.json) 的 `provenance.sources` 固定下表历史实测的提交与树。`implementation.core` 逐文件固定本次验证的工作副本。本机隔离候选增加了逐项对账和多 Visit 共用主会话的区分。工作副本中受清单约束的 Core 文件由摘要核验。新增文件、其他仓的实际版本和本轮制品分别以联合运行前后的四棵完整 Git 树及现场摘要为准。此证明检查的伙伴仓仍使用历史提交，不替本轮联验签收。现有受控配置的次数和响应类型限制仍然适用。[新增单测](../../packages/execution-history/test/workflow-trace-reader/conservation.test.js) 检查创建与连续提交、同一轮次内的重试前驱、请求原字节和响应分片。这些必要条件不独立签发完整结论。
 
 | 仓库 | 合并版 | 接口和主要对应关系 |
 |---|---|---|
@@ -75,4 +75,4 @@ python3 -I -B scripts/governance/workflow-trace/verify.py --lean lean --node nod
 
 验证器在干净目录重编全部模型。以 [既有审计器](../owner_followup/verify.py)核对具名定理、编译后声明及传递公理依赖。仅允许 `propext`、`Classical.choice` 和 `Quot.sound`。未纳入安全声明审计的编译器辅助项分开列明，定理不得被排除。产物 `summary.json` 记录实际范围，`named.json` 与 `compiled.json` 可追到每项依赖，`paired.json` 保存逐行判定、决策串摘要与各组读取顺序的摘要。证明与实验均可离线复现。
 
-**未证边界**　没有形式化 Rust、TypeScript、JavaScript、数据库和传输实现对整个模型的精化。没有证明外部服务永不失实、所有实际入口均已保护、历史可补齐、策略永不变化或生产容量足够。实际隔离验收限定在新建双 Agent 场景，其他业务链、线上发放资格与 WTI-016 压测需各自的证据。
+**未证边界**　没有形式化 Rust、TypeScript、JavaScript、数据库和传输实现对整个模型的精化。没有证明外部服务永不失实、所有实际入口均已保护、历史可补齐、策略永不变化或生产容量足够。表中历史隔离验收限定在新建双 Agent 场景，其他业务链、线上发放资格与 WTI-016 压测需各自的证据。

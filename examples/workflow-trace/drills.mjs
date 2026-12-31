@@ -121,7 +121,11 @@ export async function corruption(config, workflowInstanceId, scenario) {
         config.receiver.diagnostics[0][0] === 'RECIPIENT_REFUSED' && config.access.blocked()
     }
     check(rejected && !config.audit.counts().VERIFIED,'UNEXPECTED_ALLOW')
-    return {discrepancies,duplicateAcceptedOnce:true,rejected,complete:false,deliveredPages:pageCount,
+    const positions = config.receiver.diagnostics[0]
+    if (scenario === 'lost') {
+      check(pageCount+1 === pages.length && positions.includes('PENDING_PARTITION'),'UNKNOWN_REJECTION')
+    }
+    return {positions,discrepancies,duplicateAcceptedOnce:true,rejected,complete:false,deliveredPages:pageCount,
       expectedPages:pages.length,receipt:false,revocation:'UNCONFIRMED'}
   } finally {
     grant.finish()

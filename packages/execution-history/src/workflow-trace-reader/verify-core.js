@@ -1,5 +1,5 @@
 import { array, check, hash, same, string, uuid, unique, base64 } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
-import { facts, byId, one, via, identical, requireMaterials } from './facts.js'
+import { actorFor, facts, byId, one, via, identical, requireMaterials } from './facts.js'
 import { checkLedger } from './verify-ledger.js'
 
 function checkOrigin(c, origin, record, svcCheckpoint, harnessCheckpoint, ledger) {
@@ -30,7 +30,7 @@ function checkDispatch(c, jobs, local, record) {
   check(rechecked.length === jobs.reduce((n,j) => n+j.reads.length-1,0))
   byId(local.dispatch,ids,r => r.nodeVisitId)
   for (const [i,{ activationId, actor, sourceId, reads }] of jobs.entries()) {
-    const { agentId } = agents[i]
+    const { agentId } = actorFor(record,i)
     const expected = { nodeVisitId:sourceId, dispatchIntentId:activationId, ownerPrincipalId:actor }
     identical(local.dispatch[i], { ...expected, agentId })
     const seen = []
@@ -48,7 +48,8 @@ function checkDispatch(c, jobs, local, record) {
     }
     identical(seen.sort(), reads.map(r => hash(r.item)).sort())
     check(candidates[i].native.agentId === agentId && c.list.indexOf(candidates[i]) < c.list.indexOf(confirmations[0]))
-    check(rows.some(e => e.native.eventType === 'RESOLVED' && e.native.agentId === agentId))
+    check(rows.some(e => e.native.eventType === 'RESOLVED' && e.native.agentId === agentId &&
+      e.native.nodeVisitId === sourceId && e.native.dispatchIntentId === activationId))
   }
   const used = new Set()
   const operations = new Set()
@@ -221,7 +222,7 @@ export function verifyCore(cut, pairs, { jobs, origin }, witnesses, original) {
   unique(local.prompts,p => p.messageId)
   for (const [i,job] of all.entries()) {
     const id = ids[i]
-    const { agentId } = record.agents[job.version-1]
+    const { agentId } = actorFor(record,job.version-1)
     check(local.prompts[i].agentId === agentId)
     job.transition = { workflowInstanceId:cut.root[2], ...job.command.request }
     job.prompt = checkPrompt(c,job,prompts.get(id),local.prompts[i],turns.get(id))
@@ -232,6 +233,11 @@ export function verifyCore(cut, pairs, { jobs, origin }, witnesses, original) {
     if (job.previous) reentryEvidence(c,svc,job)
   }
   check(svc.filter(p => p.send.native.callId).length === local.broker.reduce((n,r) => n + r.frames.length,0))
-  unique(jobs,j => j.prompt.trajectoryEpoch)
+  const epochs = record.agents.map(({agentId}) => {
+    const prompts = all.filter(j => j.prompt.agentId === agentId)
+    check(prompts.length && prompts.every(j => j.prompt.trajectoryEpoch === prompts[0].prompt.trajectoryEpoch))
+    return string(prompts[0].prompt.trajectoryEpoch)
+  })
+  unique(epochs,id => id)
   return jobs
 }

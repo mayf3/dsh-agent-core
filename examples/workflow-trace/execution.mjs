@@ -15,7 +15,7 @@ import { startHarness, instruction } from './harness.mjs'
 import { safePosition } from './lab.mjs'
 import { validateIdleTurn } from './continuation.mjs'
 
-export async function runWorkflow({ lab, identity, directory, core, service, model, cwd, resolve, progress = () => {} }) {
+export async function runWorkflow({ lab, identity, directory, core, service, model, cwd, profile, resolve, progress = () => {} }) {
   const { journal } = core
   const { clients } = identity.state
   const { domainId, definitionVersionId, transitionDefinitionIds } = service.ready
@@ -48,7 +48,7 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
   const root = journal.root()
   check(uuid(workflowInstanceId) === root[2])
   progress({ stage: 'HARNESS' })
-  const harness = await startHarness({ lab, identity, model, core, domainId, cwd, broker })
+  const harness = await startHarness({ lab, identity, model, core, domainId, cwd, broker, profile })
   let registered = true
   const keys = { core: Object.fromEntries(Object.entries(core.signers).map(([k,s]) => [k,s.publicKey])),
     harness: harness.keys, svc: service.ready.svcKeys, receiver: { RECEIPT: core.receiver.publicKey } }
@@ -56,7 +56,7 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
     active: () => registered && harness.available() && service.available() && identity.available() && core.receiver.available() })
 
   function assignee(agentId) {
-    const name = ['assignee', 'assignee2'].find(k => clients[k].agentId === agentId)
+    const name = identity.assignees.find(k => clients[k].agentId === agentId)
     check(name)
     return name
   }
@@ -74,9 +74,18 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
     check(!detail.instance.is_terminal && detail.current_node_visit_id === nodeVisitId)
     const options = detail.outgoing_transitions
     const version = detail.instance.workflow_state_version
-    check(options.length === 1 && options[0].transition_id === transitionDefinitionIds[version - 1])
-    return { workflowInstanceId, transitionDefinitionId: uuid(options[0].transition_id),
-      expectedWorkflowStateVersion: version, submissionPayload: { result: 'ok' } }
+    const serial = Boolean(service.ready.fixture)
+    check(Number.isSafeInteger(version) && version >= 1 && version <= (model.build.tasks ?? identity.assignees.length))
+    const choice = profile === 'AuthorReturn' ? [0,1,2,3,5,6][version-1] : version-1
+    const selected = transitionDefinitionIds[choice]
+    const current = version === 6 ? 0 : version-1
+    const allowed = serial ? [transitionDefinitionIds[current],transitionDefinitionIds[6+current],
+      ...(version === 5 ? [transitionDefinitionIds[5]] : [])] : [selected]
+    check(options.length === allowed.length && allowed.every(id => options.filter(t => t.transition_id === id).length === 1))
+    return { workflowInstanceId, transitionDefinitionId: uuid(selected),
+      expectedWorkflowStateVersion: version, submissionPayload: choice === 5 ?
+        {rootCauseNodeVisitId:uuid(observed[0].nodeVisitId),reasonCode:'NEEDS_REVISION',reason:'synthetic review'} :
+        { result: 'ok' } }
   }
   const router = protectedRouter({
     journal, definition: directory.definition, harness, witness: turns,
@@ -85,7 +94,7 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
       const { nodeVisitId } = messageOrigin
       const job = pending.get(nodeVisitId)
       check(job?.principalId === principalId && job.agentId === agentId &&
-        instruction(job.transition,deferred(nodeVisitId,messageOrigin.attemptId)) === message)
+        instruction(job.transition,deferred(nodeVisitId,messageOrigin.attemptId),Boolean(retryDelayMs)) === message)
       const now = await detail(agentId)
       check(same(transitionFor(now.detail, nodeVisitId), job.transition))
       return job
@@ -130,10 +139,10 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
       return { ok: true, items }
     }),
     resolvePrincipalToAgent: principalId => guarded(async () => {
-      const matching = observed.filter(entry => entry.ownerPrincipalId === principalId)
-      check(matching.length === 1)
-      const {nodeVisitId,dispatchIntentId} = matching[0]
-      const { agentId, record } = await resolve(principalId,'RESOLVED',matching[0])
+      const due = observed.at(-1)
+      check(due?.ownerPrincipalId === principalId && pending.has(due.nodeVisitId))
+      const {nodeVisitId,dispatchIntentId} = due
+      const { agentId, record } = await resolve(principalId,'RESOLVED',due)
       check(assignee(agentId) && clients[assignee(agentId)].principalId === principalId)
       journal.event({ kind: 'DISPATCH', stage: 'OBSERVED', native: {
         nodeVisitId, dispatchIntentId, invocationId:record.invocationId, ownerPrincipalId: principalId, agentId, eventType: 'RESOLVED' },
@@ -147,11 +156,12 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
     buildInstruction: item => {
       const job = pending.get(item.nodeVisitId)
       check(job && item.workflowInstanceId === workflowInstanceId)
-      return instruction(job.transition,deferred(item.nodeVisitId,item.attemptId))
+      return instruction(job.transition,deferred(item.nodeVisitId,item.attemptId),Boolean(retryDelayMs))
     },
   })
   let continuation
-  const deliveries = retryDelayMs ? [harness.agents[0],...harness.agents] : harness.agents
+  const deliveries = profile ? Array.from({length:model.build.tasks},(_,i) => harness.agents[i===4 ? 1 : 0]) :
+    retryDelayMs ? [harness.agents[0],...harness.agents] : harness.agents
   for (const [n, agent] of deliveries.entries()) {
     progress({ stage: 'POLL', n })
     const poll = await engine.pollOnce()
@@ -188,8 +198,8 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
   const lastPoll = await engine.pollOnce()
   if (failure) throw failure
   check(!lastPoll.admissions.length && !journal.pending() && !active)
-  const final = await detail(harness.agents.at(-1).agentId)
-  check(final.detail.instance.is_terminal && final.detail.instance.workflow_state_version === 3)
+  const final = await detail(deliveries.at(-1).agentId)
+  check(final.detail.instance.is_terminal && final.detail.instance.workflow_state_version === (model.build.tasks ?? identity.assignees.length) + 1)
   progress({ stage: 'DRAIN' })
   core.authority.stop()
   const transport = await model.drain()

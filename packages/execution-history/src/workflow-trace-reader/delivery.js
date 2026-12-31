@@ -27,6 +27,38 @@ export function verifyReceipt(receipt, state, scope, trust, consumed) {
   return clone(receipt)
 }
 
+// Three independent denominators. One session can serve many Visits,
+// while one Visit may require several generations of admission.
+export function verifyDeliveryTotals(counts,participants,witnesses) {
+  const {permits,harnessCheckpoint,svcCheckpoint} = witnesses
+  const streams = new Map()
+  const key = ({agentId,sessionId,trajectoryEpoch}) => [agentId,sessionId,trajectoryEpoch]
+  for (const session of permits.sessions) {
+    const {trajectoryEpoch:id} = session
+    check(!streams.has(id) && id && session.sessionId === 'main','INDEX_LAG')
+    streams.set(id,key(session))
+  }
+  const physical = new Set()
+  for (const {agentId,trajectoryEpoch:id,streamId} of harnessCheckpoint.streams) {
+    const permit = permits.sessions.find(s => s.trajectoryEpoch === id)
+    check(permit && permit.streamId === streamId && permit.agentId === agentId && !physical.has(id),'INDEX_LAG')
+    physical.add(id)
+  }
+  const visits = new Set()
+  let attempts = 0
+  for (const p of participants) {
+    check(streams.has(p.trajectoryEpoch) && same(key(p),streams.get(p.trajectoryEpoch)) &&
+      p.nodeVisitId && !visits.has(p.nodeVisitId) && p.turns.length,'INDEX_LAG')
+    visits.add(p.nodeVisitId)
+    physical.delete(p.trajectoryEpoch)
+    attempts += p.turns.length
+  }
+  check(!physical.size && harnessCheckpoint.streams.length === streams.size &&
+    counts.sessions === String(streams.size) && counts.workflowAttempts === String(attempts) &&
+    counts.submissionTraces === String(visits.size) && svcCheckpoint.submissionIds.length === visits.size &&
+    BigInt(counts.sessionRows) >= BigInt(counts.sessions),'INDEX_LAG')
+}
+
 /** The only irreversible hop is a synchronous write to a registered private
  * descriptor. The signed holds outlive it; an uncertain write permanently
  * fences this installation. No application-supplied callback gets a page. */
@@ -72,9 +104,7 @@ export async function deliver(state, grant, config, page, consumed) {
           'modelRetries','modelFailures','workflowAttempts','sessionRows','sessions']) {
           check(counts[k] === state.manifest.coverage[k],'DIGEST_MISMATCH')
         }
-        check(counts.submissionTraces === String(config.witnesses.svcCheckpoint.submissionIds.length),'INDEX_LAG')
-        check(counts.sessions === String(state.manifest.participants.length) &&
-          BigInt(counts.sessionRows) >= BigInt(counts.sessions))
+        verifyDeliveryTotals(counts,state.manifest.participants,config.witnesses)
         return {receipt:verified,counts}
       }
       check(same(answer,{accepted:releaseId}),'INTERRUPTED')

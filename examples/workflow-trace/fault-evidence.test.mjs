@@ -45,6 +45,9 @@ test('diagnostics contain only reply classes, including malformed or unmatched c
   input.messages.push({role:'tool',content:randomUUID()})
   assert.equal(replyClass(input,text),'FINAL_TEXT')
   assert.equal(replyClass(input,tool(issued)),'ADDITIONAL_TOOL')
+  input.messages.push({role:'assistant',content:'OK'},{role:'user',content:JSON.stringify(fields)})
+  assert.equal(replyClass(input,tool(JSON.stringify(fields))),'MATCH')
+  assert.equal(replyClass(input,text),'TEXT_BEFORE_TOOL')
   assert.equal(replyClass(input,Buffer.from(randomUUID())),'UNCLASSIFIED')
 })
 

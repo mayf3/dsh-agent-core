@@ -15,16 +15,17 @@ import { readerContext } from './harness.mjs'
 import { startReceiver } from './receiver.mjs'
 
 /** The laboratory has exactly one domain, one definition, one ephemeral root
- * channel, two native main sessions, one reader and no old agent homes. */
-export async function admit({ lab, identity, directory, core, service, model, cwd }) {
+ * channel, one native main per actor, one reader and no old agent homes. */
+export async function admit({ lab, identity, directory, core, service, model, cwd, profile }) {
   verifyProfile()
   const { clients } = identity.state
   const { domainId, definitionVersionId, transitionDefinitionIds, catalog } = service.ready
+  check(catalog?.sourceVersion === '2','UNPAIRED_BUILD')
   const ctx = readerContext(lab, identity)
   const receiver = await startReceiver(lab)
   core.receiver = receiver
   const { measureBuild } = await import(pathToFileURL(join(cwd, 'scripts/workflow-trace/client.mjs')))
-  const agents = ['assignee','assignee2'].map(key => {
+  const agents = identity.assignees.map(key => {
     const { agentId, principalId } = clients[key]
     const agent = directory.definition.getAgent(agentId)
     check(agent.id === agentId && agent.disabled === false && directory.byPrincipal.get(principalId) === agentId)
@@ -32,14 +33,25 @@ export async function admit({ lab, identity, directory, core, service, model, cw
   })
   const definitionDigest = hashBytes(readFileSync(join(lab.dir, 'definition')))
   check(identity.alive() && clients.resolver && model.alive() && service.alive() && !core.journal.root())
-  check(!service.witness.length && !model.observe().calls.length && !directory.reads.length && !core.journal.pending())
-  check(agents[0].agentId !== agents[1].agentId && agents[0].principalId !== agents[1].principalId)
-  check(transitionDefinitionIds.length === 2 && uuid(transitionDefinitionIds[0]) !== uuid(transitionDefinitionIds[1]))
+  check(!service.witness.length && !model.observe().calls.length && !core.journal.pending())
+  check(directory.reads.length === (profile ? 2 : service.ready.fixture === 'SerialFive' ? 5 : 0) &&
+    directory.reads.every(row => row.status === 200 && row.enabled === true))
+  const five = service.ready.fixture === 'SerialFive'
+  check(agents.length === (five ? 5 : 2) && transitionDefinitionIds.length === (five || profile ? 11 : 2))
+  for (const key of ['principalId','agentId']) check(new Set(agents.map(a => string(a[key]))).size === agents.length)
+  check(new Set(transitionDefinitionIds.map(id => uuid(id))).size === transitionDefinitionIds.length)
   const record = {
     tenantId: ctx.tenantId, environmentId: ctx.environmentId, runId: lab.id, domainId: uuid(domainId),
     creatorPrincipalId: uuid(clients.creator.principalId), schedulerPrincipalId: uuid(clients.scheduler.principalId),
     receiver: { pid:receiver.pid,key:receiver.publicKey },
-    definitionVersionId: uuid(definitionVersionId), transitions: transitionDefinitionIds, definitionDigest,
+    definitionVersionId: uuid(definitionVersionId), transitions: profile ?
+      (profile === 'AuthorReturn' ? [0,1,2,3,5,6] : [0,1,2,3,4]).map(i => transitionDefinitionIds[i]) :
+      transitionDefinitionIds.slice(0,agents.length), definitionDigest,
+    ...(profile ? {fixture:'AuthorReview',profile,edges:transitionDefinitionIds,
+      definitionKey:string(service.ready.definitionKey),
+      graphDigest:digest(service.ready.definitionDigest)} : {}),
+    ...(five ? {fixture:'SerialFive', graphDigest:digest(service.ready.definitionDigest),
+      alternativeEdges:transitionDefinitionIds.slice(agents.length)} : {}),
     identitySource: identity.source, contractDigest: digest(identity.runtimeDigest), model: model.build,
     core: { revision: revision(coreRoot), catalog: core.journal.catalog, keys: core.coreKeys },
     svc: { build: service.build, keys: service.ready.svcKeys, catalog, pid: service.pid,
@@ -109,7 +121,7 @@ export function authorize({ registration, lab, identity, core, service, run, res
     check(pid > 0 && pid !== ownerPid && ownerPid === harness.pid && ownerGeneration === harness.ownerGeneration)
     check(processGeneration === '1' && same({ agentId, streamId, trajectoryEpoch, workerId, processGeneration }, actual))
     const turns = run.local.prompts.filter(p => p.agentId === agentId)
-    check(agentId === record.agents[i].agentId && turns.length === (record.model.retryDelayMs && !i ? 2 : 1) &&
+    check(agentId === record.agents[i].agentId && turns.length === (record.profile && !i ? record.model.tasks-1 : record.model.retryDelayMs && !i ? 2 : 1) &&
       turns.every(p => p.trajectoryEpoch === trajectoryEpoch))
     return { agentId, streamId, trajectoryEpoch, workerId, sessionId: 'main' }
   })

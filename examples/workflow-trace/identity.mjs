@@ -2,7 +2,7 @@ import { createPublicKey, randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createSigner } from '../../packages/broker/src/capabilities/workflow/trace-wire/trust.js'
-import { check, string, uuid, canonical, hash, hashBytes, TraceError } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
+import { check, string, uuid, canonical, hash, TraceError } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
 import { publish } from '../../packages/production-runtime/src/workflow/trace-source/storage.js'
 import { reserveResolution } from '../../packages/production-runtime/src/workflow/trace-source/resolution.js'
 import { requestAccessToken } from '../../packages/broker/src/transport/token.js'
@@ -11,7 +11,7 @@ import { AgentDefinition } from '../../packages/agent-definition/src/definition.
 import { createAgentPrincipalResolutionAccess } from '../../packages/agent-identity-capabilities/src/agent-principal-resolution.js'
 import { launch, deadline, mailbox, tell, privateOrigin, serveTLS, tlsFetch, revision, connected } from './lab.mjs'
 
-export async function startIdentity(lab, cwd) {
+export async function startIdentity(lab, cwd, five = false) {
   const source = revision(cwd)
   const controller = createSigner('FENCE')
   const publicKey = createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: controller.publicKey.key }, format: 'jwk' })
@@ -26,7 +26,7 @@ export async function startIdentity(lab, cwd) {
   const listen = mailbox(child.stdio[4])
   const { tenantId, environmentId } = lab.context
   const control = value => tell(child.stdin, value)
-  control({ op: 'start', tenantId, environmentId, signerKeyId: controller.publicKey.id, publicKey, resolver: true })
+  control({ pgLab:'docker-private',...(five ? {profile:'podcast-five'} : {}), op: 'start', tenantId, environmentId, signerKeyId: controller.publicKey.id, publicKey, resolver: true })
   const ready = await listen()
   check(ready.event === 'ready' && ready.pid === child.pid && ready.source === source, 'AUTH_UNAVAILABLE')
   const state = await handshake()
@@ -40,10 +40,12 @@ export async function startIdentity(lab, cwd) {
   check(privateOrigin(directoryOrigin) !== origin && ready.caFingerprint === hash(readFileSync(caFile, 'utf8')))
   check(ready.runtimeDigest === 'ac2bc8c45ef4ef01eaa319da139133ef2ce7e1f503c931c43243eb4a6db3bd9d')
   const set = Object.values(clients)
-  const expected = 11
+  const expected = five ? 14 : 11
   check(set.length === expected && new Set(set.map(c => string(c.clientId))).size === expected &&
-    new Set(set.map(c => uuid(c.principalId))).size === 9 && new Set(set.map(c => string(c.secret))).size === expected)
+    new Set(set.map(c => uuid(c.principalId))).size === (five ? 12 : 9) && new Set(set.map(c => string(c.secret))).size === expected)
   check(clients.reader.agentId === clients.source.agentId && clients.reader.principalId === clients.source.principalId)
+  const assignees = five ? ['assignee','assignee2','assignee3','assignee4','assignee5'] : ['assignee','assignee2']
+  check(assignees.every(name => clients[name]?.agentId && clients[name].principalId))
   const fetchImpl = tlsFetch(origin, caFile, ['/oauth/token', '/.well-known/jwks.json'])
   const credential = name => ({ clientId: clients[name].clientId, clientSecret: clients[name].secret })
   const issue = async (name, resource, scope) => {
@@ -75,7 +77,7 @@ export async function startIdentity(lab, cwd) {
       'REVOCATION_UNPROVEN')
     return { closed: true, issuerStopped: true, grantRemoved: true, directDenied: true }
   }
-  return { state, fetchImpl, credential, issue, revoke, alive, available, source, runtimeDigest: ready.runtimeDigest }
+  return { state, assignees:Object.freeze(assignees), fetchImpl, credential, issue, revoke, alive, available, source, runtimeDigest: ready.runtimeDigest }
 }
 
 export async function startDirectory(lab, identity) {
@@ -110,7 +112,7 @@ export function bindResolver(identity, directory, journal) {
   const { scheduler, resolver } = clients
   check(resolver && resolver.principalId === scheduler.principalId && resolver.agentId === scheduler.agentId &&
     resolver.clientId !== scheduler.clientId)
-  const callers = ['assignee', 'assignee2'].map(k => clients[k].principalId)
+  const callers = identity.assignees.map(k => clients[k].principalId)
   const path = p => '/api/v1/agent-principals/' + uuid(p) + '/agent'
   const get = tlsFetch(directoryOrigin, caFile, callers.map(path))
   const records = []

@@ -3,18 +3,19 @@
 import { check, digest, hashBytes, same, uuid, unique } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
 import { providerReply } from '../../packages/execution-history/src/workflow-trace-reader/verify-model.js'
 
-export function schedule(failures, exhaust, retryDelayMs) {
+export function schedule(failures, exhaust, retryDelayMs, tasks = 2) {
+  check(tasks === 2 || ([5,6].includes(tasks) && retryDelayMs === undefined && !exhaust))
   if (retryDelayMs !== undefined) {
     check(!exhaust && [1500,60_000].includes(retryDelayMs) && same(failures,[1,2]))
     return [503,200,503,200,200,200,200]
   }
   check(typeof exhaust === 'boolean' && Array.isArray(failures) &&
-    new Set(failures).size === failures.length && failures.every(n => Number.isSafeInteger(n) && n >= 1 && n <= 4))
+    new Set(failures).size === failures.length && failures.every(n => Number.isSafeInteger(n) && n >= 1 && n <= tasks * 2))
   if (exhaust) {
     check(failures.length === 1 && [1,4].includes(failures[0]))
     return [...Array(failures[0]-1).fill(200),503,503]
   }
-  return [1,2,3,4].flatMap(step => failures.includes(step) ? [503,200] : [200])
+  return Array.from({length:tasks * 2},(_,i)=>i+1).flatMap(step => failures.includes(step) ? [503,200] : [200])
 }
 
 // Compare only with the issued synthetic instruction. This diagnostic is
@@ -22,7 +23,7 @@ export function schedule(failures, exhaust, retryDelayMs) {
 export function replyClass(doc, data) {
   try {
     const reply = providerReply(data)
-    const continued = doc.messages.some(m => m.role === 'tool')
+    const continued = doc.messages.at(-1)?.role === 'tool'
     if (reply.finish === 'stop') return continued ? 'FINAL_TEXT' : 'TEXT_BEFORE_TOOL'
     if (continued) return 'ADDITIONAL_TOOL'
     const {content} = doc.messages.findLast(m => m.role === 'user')

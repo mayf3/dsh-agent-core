@@ -5,6 +5,7 @@ import { validateVector } from '../../../broker/src/capabilities/workflow/trace-
 import { openSources, verifyCandidate } from './snapshots.js'
 import { verifyGraph, verifyTransfers } from './graph.js'
 import { verifyToolTransfers } from './verify-transport.js'
+import { taskCount } from './facts.js'
 import { verifyService } from './verify-svc.js'
 import { verifyCore } from './verify-core.js'
 import { verifyHarness } from './verify-harness.js'
@@ -31,17 +32,22 @@ export function verifyClosure(cut, witnesses) {
   const comparison = differences(sources,original,witnesses)
   const jobs = verifyCore(cut,pairs,service,witnesses,original)
   verifyHarness(cut,jobs,witnesses)
+  // Turn numbers belong to one native stream. Generations belong to one Visit.
+  const turnsByEpoch = new Map()
   const participants = jobs.map(job => {
+    const offset = turnsByEpoch.get(job.prompt.trajectoryEpoch) ?? 0
     const {sourceId,activationId,actor,prompt} = job
     const turns = (job.previous ? [job.previous,job] : [job]).map(({attempt,prompt,tool},i) => ({
-      turn:String(i+1), attemptId:attempt.plan.attemptId, generation:String(attempt.generation),
+      turn:String(offset+i+1), attemptId:attempt.plan.attemptId, generation:String(attempt.generation),
       requestId:attempt.last.delivered.requestId, turnExecutionId:prompt.turnExecutionId,
       messageId:prompt.messageId, callId:tool?.callId ?? null,
     }))
+    turnsByEpoch.set(prompt.trajectoryEpoch, offset + turns.length)
     return {nodeVisitId:sourceId, dispatchIntentId:activationId, actorPrincipalId:actor, agentId:prompt.agentId,
       sessionId:'main',trajectoryEpoch:prompt.trajectoryEpoch,turns,...turns.at(-1)}
   })
-  const transmissions = verifyToolTransfers(witnesses.record.svc.transportCase,root,participants,pairs,sources.svc)
+  const count = taskCount(witnesses.record)
+  const transmissions = verifyToolTransfers(witnesses.record.svc.transportCase,root,participants,pairs,sources.svc,count)
   check(transmissions === witnesses.local.broker.reduce((n,b) => n+b.frames.length,0))
   const proof = accountForCut(cut,edges,pairs)
   const coverage = pendingCoverage(sources,proof,{
@@ -52,10 +58,10 @@ export function verifyClosure(cut, witnesses) {
     modelRetries:String(witnesses.record.model.failures.length),
     modelFailures:String(witnesses.local.model.filter(r=>r.status !== '200').length),
     toolTransports:String(transmissions),
-    workflowAttempts:String(participants.reduce((sum,p) => sum+p.turns.length,0)),sessions:String(participants.length),
+    workflowAttempts:String(participants.reduce((sum,p) => sum+p.turns.length,0)),sessions:String(turnsByEpoch.size),
     sessionRows:String(witnesses.harnessCheckpoint.streams.reduce((n,s) => n+s.rows.length+1,0)),
     differences:comparison,
-  })
+  },count)
   return { edges, participants, coverage, evidenceDigest:proof.digest }
 }
 
