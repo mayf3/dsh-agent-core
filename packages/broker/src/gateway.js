@@ -43,6 +43,7 @@ import { prepareTechnicalOffer } from './capabilities/workflow/technical-offer.j
 import { routeWorkflowWrite } from './capabilities/workflow/owner-obligation-guard.js'
 import { workflowExecuteManifest } from './capabilities/workflow/execute.js'
 import { workflowOwnerObligationManifest } from './capabilities/workflow/owner-obligation.js'
+import { originalId, readRegisteredOriginal } from './capabilities/workflow-definition-read/registered-original.js'
 import { createSubmissionPreflight } from './transport/workflow-submission-preflight.js'
 import { workflowReadAction } from './capabilities/workflow/delegated-read.js'
 
@@ -280,14 +281,15 @@ function assembleGateway({
         }
       }
     }
+    if (call?.capabilityId === originalId) {
+      return readRegisteredOriginal(call, context, byCapability.get(originalId), resolveCredential, authServiceOrigin, workflowReadGuard)
+    }
     if (call?.capabilityId === COMPLETE_BODY_ID) {
       const manifest = byCapability.get(COMPLETE_BODY_ID)
       if (!manifest) return completeFailure({ code: 'unsupported_operation' }, { errors: [{ code: 'unsupported_operation' }] })
       return readCompleteBody({ call, manifest, context, transport: transportFor(agentId) })
     }
-    // ── reserved read-only discovery op (SCHEDULER_CONTROL_PLANE_RELIABILITY_V1
-    //    §5.3.1): answers BEFORE any credential gate so a not-ready runtime can
-    //    be discovered by children; requires only the trusted caller identity.
+    // §5.3.1 Discovery requires the trusted caller identity even before credential setup.
     if (call?.capabilityId === 'broker' && call?.operation === 'availability') {
       if (typeof agentId !== 'string' || agentId === '') {
         return { ok: false, error: { code: 'unsupported_operation', detail: 'availability requires the trusted caller agentId' } }
@@ -494,6 +496,5 @@ function assembleGateway({
       return { ok: false, error: sanitizeDispatchStatusError({ code: 'internal_error' }) }
     }
   }
-
   return { execute }
 }

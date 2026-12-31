@@ -4,13 +4,15 @@ import { createHash } from 'node:crypto'
 import { isDeepStrictEqual as same } from 'node:util'
 import { UUID_RE } from '../../../workflow-execution/src/attempt-identity.js'
 
+import { matchesOriginal, originalRelay, originalTool } from './delegation/registered-original.js'
+
 const reads = { workflow_instance_detail: 'read', workflow_submission_history: 'list',
   workflow_assistance_read: 'detail' }
 const writes = { workflow_assistance_request: 'open', workflow_execute: 'transition' }
 const required = { ...reads, ...writes }
 const taskInput = 'workflow_current_task_input'
-const supported = { ...required, [taskInput]: 'read' }
-const deny = () => ({ ok: false, error: { code: 'ASSIGNMENT_OPERATION_DENIED' } })
+const supported = { ...required, [taskInput]: 'read', [originalTool]: 'read' }
+const deny = id => ({ ok: false, error: { code: id === originalTool ? 'access_denied' : 'ASSIGNMENT_OPERATION_DENIED' } })
 const key = input => createHash('sha256').update(JSON.stringify(input)).digest('hex')
 
 export function requiredSelectors(selectors) {
@@ -67,6 +69,7 @@ function boundResult(pin, c, a, result) {
 function matches(pin, c, input) {
   const { capabilityId: tool, operation, args } = input
   if (!Object.hasOwn(supported, tool) || operation !== supported[tool] || !args || typeof args !== 'object') return false
+  if (tool === originalTool) return matchesOriginal(pin, args)
   if (tool === 'workflow_assistance_read') {
     return typeof args.assistanceCaseId === 'string' && UUID_RE.test(args.assistanceCaseId)
   }
@@ -91,12 +94,20 @@ export function assignmentRelay(pin, c, authority, current, record) {
         ? Object.freeze({ ...action, coordinates: Object.freeze({ ...input.args }) }) : action) === true
     if ((write && writePending) || !matches(pin, c, input)) {
       record({ kind: 'denied', handle, index, inputDigest: action.inputDigest })
-      return deny()
+      return deny(capabilityId)
     }
-    if (!record({ kind: 'request', ...action })) return deny()
+    if (!record({ kind: 'request', ...action })) return deny(capabilityId)
     if (!authorized()) {
       record({ kind: 'refused', ...action })
-      return deny()
+      return deny(capabilityId)
+    }
+    if (capabilityId === originalTool) {
+      const result = await originalRelay(pin, c, authority, input.args, authorized, invoke)
+      try {
+        const tracked = record({ kind: 'reply', ...action, result: result.ok ? 'observed' : 'unknown',
+          outputDigest: key(result) })
+        return tracked && result.ok && authorized() ? result : deny(capabilityId)
+      } catch { return deny(capabilityId) }
     }
     if (write) writePending = true
     let reply, sentKey, readSource

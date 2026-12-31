@@ -56,7 +56,7 @@ import { createSelfAssertFixtureTool } from './fixtures/self-assert.js'
 import { manifest as calculatorManifest, handlers as calculatorHandlers } from './calculator.manifest.js'
 import {
   forumManifests, forumNormalManifests, forumModeratorManifests, workflowManifests, workflowDefinitionReadManifest,
-  workflowAssistanceManifests, workflowCurrentTaskInputManifest, workflowCurrentTaskBodyCompleteManifest, okrManifests,
+  workflowAssistanceManifests, registeredOriginalManifest, workflowCurrentTaskInputManifest, workflowCurrentTaskBodyCompleteManifest, okrManifests,
   agentDefinitionManifests, agentOnboardingManifests, schedulerManifests, selfOpsManifests, developmentExecuteManifest,
   agentSessionMessagingManifests,
   agentPrincipalResolutionManifests, agentPrincipalReverseResolutionManifests, agentDirectoryManifests,
@@ -93,6 +93,7 @@ export const DEFAULT_MANIFESTS = [
   ...forumNormalManifests,
   ...workflowManifests,
   workflowDefinitionReadManifest,
+  registeredOriginalManifest,
   workflowCurrentTaskInputManifest,
   workflowCurrentTaskBodyCompleteManifest,
   ...workflowAssistanceManifests,

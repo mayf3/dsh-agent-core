@@ -51,3 +51,17 @@ test('real launcher rejects missing bindings before initializing production stat
     assert.equal(existsSync(state), false)
   }
 })
+
+test('admission rejects an incomplete or widened assigned reader inventory', async t => {
+  for (const adjust of [
+    rows => rows.slice(0, -1),
+    rows => rows.filter(m => m.id !== 'workflow_current_task_input'),
+    rows => [...rows, rows.at(-1)],
+    rows => [...rows, { ...rows.at(-1), id: 'shadow' }],
+    rows => [...rows, { ...rows.at(-1), toolName: 'shadow' }],
+    ...[{ requiredScopes: [] }, { requiredScopes: ['workflow.execute'] }, { local: false },
+      { operations: [{ name: 'read' }, { name: 'send' }] },
+      { operations: [{ name: 'read', http: {} }] }, { operations: [{ name: 'write' }] }]
+      .map(overrides => rows => [...rows.slice(0, -1), { ...rows.at(-1), ...overrides }]),
+  ]) await assert.rejects(fixture(t, { adjust }).probe(), /invalid nativePolicyDiscriminators/)
+})
