@@ -137,13 +137,13 @@ export function actorFor(record,index) {
 // Mirror the Svc canonical definition document for this bounded fixture.
 // Its fields are only ASCII, integers and null, so WTI canonical encoding
 // agrees with native JCS. Source IDs are verified separately below.
-function authorDigest({version, nodes, transitions}) {
+function authorDigest({version, nodes, transitions},definitionKey) {
   const node = id => one(nodes,n => n.node_id === id).node_key
   const edge = id => id === null ? null : one(transitions,t => t.transition_id === id).transition_key
   const by = key => (a,b) => a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0
   const {version_number,json_schema_dialect,validator_version,context_schema} = version
   return hash({
-    definition_key:'isolated-wti',version_number,json_schema_dialect,validator_version,context_schema,
+    definition_key:string(definitionKey),version_number,json_schema_dialect,validator_version,context_schema,
     nodes:nodes.map(n => ({
       node_key:n.node_key,display_name:n.display_name,order_index:n.order_index,node_type:n.node_type,
       assignee_ref_type:n.assignee_ref_type,fixed_principal_id:n.fixed_principal_id,
@@ -191,6 +191,6 @@ export function verifySerialGraph(record, graph) {
   bind(all[5],4,0,'RETURN','review-again')
   if (!path) return ids
   check(graph.version.version_status === 'PUBLISHED' && graph.version.semantic_model_version === 3 &&
-    graph.version.version_number === 1 && authorDigest(graph) === record.graphDigest,'DIGEST_MISMATCH')
+    graph.version.version_number === 1 && authorDigest(graph,record.definitionKey) === record.graphDigest,'DIGEST_MISMATCH')
   return [ids[0],...record.transitions.map(id => edges.get(id).target_node_id)]
 }

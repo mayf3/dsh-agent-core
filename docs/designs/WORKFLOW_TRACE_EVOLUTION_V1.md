@@ -38,3 +38,13 @@
 源端所有者负责入口清点、原生上界与发送原件，部署方负责实际二进制、环境与授权时效，接收方负责可重读原件和最终签收。建栈前和交付时各自核对，变更、失联或证据不足立即停止相应判定。验证器无法证明恶意来源未隐瞒、环境未被替换或任意未来变更安全。证明、实现对拍、隔离实测、生产准入分别记账。
 
 参考 mayf3/primitives 4cadaea0d06d7fcbed7e49d770f228a3533f34f6 的 Correctness Trace Validator v1，复用闭段与分离观察的思路。其恢复试点只覆盖单一持久账本，不能代替这里的四方登记、授权与最终签收。
+
+## 从干净的 Core 检出复核
+
+使用 Node 26.7.0、Lean 4.19.0 及 Python 3。旧组合证明保持原伙伴源码坐标。新增模型在 [Evolution.lean](../../formal/workflow_trace_evolution/Evolution.lean)。[离线检查](../../scripts/governance/workflow-trace/evolution.py) 枚举三种原生行构成的长度零到二的全部有序列对，覆盖五个布尔前提的全部组合。逐项对照的是实际会话行比较函数，前提位是试验输入。权限、持久性和真实签收分别由实栈与既有证明验证。
+
+```sh
+python3 -IB scripts/governance/workflow-trace/evolution.py --lean lean --node node
+```
+
+清单取自 Git 追踪的 Trace 源码、实验入口、读端测试、WEC 账本、引擎、证明和核验入口。对照 [source-bindings.json](../../formal/workflow_trace/source-bindings.json) 的 evolution。新增、删除、改名、替换和软链接都要复核。清点的目录由 inventory 定义，不包含任意陌生目录下的新业务实现。新增跨边界入口必须先扩展清点范围。每次更新只提交已解释差异的文件摘要及反例，保留 provenance 对应的历史伙伴快照。按[联验说明](../../examples/workflow-trace/README.md)固定新伙伴树后重跑，不能只更新摘要。

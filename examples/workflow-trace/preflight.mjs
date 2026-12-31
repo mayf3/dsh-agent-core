@@ -11,9 +11,9 @@ import { DEFAULT_RETRY_DELAY_MS } from '../../packages/workflow-execution/src/en
 // Local experiment pins. A different commit is acceptable with a
 // different commit ID only if its complete source tree is identical.
 const trees = Object.freeze({
-  auth:'ed61b4abceec130e4f8be5a4574b4eaec28200dd',
-  svc:'d2d3f220002a89ee1865b3a03f13ba9e0d15ecc0',
-  harness:'6ee79f796c70bcf9799907efa27eec646a13bd2f',
+  auth:'75ed3f29e154ad065a6adc9e5046e4b3f5e9503d',
+  svc:'16267fc8781a07381ff535d3f756fb49166daa39',
+  harness:'67a03a5055f0cd4d79ef64e7904ae75fabefd1a5',
 })
 function git(cwd,...args) {
   return execFileSync('git',['--no-optional-locks',...args],{cwd,env:{PATH:cleanPath},encoding:'utf8',stdio:'pipe'}).trim()

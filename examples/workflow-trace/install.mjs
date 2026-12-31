@@ -15,7 +15,7 @@ import { readerContext } from './harness.mjs'
 import { startReceiver } from './receiver.mjs'
 
 /** The laboratory has exactly one domain, one definition, one ephemeral root
- * channel, two native main sessions, one reader and no old agent homes. */
+ * channel, one native main per actor, one reader and no old agent homes. */
 export async function admit({ lab, identity, directory, core, service, model, cwd, profile }) {
   verifyProfile()
   const { clients } = identity.state
@@ -48,6 +48,7 @@ export async function admit({ lab, identity, directory, core, service, model, cw
       (profile === 'AuthorReturn' ? [0,1,2,3,5,6] : [0,1,2,3,4]).map(i => transitionDefinitionIds[i]) :
       transitionDefinitionIds.slice(0,agents.length), definitionDigest,
     ...(profile ? {fixture:'AuthorReview',profile,edges:transitionDefinitionIds,
+      definitionKey:string(service.ready.definitionKey),
       graphDigest:digest(service.ready.definitionDigest)} : {}),
     ...(five ? {fixture:'SerialFive', graphDigest:digest(service.ready.definitionDigest),
       alternativeEdges:transitionDefinitionIds.slice(agents.length)} : {}),
