@@ -26,7 +26,7 @@ const selectors = Object.entries({ workflow_instance_detail: 'read', workflow_su
   .map(([toolName, operation]) => ({ toolName, argumentEquals: { operation } }))
 
 function setup(content = text) {
-  const agentId = 'agt_' + randomUUID()
+  const agentId = `agt_${randomUUID()}`
   const intent = { ownerPrincipalId: randomUUID(), workflowInstanceId: randomUUID(),
     dispatchIntentId: randomUUID(), nodeVisitId: randomUUID() }
   const base = { domainId: randomUUID(), definitionId: randomUUID(), versionId: randomUUID(),
