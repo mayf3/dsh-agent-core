@@ -1,13 +1,13 @@
 {
   "schema_version": "core-recovery-assumption-profile/v1",
   "profile_id": "core-recovery-isolated",
-  "core_revision": "eb9a550c913c4b0c7bf4efc3501f3d08f46dd7c1",
+  "core_revision": "85ed0f9b0d6d63750639e33d5cbd7f9c4f16cab7",
   "node_version": "26.7.0",
   "loaded_sources": [
     {
       "path": "packages/workflow-execution/src/ledger.js",
       "export": "ExecutionLedger",
-      "sha256": "174eb21294d868e6ee57d4b5a0057465b26680fdbd2e1da5ea6b0ad9eff29746"
+      "sha256": "4e7f684e784e133973aa2fc6a80d7ef46b1c85e2a495a857692c9ad885415c9c"
     },
     {
       "path": "packages/workflow-execution/src/engine.js",

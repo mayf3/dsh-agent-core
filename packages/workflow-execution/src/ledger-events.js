@@ -1,3 +1,4 @@
+import { replayPlanIdentity, verifyCommandDelivery } from './ledger-plan.js'
 import { recordedProfile } from './assignment-profile.js'
 import { applyRecoveryCheck, validateAutomaticAudit } from './recovery/automatic-ledger.js'
 import { validateOwnerAssistanceResumeEvidence } from './owner-assistance-resume.js'
@@ -136,15 +137,7 @@ export function applyLedgerEvent(attempts, event) {
         }
       }
       attempts.set(nodeVisitId, {
-        attemptId: event.attemptId,
-        generation,
-        dispatchCount: generation,
-        ...(current !== undefined
-          ? {
-              previousAttemptId: current.attemptId,
-              retryReason: isOwnerResume ? 'owner_assistance_resolved' : 'stale_no_progress',
-            }
-          : {}),
+        ...replayPlanIdentity(event, current, generation, isOwnerResume),
         nodeVisitId,
         dispatchIntentId: event.dispatchIntentId.toLowerCase(),
         workflowInstanceId: event.workflowInstanceId.toLowerCase(),
@@ -190,6 +183,7 @@ export function applyLedgerEvent(attempts, event) {
       if (current.phase !== 'planned' && current.phase !== 'resolution_blocked') {
         throw new Error(`workflow-execution: refusing delivery_started for nodeVisit ${nodeVisitId} — phase ${current.phase} is already in the delivery domain`)
       }
+      verifyCommandDelivery(current, event)
       current.phase = 'delivery_started'
       current.deliveryStartedAtMs = event.atMs
       if (event.recoveryObservation !== undefined) current.recoveryObservation = event.recoveryObservation
@@ -248,6 +242,7 @@ export function applyLedgerEvent(attempts, event) {
       return
     case 'run_delivered':
       if (current?.state !== 'ACTIVE') terminalRefusal(current, event)
+      verifyCommandDelivery(current, event)
       current.state = 'ACTIVE'
       current.phase = 'run_delivered'
       current.delivered = {

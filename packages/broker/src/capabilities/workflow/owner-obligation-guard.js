@@ -79,17 +79,37 @@ function validReview(admission, detail, principalId) {
   return validReviewProof(admission.proof, detail)
 }
 
+// Capture provenance once, ahead of the relation read. An obsolete turn
+// cannot become an ordinary invocation while an asynchronous check runs.
+export async function routeWorkflowWrite({ manifest, operation, args, context, source,
+  transport, executeRead, resolveWorkflowProvenance, resolveWorkflowCommand }) {
+  let origin
+  const managed = await routeOwnerObligation({ call: { capabilityId: manifest.id, operation, args },
+    context, manifest, executeRead, transport, resolveWorkflowProvenance, onDispatch: value => { origin = value } })
+  if (managed !== undefined || !origin) return { managed }
+  if (typeof resolveWorkflowCommand !== 'function' || typeof source?.isCurrent !== 'function'
+    || typeof source.sessionId !== 'string' || !source.sessionId || !context.sourceTurnExecutionId) {
+    return { managed: failure() }
+  }
+  return { dispatch: Object.freeze({
+    current: () => source.isCurrent() === true,
+    position: clientId => resolveWorkflowCommand({ origin, operation, agentId: context.agentId,
+      sessionId: source.sessionId, turnExecutionId: context.sourceTurnExecutionId, clientId }),
+  }) }
+}
+
 /** Parent-only wrapper; undefined is an explicitly proven unmanaged route, never an unknown read. */
-export async function routeOwnerObligation({ call, manifest, context, resolveWorkflowProvenance, executeRead, transport }) {
+export async function routeOwnerObligation({ call, manifest, context, resolveWorkflowProvenance, executeRead, transport, onDispatch }) {
   if (!['workflow_execute', 'workflow_assistance_action', 'workflow_assistance_request'].includes(call.capabilityId)) return undefined
   const contextTransition = call.capabilityId === 'workflow_execute' && call.operation === 'transition'
     && Object.hasOwn(call.args ?? {}, 'contextPayload')
   let origin
   try { origin = await resolveWorkflowProvenance?.(context) } catch { return failure() }
-  if (!origin) return context.workflowProvenance ? failure() : (contextTransition ? failure('invalid_arguments') : undefined)
+  if (!origin) return context.workflowProvenance !== undefined ? failure() : (contextTransition ? failure('invalid_arguments') : undefined)
   if (!closed(origin, ['kind', 'workflowInstanceId', 'nodeVisitId', 'attemptId'])
     || origin.kind !== 'workflow_execution' || !UUID.test(origin.workflowInstanceId)
     || !UUID.test(origin.nodeVisitId) || !/^wfeat-[0-9a-f]{24}$/.test(origin.attemptId)) return failure()
+  if (call.capabilityId === 'workflow_execute') onDispatch?.(Object.freeze({ ...origin }))
   const validation = validateInvocation(manifest, { operation: call.operation, args: call.args })
   if (!validation.ok) return { ok: false, error: validation.error }
   const read = await executeRead({ capabilityId: 'workflow_owner_obligation', operation: 'read',

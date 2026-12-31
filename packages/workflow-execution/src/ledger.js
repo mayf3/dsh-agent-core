@@ -44,6 +44,7 @@ import { priorDelivery, validateRunReceipt } from './recovery/original-evidence.
 import { OwnerLock } from '../../scheduler/src/store/lock.js'
 
 import { applyLedgerEvent, buildDeliveryStartedEvent, buildRecoveryAuthorizedEvent, buildRecoveryRefusedEvent, buildResolutionBlockedEvent, terminalRefusal } from './ledger-events.js'
+import { withinLedgerMutation, noteDeliveryStart } from './ledger-plan.js'
 import { attemptPolicyFor } from './recovery/admission-evidence.js'
 import { UUID_RE } from './attempt-identity.js'
 
@@ -86,7 +87,7 @@ export class ExecutionLedger {
    *   CTR-WEC1-004 admission policy: the fence refuses generation N+1 when
    *   N >= maxAttemptsPerVisit (default 3, min 1).
    */
-  constructor({ dir, clock = () => Date.now(), log = {}, io = {}, maxAttemptsPerVisit = DEFAULT_MAX_ATTEMPTS_PER_VISIT, resolveManagedAttempt }) {
+  constructor({ dir, clock = () => Date.now(), log = {}, io = {}, maxAttemptsPerVisit = DEFAULT_MAX_ATTEMPTS_PER_VISIT, resolveManagedAttempt, commandClientId }) {
     if (typeof dir !== 'string' || dir === '') throw new TypeError('workflow-execution: ledger dir is required')
     if (!Number.isInteger(maxAttemptsPerVisit) || maxAttemptsPerVisit < 1) {
       throw new TypeError(`workflow-execution: ledger maxAttemptsPerVisit must be a positive integer (got ${JSON.stringify(maxAttemptsPerVisit)})`)
@@ -101,6 +102,7 @@ export class ExecutionLedger {
     this.eventsFile = join(dir, LEDGER_EVENTS_FILE)
     this.clock = clock
     this.log = log
+    this.commandClientId = commandClientId
     this.maxAttemptsPerVisit = maxAttemptsPerVisit
     this.resolveManagedAttempt = resolveManagedAttempt
     this.appendFileSync = io.appendFileSync ?? appendFileSync
@@ -270,7 +272,7 @@ export class ExecutionLedger {
         this.eventFilePublicationPending = false
       }
       this.load({ repairTornTail: true })
-      return fn()
+      return withinLedgerMutation(this, fn)
     }))
     // Keep the chain alive on unexpected failures: the failing caller gets the
     // error, later mutations still run against a fresh replay.
@@ -381,7 +383,7 @@ export class ExecutionLedger {
 
   #recordDeliveryStarted(nodeVisitId, observation) {
     const patch = buildDeliveryStartedEvent(this.#precheckActive(nodeVisitId, 'delivery_started'), nodeVisitId, observation)
-    return this.#recordForActive(nodeVisitId, (event) => Object.assign(event, patch))
+    return noteDeliveryStart(this, this.#recordForActive(nodeVisitId, (event) => Object.assign(event, patch)))
   }
 
   #recordResolutionBlocked(nodeVisitId, code, actor) {

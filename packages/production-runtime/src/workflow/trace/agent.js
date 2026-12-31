@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { commandPosition } from '../../../../workflow-execution/src/ledger-plan.js'
 import { createIsolatedWorkflowGateway } from '../../../../broker/src/gateway.js'
 import { check, fields, hashBytes, encode, same, string } from '../../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 
@@ -7,7 +8,7 @@ const svcPrefix = 'https://svc.private/internal/v1/workflow-instances/'
 /** No external client can install this binding. The parent supplies both peers,
  * the authenticated launch and the pre-authorized transition. Neither the
  * prompt nor RPC parameters are authorities for identity, URL or permission. */
-export function createAgentBridge({ journal, identity, service, current, trust, witness }) {
+export function createAgentBridge({ journal, identity, service, ledger, current, trust, witness }) {
   let busy = false
   const used = new Set()
   return async function broker(envelope) {
@@ -62,13 +63,18 @@ export function createAgentBridge({ journal, identity, service, current, trust, 
     const gateway = createIsolatedWorkflowGateway({
       authServiceOrigin: identity.state.origin, fetchImpl,
       credential(id) { return id === agentId && job === current() ? identity.credential(name) : undefined },
+      resolveWorkflowCommand: input => commandPosition(ledger, input),
       resolveWorkflowProvenance(context) {
         check(job === current() && context.sourceTurnExecutionId === turnExecutionId && context.agentId === agentId)
         return messageOrigin
       },
     })
     journal.event({ kind: 'BROKER', stage: 'INVOKE', native, materials: [{ stage: 'INVOKE', bytes: params }] })
-    const result = await gateway.execute(params, { agentId, sourceTurnExecutionId: turnExecutionId })
+    const context = { agentId, sourceTurnExecutionId: turnExecutionId }
+    Object.defineProperty(context, 'sourceRpc', { value: Object.freeze({
+      sessionId: job.sessionId, isCurrent: () => job === current() && busy,
+    }) })
+    const result = await gateway.execute(params, context)
     journal.event({ kind: 'BROKER', stage: 'RETURN', native: { ...native, outcome: result.ok ? 'RECEIVED' : 'REFUSED' },
       materials: [{ stage: 'RETURN', bytes: result }] })
     const rpc = { ok: true, result }

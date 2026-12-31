@@ -41,7 +41,7 @@ export function protectedRouter({ journal, persistenceFile, harness, definition,
     const reservation = journal.reserve({ recipient: 'harness', routeId: 'session/prompt', operationId: attemptId,
       actorPrincipalId: principalId, bytes, native })
     store.markPromptWriteAttempted(turnExecutionId)
-    enter({ ...job, agentId, principalId, turnExecutionId, messageOrigin })
+    enter({ ...job, agentId, sessionId, principalId, turnExecutionId, messageOrigin })
     const { handoff, bytes: reserved } = reservation.start()
     try {
       check(reserved.equals(bytes))

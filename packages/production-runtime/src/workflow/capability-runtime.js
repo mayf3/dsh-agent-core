@@ -8,6 +8,8 @@ import { mountWorkflowProgressRuntime } from '../workflow-progress-runtime.js'
 //   DEVELOPMENT_EXECUTION_SURFACE_V1 (mountDevelopmentExecutionRuntime)
 import { mountDevelopmentExecutionRuntime } from '../development-execution-runtime.js'
 import { mountFixedOperationRuntime } from '../fixed-operation-runtime.js'
+import { loadCredentialFor } from '../../../broker/src/credential-store.js'
+import { commandPosition } from '../../../workflow-execution/src/ledger-plan.js'
 import { projectExecutionTrace } from '../../../workflow-execution/src/projection.js'
 import { projectExecutionAttention } from '../../../workflow-execution/src/attention.js'
 import { workflowTimerEscalationEnabled } from '../../../workflow-execution/src/recovery/timer-escalation.js'
@@ -16,7 +18,7 @@ import { createDefaultHrEscalationDeliver } from './hr-escalation-deliver.js'
 import { createHrEscalationWakeAccess } from '../../../product-api/src/hr-escalation-store.js'
 
 /** Mount the existing execution capabilities and their Workflow projections. */
-export function mountWorkflowCapabilityRuntime({ bindDeliveryWitness, ctx, layout, router, log, opts, resolveRouteChain, recoveryObserver, feishuDeliver }) {
+export function mountWorkflowCapabilityRuntime({ bindDeliveryWitness, brokerCredentialsFile, ctx, layout, router, log, opts, resolveRouteChain, recoveryObserver, feishuDeliver }) {
   // AGENT_CORE_DEVELOPMENT_EXECUTION_SURFACE_V1: shared local coding-executor
   // capability. Additive and agent-agnostic; refuses honestly (config_missing)
   // until the Operator provisions dev-execution/{repos.json,backend.json}.
@@ -86,6 +88,7 @@ export function mountWorkflowCapabilityRuntime({ bindDeliveryWitness, ctx, layou
     log,
     config: {
       ...opts.workflowExecution,
+      commandClientId: agentId => loadCredentialFor(brokerCredentialsFile, agentId)?.clientId,
       ownerFollowup,
       workflowTimerEscalationEnabled: workflowTimerEscalationEnabled(opts),
       executionUnrunnable: opts.executionUnrunnable ?? opts.workflowExecution?.executionUnrunnable,
@@ -192,6 +195,7 @@ export function mountWorkflowCapabilityRuntime({ bindDeliveryWitness, ctx, layou
   }
 
   ctx.provide('workflowExecutionAccess', {
+    commandPosition: input => commandPosition(workflowExecution.ledger, input),
     traces: ({ workflowInstanceId, nodeVisitId } = {}) => inspectProjection(
       attempts => projectExecutionTrace(attempts, { workflowInstanceId, nodeVisitId })),
     // Fleet-level attention summary: the same cross-process-fresh snapshot,

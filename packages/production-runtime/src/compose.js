@@ -394,7 +394,7 @@ export async function composeProductionRuntime(options = {}) {
 
   mountIdentityCapabilityRuntime({ ctx, definition, brokerCredentialsFile, brokerAuthServiceOrigin, workflowServiceOrigin })
   const workflowExecution = mountWorkflowCapabilityRuntime({
-    bindDeliveryWitness: witness.bind,
+    bindDeliveryWitness: witness.bind, brokerCredentialsFile,
     ctx, layout, router, log, opts, resolveRouteChain, recoveryObserver, feishuDeliver: deliver,
   })
 

@@ -1,5 +1,5 @@
 import { TransportControlError } from './control.js'
-import { commandKey } from './command-key.js'
+import { commandKey, dispatchedKey } from './command-key.js'
 import { requestAccessToken, DEFAULT_TIMEOUT_MS } from './token.js'
 import { TransportBindingError, buildPath, buildQuery, buildRequestHeaders } from './binding.js'
 import {
@@ -130,7 +130,7 @@ export function createHttpTransport(opts = {}) {
    * @returns {Promise<unknown>} the parsed business response (JSON or text),
    *   or an error object `{ errorCode, status?, detail? }`.
    */
-  async function executeCore({ manifest, operation, args, control, executeRead, maySend }) {
+  async function executeCore({ manifest, operation, args, control, executeRead, maySend, dispatch }) {
     const prepared = preparedOwnerWrites.get(args)
     if (prepared?.custody) prepared.sent ??= false
     const op = manifest.operations.find((o) => o.name === operation)
@@ -187,7 +187,7 @@ export function createHttpTransport(opts = {}) {
           return { errorCode: 'binding_error' }
         }
         idempotencyKey = prepared.idempotencyKey
-      } else {
+      } else if (dispatch === undefined) {
         idempotencyKey = commandKey(manifest.id, operation, http, credential, args, clock, rand)
       }
     } catch (err) {
@@ -252,7 +252,7 @@ export function createHttpTransport(opts = {}) {
         method: http.method,
         headers,
         body: binding.body !== undefined ? JSON.stringify(binding.body) : undefined,
-        ...(control || prepared?.custody ? { redirect: 'error' } : {}),
+        ...(control || prepared?.custody || dispatch ? { redirect: 'error' } : {}),
         signal: control?.signal ?? AbortSignal.timeout(http.timeoutMs ?? timeoutMs),
       }
     }
@@ -260,7 +260,14 @@ export function createHttpTransport(opts = {}) {
     const url = binding.path + (Object.keys(binding.query).length > 0 ? `?${buildQuery(binding.query)}` : '')
 
     let res
-    const send = () => {
+    const send = async () => {
+      if (dispatch !== undefined) {
+        const key = await dispatchedKey(dispatch, manifest, operation, http, credential.clientId)
+        if (!key || (idempotencyKey !== undefined && key !== idempotencyKey) || !dispatch.current()) {
+          throw new TransportBindingError('workflow dispatch identity unavailable')
+        }
+        extraHeaders['Idempotency-Key'] = idempotencyKey = key
+      }
       if (maySend !== undefined && maySend(idempotencyKey) !== true) throw new Error('Assignment dispatch stopped')
       if (prepared && !prepared.maySend()) throw new Error('Owner dispatch stopped')
       if (prepared?.custody) prepared.sent = true
@@ -270,6 +277,7 @@ export function createHttpTransport(opts = {}) {
       control?.attempt()
       res = control ? await control.wait(send) : await send()
     } catch (err) {
+      if (dispatch && err instanceof TransportBindingError) return { errorCode: 'authoritative_reference_unavailable' }
       if (err instanceof TransportControlError) throw err
       return { errorCode: 'transport_failure', detail: sanitizeErrorDetail(`network error: ${err.message}`) }
     }
@@ -290,6 +298,7 @@ export function createHttpTransport(opts = {}) {
       try {
         res = await send()
       } catch (err) {
+        if (dispatch && err instanceof TransportBindingError) return { errorCode: 'authoritative_reference_unavailable' }
         return { errorCode: 'transport_failure', detail: sanitizeErrorDetail(`network error on retry: ${err.message}`) }
       }
     }
@@ -345,13 +354,13 @@ export function createHttpTransport(opts = {}) {
  * @param {{ execute: Function }} transport - a transport instance.
  * @returns {Record<string, (operation: string, args: object, principal: unknown) => Promise<unknown>>}
  */
-export function createHttpHandlers(manifest, transport, { executeRead, maySend } = {}) {
+export function createHttpHandlers(manifest, transport, { executeRead, maySend, dispatch } = {}) {
   const handlers = {}
   for (const op of manifest.operations) {
     if (!op.http) continue
     handlers[op.name] = async (_operation, args) => {
       const res = await transport.execute({ manifest, operation: op.name, args, executeRead,
-        ...(maySend === undefined ? {} : { maySend }) })
+        ...(dispatch === undefined ? {} : { dispatch }), ...(maySend === undefined ? {} : { maySend }) })
       return res
     }
   }
