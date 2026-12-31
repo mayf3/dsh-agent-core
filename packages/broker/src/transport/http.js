@@ -12,6 +12,7 @@ import { buildDownstreamError, extractRequestId } from './errors.js'
 import { sanitizeErrorDetail } from './error-detail-sanitizer.js'
 
 const TOKEN_CACHE_SAFETY_MS = 5000
+class InvalidSubmission extends Error {}
 
 /**
  * Create the generic authorized HTTP transport.
@@ -262,9 +263,14 @@ export function createHttpTransport(opts = {}) {
     let res
     const send = async () => {
       if (dispatch !== undefined) {
-        const key = await dispatchedKey(dispatch, manifest, operation, http, credential.clientId)
+        const position = await dispatchedKey(dispatch, manifest, operation, http, credential.clientId)
+        const key = position?.key
         if (!key || (idempotencyKey !== undefined && key !== idempotencyKey) || !dispatch.current()) {
           throw new TransportBindingError('workflow dispatch identity unavailable')
+        }
+        if (idempotencyKey === undefined && position.initialGeneration) {
+          const detail = dispatch.diagnose?.()
+          if (detail) throw new InvalidSubmission(detail)
         }
         extraHeaders['Idempotency-Key'] = idempotencyKey = key
       }
@@ -277,6 +283,7 @@ export function createHttpTransport(opts = {}) {
       control?.attempt()
       res = control ? await control.wait(send) : await send()
     } catch (err) {
+      if (err instanceof InvalidSubmission) return { errorCode: 'invalid_arguments', detail: err.message }
       if (dispatch && err instanceof TransportBindingError) return { errorCode: 'authoritative_reference_unavailable' }
       if (err instanceof TransportControlError) throw err
       return { errorCode: 'transport_failure', detail: sanitizeErrorDetail(`network error: ${err.message}`) }

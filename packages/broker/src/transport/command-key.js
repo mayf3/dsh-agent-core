@@ -40,7 +40,8 @@ export async function dispatchedKey(dispatch, manifest, operation, http, clientI
     if (http.path !== '/internal/v1/workflow-instances' + suffix) return
     const position = await dispatch.position(clientId)
     if (position?.ordinal !== ordinal || !dispatch.current()) return
-    return createDerivedIdempotencyKey(generic, { clientId }, position)
+    return { key: createDerivedIdempotencyKey(generic, { clientId }, position),
+      initialGeneration: position.initialGeneration === true }
   } catch { return undefined }
 }
 

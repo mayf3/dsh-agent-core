@@ -43,6 +43,7 @@ import { prepareTechnicalOffer } from './capabilities/workflow/technical-offer.j
 import { routeWorkflowWrite } from './capabilities/workflow/owner-obligation-guard.js'
 import { workflowExecuteManifest } from './capabilities/workflow/execute.js'
 import { workflowOwnerObligationManifest } from './capabilities/workflow/owner-obligation.js'
+import { createSubmissionPreflight } from './transport/workflow-submission-preflight.js'
 import { workflowReadAction } from './capabilities/workflow/delegated-read.js'
 
 /**
@@ -228,9 +229,8 @@ function assembleGateway({
     return { context: Object.freeze(flattened), violations }
   }
 
-  /** One transport per agentId: shared token cache per identity, never
-   *  across identities. The credential provider re-reads the store on every
-   *  getCredential() so rotation is picked up without restart. */
+  // Separate token caches by identity. Each credential lookup reads the rotated store.
+  const transitions = createSubmissionPreflight()
   const transports = new Map()
 
   function transportFor(agentId) {
@@ -476,7 +476,9 @@ function assembleGateway({
       localArgs = prepared.args
     }
     const handlers = createHttpHandlers(manifest, transport, {
-      executeRead, dispatch, maySend: context?.sourceRpc?.maySend,
+      executeRead, maySend: context?.sourceRpc?.maySend,
+      dispatch: dispatch && operation === 'transition'
+        ? Object.freeze({ ...dispatch, diagnose: () => transitions.diagnose(context, localArgs) }) : dispatch,
     })
     return invoke(manifest, handlers, { operation, args: localArgs }, {
       resolvePrincipal: () => undefined,
@@ -484,7 +486,7 @@ function assembleGateway({
   }
 
   async function execute(call, context = {}) {
-    if (call?.capabilityId !== 'agent_session_dispatch_status') return executeCore(call, context)
+    if (call?.capabilityId !== 'agent_session_dispatch_status') return transitions.observe(call, context, executeCore)
     try {
       const result = await executeCore(call, context)
       return result?.ok === false ? { ok: false, error: sanitizeDispatchStatusError(result.error) } : result
