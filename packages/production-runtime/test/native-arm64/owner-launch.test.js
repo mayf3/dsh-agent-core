@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { fixture } from './broker-fixture.js'
 import { installOrdinaryOwnerFollowup } from '../../src/workflow/owner-round/installation.js'
 
 const script = new URL('../../../../scripts/production-runtime.mjs', import.meta.url)
@@ -16,9 +17,11 @@ const paired = {
   WORKFLOW_OWNER_FOLLOWUP_SERVICE_CLIENT_ID: service.serviceClientId,
 }
 
-test('launcher consumes exactly one trusted registration before entry, never a name or flag', () => {
-  // Only the final process boot is replaced. Exercise the real launcher,
-  // ESM singleton, native guard and service pairing in a fresh process.
+test('launcher consumes exactly one trusted registration before entry, never a name or flag', t => {
+  // Resolve the identical gate inside a paired fixture, then replace only
+  // final process boot. The native guard and registration run in the child.
+  const { gateUrl, harness } = fixture(t)
+  const gate = new URL('../../src/native-arm64/broker-admission.js', import.meta.url).href
   const entry = new URL('../../src/entry.js', import.meta.url).href
   const run = (register, env) => {
     const child = spawnSync(process.execPath, ['--input-type=module', '-e', `
@@ -30,7 +33,10 @@ test('launcher consumes exactly one trusted registration before entry, never a n
         register(host)
         assert.throws(() => register(host))
       }
-      registerHooks({load(url, context, next) {
+      registerHooks({resolve(id, context, next) {
+        const resolved = next(id, context)
+        return resolved.url === '${gate}' ? { ...resolved, url: ${JSON.stringify(gateUrl)} } : resolved
+      }, load(url, context, next) {
         if (url !== '${entry}') return next(url, context)
         return {format:'module', shortCircuit:true, source:
           'export function runProductionRuntime(a,b,opts){process.stdout.write(opts.ownerFollowupInstallation?"on":"off")}'}
@@ -38,7 +44,8 @@ test('launcher consumes exactly one trusted registration before entry, never a n
       await import('${script}')
       process.on('beforeExit', () => assert.throws(() => register(host)))
     `, '--', fileURLToPath(script), '--owner-installation', 'ignored'], {
-      timeout: 5000, encoding: 'utf8', env: { ...paired, WORKFLOW_OWNER_CHANNELS: JSON.stringify([binding]), ...env },
+      timeout: 5000, encoding: 'utf8', env: { ...paired, DSH_HARNESS_ROOT: harness,
+        WORKFLOW_OWNER_CHANNELS: JSON.stringify([binding]), ...env },
     })
     assert.equal(child.status, 0, child.stderr)
     return child.stdout

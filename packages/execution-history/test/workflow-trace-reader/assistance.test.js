@@ -33,9 +33,11 @@ function fixture(system = false) {
   const plan = { ...root, kind: 'attempt_planned', preDeliveryWorkflowStateVersion: 1, attemptId: prev }
   const resume = { ...plan, preDeliveryWorkflowStateVersion: 4, attemptId: attemptIdFor(visit, 2), generation: 2,
     previousAttemptId: prev, retryReason: 'owner_assistance_resolved', assistanceResume: proof }
-  const escalation = { ...root, kind: 'escalation_requested', reason: proof.reason, lastAttemptId: prev }
+  const escalation = { workflowInstanceId, nodeVisitId: visit, dispatchIntentId: root.dispatchIntentId,
+    kind: 'escalation_requested', reason: proof.reason, lastAttemptId: prev, attemptCount: 1 }
   const ledger = system ? [plan, escalation, resume] : [plan, resume]
   const instance = { workflow_instance_id: workflowInstanceId, workflow_state_version: 4, domain_id: randomUUID() }
+  const agentId = `agt_${randomUUID()}`
   async function read(allow = () => true) {
     // Reverse physical order, identical times and separate pages rule out timestamp joins.
     const rows = [{ source: 'svc_detail', kind: 'svc_instance', data: { detail: { instance } } },
@@ -43,7 +45,7 @@ function fixture(system = false) {
       ...ledger.map(data => ({ source: 'attempts_ledger', kind: 'attempt_' + data.kind, data })),
     ].reverse().map(e => ({ ...e, atMs: 1000 }))
     const reader = legacyHistory({
-      agentId: 'agt_viewer', authorize: allow, svcRequest() { assert.fail('unexpected extra read') },
+      agentId, authorize: allow, svcRequest() { assert.fail('unexpected extra read') },
       query: async ({ cursor, args, viewer, root }) => {
         assert.equal(viewer.audit, false)
         const offset = Number(cursor ?? 0)
@@ -56,6 +58,23 @@ function fixture(system = false) {
   }
   return { read, timeline, ledger, instance, proof, resume, escalation }
 }
+
+function extendToThird(f) {
+  const attemptId = attemptIdFor(visit, 2)
+  f.ledger.splice(1, 0, { ...f.ledger[0], attemptId, generation: 2, retryReason: 'stale_no_progress' })
+  Object.assign(f.resume, { previousAttemptId: attemptId, generation: 3, attemptId: attemptIdFor(visit, 3) })
+  Object.assign(f.escalation, { lastAttemptId: attemptId, attemptCount: 2 })
+  f.proof.lastAttemptId = attemptId
+}
+
+test('complete first, stale retry and recovery generations bind despite reversed pages', async () => {
+  const f = fixture(true)
+  extendToThird(f)
+  const result = await f.read()
+  assert.deepEqual(result.assistance, [{ request: 6, escalation: 5, resolution: 4,
+    previousPlan: 2, executionEscalation: 1, resumePlan: 0 }])
+  assert.deepEqual(result.coverage.gaps, ['LEGACY_UNSEALED'])
+})
 
 for (const system of [false, true]) {
   test('authorized partial read joins exact request, escalation, resolution and plan, policy=' + system, async () => {
@@ -92,6 +111,15 @@ for (const [name, mutate] of Object.entries({
   'wrong predecessor': f => { f.resume.previousAttemptId = 'unbound' },
   'wrong intent': f => { f.ledger[0].dispatchIntentId = randomUUID() },
   'wrong generation': f => { f.resume.generation++ },
+  'missing g1 before g2 to g3': f => { extendToThird(f); f.ledger.shift() },
+  'missing intermediate generation': f => { extendToThird(f); f.ledger.splice(1, 1) },
+  'earlier owner changes': f => { extendToThird(f); f.ledger[0].ownerPrincipalId = randomUUID() },
+  'earlier intent changes': f => { extendToThird(f); f.ledger[0].dispatchIntentId = randomUUID() },
+  'wrong stale predecessor': f => { extendToThird(f); f.ledger[1].previousAttemptId = f.resume.attemptId },
+  'later conflicting intent': f => f.ledger.push({ ...f.ledger[0], dispatchIntentId: randomUUID(),
+    attemptId: attemptIdFor(visit, 3), generation: 3, retryReason: 'stale_no_progress', preDeliveryWorkflowStateVersion: 4 }),
+  'wrong escalation count': f => { f.escalation.attemptCount = 8 },
+  'absent escalation count': f => { delete f.escalation.attemptCount },
   'wrong resolver': f => { f.proof.resolverPrincipalId = actor },
   'missing escalation': f => { f.ledger.splice(1, 1) },
   'policy escalation conflict': f => { f.escalation.reason = 'mismatch' },
@@ -125,6 +153,7 @@ test('managed cut checks material coordinates independently and never seals an O
       eventSequence: String(e.event_sequence), nodeVisitId: visit, definitionVersionId,
       workflowStateVersion: String(e.new_workflow_state_version) } }))
   const attempts = ledger.map(e => ({ stage: 'LEDGER', LEDGER: e, native: { eventType: e.kind,
+    ...(e.kind === 'attempt_planned' ? { generation: String(e.generation ?? 1), ownerPrincipalId: e.ownerPrincipalId } : {}),
     attemptId: e.attemptId, dispatchIntentId: e.dispatchIntentId, nodeVisitId: e.nodeVisitId } }))
   const facts = rows => ({ select: () => rows, json: (row, stage) => row[stage] })
   const inspect = () => inspectInterventionCut(facts(events), facts(attempts), workflowInstanceId, instance.domain_id)
@@ -133,9 +162,14 @@ test('managed cut checks material coordinates independently and never seals an O
   assert.equal(result.gap, 'UNFENCED_ROUTE')
   assert.deepEqual(result.assistance, [{ request: 1, escalation: 2, resolution: 4, previousPlan: 5,
     executionEscalation: 6, resumePlan: 7 }])
-  attempts[2].native.attemptId = prev
-  assert.throws(inspect, /ATTEMPT_MISMATCH/)
-  attempts[2].native.attemptId = ledger[2].attemptId
+  for (const [index, key, bad] of [[2, 'attemptId', prev], [0, 'generation', '2'], [2, 'generation', undefined],
+    [0, 'ownerPrincipalId', randomUUID()], [2, 'ownerPrincipalId', undefined], [1, 'generation', '1']]) {
+    const native = attempts[index].native
+    const original = native[key]
+    native[key] = bad
+    assert.throws(inspect, /ATTEMPT_MISMATCH/)
+    native[key] = original
+  }
   events[3].native.commandId = randomUUID()
   assert.throws(inspect, /ATTEMPT_MISMATCH/)
   assert.equal(inspectInterventionCut(facts(events.slice(0, 1)), facts([]), workflowInstanceId, instance.domain_id), undefined)
@@ -146,13 +180,14 @@ test('real history adapter uses the existing viewer, Svc timeline and original W
   t.after(() => destroyFixtureRoot(files))
   const { timeline, ledger, instance } = fixture(true)
   const paths = files.paths
+  const agentId = `agt_${randomUUID()}`
   writeFileSync(join(paths.workflowExecutionDir, 'attempts.jsonl'),
     ledger.map((r, i) => JSON.stringify({ ...r, atMs: 1000 + i })).join('\n') + '\n')
   const calls = []
   const read = legacyHistory({
-    paths, agentId: 'agt_a', authorize: () => true,
+    paths, agentId, authorize: () => true,
     svcRequest: async (viewer, req) => {
-      assert.equal(viewer, 'agt_a')
+      assert.equal(viewer, agentId)
       assert.equal(req.method, 'GET')
       calls.push(req.path)
       if (req.path.endsWith('/timeline')) return { ok: true, body: { items: timeline, nextCursor: null } }

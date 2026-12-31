@@ -43,19 +43,49 @@ function lifecycle(events) {
   return cases
 }
 
-function bindPlans(cases, ledger, instanceId, version) {
-  const plans = new Map(), escalations = new Map()
+// Physical page order can be reversed. The recomputed Visit/generation key
+// must have exactly one plan at every position, including the first one.
+function indexPlans(ledger, instanceId, version) {
+  const visits = new Map(), plans = new Map(), escalations = new Map()
   for (const { data: row, index } of ledger) {
-    required(row.workflowInstanceId === instanceId && uuid(row.nodeVisitId))
+    required(row.workflowInstanceId === instanceId && uuid(row.nodeVisitId) && uuid(row.dispatchIntentId))
     if (row.kind === 'escalation_requested') {
-      required(row.lastAttemptId && !escalations.has(row.lastAttemptId))
+      required(positive(row.attemptCount) && row.lastAttemptId === attemptIdFor(row.nodeVisitId, row.attemptCount)
+        && !escalations.has(row.lastAttemptId))
       escalations.set(row.lastAttemptId, { row, index })
       continue
     }
     const n = generation(row)
-    required(positive(n) && attemptIdFor(row.nodeVisitId, n) === row.attemptId && !plans.has(row.attemptId))
+    required(row.kind === 'attempt_planned' && uuid(row.ownerPrincipalId) && positive(n)
+      && positive(row.preDeliveryWorkflowStateVersion) && row.preDeliveryWorkflowStateVersion <= version
+      && attemptIdFor(row.nodeVisitId, n) === row.attemptId && !plans.has(row.attemptId))
+    const visit = visits.get(row.nodeVisitId) ?? new Map()
+    required(!visit.has(n))
+    visit.set(n, row)
+    visits.set(row.nodeVisitId, visit)
     plans.set(row.attemptId, { row, index })
   }
+  for (const visit of visits.values()) {
+    let prior
+    for (let n = 1; n <= visit.size; n++) {
+      const row = visit.get(n)
+      required(row)
+      if (!prior) {
+        required(row.retryReason === undefined && row.previousAttemptId === undefined)
+      } else {
+        required(row.ownerPrincipalId === prior.ownerPrincipalId && row.dispatchIntentId === prior.dispatchIntentId
+          && row.preDeliveryWorkflowStateVersion >= prior.preDeliveryWorkflowStateVersion
+          && (row.retryReason === 'stale_no_progress' || row.retryReason === 'owner_assistance_resolved')
+          && (row.previousAttemptId === undefined || row.previousAttemptId === prior.attemptId))
+      }
+      prior = row
+    }
+  }
+  return { plans, escalations }
+}
+
+function bindPlans(cases, ledger, instanceId, version) {
+  const { plans, escalations } = indexPlans(ledger, instanceId, version)
   for (const { row, index } of plans.values()) {
     if (row.retryReason !== 'owner_assistance_resolved' && !Object.hasOwn(row, 'assistanceResume')) continue
     const p = plans.get(row.previousAttemptId)
@@ -63,9 +93,7 @@ function bindPlans(cases, ledger, instanceId, version) {
     const c = cases.get(evidence?.assistanceCaseId)
     required(row.retryReason === 'owner_assistance_resolved' && c?.closed && c.links.resumePlan === undefined
       && p && p.row.nodeVisitId === c.visit && row.nodeVisitId === c.visit
-      && p.row.dispatchIntentId === row.dispatchIntentId && p.row.ownerPrincipalId === row.ownerPrincipalId
-      && generation(p.row) + 1 === generation(row) && positive(row.preDeliveryWorkflowStateVersion)
-      && row.preDeliveryWorkflowStateVersion <= version)
+      && generation(p.row) + 1 === generation(row))
     const binding = validateOwnerAssistanceResumeEvidence(evidence, {
       ...row, previousPreDeliveryWorkflowStateVersion: p.row.preDeliveryWorkflowStateVersion,
     })
@@ -76,7 +104,8 @@ function bindPlans(cases, ledger, instanceId, version) {
     if (evidence.ingress === 'execution_policy') {
       const fact = escalations.get(p.row.attemptId)
       required(fact && fact.row.nodeVisitId === c.visit && fact.row.dispatchIntentId === row.dispatchIntentId
-        && fact.row.reason === evidence.reason)
+        && fact.row.attemptCount === generation(p.row) && fact.row.reason === evidence.reason
+        && (fact.row.ownerPrincipalId === undefined || fact.row.ownerPrincipalId === row.ownerPrincipalId))
       c.links.executionEscalation = fact.index
       escalations.delete(p.row.attemptId)
     }
@@ -100,7 +129,10 @@ export function assistanceProjection(instanceId) {
     if (source === 'attempts_ledger') {
       if (kind === 'attempt_escalation_requested' || data?.retryReason === 'owner_assistance_resolved'
         || data?.assistanceResume !== undefined) seen = true
-      if (kind === 'attempt_attempt_planned' || kind === 'attempt_escalation_requested') ledger.push({ data, index })
+      if (kind === 'attempt_attempt_planned' || kind === 'attempt_escalation_requested'
+        || data?.kind === 'attempt_planned' || data?.kind === 'escalation_requested') {
+        ledger.push({ data: kind === 'attempt_' + data?.kind ? data : null, index })
+      }
     }
   }
   function finish(gaps) {
@@ -154,8 +186,12 @@ export function inspectInterventionCut(service, core, instanceId, domainId) {
   }
   for (const row of core.select('EXECUTION')) {
     const data = core.json(row, 'LEDGER')
+    const expectedGeneration = data.kind === 'attempt_planned' || Object.hasOwn(data, 'generation')
+      ? String(generation(data)) : undefined
     check(row.stage === 'LEDGER' && row.native.eventType === data.kind && row.native.nodeVisitId === data.nodeVisitId
-      && row.native.attemptId === data.attemptId && row.native.dispatchIntentId === data.dispatchIntentId,
+      && row.native.attemptId === data.attemptId && row.native.dispatchIntentId === data.dispatchIntentId
+      && row.native.generation === expectedGeneration && row.native.ownerPrincipalId === data.ownerPrincipalId
+      && data.workflowInstanceId === instanceId && row.native.requestId === data.requestId,
     'ATTEMPT_MISMATCH')
     projection.observe({ source: 'attempts_ledger', kind: 'attempt_' + data.kind, data }, offset++)
   }

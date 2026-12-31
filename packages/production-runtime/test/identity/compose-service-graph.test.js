@@ -1,6 +1,8 @@
 // Existing service-graph test split mechanically to satisfy structural V2.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { registerHooks } from 'node:module'
+import { fixture } from '../native-arm64/broker-fixture.js'
 import { test } from 'node:test'
 import { composeProductionRuntime, PRODUCTION_AGENT_PROFILE } from '../../src/compose.js'
 import { AGT_ID, FakeProc, seedRuntime, silentLog } from '../compose-fixture.js'
@@ -32,6 +34,17 @@ test('composition provides the full existing service graph over the production l
 })
 
 test('composition forwards the trusted exact-agent native policy resolver into process startup', async (t) => {
+  const { gateUrl, harness } = fixture(t)
+  const gate = new URL('../../src/native-arm64/broker-admission.js', import.meta.url).href
+  // Use the paired fixture for the loader check only. Routing independently
+  // verifies the real development Harness identity in its original checkout.
+  const hooks = registerHooks({ load(url, context, next) {
+    if (url !== gate) return next(url, context)
+    return { format: 'module', shortCircuit: true, source:
+      `import { assertNativeBroker as check } from ${JSON.stringify(gateUrl)}
+       export const assertNativeBroker = () => check(${JSON.stringify(harness)})` }
+  } })
+  t.after(() => hooks.deregister())
   const { layout } = await seedRuntime(t)
   const spawned = []
   const resolvedAgentIds = []
