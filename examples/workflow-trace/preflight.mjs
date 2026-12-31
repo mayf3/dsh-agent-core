@@ -12,7 +12,7 @@ import { DEFAULT_RETRY_DELAY_MS } from '../../packages/workflow-execution/src/en
 // different commit ID only if its complete source tree is identical.
 const trees = Object.freeze({
   auth:'75ed3f29e154ad065a6adc9e5046e4b3f5e9503d',
-  svc:'16267fc8781a07381ff535d3f756fb49166daa39',
+  svc:'c1a1bc5442c2cd91f7aaf41831e22dd4001c8fe5',
   harness:'67a03a5055f0cd4d79ef64e7904ae75fabefd1a5',
 })
 function git(cwd,...args) {

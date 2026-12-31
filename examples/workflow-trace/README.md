@@ -109,7 +109,7 @@ for (const group of view.evidence()) {
 | 输入 | 固定版本 | 构建 |
 |---|---|---|
 | mayf3/auth-service | `dcdf91d99fd0b021a59646e566518486a87f150b` | `npm ci --ignore-scripts --no-audit --no-fund && ./node_modules/.bin/prisma generate && npm run contract:v1:prepare` |
-| mayf3/svc-workflow | `5019aa7bc305cd92955dc903ae69cd0211cd8237` | 在运行目录内执行 `cargo build --locked --features wti-isolated --bin wti-svc-isolated`。迁移目录随构建固定 |
+| mayf3/svc-workflow | `1723ad07e4cd265acfed4478b64860485dd5df36` | 在运行目录内执行 `cargo build --locked --features wti-isolated --bin wti-svc-isolated`。迁移目录随构建固定 |
 | mayf3/deepseek-harness | `b507f3d3ad71075669beba63c96c628fc1cd3b61` | `pnpm install --frozen-lockfile --ignore-scripts && pnpm run build:lib:host && node scripts/workflow-trace/build.mjs` |
 | mayf3/dsh-agent-core | 含本目录的已审源码 | `pnpm install --frozen-lockfile`，在该隔离副本中连到同一 Harness 的 tools 和 llm 模块 |
 
