@@ -147,6 +147,10 @@ export async function composeProductionRuntime(options = {}) {
   // must remain proxy-free and the proven Node env-proxy behavior is pinned
   // exactly. This gate runs before composition mutates env or mounts anything.
   assertTargetProxyRuntime()
+  if (options.resolveNativeToolPolicy != null || options.workflowExecution?.assignmentProfile != null) {
+    const { assertNativeBroker } = await import('./native-arm64/broker-admission.js')
+    await assertNativeBroker()
+  }
   const opts = { ...options, workflowTimerEscalationEnabled: workflowTimerEscalationEnabled(options) }
   const log = opts.log ?? {
     log: (...a) => process.stdout.write(`[production-runtime] ${a.join(' ')}\n`),

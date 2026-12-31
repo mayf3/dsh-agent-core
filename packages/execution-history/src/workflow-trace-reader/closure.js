@@ -5,7 +5,8 @@ import { validateVector } from '../../../broker/src/capabilities/workflow/trace-
 import { openSources, verifyCandidate } from './snapshots.js'
 import { verifyGraph, verifyTransfers } from './graph.js'
 import { verifyToolTransfers } from './verify-transport.js'
-import { taskCount } from './facts.js'
+import { facts, taskCount } from './facts.js'
+import { inspectInterventionCut } from '../workflow-trace-validation/assistance.js'
 import { verifyService } from './verify-svc.js'
 import { verifyCore } from './verify-core.js'
 import { verifyHarness } from './verify-harness.js'
@@ -26,6 +27,10 @@ export function verifyClosure(cut, witnesses) {
     verifyCandidate({trust, sourceId, barrierId, scope, installed:source.installed, root, mode, now:clock()},source)
   }
   const { nodes, edges } = verifyGraph(cut)
+  // The case lifecycle and plan cannot stand in for protected Owner turns,
+  // transport obligations or a complete independent source census.
+  const intervention = inspectInterventionCut(facts(sources.svc), facts(sources.core), root[2], witnesses.record.domainId)
+  if (intervention) check(intervention.complete, intervention.gap)
   const pairs = verifyTransfers(cut,nodes)
   const service = verifyService(cut,pairs,witnesses)
   const original = witnesses.inspect()
