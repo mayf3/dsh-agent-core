@@ -213,6 +213,24 @@ test('a torn tail, a legacy plan and a contradictory position never fall back to
   assert.equal(state.writes.length, 0)
 })
 
+for (const index of [1, 2]) {
+  for (const change of ['mismatch', 'missing']) {
+    test('unproven delivery instance blocks this and later generations: ' + index + ' ' + change, async t => {
+      const { state, ledger, start, next } = await setup(t)
+      const f = await start()
+      const c = call('transition', f.row.workflowInstanceId)
+      const rows = (await readFile(ledger.eventsFile, 'utf8')).trimEnd().split('\n').map(s => JSON.parse(s))
+      assert.equal(rows[index].kind, index === 1 ? 'delivery_started' : 'run_delivered')
+      if (change === 'mismatch') rows[index].workflowInstanceId = randomUUID()
+      else delete rows[index].workflowInstanceId
+      await writeFile(ledger.eventsFile, rows.map(row => JSON.stringify(row) + '\n').join(''))
+      assert.equal((await f.send(c)).ok, false)
+      assert.equal((await (await next(f)).send(c)).ok, false)
+      assert.equal(state.writes.length, 0)
+    })
+  }
+}
+
 test('a synchronous Router may use only its own durable start under the admission lock', { timeout: 4000 }, async t => {
   const { state, ledger, gateway, context } = await setup(t)
   const seed = intent()

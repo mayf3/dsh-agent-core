@@ -91,6 +91,17 @@ export function replayPlanIdentity(event, current, generation, isOwnerResume) {
   return { ...identity, commandAllocation: Object.freeze({ positions, binding: hash }) }
 }
 
+// Existing delivery records are stamped with the instance by appendEvent.
+// Do not let an absent or contradictory stamp become valid on later re-entry.
+export function verifyCommandDelivery(current, event) {
+  if (!current?.commandAllocation?.binding) return
+  if (typeof event.workflowInstanceId !== 'string' || event.workflowInstanceId.toLowerCase() !== current.workflowInstanceId
+    || !Number.isSafeInteger(event.atMs) || (event.attemptId !== undefined && event.attemptId !== current.attemptId)
+    || (event.kind === 'run_delivered' && (current.phase !== 'delivery_started' || event.requestId !== current.attemptId))) {
+    current.commandAllocation = Object.freeze({ positions, binding: null })
+  }
+}
+
 // A synchronous Router can invoke tools before returning its delivery
 // receipt, while the admission already owns OwnerLock. Re-entering the
 // lock from that RPC would deadlock. Read its fsynced in-lock projection
