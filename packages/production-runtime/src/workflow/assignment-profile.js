@@ -21,16 +21,20 @@ const names = ['installationId', 'profileId', 'targetRef', 'verificationId']
 const digests = ['definitionDigest', 'bundleDigest', 'targetDigest']
 const numbers = ['profileVersion', 'grantEpoch', 'targetVersion', 'startsAt', 'expiresAt']
 const fields = [...ids, ...names, ...digests, ...numbers, 'agentId', 'cli', 'policy', 'transitions']
+const targetFields = ['targetRef', 'targetVersion', 'targetDigest']
+const installationFields = fields.filter(k => !targetFields.includes(k))
+const requiredMethods = ['enroll', 'verify', 'verifyRuntime', 'unrelated', 'event', 'authorize', 'timeValid']
 
 function requireBound(ok) {
   if (!ok) throw Object.assign(new Error('Assignment not verified'), { code: 'ASSIGNMENT_BINDING_UNAVAILABLE' })
 }
 
-function pinned(input) {
-  requireBound(input && equal(Object.keys(input).sort(), [...fields].sort()))
+function pinned(input, keys = fields) {
+  requireBound(input && equal(Object.keys(input).sort(), [...keys].sort()))
   const p = structuredClone(input)
-  requireBound(ids.every(k => id(p[k])) && names.every(k => token(p[k])) && digests.every(k => digest(p[k]))
-    && numbers.every(k => positive(p[k])) && p.startsAt < p.expiresAt && p.expiresAt - p.startsAt <= 86_400_000
+  const valid = (group, check) => group.every(k => !keys.includes(k) || check(p[k]))
+  requireBound(valid(ids, id) && valid(names, token) && valid(digests, digest)
+    && valid(numbers, positive) && p.startsAt < p.expiresAt && p.expiresAt - p.startsAt <= 86_400_000
     && actor(p.agentId) && typeof p.cli === 'string'
     && isAbsolute(p.cli) && Array.isArray(p.transitions) && p.transitions.length > 0
     && p.transitions.every(id) && new Set(p.transitions).size === p.transitions.length)
@@ -45,12 +49,16 @@ export function registeredProfile(profile) {
   return profile
 }
 
+function requireAuthority(authority) {
+  for (const name of requiredMethods) {
+    requireBound(typeof authority?.[name] === 'function')
+  }
+}
+
 export function installAssignmentProfile(input, authority) {
   const pin = pinned(input)
   const configDigest = hash(fields.map(k => k === 'policy' ? pin.policy.policyDigest : pin[k]))
-  for (const name of ['enroll', 'verify', 'verifyRuntime', 'unrelated', 'event', 'authorize', 'timeValid']) {
-    requireBound(typeof authority?.[name] === 'function')
-  }
+  requireAuthority(authority)
   // Persistent expiry, clock rollback and revocation are checked by the
   // original installation as well as the in-process high water mark.
   let latest = 0
@@ -107,4 +115,92 @@ export function installAssignmentProfile(input, authority) {
   })
   registrations.add(profile)
   return profile
+}
+
+// CTR-RP-002. One installation and one verification method. No resource
+// lookup by task content. The installer owns the existing protected register:
+// readTarget must independently join the dispatch, Visit birth and original;
+// enroll must compare-and-register the same target + stamp before planning.
+// Rebuild the fixed profile from that register, never from a caller's pin.
+export function installAssignmentSelector(input, authority) {
+  const base = pinned(input, installationFields)
+  requireAuthority(authority)
+  const methods = ['verifyInstallation', 'readTarget', ...requiredMethods]
+  const bound = Object.fromEntries(methods.map(k => [k, authority[k]]))
+  requireBound(methods.every(k => typeof bound[k] === 'function'))
+  const excluded = (dispatch, agentId) => authority.unrelated === bound.unrelated
+    && authority.unrelated(base, Object.freeze(dispatch), agentId) === true
+  const installationDigest = hash(installationFields.map(k => k === 'policy' ? base.policy.policyDigest : base[k]))
+  let latest = 0
+  function active() {
+    const now = Date.now()
+    if (now < latest || now < base.startsAt || now >= base.expiresAt) return false
+    latest = now
+    return methods.every(k => authority[k] === bound[k])
+      && authority.verifyInstallation(base, installationDigest) === true
+  }
+  requireBound(active())
+  function lookup({ intent, generation, stateVersion, agentId }) {
+    requireBound(agentId === base.agentId && intent?.ownerPrincipalId === base.ownerPrincipalId
+      && intentFields.every(k => id(intent[k])) && positive(generation) && positive(stateVersion))
+    return Object.freeze({ installationDigest, agentId, generation, stateVersion,
+      ...Object.fromEntries(intentFields.map(k => [k, intent[k]])) })
+  }
+  function verified(key) {
+    requireBound(active())
+    const row = structuredClone(authority.readTarget(base, key))
+    requireBound(equal(row?.assignment, key) && positive(row.visitCreatedAt)
+      && row.visitCreatedAt >= base.startsAt && row.visitCreatedAt <= Date.now()
+      && (row.stamp === null || digest(row.stamp)) && typeof row.dispatched === 'boolean'
+      && row.target && equal(Object.keys(row.target).sort(), [...targetFields].sort()))
+    return row
+  }
+  function fixed(arg, stamp, planning) {
+    const key = lookup(arg)
+    const row = verified(key)
+    const first = planning && stamp === undefined
+    if (first) requireBound(key.generation === 1)
+    else requireBound(digest(stamp) && stamp === row.stamp)
+    if (planning) requireBound(row.dispatched === (key.generation > 1))
+    const target = Object.freeze({ ...row.target })
+    const birth = row.visitCreatedAt
+    function matches(expected) {
+      try {
+        const current = verified(key)
+        return current.stamp === expected && current.visitCreatedAt === birth && equal(current.target, target)
+          && (!planning || current.dispatched === row.dispatched)
+      } catch { return false }
+    }
+    const profile = installAssignmentProfile({ ...base, ...target }, {
+      unrelated: () => false,
+      timeValid: (p, at) => active() && authority.timeValid(p, at) === true,
+      verifyRuntime: (p, d) => authority.verifyRuntime(p, d),
+      enroll: (p, c, fresh) => matches(row.stamp) && authority.enroll(p, c, fresh),
+      verify: (p, c) => matches(c.stamp) && authority.verify(p, c) === true,
+      event: (p, c, e) => authority.event(p, c, e),
+      authorize: (p, c, a) => authority.authorize(p, c, a),
+    })
+    return { profile, prior: row.stamp ?? undefined }
+  }
+  const selector = Object.freeze({
+    async select(arg) {
+      try {
+        const dispatch = Object.fromEntries(intentFields.map(k => [k, arg.intent[k]]))
+        if (arg.prior === undefined && excluded(dispatch, arg.agentId)) return null
+        const { profile, prior } = fixed(arg, arg.prior, true)
+        return await profile.select({ ...arg, prior })
+      } catch { return undefined }
+    },
+    current(arg) {
+      try { return digest(arg.stamp) && fixed(arg, arg.stamp, true).profile.current(arg) } catch { return false }
+    },
+    excludes(origin, agentId) {
+      return excluded({ workflowInstanceId: origin?.workflowInstanceId, nodeVisitId: origin?.nodeVisitId }, agentId)
+    },
+    bind(control, request, arg) {
+      fixed(arg, arg.stamp, false).profile.bind(control, request, arg)
+    },
+  })
+  registrations.add(selector)
+  return selector
 }

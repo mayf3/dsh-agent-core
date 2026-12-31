@@ -2,7 +2,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { EventEmitter } from 'node:events'
 import { randomUUID } from 'node:crypto'
-import { installAssignmentProfile, registeredProfile } from '../src/workflow/assignment-profile.js'
+import { installAssignmentProfile, installAssignmentSelector, registeredProfile } from '../src/workflow/assignment-profile.js'
+import { assignmentRelay } from '../src/workflow/assignment-relay.js'
+import { DEFAULT_MANIFESTS } from '../../broker/src/index.js'
+import { assertValidManifest, invoke } from '../../broker/src/mapping.js'
+import { createHttpHandlers, createHttpTransport } from '../../broker/src/transport.js'
 import { createWorkflowRunDelivery } from '../src/workflow/run-delivery.js'
 import { resolveTrustedNativeToolPolicy } from '../../agent-provisioning/src/trusted-native-tool-policy.js'
 import { attemptIdFor } from '../../workflow-execution/src/attempt-identity.js'
@@ -80,6 +84,281 @@ test('a single installed digest is required until proven exclusion, including af
   assert.equal(calls, 1)
 })
 
+function selectorFixture() {
+  const { pin, arg, authority } = fixture()
+  const { targetRef, targetVersion, targetDigest, ...base } = pin
+  const rows = new Map()
+  const target = { targetRef, targetVersion, targetDigest }
+  function prepare(intent, original) {
+    const row = { target: original, visitCreatedAt: pin.startsAt, stamp: null, dispatched: false }
+    rows.set(intent.dispatchIntentId, row)
+    return row
+  }
+  const row = prepare(arg.intent, target)
+  const get = c => rows.get(c.dispatchIntentId)
+  const bound = (p, c) => get(c)?.stamp === c.stamp && p.targetRef === get(c)?.target.targetRef
+  let enabled = true
+  const installer = {
+    ...authority,
+    verifyInstallation: (p, d) => enabled && p.installationId === base.installationId && /^[0-9a-f]{64}$/.test(d),
+    readTarget: (_, key) => get(key) && { ...get(key), assignment: { ...key } },
+    enroll(p, c, first) {
+      const r = get(c)
+      if (first && r && !r.dispatched && r.stamp === null && r.target.targetRef === p.targetRef) r.stamp = c.stamp
+      return bound(p, c)
+    },
+    verify: bound,
+  }
+  return { arg, base, row, installer, prepare, stop() { enabled = false } }
+}
+
+test('a single verified installation derives distinct fixed assignment pins, route identities and restart stamps', async () => {
+  const { arg, base, row, installer, prepare, stop } = selectorFixture()
+  const selector = installAssignmentSelector(base, installer)
+  const ledger = withAssignmentProfile({ collect: async () => ({ agentId, preDeliveryWorkflowStateVersion: 2 }),
+    validate: async () => true }, selector)
+  const plan = await ledger.collect(arg)
+  assert.match(plan.assignmentProfile, /^[a-f0-9]{64}$/)
+  assert.equal(await ledger.validate(arg, plan), true)
+  assert.equal(row.stamp, plan.assignmentProfile)
+  const next = { ...arg, intent: { ...arg.intent, workflowInstanceId: randomUUID(),
+    nodeVisitId: randomUUID(), dispatchIntentId: randomUUID() } }
+  const second = prepare(next.intent, { targetRef: randomUUID(), targetVersion: 2, targetDigest: 'e'.repeat(64) })
+  const other = await ledger.collect(next)
+  assert.match(other.assignmentProfile, /^[a-f0-9]{64}$/)
+  assert.notEqual(other.assignmentProfile, row.stamp)
+  const a = await route(selector, arg, row.stamp)
+  const b = await route(selector, next, second.stamp)
+  assert.notEqual(a.routeIdentity, b.routeIdentity)
+  await assert.rejects(route(selector, next, row.stamp))
+  assert.equal(selector.current({ ...next, stamp: row.stamp }), false)
+  row.dispatched = true
+  assert.equal(await selector.select(arg), undefined)
+  const recovered = installAssignmentSelector(base, installer)
+  const later = { ...arg, generation: 2, prior: row.stamp }
+  assert.equal(await recovered.select(later), row.stamp)
+  assert.equal(await recovered.select({ ...later, prior: second.stamp }), undefined)
+  for (const patch of [{ targetRef: randomUUID() }, { targetVersion: 2 }, { targetDigest: 'd'.repeat(64) }]) {
+    const original = row.target
+    row.target = { ...original, ...patch }
+    assert.equal(await recovered.select(later), undefined)
+    assert.equal(recovered.current({ ...arg, stamp: row.stamp }), false)
+    assert.throws(() => selectAssignment(a.wanted, agentId, {}))
+    assert.equal(recovered.current({ ...next, stamp: second.stamp }), true)
+    row.target = original
+  }
+  stop()
+  assert.equal(await recovered.select(later), undefined)
+  assert.equal(await ledger.validate(next, other), false)
+  assert.throws(() => selectAssignment(b.wanted, agentId, {}))
+})
+
+test('no caller-selected resource, retroactive enrollment, unstored or conflicting target can enter the profile', async () => {
+  const { base, row, installer, arg } = selectorFixture()
+  assert.throws(() => installAssignmentSelector(base, { ...installer, verifyInstallation: undefined }))
+  assert.throws(() => installAssignmentSelector(base, { ...installer, readTarget: undefined }))
+  assert.throws(() => installAssignmentSelector({ ...base, targetRef: 'forged' }, installer))
+  assert.throws(() => installAssignmentSelector({ ...base, expiresAt: Date.now() - 1 }, installer))
+  assert.throws(() => installAssignmentSelector(base, { ...installer, verifyInstallation: () => false }))
+  const unbound = installAssignmentSelector(base, { ...installer, readTarget: () => undefined })
+  assert.equal(await unbound.select({ ...arg, target: row.target }), undefined)
+  assert.equal(await installAssignmentSelector(base, installer).select({ ...arg, generation: 2 }), undefined)
+  for (const patch of [{ target: { ...row.target, targetRef: '*' } }, { stamp: 'd'.repeat(64) },
+    { target: { ...row.target, policy: base.policy } }, { dispatched: true }, { visitCreatedAt: base.startsAt - 1 },
+    { assignment: { ...arg.intent, workflowInstanceId: randomUUID() } }, { target: null }]) {
+    const bad = installAssignmentSelector(base, { ...installer,
+      readTarget: (p, key) => ({ ...installer.readTarget(p, key), ...patch }), enroll: assert.fail })
+    assert.equal(await bad.select(arg), undefined)
+  }
+  const lost = installAssignmentSelector(base, { ...installer, enroll: () => true })
+  assert.equal(await lost.select(arg), undefined)
+  assert.equal(row.stamp, null)
+  const conflict = installAssignmentSelector(base, { ...installer, enroll(_, c) {
+    row.stamp = c.stamp
+    row.target = { ...row.target, targetVersion: 9 }
+    return true
+  } })
+  assert.equal(await conflict.select(arg), undefined)
+})
+
+test('recheck the protected registration after enrollment and before committing the original plan', async () => {
+  for (const change of ['sent', 'revoke', 'missing', 'rebind']) {
+    const { arg, installer, base, row, stop } = selectorFixture()
+    const enroll = installer.enroll
+    installer.enroll = async (...input) => {
+      if (!enroll(...input)) return false
+      await Promise.resolve()
+      if (change === 'sent') row.dispatched = true
+      if (change === 'revoke') stop()
+      if (change === 'missing') row.stamp = null
+      if (change === 'rebind') row.target = { ...row.target, targetRef: randomUUID() }
+      return true
+    }
+    const selector = installAssignmentSelector(base, installer)
+    assert.equal(await selector.select(arg), undefined, change)
+  }
+  const { arg, installer, base, row } = selectorFixture()
+  const selector = installAssignmentSelector(base, installer)
+  const stamp = await selector.select(arg)
+  assert.equal(await selector.select(arg), stamp)
+  row.dispatched = true
+  assert.equal(selector.current({ ...arg, stamp }), false)
+  installer.readTarget = () => assert.fail('untrusted replacement')
+  assert.equal(await selector.select({ ...arg, generation: 2, prior: stamp }), undefined)
+  installer.unrelated = () => true
+  assert.equal(await selector.select(arg), undefined)
+  assert.equal(selector.excludes(arg.intent, agentId), false)
+})
+
+const readId = 'workflow_current_task_input'
+const optIn = { toolName: readId, argumentEquals: { operation: 'read' } }
+
+function currentInput() {
+  const f = fixture()
+  const { pin, arg: { intent, stateVersion } } = f
+  pin.policy = { ...pin.policy, allowedCalls: [...selectors, optIn] }
+  const args = { workflowInstanceId: intent.workflowInstanceId, expectedNodeVisitId: intent.nodeVisitId,
+    expectedWorkflowStateVersion: stateVersion, expectedContextRevisionId: randomUUID() }
+  const binding = { workflow_instance_id: intent.workflowInstanceId, node_visit_id: intent.nodeVisitId,
+    definition_version_id: pin.versionId, workflow_state_version: stateVersion, context_revision_id: args.expectedContextRevisionId }
+  const detail = { kind: 'CURRENT_DETAIL', id: intent.nodeVisitId, sha256: 'a'.repeat(64),
+    offset: 0, content_status: 'TRUNCATED', text: 'private sample', next_offset: 14 }
+  const result = { view: 'input', binding, detail_body: detail, submissions: [], input_status: 'INCOMPLETE' }
+  const body = { ...args, view: 'body', bodyKind: detail.kind, bodyId: detail.id, expectedBodySha256: detail.sha256 }
+  return { ...f, args, body, result, detail, binding }
+}
+
+async function route(profile, arg, stamp) {
+  const { workflowInstanceId, nodeVisitId } = arg.intent
+  const attemptId = attemptIdFor(nodeVisitId, arg.generation)
+  const messageOrigin = { kind: 'workflow_execution', workflowInstanceId, nodeVisitId, attemptId }
+  const opts = { messageOrigin, callerCorrelation: { requestId: attemptId } }
+  const control = { messageOrigin }
+  profile.bind(control, { agentId, requestId: attemptId }, { ...arg, stamp })
+  transferAssignment(control, opts, agentId)
+  const wanted = acquireAssignment(opts, {})
+  return { ...selectAssignment(wanted, agentId, {}), opts, wanted }
+}
+
+test('only explicit read can supplement the original five operations, including at the assignment relay', async () => {
+  const { pin, profile, authority, arg, args, observations } = currentInput()
+  const call = { capabilityId: readId, operation: 'read', args }
+  for (const allowedCalls of [selectors.slice(1).concat(optIn), [...selectors, optIn, optIn],
+    ...[undefined, { operation: '*' }, { operation: 'list' }, { operation: 'read', view: 'input' }]
+      .map(argumentEquals => [...selectors, { toolName: readId, argumentEquals }])]) {
+    assert.throws(() => installAssignmentProfile({ ...pin, policy: { ...pin.policy, allowedCalls } }, authority))
+  }
+  const old = await route(profile, arg, await profile.select(arg))
+  assert.equal(old.processConfig.nativeToolPolicy.allowedCalls.length, 5)
+  const next = installAssignmentProfile(pin, authority)
+  const installed = await route(next, arg, await next.select(arg))
+  assert.throws(() => selectAssignment(installed.wanted, agentId, old.processConfig))
+  const invoke = assignmentRelay({ ...pin, policy: old.processConfig.nativeToolPolicy },
+    { ...arg.intent, stateVersion: 2 }, authority, () => true, () => true)
+  assert.equal((await invoke('h', call, assert.fail)).ok, false)
+  assert.deepEqual(observations, [])
+})
+
+test('current input uses the original RPC, manifest and GET permit; current reply and full binding required', async () => {
+  const f = currentInput()
+  const { pin, arg, args, result, authority } = f
+  const profile = installAssignmentProfile(pin, authority)
+  const { processConfig, opts } = await route(profile, arg, await profile.select(arg))
+  const execution = { handle: 'turn', workflowProvenance: opts.messageOrigin, sessionId: 'main' }
+  const proc = { agentId, state: 'READY', processGeneration: 1, executions: new Map([['turn', execution]]),
+    nativeToolPolicy: processConfig.nativeToolPolicy, initializeEvidence: processConfig }
+  attachAssignment(proc, processConfig)
+  observeAssignment(proc, Object.assign(new EventEmitter(), { pid: 1 }))
+  assertAssignmentPrompt(proc, opts, execution)
+  let gets = 0, response = result, settle = false
+  const transport = createHttpTransport({
+    targets: [{ targetId: 'svc-workflow', allowedOrigin: 'https://svc.invalid', audience: 'test' }],
+    authServiceOrigin: 'https://auth.invalid',
+    credentialProvider: { getCredential: async () => ({ clientId: 'test', clientSecret: 'synthetic' }) },
+    async fetchImpl(url, init) {
+      const u = new URL(url)
+      if (u.hostname === 'auth.invalid') {
+        assert.equal(new URLSearchParams(init.body).get('scope'), 'workflow.read')
+        return Response.json({ access_token: 'synthetic', token_type: 'Bearer', expires_in: 300 })
+      }
+      gets++
+      if (settle) execution.settled = true
+      assert.equal(init.method, 'GET')
+      assert.equal(u.pathname, '/internal/v1/workflow-instances/' + args.workflowInstanceId + '/current-task-input')
+      assert.equal(u.searchParams.get('expectedNodeVisitId'), args.expectedNodeVisitId)
+      assert.equal(u.searchParams.get('expectedContextRevisionId'), args.expectedContextRevisionId)
+      assert.equal(u.searchParams.get('expectedWorkflowStateVersion'), String(arg.stateVersion))
+      return Response.json(response)
+    },
+  })
+  const manifest = assertValidManifest(DEFAULT_MANIFESTS.find(m => m.id === readId))
+  const rpc = createParentRpcHandler({ agentId, log: { log() {} }, getProc: () => proc,
+    getBrokerGateway: () => ({ execute(call, context) {
+      const handlers = createHttpHandlers(manifest, transport, { maySend: context.sourceRpc.maySend })
+      return invoke(manifest, handlers, { operation: call.operation, args: call.args }, {})
+    } }) })
+  const call = (args, turnExecutionId = 'turn') => rpc(BROKER_RPC_METHOD,
+    { capabilityId: readId, operation: 'read', args }, { turnExecutionId })
+  assert.equal((await call(args, 'foreign')).ok, false)
+  assert.equal(gets, 0)
+  assert.deepEqual(await call(args), { ok: true, result })
+  response = { view: 'body', binding: f.binding, body: f.detail }
+  assert.deepEqual(await call(f.body), { ok: true, result: response })
+  assert.equal(gets, 2)
+  assert.equal(JSON.stringify(f.observations).includes(f.detail.text), false)
+  authority.authorize = (p, c, a) => a.coordinates.expectedContextRevisionId === args.expectedContextRevisionId
+  assert.equal((await call({ ...args, expectedContextRevisionId: randomUUID() })).ok, false)
+  assert.equal(gets, 2)
+  settle = true
+  assert.equal((await call(f.body)).ok, false)
+  assert.equal(gets, 3)
+  assert.equal(f.observations.at(-1).result, 'unknown')
+})
+
+test('restricted reads fail closed on coordinate drift, unconfirmed send, late revocation and mixed views', async () => {
+  const { args, body, binding, detail, result, arg, pin, authority, observations, revoke } = currentInput()
+  let allowed = true
+  const relay = assignmentRelay(pin, { ...arg.intent, stateVersion: 2 }, authority, () => allowed,
+    row => { observations.push(row); return true })
+  const read = (a, send) => relay('turn', { capabilityId: readId, operation: 'read', args: a }, send)
+  for (const a of [{ workflowInstanceId: args.workflowInstanceId }, { ...body, bodyId: randomUUID() },
+    { ...body, offset: -1 }, { ...body, expectedBodySha256: 'wrong' }, { ...body, submissionIds: randomUUID() },
+    { ...args, bodyKind: 'CURRENT_DETAIL' }, { ...args, submissionIds: 'x' }, { ...args, ownerPrincipalId: randomUUID() }]) {
+    assert.equal((await read(a, assert.fail)).ok, false)
+  }
+  const reply = r => permit => { assert.equal(permit(undefined, () => true), true); return { ok: true, result: r } }
+  for (const a of [args, body]) {
+    for (const patch of [{ workflowInstanceId: randomUUID() }, { expectedNodeVisitId: randomUUID() },
+      { expectedWorkflowStateVersion: 3 }, { expectedContextRevisionId: undefined }]) {
+      assert.equal((await read({ ...a, ...patch }, assert.fail)).ok, false)
+    }
+    const valid = a === body ? { view: 'body', binding, body: detail } : result
+    for (const k of Object.keys(binding)) {
+      const bad = { ...valid, binding: { ...binding, [k]: randomUUID() } }
+      assert.equal((await read(a, reply(bad))).ok, false)
+      assert.equal(observations.at(-1).result, 'unknown')
+    }
+    assert.equal((await read(a, async () => ({ ok: true, result: valid }))).ok, false)
+  }
+  for (const patch of [{ id: randomUUID() }, { sha256: 'b'.repeat(64) }, { kind: 'SUBMISSION_PAYLOAD' }, { offset: 1 }]) {
+    assert.equal((await read(body, reply({ view: 'body', binding, body: { ...detail, ...patch } }))).ok, false)
+  }
+  const id = randomUUID()
+  const s = { workflow_instance_id: args.workflowInstanceId, submission_id: id,
+    body: { ...detail, kind: 'SUBMISSION_PAYLOAD', id } }
+  assert.equal((await read({ ...args, submissionIds: id }, reply({ ...result, submissions: [s] }))).ok, true)
+  assert.equal((await read(body, reply(result))).ok, false)
+  assert.equal((await read({ ...body, bodyId: id, bodyKind: s.body.kind },
+    reply({ view: 'body', binding, body: s.body }))).ok, true)
+  s.workflow_instance_id = randomUUID()
+  assert.equal((await read(args, reply({ ...result, submissions: [s] }))).ok, false)
+  const stale = { ok: false, error: { code: 'current_task_input_stale', status: 409 } }
+  assert.deepEqual(await read(args, () => stale), stale)
+  assert.equal((await read(args, permit => { allowed = false; assert.equal(permit(), false); return { ok: true, result } })).ok, false)
+  allowed = true
+  assert.equal((await read(args, permit => { const r = reply(result)(permit); revoke(); return r })).ok, false)
+})
+
 test('on the original RPC path verify source, exact target and live permit through the last send', async () => {
   const { arg, profile, pin, request, observations, revoke } = fixture()
   const stamp = await profile.select(arg)
@@ -146,7 +425,6 @@ test('on the original RPC path verify source, exact target and live permit throu
 })
 
 test('loss after the original write is unknown and retains its exact key', async () => {
-  const { assignmentRelay } = await import('../src/workflow/assignment-relay.js')
   const { arg, pin, authority } = fixture()
   const input = { capabilityId: 'workflow_execute', operation: 'transition', args: {
     workflowInstanceId: arg.intent.workflowInstanceId, transitionDefinitionId: pin.transitions[0], expectedWorkflowStateVersion: 2 } }
