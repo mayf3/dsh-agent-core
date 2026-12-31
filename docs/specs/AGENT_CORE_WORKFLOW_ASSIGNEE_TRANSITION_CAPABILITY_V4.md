@@ -1,7 +1,13 @@
 ---
 spec_id: AGENT_CORE_WORKFLOW_ASSIGNEE_TRANSITION_CAPABILITY_V4
 title: Workflow instance commands and stable dispatch identity
-status: proposed
+status: accepted
+accepted_by: mayf3
+accepted_date: 2026-12-31
+accepted_reviewed_head: 587482511b943a14830a72e5460cf699b96d54fa
+accepted_reviewed_sha256: 66d61357c11ff78def7d4ce8052a0e20952145331659d99f800b407a3e3743f9
+acceptance_review_verdict: PASS
+acceptance_authority: "Owner acceptance of PR #793 after independent review"
 spec_kind: implementation
 authority_level: governing_spec
 implementation_authority: contracts
