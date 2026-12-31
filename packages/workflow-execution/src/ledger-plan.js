@@ -53,12 +53,12 @@ export function buildAttemptPlannedEvent({
 // never the number of times that the agent has tried to perform it.
 const positions = Object.freeze({ create_instance: 1, transition: 2, cancel_instance: 3, archive_instance: 4 })
 
-function binding(intent, agentId, clientId) {
-  if (typeof agentId !== 'string' || !AGENT_ID_RE.test(agentId)
+function binding(intent, actor, clientId) {
+  if (typeof actor !== 'string' || !AGENT_ID_RE.test(actor)
     || typeof clientId !== 'string' || !clientId.trim()) return null
   return createHash('sha256').update(JSON.stringify([
     'workflow.execute.binding.v1', intent.workflowInstanceId.toLowerCase(), intent.nodeVisitId.toLowerCase(),
-    intent.dispatchIntentId.toLowerCase(), intent.ownerPrincipalId.toLowerCase(), agentId, clientId,
+    intent.dispatchIntentId.toLowerCase(), intent.ownerPrincipalId.toLowerCase(), actor, clientId,
   ])).digest('hex')
 }
 

@@ -36,8 +36,9 @@ const resultDigest = createHash('sha256').update(canonicalJSON(business)).digest
 async function fixture(t, { managed = relation(), source = detail(), trusted = provenance, readError, writeError, effectReply, replayIntent, principalId = id(15), context = {} } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'owner-obligation-broker-'))
   const credentialsFile = join(root, 'credentials.json')
-  await writeFile(credentialsFile, JSON.stringify({ version: 1,
-    credentials: { agt_test: { clientId: 'synthetic', clientSecret: 'fixture-only' } } }))
+  const credentials = { agt_test: { clientId: 'synthetic', clientSecret: 'fixture-only' } }
+  const [agentId] = Object.keys(credentials)
+  await writeFile(credentialsFile, JSON.stringify({ version: 1, credentials }))
   const auth = await startTokenServer()
   const service = await startMockServer((req, res, entry) => {
     if (entry.pathname.endsWith('/owner-obligation')) return readError ? json(res, 404, { error: { code: readError, message: 'read denied' } }) : json(res, 200, managed)
@@ -53,11 +54,11 @@ async function fixture(t, { managed = relation(), source = detail(), trusted = p
   })
   t.after(async () => { await service.close(); await auth.close(); await rm(root, { recursive: true, force: true }) })
   const ledger = new ExecutionLedger({ dir: root, commandClientId: () => 'synthetic',
-    resolveManagedAttempt: () => ({ managed: true, agentId: 'agt_test' }) })
+    resolveManagedAttempt: () => ({ managed: true, agentId }) })
   await ledger.beginAttemptIfAbsent({ workflowInstanceId: managedId, nodeVisitId: visitId,
     dispatchIntentId: id(91), ownerPrincipalId: id(92) })
   await ledger.recordDeliveryStarted({ nodeVisitId: visitId })
-  await ledger.recordRunDelivered({ nodeVisitId: visitId, agentId: 'agt_test', requestId: provenance.attemptId,
+  await ledger.recordRunDelivered({ nodeVisitId: visitId, agentId, requestId: provenance.attemptId,
     sessionId: 'main', reconciliationHandle: 'turn-1' })
   const gateway = createBrokerGateway({ manifests: DEFAULT_MANIFESTS,
     resolveWorkflowCommand: input => commandPosition(ledger, input),
@@ -66,8 +67,8 @@ async function fixture(t, { managed = relation(), source = detail(), trusted = p
     localHandlers: { agent_resolve_principal_by_agent: { resolve: async args => {
       assert.equal(args.agentId, 'agt_test'); return { ok: true, result: { agentId: args.agentId, principalId } }
     } } } })
-  return { call: (c = createCall()) => gateway.execute(c, { ...context, agentId: 'agt_test',
-    sourceTurnExecutionId: 'turn-1', sourceRpc: { sessionId: 'main', isCurrent: () => true } }), requests: service.requests }
+  context = { ...context, sourceTurnExecutionId: 'turn-1', sourceRpc: { sessionId: 'main', isCurrent: () => true } }
+  return { call: (c = createCall()) => gateway.execute(c, { ...context, agentId: 'agt_test' }), requests: service.requests }
 }
 
 test('Owner obligation read is a closed, read-only capability', () => {
