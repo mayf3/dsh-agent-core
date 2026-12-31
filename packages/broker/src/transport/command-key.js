@@ -18,6 +18,32 @@ export function exhaustionKey(credential, args) {
   return createDerivedIdempotencyKey(exhausted, credential, args)
 }
 
+const commandRoute = Object.freeze({
+  create_instance: [1, ''],
+  transition: [2, '/{workflowInstanceId}/transitions'],
+  cancel_instance: [3, '/{workflowInstanceId}/cancel'],
+  archive_instance: [4, '/{workflowInstanceId}/archive'],
+})
+const generic = {
+  derive: 'sha256-json-array-v1', domain: 'workflow.execute.v1',
+  fields: [['workflowInstanceId', 'uuid'], ['nodeVisitId', 'uuid'], ['dispatchIntentId', 'uuid'], ['ordinal', 'integer']],
+}
+
+// Called only from the parent dispatch branch. Missing coordinates never
+// select the legacy random-key path, even on an internal authentication retry.
+export async function dispatchedKey(dispatch, manifest, operation, http, clientId) {
+  try {
+    if (!dispatch.current() || manifest.id !== 'workflow_execute' || http.target !== 'svc-workflow'
+      || http.method !== 'POST' || http.idempotencyKey !== true || !Object.hasOwn(commandRoute, operation)
+      || manifest.requiredScopes?.length !== 1 || manifest.requiredScopes[0] !== 'workflow.execute') return
+    const [ordinal, suffix] = commandRoute[operation]
+    if (http.path !== '/internal/v1/workflow-instances' + suffix) return
+    const position = await dispatch.position(clientId)
+    if (position?.ordinal !== ordinal || !dispatch.current()) return
+    return createDerivedIdempotencyKey(generic, { clientId }, position)
+  } catch { return undefined }
+}
+
 export function commandKey(manifestId, operation, http, credential, args, clock, rand) {
   const spec = http.idempotencyKey
   if (spec === undefined || spec === false) return undefined

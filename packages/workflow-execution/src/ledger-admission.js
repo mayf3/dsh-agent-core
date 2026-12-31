@@ -1,6 +1,7 @@
 import { recordedProfile } from './assignment-profile.js'
 import { beyondBothCaps, pinnedPolicy } from './recovery/admission-evidence.js'
 import { assertSameAttemptIdentity, attemptIdFor, validateIntentIds } from './attempt-identity.js'
+import { allocateCommands } from './command-positions.js'
 import { buildAttemptPlannedEvent, isBoundedCollection, ledgerAttemptPlanContext, prepareLedgerAttemptPlan } from './ledger-plan.js'
 import { ownerResumeEligible, recordDeliveryCompletion } from './owner-assistance-resume-ledger.js'
 import { ownerResumePlanIsValid } from './ledger-events.js'
@@ -201,6 +202,8 @@ async function commitPlan(ledger, io, { dispatchIntentId, nodeVisitId, workflowI
     attemptId: attemptIdFor(nodeVisitId, generation), nodeVisitId, dispatchIntentId,
     workflowInstanceId, ownerPrincipalId, generation, existing, ownerResume, plan, atMs: ledger.clock(),
   })
+  const allocation = allocateCommands(event, existing, policy.agentId ?? plan.agentId, ledger.commandClientId)
+  if (allocation !== undefined) event.commandAllocation = allocation
   if (ownerResume && !ownerResumePlanIsValid(existing, event, generation, true)) {
     return { created: false, attempt: { ...existing }, cause: 'owner_resume_proof_unavailable' }
   }

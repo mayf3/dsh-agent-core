@@ -19,8 +19,8 @@ function coordinates(event) {
 /** An extra write-ahead obligation, not a second owner of the WEC WAL.
  * The original lock, fsync, replay and reconciliation all remain in WEC.
  * An interrupted reservation cannot license a re-send or a terminal cut. */
-export function protectedLedger({ journal, dir }) {
-  const ledger = new ExecutionLedger({ dir, io: {
+export function protectedLedger({ journal, dir, commandClientId }) {
+  const ledger = new ExecutionLedger({ dir, commandClientId, io: {
     appendFileSync(path, line) {
       check(ledger.eventsFile === path && line.endsWith('\n'))
       const event = JSON.parse(line)

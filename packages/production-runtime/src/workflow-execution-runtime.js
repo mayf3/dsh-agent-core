@@ -97,7 +97,7 @@ export function mountWorkflowExecutionRuntime({ bindDeliveryWitness, ctx, layout
     enabled ? resolveFor(dueCaller, principalId, access) : errors
   const ledger = new ExecutionLedger({
     dir: layout.workflowExecutionDir,
-    log,
+    log, commandClientId: config.commandClientId,
     resolveManagedAttempt: async ({ ownerPrincipalId, workflowInstanceId, nodeVisitId, expectedReader }) => {
       const resolved = await resolveAdmission(ownerPrincipalId)
       if (!resolved.ok || !isAgentId(resolved.agentId)) return undefined

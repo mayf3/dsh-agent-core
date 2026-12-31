@@ -60,6 +60,7 @@ export function mountBrokerGateway({ ctx, credentialsFile, authServiceOrigin, au
     authServiceOrigin,
     t3Guard,
     workflowReadGuard: mountWorkflowDelegation(ctx, workflowDelegation),
+    resolveWorkflowCommand: input => ctx.get('workflowExecutionAccess')?.commandPosition(input),
     resolveWorkflowProvenance: (trustedContext) => ctx.get('workflowExecutionContextAccess')?.resolveWorkflowProvenance(trustedContext),
     ...(auditDenial === undefined ? {} : { auditDenial }),
     resolveLocalHandlers: () => ({

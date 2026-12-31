@@ -4,6 +4,8 @@ import { mkdtemp, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
+import { commandPosition } from '../../../../workflow-execution/src/command-positions.js'
+import { ExecutionLedger, attemptIdFor } from '../../../../workflow-execution/src/ledger.js'
 import { canonicalJSON } from '../../../../fixed-operation/src/canonical.js'
 import { DEFAULT_MANIFESTS } from '../../../src/index.js'
 import { createBrokerGateway } from '../../../src/gateway.js'
@@ -15,7 +17,7 @@ const targetVersion = id(6)
 const createDescriptor = { key: 'workflow.create_instance', version: 1,
   hash: 'c1769e5ff7a0b41d3493405beafdbdce26a1b73cb960e52d5c544a0b658bcb44' }
 const provenance = { kind: 'workflow_execution', workflowInstanceId: managedId,
-  nodeVisitId: visitId, attemptId: 'wfeat-' + 'a'.repeat(24) }
+  nodeVisitId: visitId, attemptId: attemptIdFor(visitId) }
 const relation = () => ({ version: 1, managedKind: 'INTAKE', workflowInstanceId: managedId,
   definitionVersionId: id(7), caseId, policyDigest: 'a'.repeat(64), state: 'ACTIVE',
   currentNode: { nodeVisitId: visitId, nodeDefinitionId: id(8), workflowStateVersion: 9,
@@ -50,13 +52,22 @@ async function fixture(t, { managed = relation(), source = detail(), trusted = p
       : business))
   })
   t.after(async () => { await service.close(); await auth.close(); await rm(root, { recursive: true, force: true }) })
+  const ledger = new ExecutionLedger({ dir: root, commandClientId: () => 'synthetic',
+    resolveManagedAttempt: () => ({ managed: true, agentId: 'agt_test' }) })
+  await ledger.beginAttemptIfAbsent({ workflowInstanceId: managedId, nodeVisitId: visitId,
+    dispatchIntentId: id(91), ownerPrincipalId: id(92) })
+  await ledger.recordDeliveryStarted({ nodeVisitId: visitId })
+  await ledger.recordRunDelivered({ nodeVisitId: visitId, agentId: 'agt_test', requestId: provenance.attemptId,
+    sessionId: 'main', reconciliationHandle: 'turn-1' })
   const gateway = createBrokerGateway({ manifests: DEFAULT_MANIFESTS,
+    resolveWorkflowCommand: input => commandPosition(ledger, input),
     targets: mockTargets({ 'svc-workflow': service.origin }), authServiceOrigin: auth.origin, credentialsFile,
     resolveWorkflowProvenance: () => trusted,
     localHandlers: { agent_resolve_principal_by_agent: { resolve: async args => {
       assert.equal(args.agentId, 'agt_test'); return { ok: true, result: { agentId: args.agentId, principalId } }
     } } } })
-  return { call: (c = createCall()) => gateway.execute(c, { ...context, agentId: 'agt_test' }), requests: service.requests }
+  return { call: (c = createCall()) => gateway.execute(c, { ...context, agentId: 'agt_test',
+    sourceTurnExecutionId: 'turn-1', sourceRpc: { sessionId: 'main', isCurrent: () => true } }), requests: service.requests }
 }
 
 test('Owner obligation read is a closed, read-only capability', () => {

@@ -40,7 +40,7 @@ import { loadCredentialFor } from './credential-store.js'
 import { validateSchedulerTrustedContext } from './scheduler-validation.js'
 import { prepareWorkflowDraft } from './capabilities/workflow/linear-authoring.js'
 import { prepareTechnicalOffer } from './capabilities/workflow/technical-offer.js'
-import { routeOwnerObligation } from './capabilities/workflow/owner-obligation-guard.js'
+import { routeWorkflowWrite } from './capabilities/workflow/owner-obligation-guard.js'
 import { workflowExecuteManifest } from './capabilities/workflow/execute.js'
 import { workflowOwnerObligationManifest } from './capabilities/workflow/owner-obligation.js'
 import { workflowReadAction } from './capabilities/workflow/delegated-read.js'
@@ -89,14 +89,14 @@ export function createBrokerGateway(options) {
  * dynamic route registry, local handlers, or request-selected dependencies.
  * Keep validation, authorization, Owner preflight and retry behavior shared.
  */
-export function createIsolatedWorkflowGateway({ authServiceOrigin, resolveWorkflowProvenance, credential, fetchImpl }) {
+export function createIsolatedWorkflowGateway({ authServiceOrigin, resolveWorkflowProvenance, resolveWorkflowCommand, credential, fetchImpl }) {
   if (![resolveWorkflowProvenance, credential, fetchImpl].every(f => typeof f === 'function') ||
       !/^https:\/\/127\.0\.0\.1:[0-9]+$/.test(authServiceOrigin)) throw new TypeError('isolated gateway')
   const only = (m, name) => ({ ...m, operations: m.operations.filter(o => o.name === name) })
   return assembleGateway({
     manifests: [only(workflowExecuteManifest, 'transition'), only(workflowOwnerObligationManifest, 'read')],
     targets: [{ targetId: 'svc-workflow', allowedOrigin: 'https://svc.private', audience: 'svc-workflow' }],
-    authServiceOrigin, resolveWorkflowProvenance,
+    authServiceOrigin, resolveWorkflowProvenance, resolveWorkflowCommand,
   }, { credential, fetchImpl })
 }
 
@@ -108,7 +108,7 @@ function assembleGateway({
   localHandlers,
   localHandlerResolver,
   auditDenial,
-  resolveWorkflowProvenance,
+  resolveWorkflowProvenance, resolveWorkflowCommand,
   workflowReadGuard,
   t3Guard,
   log = () => {},
@@ -462,9 +462,9 @@ function assembleGateway({
     }
 
     const transport = transportFor(agentId)
-    const managed = await routeOwnerObligation({ call: { capabilityId: manifest.id, operation, args: localArgs }, manifest,
-      context: trustedContext, resolveWorkflowProvenance, transport,
-      executeRead: (readCall) => executeCore(readCall, trustedContext) })
+    const executeRead = read => executeCore(read, trustedContext)
+    const { managed, dispatch } = await routeWorkflowWrite({ manifest, operation, args: localArgs, transport, executeRead,
+      context: trustedContext, source: context?.sourceRpc, resolveWorkflowProvenance, resolveWorkflowCommand })
     if (managed !== undefined) return managed
     if (manifest.id === 'workflow_assistance_action' && operation === 'decision_routing'
       && localArgs?.classification === 'TECHNICAL') {
@@ -476,12 +476,9 @@ function assembleGateway({
       localArgs = prepared.args
     }
     const handlers = createHttpHandlers(manifest, transport, {
-      maySend: context?.sourceRpc?.maySend,
-      executeRead: (readCall) => executeCore(readCall, trustedContext),
+      executeRead, dispatch, maySend: context?.sourceRpc?.maySend,
     })
     return invoke(manifest, handlers, { operation, args: localArgs }, {
-      // The parent decides the caller; the local identity stub is unused by
-      // the HTTP pipeline (identity travels in the credential, not here).
       resolvePrincipal: () => undefined,
     })
   }

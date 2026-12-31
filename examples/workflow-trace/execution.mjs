@@ -20,7 +20,8 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
   const { clients } = identity.state
   const { domainId, definitionVersionId, transitionDefinitionIds } = service.ready
   const ledgerDir = createPrivate(join(lab.dir, 'wec'))
-  const { ledger, inventory } = protectedLedger({ journal, dir: ledgerDir })
+  const { ledger, inventory } = protectedLedger({ journal, dir: ledgerDir,
+    commandClientId: agentId => identity.credential(assignee(agentId)).clientId })
   const calls = []
   const turns = []
   const pending = new Map()
@@ -34,7 +35,7 @@ export async function runWorkflow({ lab, identity, directory, core, service, mod
     progress({ fault: safePosition(error) })
     failure ??= error
   }
-  const bridge = createAgentBridge({ journal, identity, service, current: () => active, trust: () => trust, witness: calls })
+  const bridge = createAgentBridge({ journal, identity, service, ledger, current: () => active, trust: () => trust, witness: calls })
   const broker = async input => {
     try { return await bridge(input) } catch (error) { fault(error); throw error }
   }

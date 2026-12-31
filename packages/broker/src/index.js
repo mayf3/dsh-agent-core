@@ -190,6 +190,7 @@ export const Config = z.object({
    */
   resolveLocalHandlers: z.any(),
   resolveWorkflowProvenance: z.any(),
+  resolveWorkflowCommand: z.any(),
   workflowReadGuard: z.any(),
 })
 
@@ -316,6 +317,7 @@ export function apply(ctx, config = {}) {
     // the gateway stays fully functional.
     const gateway = createBrokerGateway({
       resolveWorkflowProvenance: config.resolveWorkflowProvenance,
+      resolveWorkflowCommand: config.resolveWorkflowCommand,
       workflowReadGuard: config.workflowReadGuard,
       manifests,
       targets,

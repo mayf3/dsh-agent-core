@@ -1,3 +1,4 @@
+import { replayPlanIdentity } from './command-positions.js'
 import { recordedProfile } from './assignment-profile.js'
 import { applyRecoveryCheck, validateAutomaticAudit } from './recovery/automatic-ledger.js'
 import { validateOwnerAssistanceResumeEvidence } from './owner-assistance-resume.js'
@@ -136,15 +137,7 @@ export function applyLedgerEvent(attempts, event) {
         }
       }
       attempts.set(nodeVisitId, {
-        attemptId: event.attemptId,
-        generation,
-        dispatchCount: generation,
-        ...(current !== undefined
-          ? {
-              previousAttemptId: current.attemptId,
-              retryReason: isOwnerResume ? 'owner_assistance_resolved' : 'stale_no_progress',
-            }
-          : {}),
+        ...replayPlanIdentity(event, current, generation, isOwnerResume),
         nodeVisitId,
         dispatchIntentId: event.dispatchIntentId.toLowerCase(),
         workflowInstanceId: event.workflowInstanceId.toLowerCase(),
@@ -248,6 +241,9 @@ export function applyLedgerEvent(attempts, event) {
       return
     case 'run_delivered':
       if (current?.state !== 'ACTIVE') terminalRefusal(current, event)
+      if (current.commandAllocation && (current.delivered || event.requestId !== current.attemptId)) {
+        throw new Error('workflow-execution: conflicting delivered command identity')
+      }
       current.state = 'ACTIVE'
       current.phase = 'run_delivered'
       current.delivered = {
