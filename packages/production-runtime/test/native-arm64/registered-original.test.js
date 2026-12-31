@@ -279,3 +279,26 @@ test('an independent denial or a missing receipt cannot release the original', a
   assert.equal((await call()).ok, false)
   assert.equal(state.calls, 1)
 })
+
+test('withdrawal or turn settlement inside the reply recorder still suppresses bytes', async t => {
+  for (const change of ['object', 'turn', 'registration', 'runtime']) {
+    const f = setup()
+    let entitled = true, replies = 0, run
+    f.authority.authorizeOriginal = () => entitled
+    f.authority.event = (_, c, e) => {
+      if (e.kind === 'reply') {
+        replies++
+        if (change === 'object') entitled = false
+        if (change === 'turn') run.execution.settled = true
+        if (change === 'registration') f.row.stamp = null
+        if (change === 'runtime') f.state.runtime = false
+      }
+      return true
+    }
+    run = await connect(t, f)
+    const result = await run.call()
+    assert.deepEqual(result, { ok: false, error: { code: 'access_denied' } }, change)
+    assert.equal(replies, 1)
+    assert.equal(f.state.calls, 1)
+  }
+})

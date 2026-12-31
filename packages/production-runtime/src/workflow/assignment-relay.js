@@ -102,12 +102,9 @@ export function assignmentRelay(pin, c, authority, current, record) {
       return deny(capabilityId)
     }
     if (capabilityId === originalTool) {
-      const result = await originalRelay(pin, c, authority, input.args, authorized, invoke)
-      try {
-        const tracked = record({ kind: 'reply', ...action, result: result.ok ? 'observed' : 'unknown',
-          outputDigest: key(result) })
-        return tracked && result.ok && authorized() ? result : deny(capabilityId)
-      } catch { return deny(capabilityId) }
+      return originalRelay(pin, c, authority, input.args, authorized, invoke, result =>
+        record({ kind: 'reply', ...action, result: result.ok ? 'observed' : 'unknown',
+          outputDigest: key(result) }))
     }
     if (write) writePending = true
     let reply, sentKey, readSource

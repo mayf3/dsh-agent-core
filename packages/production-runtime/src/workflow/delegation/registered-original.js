@@ -39,10 +39,10 @@ function verifiedPage(value, pin, offset) {
     offset, nextOffset: end === bytes.length ? null : end, totalBytes: bytes.length })
 }
 
-export async function originalRelay(pin, coordinate, authority, args, authorized, invoke) {
+export async function originalRelay(pin, coordinate, authority, args, authorized, invoke, observe) {
   let source, started = false, closed = false, page
   const live = () => !closed && source?.() === true && authorized() &&
-    authority.authorizeOriginal(pin, coordinate) === true
+    authority.authorizeOriginal(pin, coordinate) === true && source() === true
   function permit(key, current) {
     if (key !== undefined || typeof current !== 'function' || (source && source !== current)) return false
     source = current
@@ -59,11 +59,19 @@ export async function originalRelay(pin, coordinate, authority, args, authorized
     if (page && live()) return page
     page = undefined
   }
+  let reply = deny()
   try {
     const result = await invoke(Object.freeze(permit))
     // Never trust bytes reconstructed by the caller or a late gateway reply.
-    if (!page || result?.ok !== true || result.result !== page || !live()) return deny()
-    return { ok: true, result: page }
+    if (page && result?.ok === true && result.result === page && live()) {
+      reply = Object.freeze({ ok: true, result: page })
+    }
+  } catch { /* Report an unknown read without forwarding provider errors. */ }
+  try {
+    // Recording evidence can itself end a turn or withdraw object authority.
+    // Keep both checks in the same synchronous release step, after the receipt.
+    if (observe(reply) !== true || !reply.ok || !live()) return deny()
+    return reply
   } catch {
     return deny()
   } finally {
