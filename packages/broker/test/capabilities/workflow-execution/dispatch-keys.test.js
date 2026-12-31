@@ -4,9 +4,14 @@ import { appendFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createHash, randomUUID } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { createParentRpcHandler, BROKER_RPC_METHOD } from '../../../../agent-router/src/parent-rpc-relay.js'
+import { assignmentRelay } from '../../../../production-runtime/src/workflow/assignment-relay.js'
 import { commandPosition } from '../../../../workflow-execution/src/ledger-plan.js'
 import { ExecutionLedger } from '../../../../workflow-execution/src/ledger.js'
 import { DEFAULT_MANIFESTS } from '../../../src/index.js'
+import { invoke } from '../../../src/mapping.js'
+import { createRelayHandlers } from '../../../src/relay.js'
+import { buildToolDefinition } from '../../../src/registry.js'
 import { createBrokerGateway } from '../../../src/gateway.js'
 import { json, mockTargets, startMockServer, startTokenServer } from '../../../test-support/capability-fixtures.js'
 
@@ -38,6 +43,10 @@ async function setup(t) {
   const auth = await startTokenServer()
   const fail = (res, status, code) => json(res, status, { error: { code, message: 'fixture' } })
   const service = await startMockServer((req, res, entry) => {
+    if (entry.method === 'GET' && state.detail &&
+        entry.pathname === '/internal/v1/workflow-instances/' + state.detail.instance.workflow_instance_id) {
+      return json(res, 200, { detail: state.detail })
+    }
     if (entry.method === 'GET') return fail(res, 404, 'owner_obligation_not_managed')
     const key = entry.headers['idempotency-key']
     const hash = JSON.stringify([entry.pathname, entry.body])
@@ -49,6 +58,8 @@ async function setup(t) {
     }
     const prior = state.receipts.get(key)
     if (prior && prior.hash !== hash) return fail(res, 409, 'idempotency_conflict')
+    if (state.rejectSubmission && !prior) state.receipts.set(key, { hash, refusal: 'submission' })
+    if (state.receipts.get(key)?.refusal === 'submission') return fail(res, 422, 'submission_validation_failed')
     if (!prior) {
       state.receipts.set(key, { hash, refusal: state.refuse })
       if (!state.refuse) state.effects++
@@ -82,7 +93,7 @@ async function setup(t) {
     await ledger.recordRunDelivered({ nodeVisitId, agentId: actor, requestId: row.attemptId,
       sessionId: 'main', reconciliationHandle: ctx.sourceTurnExecutionId })
     const broker = gateway(new ExecutionLedger(options))
-    return { row, ctx, seed, send: c => broker.execute(c, ctx) }
+    return { row, ctx, seed, broker, send: c => broker.execute(c, ctx) }
   }
   async function next(first) {
     const prior = ledger.get(first.row.nodeVisitId)
@@ -253,4 +264,193 @@ test('a synchronous Router may use only its own durable start under the admissio
     assert.equal((await broker.execute(c, context(row))).ok, false)
   })
   assert.equal(state.writes.length, 1)
+})
+
+async function workflowCase(t) {
+  const { start, state, next } = await setup(t)
+  const active = await start()
+  // These workflow runs are not assignment-profile deliveries. Ordinary
+  // read RPCs do not carry a write-position-only assignment permit.
+  delete active.ctx.sourceRpc.maySend
+  const { workflowInstanceId, nodeVisitId } = active.row
+  const read = { capabilityId: 'workflow_instance_detail', operation: 'read', args: { workflowInstanceId } }
+  const change = call('transition', workflowInstanceId)
+  const digest = 'd'.repeat(64)
+  change.args.submissionPayload = { entryDigest: digest, optionEnabled: false, check: 'mode_a' }
+  const schema = { type: 'object', additionalProperties: false,
+    properties: { entryDigest: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+      check: { const: 'mode_a' }, optionEnabled: { const: false } },
+    required: ['entryDigest', 'check', 'optionEnabled'] }
+  state.detail = { instance: { workflow_instance_id: workflowInstanceId, workflow_state_version: 1 },
+    current_node_visit_id: nodeVisitId,
+    outgoing_transitions: [{ transition_id: change.args.transitionDefinitionId,
+      executable_for_actor: false, submission_schema: schema }] }
+  return { active, state, next, read, change, digest }
+}
+
+function routed(active) {
+  const turnExecutionId = active.ctx.sourceTurnExecutionId
+  const execution = { sessionId: 'main', settled: false,
+    workflowProvenance: Object.freeze({ ...active.ctx.workflowProvenance }) }
+  const proc = { agentId: actor, state: 'READY', processGeneration: 'test',
+    executions: new Map([[turnExecutionId, execution]]) }
+  const seen = []
+  const relay = createParentRpcHandler({ agentId: actor, getProc: () => proc, log: { log() {} },
+    getBrokerGateway: () => ({ execute(call, ctx) {
+      seen.push(ctx)
+      return active.broker.execute(call, ctx)
+    } }) })
+  const request = async params => ({ ok: true,
+    result: structuredClone(await relay(BROKER_RPC_METHOD, structuredClone(params), { turnExecutionId })) })
+  return { seen, send: ({ capabilityId, operation, args }) => {
+    const manifest = DEFAULT_MANIFESTS.find(m => m.id === capabilityId)
+    return invoke(manifest, createRelayHandlers(manifest, request), { operation, args }, {})
+  } }
+}
+
+test('malformed digest yields field diagnostic, then one correct transition and an unchanged replay', async t => {
+  const { active, state, read, change, digest } = await workflowCase(t)
+  const { send, seen } = routed(active)
+  const detail = await send(read)
+  assert.equal(detail.ok, true)
+  const malformed = structuredClone(change)
+  malformed.args.submissionPayload.entryDigest = digest.slice(1)
+  const result = await send(malformed)
+  assert.notEqual(seen[0], seen[1])
+  assert.equal(seen[0].workflowProvenance, seen[1].workflowProvenance)
+  assert.equal(result.error.code, 'invalid_arguments')
+  assert.equal(result.error.status, undefined)
+  const manifest = DEFAULT_MANIFESTS.find(m => m.id === change.capabilityId)
+  const { definition } = buildToolDefinition({ manifest, handlers: {} })
+  const rendered = definition.output.render({ operation: 'transition' }, result)[0].text
+  assert.match(rendered, /submissionPayload field entryDigest.*64 lowercase hexadecimal characters, got length 63/)
+  assert.match(rendered, /sent no transition/)
+  assert.equal(rendered.includes(digest.slice(1)), false)
+  assert.equal(state.writes.length, 0)
+  assert.equal(state.receipts.size, 0)
+  const first = await send(change)
+  assert.equal(first.ok, true)
+  assert.deepEqual(await send(change), first)
+  assert.equal(state.effects, 1)
+  assert.equal(state.writes.length, 2)
+  assert.deepEqual(state.writes.map(w => w.key), Array(2).fill(expected(active.row, 'transition')))
+  assert.deepEqual(state.writes[0].body.submissionPayload, change.args.submissionPayload)
+  assert.equal(state.receipts.size, 1)
+})
+
+test('structural contradictions stay local, never repair a payload or trust an executability hint', async t => {
+  const { active, state, read, change } = await workflowCase(t)
+  assert.equal((await active.send(read)).ok, true)
+  for (const delta of [ { check: 'impostor' }, { optionEnabled: true },
+    { extra: 'text' }, { entryDigest: 'A'.repeat(64) }, { entryDigest: 42 }, { check: undefined } ]) {
+    const bad = structuredClone(change)
+    Object.assign(bad.args.submissionPayload, delta)
+    if (Object.hasOwn(delta, 'check') && delta.check === undefined) delete bad.args.submissionPayload.check
+    assert.equal((await active.send(bad)).error.code, 'invalid_arguments')
+  }
+  assert.equal(state.writes.length, 0)
+  assert.equal((await active.send(change)).ok, true)
+  assert.equal(state.writes.length, 1)
+})
+
+test('genuine service 422 remains authoritative across readback and re-entry with changed arguments', async t => {
+  const { active, state, next, read, change } = await workflowCase(t)
+  assert.equal((await active.send(read)).ok, true)
+  state.rejectSubmission = true
+  const denied = await active.send(change)
+  assert.equal(denied.error.status, 422)
+  assert.equal(denied.error.code, 'submission_validation_failed')
+  state.rejectSubmission = false
+  assert.equal((await active.send(read)).ok, true)
+  assert.equal((await active.send(change)).error.status, 422)
+  const second = await next(active)
+  delete second.ctx.sourceRpc.maySend
+  assert.equal((await second.send(read)).ok, true)
+  const alternate = structuredClone(change)
+  alternate.args.submissionPayload.entryDigest = 'a'.repeat(64)
+  assert.equal((await second.send(alternate)).error.code, 'idempotency_conflict')
+  assert.deepEqual(state.writes.map(w => w.key), Array(3).fill(expected(active.row, 'transition')))
+  assert.equal(state.receipts.size, 1)
+  assert.equal(state.effects, 0)
+})
+
+test('an old malformed submission cannot look locally correctable on a new generation', async t => {
+  const { active, state, next, read, change } = await workflowCase(t)
+  const malformed = structuredClone(change)
+  malformed.args.submissionPayload.entryDigest = 'd'.repeat(63)
+  state.rejectSubmission = true
+  // Simulate an existing denied receipt from a client that skipped detail.
+  assert.equal((await active.send(malformed)).error.status, 422)
+  state.rejectSubmission = false
+  const { send } = routed(await next(active))
+  assert.equal((await send(read)).ok, true)
+  assert.equal((await send(malformed)).error.status, 422)
+  assert.equal((await send(change)).error.code, 'idempotency_conflict')
+  assert.deepEqual(state.writes.map(w => w.key), Array(3).fill(expected(active.row, 'transition')))
+  assert.equal(state.receipts.size, 1)
+  assert.equal(state.effects, 0)
+})
+
+test('a lost reply followed by a new detail cannot turn an existing receipt into a local diagnostic', async t => {
+  const { active, state, read, change } = await workflowCase(t)
+  const { send } = routed(active)
+  assert.equal((await send(read)).ok, true)
+  state.lose = true
+  assert.equal((await send(change)).ok, false)
+  assert.equal(state.writes.length, 1)
+  assert.equal(state.effects, 1)
+  // A changed definition must not cause local interception of the original replay.
+  state.detail.outgoing_transitions[0].submission_schema.properties.optionEnabled.const = true
+  assert.equal((await send(read)).ok, true)
+  assert.equal((await send(change)).ok, true)
+  assert.deepEqual(state.writes.map(w => w.key), Array(2).fill(expected(active.row, 'transition')))
+  assert.equal(state.receipts.size, 1)
+  assert.equal(state.effects, 1)
+})
+
+const explicitDraft = n => ({ $schema: 'http://json-schema.org/draft-0' + n + '/schema#' })
+const withReference = { type: 'object', definitions: { id: { type: 'string' } },
+  properties: { id: { $ref: '#/definitions/id', type: 'integer' } } }
+for (const [name, schema] of [
+  ['draft-07 ignores reference siblings', { ...explicitDraft(7), ...withReference }],
+  ['draft-04 ignores const', { ...explicitDraft(4), type: 'object', properties: { id: { const: false } } }],
+  ['inline property reference', withReference],
+  ['root reference', { type: 'object', $ref: '#/definitions/root', definitions: { root: { type: 'object' } },
+    properties: { id: { type: 'integer' } } }],
+  ['nested explicit dialect', { type: 'object', properties: { id: { ...explicitDraft(4), const: false } } }],
+]) {
+  test('defer to service for ' + name, async t => {
+    const { active, state, read, change } = await workflowCase(t)
+    state.detail.outgoing_transitions[0].submission_schema = schema
+    change.args.submissionPayload = { id: 'abc' }
+    const { send } = routed(active)
+    assert.equal((await send(read)).ok, true)
+    assert.equal((await send(change)).ok, true)
+    assert.equal(state.writes.length, 1)
+    assert.deepEqual(state.writes[0].body.submissionPayload, { id: 'abc' })
+    assert.equal(state.writes[0].key, expected(active.row, 'transition'))
+  })
+}
+
+test('a restricted assignment preserves its original single-send permit and denial handling', async t => {
+  const { active, state, read, change } = await workflowCase(t)
+  const history = []
+  const relay = assignmentRelay({ transitions: [change.args.transitionDefinitionId] },
+    { workflowInstanceId: change.args.workflowInstanceId, stateVersion: 1 },
+    { authorize: () => true }, () => true, event => history.push(event))
+  const send = input => relay('restricted', input, maySend => {
+    const ctx = Object.defineProperty({ ...active.ctx }, 'sourceRpc',
+      { value: { ...active.ctx.sourceRpc, maySend } })
+    return active.broker.execute(input, ctx)
+  })
+  assert.equal((await send(read)).ok, true)
+  change.args.submissionPayload.entryDigest = 'f'.repeat(63)
+  state.rejectSubmission = true
+  assert.equal((await send(change)).error.status, 422)
+  assert.equal(history.at(-1).result, 'unknown')
+  assert.equal(history.at(-1).commandKey, expected(active.row, 'transition'))
+  assert.equal(history.filter(event => event.kind === 'dispatch').length, 1)
+  assert.equal((await send(change)).error.code, 'ASSIGNMENT_OPERATION_DENIED')
+  assert.equal(state.writes.length, 1)
+  assert.equal(state.effects, 0)
 })

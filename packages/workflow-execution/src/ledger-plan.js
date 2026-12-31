@@ -131,7 +131,9 @@ export async function commandPosition(ledger, { origin, operation, agentId, sess
         || receipt.sessionId !== sessionId || receipt.reconciliationHandle !== turnExecutionId) return
     } else if (row.phase !== 'delivery_started' || !duringDelivery) return
     return Object.freeze({ workflowInstanceId: row.workflowInstanceId, nodeVisitId: row.nodeVisitId,
-      dispatchIntentId: row.dispatchIntentId, ordinal: row.commandAllocation.positions[operation] })
+      dispatchIntentId: row.dispatchIntentId, ordinal: row.commandAllocation.positions[operation],
+      // Diagnostic eligibility only. Never part of the durable allocation or key.
+      initialGeneration: row.generation === 1 })
   }
   const visit = origin.nodeVisitId.toLowerCase()
   if (writing.has(ledger)) return inspect(ledger.get(visit), writing.get(ledger).has(origin.attemptId))
