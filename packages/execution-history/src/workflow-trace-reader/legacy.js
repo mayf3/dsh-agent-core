@@ -1,5 +1,6 @@
 import { queryExecutionTrace } from '../index.js'
 import { DEFAULT_CAPS } from '../correlate/context.js'
+import { assistanceProjection } from '../workflow-trace-validation/assistance.js'
 import { check, fields, uuid, string, TraceError } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 
 const TIMELINE_LIMIT = 2000
@@ -73,6 +74,7 @@ export function legacyHistory({ agentId, paths, svcRequest, authorize, query = q
     const observations = []
     const gaps = new Set(['LEGACY_UNSEALED'])
     const bounds = projectionBounds(gaps)
+    const assistance = assistanceProjection(id)
     const allowed = async () => check(await authorize({ agentId, workflowInstanceId: id }) === true, 'NOT_FOUND_OR_DENIED')
     do {
       await allowed()
@@ -95,6 +97,7 @@ export function legacyHistory({ agentId, paths, svcRequest, authorize, query = q
       for (const entry of page.timeline) {
         check(entry.atMs === null || Number.isSafeInteger(entry.atMs))
         bounds.observe(entry)
+        assistance.observe(entry, observations.length)
         observations.push({ atMs: entry.atMs, source: string(entry.source), kind: string(entry.kind) })
       }
       cursor = page.nextCursor
@@ -107,6 +110,7 @@ export function legacyHistory({ agentId, paths, svcRequest, authorize, query = q
     await allowed()
     return {
       observations,
+      ...assistance.finish(gaps),
       coverage: { mode: 'BEST_EFFORT', denominatorKnown: false, complete: false,
         verifiedThroughCut: false, gaps: [...gaps], limitsReached: bounds.reached(), businessOutcome: 'UNKNOWN' },
     }

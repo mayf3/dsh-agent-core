@@ -8,9 +8,14 @@
  */
 
 import { assertProductionArchitecture } from '../packages/production-runtime/src/native-arm64/admission.js'
+import { assertNativeBroker } from '../packages/production-runtime/src/native-arm64/broker-admission.js'
 
 async function main() {
   assertProductionArchitecture()
+  if (process.argv.includes('--owner-inquiry-harness') ||
+      process.env.WORKFLOW_OWNER_FOLLOWUP_ENABLED?.trim().toLowerCase() === 'true') {
+    await assertNativeBroker()
+  }
   const { takeOwnerFollowupInstallation } = await import(
     '../packages/production-runtime/src/workflow/owner-round/launch.js'
   )
