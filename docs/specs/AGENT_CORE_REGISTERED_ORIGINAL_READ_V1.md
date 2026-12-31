@@ -1,6 +1,15 @@
 ---
 spec_id: AGENT_CORE_REGISTERED_ORIGINAL_READ_V1
-status: proposed
+status: accepted
+accepted_by: "Owner-delegated Codex maintainer for mayf3 (PR #799)"
+accepted_at: "2026-12-31T16:14:33+00:00"
+accepted_reviewed_head: cb712f592b7060ff39df8a88dd9396bf7c9e98b6
+accepted_reviewed_sha256: 7770985cff2c2de83ce3c9e696909a0ea8e5258ef50b8dd684a6bb6f3763880f
+acceptance_review_verdict: PASS
+acceptance_authority_basis: >-
+  Owner expressly authorized the generic registered-original read for the
+  restricted recovery path and delegated R1 contract acceptance following
+  independent review. No installation or operational authorization.
 spec_kind: implementation
 authority_level: governing_spec
 implementation_authority: contracts
