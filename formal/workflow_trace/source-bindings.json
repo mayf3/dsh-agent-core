@@ -252,7 +252,7 @@
       "examples/workflow-trace/audit.mjs": "245067bf3540c5571908b4a900757ecb91a231f5ff8b8bb55cbc97aa987537ba",
       "examples/workflow-trace/continuation.mjs": "6d1ca257b2aa2a0133b169c76694c8d81cfa4c34e8465be9e75d1213fcac46d1",
       "examples/workflow-trace/drills.mjs": "b68946d627b84ecf7cbf4684cdce14f24d8628b5a46730aee4ee21e2304a5b44",
-      "examples/workflow-trace/execution.mjs": "d953ad3909711f5fefcd559353357a01033858b5e544a579d64fdabae6eab8cf",
+      "examples/workflow-trace/execution.mjs": "baf6ea3996ab9b12c562dcdc601716d80ef7dbb622526a45ba591f2f40a262de",
       "examples/workflow-trace/fault-evidence.mjs": "0461677d99ef4549e7c8049e3124a384a9223ffb990c8d9078f2890753f6d092",
       "examples/workflow-trace/harness.mjs": "6d5f0c1febe6e4774a772f882127ab3ab6e46935fb0881dbf683d3bca261b1c7",
       "examples/workflow-trace/identity.mjs": "f82e01aeafc799c38f8d592b75921e7b25b32d778c37bde79a1bff67331ed0b0",
@@ -307,9 +307,9 @@
       "packages/production-runtime/src/workflow/trace-source/port.js": "fdbfb9266f50250fd17dda19be710ab3fa173cb348417830237c98a09c794250",
       "packages/production-runtime/src/workflow/trace-source/resolution.js": "4be239cf3d13d19ed502e40d91c74970c7066fb2a65452069f4a6ca51e9d0f72",
       "packages/production-runtime/src/workflow/trace-source/storage.js": "55397e819a3c731278904aa16c044f40f0e4060ebb7ea803915adcef5a8fcaa1",
-      "packages/production-runtime/src/workflow/trace/agent.js": "187f62395fe65eb5b3141f101fc852a6a630b552dfc957c1d21b9ded06401e67",
-      "packages/production-runtime/src/workflow/trace/ledger.js": "19428476c69afce40693edbec9c5d52af759ee9b293296d64e252a35f207d996",
-      "packages/production-runtime/src/workflow/trace/router.js": "7d36d19d10ec23e1b2cc967a626d6b34fc4121f9ca6583844c759e52d6005eba",
+      "packages/production-runtime/src/workflow/trace/agent.js": "c43dee8ebba78ff2099327ee17e1e336d52d46e79a07296ab5253d42a6288bec",
+      "packages/production-runtime/src/workflow/trace/ledger.js": "5a93f9ad730d8588a424684d517e1a9ce10f9360a4f65f36c0e9c1a685a6bc37",
+      "packages/production-runtime/src/workflow/trace/router.js": "1aee128e405d8f94340076a4eb5482297dcf60f6be0b3cc2f594180cab4c0003",
       "packages/workflow-execution/src/attempt-identity.js": "59f5d7d5a02fca8227f598314bce470f77106a66cdda275c4744a874488c3a2b"
     },
     "svc": {
