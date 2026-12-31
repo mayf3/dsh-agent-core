@@ -6,6 +6,7 @@ import { isDeepStrictEqual as equal } from 'node:util'
 import { bindAssignment } from '../../../agent-router/src/assignment-profile.js'
 import { resolveTrustedNativeToolPolicy } from '../../../agent-provisioning/src/trusted-native-tool-policy.js'
 import { AGENT_ID_RE, UUID_RE, attemptIdFor } from '../../../workflow-execution/src/attempt-identity.js'
+import { originalMethods } from './delegation/registered-original.js'
 import { assignmentRelay, requiredSelectors } from './assignment-relay.js'
 
 const registrations = new WeakSet()
@@ -59,10 +60,14 @@ export function installAssignmentProfile(input, authority) {
   const pin = pinned(input)
   const configDigest = hash(fields.map(k => k === 'policy' ? pin.policy.policyDigest : pin[k]))
   requireAuthority(authority)
+  const readers = originalMethods(pin)
+  const checked = readers.length ? [...requiredMethods, ...readers].map(k => [k, authority[k]]) : []
+  requireBound(checked.every(([, method]) => typeof method === 'function'))
   // Persistent expiry, clock rollback and revocation are checked by the
   // original installation as well as the in-process high water mark.
   let latest = 0
   function live() {
+    if (!checked.every(([k, fn]) => authority[k] === fn)) return false
     const at = Date.now()
     if (at < latest || at < pin.startsAt || at >= pin.expiresAt || authority.timeValid(pin, at) !== true) return false
     latest = at
@@ -109,7 +114,8 @@ export function installAssignmentProfile(input, authority) {
         observe: (generation, pid) => event({ kind: 'spawn', generation, pid }),
         closed: (generation, pid, code, signal) => event({ kind: 'close', generation, pid, code, signal }),
         begin: (handle, generation) => event({ kind: 'begin', handle, generation }),
-        relay: assignmentRelay(pin, c, authority, current, event),
+        relay: assignmentRelay(pin, c, authority,
+          readers.length ? () => runtime() && current() : current, event),
       }))
     },
   })
@@ -125,7 +131,7 @@ export function installAssignmentProfile(input, authority) {
 export function installAssignmentSelector(input, authority) {
   const base = pinned(input, installationFields)
   requireAuthority(authority)
-  const methods = ['verifyInstallation', 'readTarget', ...requiredMethods]
+  const methods = ['verifyInstallation', 'readTarget', ...requiredMethods, ...originalMethods(base)]
   const bound = Object.fromEntries(methods.map(k => [k, authority[k]]))
   requireBound(methods.every(k => typeof bound[k] === 'function'))
   const excluded = (dispatch, agentId) => authority.unrelated === bound.unrelated
@@ -172,6 +178,7 @@ export function installAssignmentSelector(input, authority) {
       } catch { return false }
     }
     const profile = installAssignmentProfile({ ...base, ...target }, {
+      ...Object.fromEntries(originalMethods(base).map(k => [k, bound[k].bind(authority)])),
       unrelated: () => false,
       timeValid: (p, at) => active() && authority.timeValid(p, at) === true,
       verifyRuntime: (p, d) => authority.verifyRuntime(p, d),

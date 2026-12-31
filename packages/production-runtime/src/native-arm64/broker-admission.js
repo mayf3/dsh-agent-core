@@ -85,12 +85,21 @@ export async function assertNativeBroker(harnessRoot = process.env.DSH_HARNESS_R
   const load = path => import(pathToFileURL(path).href)
   const [{ DEFAULT_MANIFESTS }, { registerCapability }, { defineTool }] =
     await Promise.all([load(paths.entry), load(paths.registry), load(paths.tools)])
-  const required = ['workflow_instance_detail', 'workflow_submission_history', 'workflow_assistance_read',
-    'workflow_assistance_request', 'workflow_execute']
-  for (const name of required) {
+  const required = { workflow_instance_detail: 'read', workflow_submission_history: 'list',
+    workflow_assistance_read: 'detail', workflow_assistance_request: 'open', workflow_execute: 'transition',
+    workflow_current_task_input: 'read', workflow_registered_original: 'read' }
+  for (const [name, operation] of Object.entries(required)) {
     try {
-      const matches = DEFAULT_MANIFESTS.filter(m => m.toolName === name && m.id === name && !m.infrastructure)
-      if (matches.length !== 1 || typeof defineTool !== 'function') throw new Error()
+      const matches = DEFAULT_MANIFESTS.filter(m => m.toolName === name || m.id === name)
+      const [m] = matches
+      const write = operation === 'open' || operation === 'transition'
+      if (matches.length !== 1 || m.id !== name || m.toolName !== name || m.infrastructure
+        || typeof defineTool !== 'function' || !Array.isArray(m.operations)
+        || m.operations.filter(op => op.name === operation).length !== 1
+        || !Array.isArray(m.requiredScopes) || m.requiredScopes.length !== 1
+        || m.requiredScopes[0] !== (write ? 'workflow.execute' : 'workflow.read')) throw new Error()
+      if (name === 'workflow_registered_original' &&
+        (m.operations.length !== 1 || m.local?.resource !== 'svc-workflow' || m.operations[0].http)) throw new Error()
       let registered
       registerCapability({ manifest: matches[0], handlers: {} }, {
         register(tool) { registered = tool },

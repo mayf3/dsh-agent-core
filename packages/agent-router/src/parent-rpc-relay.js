@@ -49,12 +49,25 @@ function provenSourceTurnExecutionId(proc, rpcMeta) {
 // Keep the live RPC proof private to the immediate gateway. Spreading the
 // trusted context for unrelated LOCAL handlers must not copy this closure.
 function withRpcSource(context, proc, getProc, execution, signal, permit) {
+  const origin = execution?.workflowProvenance
+  const originalAttempt = origin?.attemptId
+  const originalVisit = origin?.nodeVisitId
+  const session = execution?.sessionId
+  const generation = proc.processGeneration
   const source = Object.freeze({
     processGeneration: proc.processGeneration,
     sessionId: execution?.sessionId,
     // A restricted reader can recheck the same parent-owned turn on receipt.
     ...(permit === undefined ? {} : { maySend: key => source.isCurrent() && permit(key, source.isCurrent) === true }),
-    isCurrent: () => execution !== undefined && getProc() === proc && proc.agentId === context.agentId
+    ...(typeof permit?.readOriginal === 'function' ? {
+      originalInstanceId: execution?.workflowProvenance?.workflowInstanceId,
+      readOriginal: (agentId, args) => permit.readOriginal(agentId, args, source.isCurrent),
+    } : {}),
+    isCurrent: () => execution !== undefined && (!permit?.readOriginal ||
+      (proc.processGeneration === generation && execution.workflowProvenance === origin &&
+        origin?.attemptId === originalAttempt && origin?.nodeVisitId === originalVisit &&
+        execution.sessionId === session && origin?.workflowInstanceId === source.originalInstanceId))
+      && getProc() === proc && proc.agentId === context.agentId
       && proc.state === 'READY' && proc.exit === undefined && !signal?.aborted
       && proc.executions?.get(context.sourceTurnExecutionId) === execution
       && !execution.settled && !execution.unknownMarked,

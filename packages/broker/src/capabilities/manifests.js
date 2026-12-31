@@ -12,6 +12,7 @@
 export { manifests as forumManifests, normalManifests as forumNormalManifests } from './forum.js'
 export { moderatorManifests as forumModeratorManifests } from './forum-moderation.js'
 export { manifests as workflowManifests } from './workflow/index.js'
+export { registeredOriginalManifest } from './workflow-definition-read/registered-original.js'
 export { workflowDefinitionReadManifest, workflowCurrentTaskInputManifest, workflowCurrentTaskBodyCompleteManifest } from './workflow-definition-read/index.js'
 export { workflowAssistanceManifests } from './workflow/assistance.js'
 export { manifests as okrManifests } from './okr.js'
