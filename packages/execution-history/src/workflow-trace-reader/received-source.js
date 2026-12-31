@@ -97,8 +97,13 @@ export function receiveSource({ sourceId, manifest, sourceSnapshotId, root, expi
     return true
   }
 
+  function requireEndOfPartitions() {
+    check([...partitions.values()].every(p => p.cursor === null),'INTERRUPTED')
+  }
+
   function finish() {
-    check(!complete && clock() < expiresAt && [...partitions.values()].every(p => p.cursor === null),'INTERRUPTED')
+    check(!complete && clock() < expiresAt,'INTERRUPTED')
+    requireEndOfPartitions()
     check([...objects.values()].every(v => v.finished),'INTERRUPTED')
     complete = true
     return { events, memberProofs, objects, verifiedBytes, manifest }

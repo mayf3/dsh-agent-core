@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { check, array, hashBytes, hash, uuid, same, unique, string } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 import { facts, one, byId, identical } from './facts.js'
+import { exactTape } from '../workflow-trace-validation/conservation.js'
 import { verifyModels } from './verify-model.js'
 
 function readNative(stream, h, process, job) {
@@ -8,6 +9,7 @@ function readNative(stream, h, process, job) {
   const raw = createHash('sha256')
   const ledger = []
   const events = []
+  const delivered = []
   let turn = null
   let step = null
   let seq = null
@@ -50,7 +52,7 @@ function readNative(stream, h, process, job) {
           if (type === 'agent/inbox/spliced') ids.push(...data.inserted.map(m => m.id))
           else if (type === 'user/message') ids.push(data.id)
           else if (data.message?.id) ids.push(data.message.id)
-          identical(rows[item.seq],{seq, eventType:type, sha256})
+          delivered.push([seq,{seq,eventType:type,sha256}])
           events.push(item)
         }
       } else if (stage === 'FLUSH') {
@@ -66,15 +68,16 @@ function readNative(stream, h, process, job) {
     check(n.turn === turn && n.step === step && n.seq === seq)
   }
   check(stream[1].stage === 'OPEN' && stream.at(-2).stage === 'CLOSE')
+  check(exactTape(rows.map(row => [row.seq,row]),delivered),'DIGEST_MISMATCH')
   check(hash(ledger) === ledgerDigest && raw.digest('hex') === sessionSha256 && events.length === rows.length, 'DIGEST_MISMATCH')
   return events
 }
 
-function session(events, job, {prior,defer}) {
+function session(events, job, {turn,defer}) {
   const of = type => events.filter(e => e.type === type)
   const order = events.map(e => e.type).filter(t => !['assistant/chunk','llm/retry','llm/retry-started'].includes(t))
   identical(order, ['agent/inbox/spliced','turn/start','agent/inbox/spliced','step/start','user/message',
-    ...(prior ? [] : ['request/header','request/context']),'assistant/message',
+    ...(turn === 1 ? ['request/header','request/context'] : []),'assistant/message',
     ...(defer ? [] : ['tool/call','tool/result','step/end','step/start','assistant/message']),'step/end','turn/end'])
   const [inbox, taken] = of('agent/inbox/spliced').map(e => e.data)
   check(inbox.target === 'next-turn' && !inbox.removedCount && taken.target === 'next-turn' &&
@@ -104,6 +107,24 @@ function session(events, job, {prior,defer}) {
   return { call, message:of('tool/result')[0].data.message }
 }
 
+function presentation(message,callId) {
+  const [block] = array(message.content,1)
+  check(message.source.callId === callId && block.type === 'tool-result' && block.toolCallId === callId && !block.isError)
+  return block.content.map(s => { check(s.type === 'text'); return s.text }).join('')
+}
+
+// Rebuild the expected provider messages from a single native session. This
+// projection is only an oracle for comparison with the captured wire bytes.
+function transcript(prompt,{call,message}) {
+  const { callId:id, name, arguments:args } = call
+  return [
+    {role:'user',content:prompt.message},
+    {role:'assistant',content:'',tool_calls:[{id,type:'function',function:{name,arguments:args}}]},
+    {role:'tool',tool_call_id:id,content:presentation(message,id)},
+    {role:'assistant',content:prompt.reply},
+  ]
+}
+
 function tools(h, stream, job, native, model) {
   const { call, message } = native
   const { callId, pair, response } = job.tool
@@ -131,9 +152,7 @@ function tools(h, stream, job, native, model) {
   identical(value,response)
   identical(h.json(present,'PRESENT'),message)
   identical(h.json(end,'SETTLE'),{ callId,messageId:string(message.id) })
-  const [block] = array(message.content,1)
-  check(message.source.callId === callId && block.type === 'tool-result' && block.toolCallId === callId && !block.isError)
-  const content = block.content.map(s => { check(s.type === 'text'); return s.text }).join('')
+  const content = presentation(message,callId)
   // Recompute the installed Broker renderer without invoking a tool or any
   // code contained in a message. The model sees this representation.
   const rendered = Object.entries(parameters).filter(([k]) => k !== 'operation')
@@ -155,6 +174,33 @@ function verifyTransfers(stream, job) {
   check(stream[0] === actual[0] && stream.at(-1) === actual.at(-1))
 }
 
+function indexSession(h,worker,part,allowed,tasks) {
+  const stream = h.list.filter(e => e.eventKey[1] === allowed.streamId)
+  check(allowed.workerId === worker.workerId && worker.processGeneration === '1' &&
+    worker.agentId === allowed.agentId && worker.trajectoryEpoch === allowed.trajectoryEpoch)
+  check(worker.censusDigest === part.membersDigest && part.count === String(stream.length))
+  const starts = stream.flatMap((row,i) => row.kind === 'TRANSFER' && row.stage === 'RECEIVE' ? [i] : [])
+  check(starts[0] === 0 && tasks.length > 0 && starts.length === tasks.length)
+  const last = tasks.at(-1)
+  const events = readNative(stream,h,worker,last)
+  const header = one(events,e => e.type === 'request/header').data.header
+  let cursor = 0
+  const history = []
+  const entries = tasks.map((task,i) => {
+    const { prompt } = task
+    check(prompt.agentId === worker.agentId && prompt.trajectoryEpoch === worker.trajectoryEpoch &&
+      prompt.cwd === last.prompt.cwd && prompt.pair.send.native.processGeneration === worker.processGeneration)
+    const segment = stream.slice(starts[i],starts[i+1])
+    verifyTransfers(segment,task)
+    const count = segment.filter(e => e.kind === 'SESSION' && e.stage === 'EVENT').length
+    const rows = events.slice(cursor,cursor+count)
+    cursor += count
+    return [task,{segment,rows,header,turn:i+1,keep:i+1 < tasks.length,history}]
+  })
+  check(cursor === events.length)
+  return entries
+}
+
 export function verifyHarness(cut, jobs, { harnessCheckpoint: cp, record, permits, local }) {
   const source = cut.sources.harness
   check(cp.checkpointDigest === source.manifest.closure.checkpointDigest)
@@ -165,40 +211,39 @@ export function verifyHarness(cut, jobs, { harnessCheckpoint: cp, record, permit
   unique(cp.streams,s => s.pid)
   unique(cp.streams,s => s.workerId)
   unique(cp.streams,s => s.trajectoryEpoch)
+  unique(permits.sessions,s => s.agentId)
   const observations = [...local.model]
   const invocations = h.select('TRANSFER').filter(e => e.stage !== 'SETTLE').map(e => e.native.invocationId)
-  array(jobs,ids.length)
+  const pair = record.profile === 'AuthorReview' || record.profile === 'AuthorReturn'
+  check(jobs.every(j => j.tool && !j.previous?.tool))
+  if (pair) {
+    array(ids,2)
+    array(jobs,record.profile === 'AuthorReview' ? 5 : 6)
+    check(jobs.every(j => !j.previous))
+  } else array(jobs,ids.length)
+  // Partition sessions by worker, but consume physical observations in Visit
+  // order. A return to the author must not move ahead of the reviewer's call.
+  const tasks = jobs.flatMap(job => job.previous ? [job.previous,job] : [job])
+  const indexed = new Map(permits.sessions.flatMap((allowed,i) => {
+    const turns = tasks.filter(t => t.prompt.agentId === allowed.agentId)
+    if (!pair) check(turns.at(-1) === jobs[i])
+    return indexSession(h,streams.get(ids[i]),parts.get(ids[i]),allowed,turns)
+  }))
+  check(indexed.size === tasks.length)
   let offset = 0
-  for (const [i,job] of jobs.entries()) {
-    const worker = streams.get(ids[i])
-    const part = parts.get(ids[i])
-    const stream = h.list.filter(e => e.eventKey[1] === ids[i])
-    const allowed = permits.sessions[i]
-    check(allowed.workerId === worker.workerId && worker.processGeneration === '1' &&
-      worker.processGeneration === job.prompt.pair.send.native.processGeneration &&
-      allowed.trajectoryEpoch === job.prompt.trajectoryEpoch &&
-      worker.agentId === job.prompt.agentId && worker.agentId === allowed.agentId && worker.trajectoryEpoch === allowed.trajectoryEpoch)
-    check(worker.censusDigest === part.membersDigest && part.count === String(stream.length))
-    const events = readNative(stream,h,worker,job)
-    const starts = stream.flatMap((row,i) => row.kind === 'TRANSFER' && row.stage === 'RECEIVE' ? [i] : [])
-    const turns = job.previous ? [job.previous,job] : [job]
-    check(starts[0] === 0 && starts.length === turns.length)
-    const header = one(events,e => e.type === 'request/header').data.header
-    let cursor = 0
-    for (const [j,task] of turns.entries()) {
-      const segment = stream.slice(starts[j],starts[j+1])
-      verifyTransfers(segment,task)
-      const count = segment.filter(e => e.kind === 'SESSION' && e.stage === 'EVENT').length
-      const rows = events.slice(cursor,cursor+count)
-      cursor += count
-      const context = {defer:task !== job,prior:task.previous?.prompt,offset,header}
-      const native = session(rows,task,context)
-      const model = verifyModels(h,segment,rows,task,record.model,observations,context)
-      invocations.push(...model.attempts)
-      if (task.tool) invocations.push(tools(h,segment,task,native,model))
-      offset += context.defer ? 1 : 2
+  for (const task of tasks) {
+    const {segment,rows,header,turn,keep,history} = indexed.get(task)
+    const context = {defer:!task.tool,prior:task.previous?.prompt,turn,keep,offset,header}
+    const native = session(rows,task,context)
+    if (pair) {
+      check(history.length === 4 * (turn-1))
+      history.push(...transcript(task.prompt,native))
+      context.transcript = history
     }
-    check(cursor === events.length)
+    const model = verifyModels(h,segment,rows,task,record.model,observations,context)
+    invocations.push(...model.attempts)
+    if (task.tool) invocations.push(tools(h,segment,task,native,model))
+    offset += context.defer ? 1 : 2
   }
   check(!observations.length,'INDEX_LAG')
   unique(invocations)

@@ -61,8 +61,21 @@ export function bundle(manifest, sources, live) {
     }
   }
   function* sessions() {
-    for (const participant of manifest.participants) {
+    const grouped = new Map()
+    for (const p of manifest.participants) {
+      const {trajectoryEpoch:key} = p
+      if (!grouped.has(key)) grouped.set(key,[])
+      grouped.get(key).push(p)
+    }
+    for (const visits of grouped.values()) {
       live()
+      const first = visits[0]
+      check(visits.every(v => v.agentId === first.agentId && v.sessionId === first.sessionId &&
+        v.actorPrincipalId === first.actorPrincipalId))
+      const participant = visits.length === 1 ? first : {
+        agentId:first.agentId,sessionId:first.sessionId,actorPrincipalId:first.actorPrincipalId,
+        trajectoryEpoch:first.trajectoryEpoch,turns:visits.flatMap(v => v.turns),
+      }
       const { agentId, sessionId, trajectoryEpoch } = participant
       const match = e => e.native.agentId === agentId && e.native.sessionId === sessionId &&
         e.native.trajectoryEpoch === trajectoryEpoch
@@ -70,10 +83,10 @@ export function bundle(manifest, sources, live) {
       yield { agentId,sessionId,trajectoryEpoch,participant,events:() => members('harness',match),
         messages,history:() => history(messages),modelAttempts:() => calls(match,'MODEL',participant),
         *attempts() {
-          for (const t of participant.turns) {
+          for (const visit of visits) for (const t of visit.turns) {
             live()
             const within = e => match(e) && e.native.turn === t.turn
-            yield { ...t, nodeVisitId:participant.nodeVisitId,dispatchIntentId:participant.dispatchIntentId,
+            yield { ...t, nodeVisitId:visit.nodeVisitId,dispatchIntentId:visit.dispatchIntentId,
               modelAttempts:() => calls(within,'MODEL',participant),toolCalls:() => calls(within,'TOOL',participant) }
           }
         },
@@ -133,10 +146,12 @@ export function exerciseBundle(view) {
     if (row.kind === 'EXECUTION' && row.native.eventType === 'attempt_planned') plans++
     members++
   }
+  let sessions = 0
   for (const s of view.sessions()) {
-    const participant = one(view.participants,p => s.trajectoryEpoch === p.trajectoryEpoch)
+    sessions++
+    const participants = view.participants.filter(p => s.trajectoryEpoch === p.trajectoryEpoch)
     const turns = [...s.attempts()]
-    check(turns.length === participant.turns.length)
+    check(same(turns.map(t=>t.attemptId),participants.flatMap(p => p.turns.map(t=>t.attemptId))))
     for (const t of turns) {
       const models = [...t.modelAttempts()]
       check(models.length && models.every(m => m.attemptId === t.attemptId && m.turnExecutionId === t.turnExecutionId))
@@ -194,7 +209,7 @@ export function exerciseBundle(view) {
   }
   const counts = { members:String(members),objects:String(objects),bytes:String(bytes),
     modelRequests:String(attempts),modelRetries:String(retries),modelFailures:String(failures),toolCalls:String(tools),
-    toolTransports:String(downstream),workflowAttempts:String(plans),sessionRows:String(rows),sessions:String(view.participants.length) }
+    toolTransports:String(downstream),workflowAttempts:String(plans),sessionRows:String(rows),sessions:String(sessions) }
   for (const [k,v] of Object.entries(counts)) check(view.coverage[k] === v, 'INDEX_LAG')
   return counts
 }

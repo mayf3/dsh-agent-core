@@ -26,12 +26,12 @@ export function readerContext({ context }, { state: { clients } }) {
     sourceClientId: source.clientId, agentId: reader.agentId, view: 'FULL' }
 }
 
-export async function startHarness({ lab, cwd, identity, model, core, domainId, broker }) {
+export async function startHarness({ lab, cwd, identity, model, core, domainId, broker, profile }) {
   const root = core.journal.root()
   const { clients } = identity.state
   const sandboxRoot = createPrivate(join(lab.dir, 'harness'))
   const store = join(sandboxRoot, 'capture')
-  const agents = ['assignee', 'assignee2'].map(name => {
+  const agents = identity.assignees.map(name => {
     const { agentId, principalId } = clients[name]
     return { agentId, principalId, cwd: createPrivate(join(sandboxRoot, 'workspace-' + name)),
       home: join(sandboxRoot, 'agent-' + name) }
@@ -64,6 +64,8 @@ export async function startHarness({ lab, cwd, identity, model, core, domainId, 
   lab.add(close)
   const until = core.authority.requireStart()
   const start = await deadline(client.start({
+    ...(profile ? {profile:profile === 'AuthorReturn' ? 'author-return' : 'author-review'} :
+      agents.length === 5 ? {profile:'podcast-five'} : {}),
     ...(model.build.retryDelayMs ? {continuation:'WEC1-004'} : {}),
     root, domainId, coreRoot, buildDigest, store, agents, ...model.credentials, coreKeys: core.coreKeys,
     context: readerContext(lab, identity), policyVersion: 'wti1-harness-v1', expiresAt: String(until),
@@ -75,12 +77,21 @@ export async function startHarness({ lab, cwd, identity, model, core, domainId, 
     checkBuild: () => available() && !closed && buildDigest === measureBuild(coreRoot) }
 }
 
-export function instruction(transition,defer = false) {
+export function instruction(transition,defer = false,continuation = false) {
   if (defer) return 'Do not call tools on this turn. Reply with exactly WAIT and stop.'
+  if (continuation) {
+    // Separate nested JSON delimiters in the example. Preserve the entire original object.
+    const {submissionPayload,...rest} = transition
+    return [
+      'Call workflow_execute exactly once and finish. Arguments:',
+      JSON.stringify({operation:'transition',submissionPayload,...rest}),
+      'No extra parameters. No explanation. When the tool has already returned, say OK.',
+    ].join('\n')
+  }
   const args = { operation: 'transition', ...transition }
   return [
-    'Call workflow_execute exactly once and finish. Arguments:',
+    'New task. Call workflow_execute exactly once now with these arguments:',
     JSON.stringify(args),
-    'No extra parameters. No explanation. When the tool has already returned, say OK.',
+    'No extra parameters. No explanation. After this specific call returns, reply OK.',
   ].join('\n')
 }

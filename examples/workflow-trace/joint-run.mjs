@@ -15,7 +15,8 @@ import { transportEvidence } from './transport.mjs'
 
 const elapsed = since => Math.round(performance.now() - since)
 
-async function readTwice(api,workflowInstanceId,run) {
+async function readTwice(api,workflowInstanceId,run,expected) {
+  const version = String(expected+1)
   const before = performance.now()
   const a = await api.read({workflowInstanceId})
   const firstReadMs = elapsed(before)
@@ -34,8 +35,8 @@ async function readTwice(api,workflowInstanceId,run) {
     check(full.complete && full.denominatorKnown && full.verifiedThroughCut && full.profile === 'PROTECTED' &&
       full.requestedView === 'FULL' && full.disclosure === 'FULL' && full.finality === 'FINAL' &&
       full.delivery === 'VERIFIED' && c.attribution === 'EXACT' && c.sourceOK && c.viewOK &&
-      full.businessOutcome.source === 'svc' && full.businessOutcome.workflowStateVersion === '3' &&
-      full.businessOutcome.eventSequence === '3' && full.businessOutcome.fact === 'TRANSITIONS_COMMITTED')
+      full.businessOutcome.source === 'svc' && full.businessOutcome.workflowStateVersion === version &&
+      full.businessOutcome.eventSequence === version && full.businessOutcome.fact === 'TRANSITIONS_COMMITTED')
     check(Number(c.accounting.partitions) === run.frozen.catalog.producers.length +
       run.harnessCheckpoint.streams.length + run.svcCheckpoint.census.length)
     check(Number(c.accounting.obligations) === Number(c.handoffs) + run.svcCheckpoint.calls.length)
@@ -51,13 +52,17 @@ async function readTwice(api,workflowInstanceId,run) {
 export async function joint(lab,opts,step,observeFailure = () => {}) {
   const { dirs,scenario,model:input,svcDigest,runtimeDigest } = opts
   step('identity')
-  const identity = await startIdentity(lab,dirs.auth)
+  const five = scenario.startsWith('podcast-five')
+  const profile = scenario.startsWith('author-return') ? 'AuthorReturn' :
+    scenario.startsWith('author-review') ? 'AuthorReview' : undefined
+  const tasks = input.tasks ?? 2
+  const identity = await startIdentity(lab,dirs.auth,five)
   const directory = await startDirectory(lab,identity)
   const core = registerCore(lab,identity)
   const resolver = bindResolver(identity,directory,core.journal)
   step('service')
   const transportCase = scenario.includes('transport') ? 'FirstTransition' : undefined
-  const service = await startService({lab,identity,directory,core,cwd:dirs.svc,transportCase})
+  const service = await startService({lab,identity,directory,core,cwd:dirs.svc,count:identity.assignees.length,profile,transportCase,onBootFailure:observeFailure})
   check(service.build === svcDigest)
   step('inference')
   let before
@@ -67,7 +72,7 @@ export async function joint(lab,opts,step,observeFailure = () => {}) {
   } : undefined
   const model = await startInference({lab,...input,beforeExhaustion})
   check(model.build.runtimeDigest === runtimeDigest)
-  const bundle = {lab,identity,directory,core,service,model,cwd:dirs.harness}
+  const bundle = {lab,identity,directory,core,service,model,cwd:dirs.harness,profile}
   const registration = await admit(bundle)
   step('execution')
   const progress = event => {
@@ -86,6 +91,8 @@ export async function joint(lab,opts,step,observeFailure = () => {}) {
     throw error
   }
   const workflowInstanceId = run.root[2]
+  check(run.svcCheckpoint.eventIds.length === tasks + 1 && run.svcCheckpoint.submissionIds.length === tasks &&
+    run.harness.agents.length === identity.assignees.length && run.local.broker.length === tasks)
   const {local,svcCheckpoint,harnessCheckpoint} = run
   const witness = {
     workflowDigest:hash(workflowInstanceId),checkpointDigests:[svcCheckpoint.checkpointDigest,
@@ -148,12 +155,22 @@ export async function joint(lab,opts,step,observeFailure = () => {}) {
       check(status === 'INTERRUPTED' && atStop === 3 && !config.audit.counts().VERIFIED)
       result = { complete:false,status,atStop,receipt:false }
     } else {
-      result = await readTwice(api,workflowInstanceId,run)
+      try {
+        result = await readTwice(api,workflowInstanceId,run,tasks)
+      } catch (e) {
+        observeFailure({positions:config.receiver.diagnostics,verified:config.audit.counts().VERIFIED ?? 0})
+        throw e
+      }
+      if (five || profile) {
+        const checks = config.receiver.checks()
+        check(checks.length === 2 && same(checks[0],checks[1]) && /^[0-9a-f]{64}$/.test(checks[0].digest))
+        result.inspection = checks[0]
+      }
       result.submissionCounts = config.receiver.submissionCounts()
       check(same(result.submissionCounts, [String(witness.submissions),String(witness.submissions)]))
       const {coverage} = result
       check(Number(coverage.modelRequests) === local.model.length && Number(coverage.toolCalls) === witness.tools &&
-        Number(coverage.workflowAttempts) === local.prompts.length && Number(coverage.toolTransports) === (transportCase ? 5 : 4) &&
+        Number(coverage.workflowAttempts) === local.prompts.length && Number(coverage.toolTransports) === (2 * tasks + (transportCase ? 1 : 0)) &&
         Number(coverage.sessions) === witness.participants && Number(coverage.sessionRows) === witness.sessionRows.reduce((a,b)=>a+b))
     }
     step('revoke')
@@ -165,7 +182,7 @@ export async function joint(lab,opts,step,observeFailure = () => {}) {
   check(service.witness.length === witness.calls && hash(local.broker) === witness.brokerDigest && !service.diagnostics.length)
   config.corePort.stop()
   const auditProof = config.audit.verify(result.receipts ?? [],config.record.reader)
-  return { profile:'WTI/1 isolated two-agent',scenario,pinned,witness,refusedSelectors,result,audit:config.audit.counts(),auditProof }
+  return { profile:profile ? 'WTI/1 isolated '+profile : five ? 'WTI/1 isolated SerialFive' : 'WTI/1 isolated two-agent',scenario,pinned,witness,refusedSelectors,result,audit:config.audit.counts(),auditProof }
 }
 
 async function exhausted(args,scenario,prior) {

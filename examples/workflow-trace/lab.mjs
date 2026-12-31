@@ -51,7 +51,11 @@ export function laboratory() {
       }
       const stat = lstatSync(privateDirectory(dir))
       check(stat.ino === original.ino && stat.dev === original.dev)
-      if (errors.length) throw new TraceError('CLEANUP_UNPROVEN')
+      if (errors.length) {
+        const failure = new TraceError('CLEANUP_UNPROVEN')
+        failure.causes = errors
+        throw failure
+      }
       rmSync(dir, { recursive: true })
     },
   }

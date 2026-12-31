@@ -1,8 +1,9 @@
-/** Independent replay of the private two-transition installation. The DB
+/** Independent replay of the pinned private installation. The DB
  * custodian supplies the denominator over its control channel. Never infer
  * empty sets from a missing page, a terminal node or an HTTP success. */
-import { array, check, string, uuid, unique } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
-import { facts, one, byId, identical, via, requireMaterials, controlCensus } from './facts.js'
+import { array, check, hash, string, uuid, unique } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
+import { deriveRoute } from '../workflow-trace-validation/conservation.js'
+import { actorFor, taskCount, verifySerialGraph, verifyVisitChain, facts, one, byId, identical, via, requireMaterials, controlCensus } from './facts.js'
 
 // Generate obligations from committed events and effective activations.
 // Neither outbox rows nor their delivery census can define this denominator.
@@ -45,9 +46,15 @@ export function matchQueued(required,queued,row) {
   required.delete(key)
 }
 
-function checkOutbox(s, cp, events, chain, active, transitions) {
+function checkOutbox(s, cp, events, chain, active, transitions, expectedEdges) {
   const root = cp.workflowInstanceId
   const required = expectedOutbox(root, chain, active, transitions)
+  for (const [id,edge] of expectedEdges) {
+    Object.assign(required.get('transition_committed:'+id),{
+      effect:edge.transition_effect,transitionKey:edge.transition_key,sourceNodeId:edge.source_node_id,
+      targetNodeId:edge.target_node_id,returnCountPerEdge:edge.transition_effect === 'RETURN' ? 1 : null,
+    })
+  }
   check(cp.outbox.length === required.size,'INDEX_LAG')
   const queue = byId(s.select('SVC_OUTBOX','QUEUED'), [root,...cp.outbox.map(o => o.outboxId)], r => r.native.recordId)
   const ids = cp.deliveries.map(d => d.launchId)
@@ -192,38 +199,79 @@ function checkTraffic(s, cp, pairs, local, record) {
   return { writes, dues }
 }
 
+// A RETURN goes back to the first discover node, never to its original
+// Visit. Match the original cause separately from the fresh target and
+// compare all three independent serializations (request, submission, event).
+function verifyAuthorSubmission(edge, ev, sub, causeVisitId) {
+  const payload = edge.transition_effect === 'RETURN' ? {
+    rootCauseNodeVisitId:causeVisitId,reasonCode:'NEEDS_REVISION',reason:'synthetic review',
+  } : { result:'ok' }
+  identical(sub.payload,payload)
+  check(sub.payload_digest === hash(payload) && sub.context_revision_id === ev.context_revision_id)
+  identical(ev.event_data,{
+    transition_definition_id:edge.transition_id,transition_key:edge.transition_key,
+    transition_effect:edge.transition_effect,source_node_id:edge.source_node_id,target_node_id:edge.target_node_id,
+    source_node_visit_id:ev.source_node_visit_id,target_node_visit_id:ev.target_node_visit_id,
+    context_revision_id:ev.context_revision_id,submission_payload_digest:sub.payload_digest,
+  })
+  check(hash(ev.event_data) === ev.event_data_digest)
+}
+
+export function verifyEventMaterials(s,event,root,index,version) {
+  check(version === '2','UNPAIRED_BUILD')
+  const common = 'EVENT INSTANCE DEFINITION CONTEXT'
+  requireMaterials(event,index === 0 ? common+' CUSTODY_BIRTH' : common)
+  if (index === 0) {
+    check(event.objects.at(-1).sourceVersion === '1')
+    identical(s.json(event,'CUSTODY_BIRTH'),{
+      workflow_instance_id:root,remaining:2,human_reset_at:null,resumed_visit_id:null,resumed_at:null,
+    })
+  }
+}
+
 export function verifyService(cut, pairs, { record, svcCheckpoint: cp, local }) {
+  const count = taskCount(record)
   const source = cut.sources.svc
   const s = facts(source)
   const root = cut.root[2]
   check(cp.workflowInstanceId === root && cp.fenced && cp.checkpointDigest === source.manifest.closure.checkpointDigest)
   controlCensus(source,cp.census)
   const { writes, dues } = checkTraffic(s, cp, pairs, local, record)
-  const events = byId(s.select('SVC_EVENT'), array(cp.eventIds,3), e => e.native.eventId)
-  const opened = byId(s.select('SVC_VISIT','OPENED'), array(cp.nodeVisitIds,3), e => e.native.nodeVisitId)
-  const active = byId(s.select('SVC_ACTIVATION','OPENED'), array(cp.activationIds,2), e => e.native.activationId)
+  const events = byId(s.select('SVC_EVENT'), array(cp.eventIds,count+1), e => e.native.eventId)
+  const opened = byId(s.select('SVC_VISIT','OPENED'), array(cp.nodeVisitIds,count+1), e => e.native.nodeVisitId)
+  const active = byId(s.select('SVC_ACTIVATION','OPENED'), array(cp.activationIds,count), e => e.native.activationId)
   const closed = byId(s.select('SVC_ACTIVATION','CLOSED'),cp.activationIds,e => e.native.activationId)
   const tasks = byId(s.select('SVC_ACTIVATION','OPENED'), s.select('SVC_VISIT','CLOSED').map(v => v.native.nodeVisitId),
     e => e.native.nodeVisitId)
-  const submitted = byId(s.select('SVC_SUBMISSION'), array(cp.submissionIds,2), e => e.native.submissionId)
+  const submitted = byId(s.select('SVC_SUBMISSION'), array(cp.submissionIds,count), e => e.native.submissionId)
   const chain = [...events.values()].sort((a,b) => Number(a.native.eventSequence) - Number(b.native.eventSequence))
+  const [checkpoint] = array(s.select('SVC_CHECKPOINT'),1)
+  const visits = []
   byId(chain,cp.commandIds,e => e.native.commandId)
   byId(chain,cp.nodeVisitIds,e => e.native.nodeVisitId)
   byId(chain.slice(1),cp.submissionIds,e => e.native.submissionId)
-  let graph
+  const expectedEdges = new Map()
+  let graph,route
   const jobs = []
   for (const [i, event] of chain.entries()) {
     const n = event.native
     const command = writes.get(n.commandId)
     const response = command.response
-    const actor = i ? record.agents[i-1].principalId : record.creatorPrincipalId
+    const sender = i ? actorFor(record,i-1) : undefined
+    const actor = i ? sender.principalId : record.creatorPrincipalId
     check(command.creation === (i === 0) && actor === command.actorPrincipalId)
     via(event, command.decision)
     via(command.result, event)
-    requireMaterials(event,'EVENT INSTANCE DEFINITION CONTEXT')
+    verifyEventMaterials(s,event,root,i,source.manifest.catalog.sourceVersion)
     const ev = s.json(event,'EVENT')
+    visits.push({ ...n,sourceNodeVisitId:ev.source_node_visit_id })
     const state = s.json(event,'INSTANCE')
     const def = s.json(event,'DEFINITION')
+    if (!i) {
+      route = deriveRoute(record.definitionVersionId,def,record.transitions,
+        record.transitions.map((_,k) => actorFor(record,k).principalId))
+      if (record.fixture) identical(route,verifySerialGraph(record,def).slice(0,route.length))
+    }
     graph ??= def
     identical(graph,def)
     check(def.version.definition_version_id === record.definitionVersionId)
@@ -245,9 +293,22 @@ export function verifyService(cut, pairs, { record, svcCheckpoint: cp, local }) 
     requireMaterials(visit,'VISIT')
     const v = s.json(visit,'VISIT')
     const nodeId = i ? ev.to_node_id : ev.event_data.initial_node_id
+    if (route) {
+      check(nodeId === route[i] && (!i || ev.from_node_id === route[i-1]))
+      if (record.fixture === 'AuthorReview') {
+        check(v.visit_number === route.slice(0,i+1).filter(id => id === nodeId).length &&
+          v.entered_by_transition_id === (i ? record.transitions[i-1] : null))
+        if (i) {
+          const edge = one(graph.transitions,r => r.transition_id === record.transitions[i-1])
+          check(ev.transition_effect === edge.transition_effect && ev.old_workflow_state_version === i &&
+            command.send.native.agentId === sender.agentId && command.send.native.nodeVisitId === ev.source_node_visit_id)
+          expectedEdges.set(n.eventId,edge)
+        }
+      } else if (i) check(ev.transition_effect === 'ADVANCE')
+    }
     check(v.workflow_instance_id === root && v.node_visit_id === n.nodeVisitId && v.node_id === uuid(nodeId) &&
       visit.native.definitionVersionId === n.definitionVersionId && visit.native.contextRevisionId === n.contextRevisionId)
-    const assigned = record.agents[i]?.principalId
+    const assigned = i < count ? actorFor(record,i).principalId : undefined
     check((v.assignee_principal_id ?? undefined) === assigned && visit.native.assigneePrincipalId === assigned)
     if (!i) {
       check(!ev.source_node_visit_id && !ev.submission_id && !n.submissionId)
@@ -281,6 +342,10 @@ export function verifyService(cut, pairs, { record, svcCheckpoint: cp, local }) 
         sub.source_node_visit_id === sourceId && sub.transition_id === record.transitions[i-1] &&
         submission.native.nodeVisitId === sourceId && submission.native.commandId === n.commandId && submission.native.eventId === n.eventId)
       identical(command.request, { transitionDefinitionId:sub.transition_id, expectedWorkflowStateVersion:i, submissionPayload:sub.payload })
+      if (record.fixture === 'AuthorReview') {
+        check(submission.native.contextRevisionId === n.contextRevisionId)
+        verifyAuthorSubmission(expectedEdges.get(n.eventId),ev,sub,chain[0].native.nodeVisitId)
+      }
       const reads = dues.filter(d => d.item.dispatchIntentId === activationId)
       for (const read of array(reads,record.model.retryDelayMs && i === 1 ? 4 : 2)) {
         via(read.decision, activation)
@@ -289,10 +354,10 @@ export function verifyService(cut, pairs, { record, svcCheckpoint: cp, local }) 
       jobs.push({ command, activationId, reads, sourceId, actor, version:i })
     }
   }
-  check(dues.length === jobs.reduce((n,j) => n+j.reads.length,0) && jobs.length === record.agents.length && array(record.transitions,2))
-  checkOutbox(s,cp,events,chain,active,record.transitions)
-  const [checkpoint] = array(s.select('SVC_CHECKPOINT'),1)
-  check(checkpoint.native.recordId === root && checkpoint.native.workflowStateVersion === '3')
+  check(dues.length === jobs.reduce((n,j) => n+j.reads.length,0) && jobs.length === count && array(record.transitions,count))
+  checkOutbox(s,cp,events,chain,active,record.transitions,expectedEdges)
+  verifyVisitChain(visits,checkpoint.native.workflowStateVersion)
+  check(checkpoint.native.recordId === root && checkpoint.native.workflowStateVersion === String(count+1))
   requireMaterials(checkpoint,'')
   return { jobs, origin:writes.get(chain[0].native.commandId) }
 }

@@ -6,7 +6,7 @@ import { createPrivate, localWatermark } from '../../packages/production-runtime
 import { createJournal, observeJournal } from '../../packages/production-runtime/src/workflow/trace-source/journal.js'
 import { executionAuthority } from '../../packages/production-runtime/src/workflow/trace-source/admission.js'
 import { createSigner } from '../../packages/broker/src/capabilities/workflow/trace-wire/trust.js'
-import { check, hashBytes, encode, parse, TraceError, uuid } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
+import { check, hashBytes, hash, encode, parse, TraceError, uuid } from '../../packages/broker/src/capabilities/workflow/trace-wire/wire.js'
 import { deadline, launch, tell, mailbox, cleanPath, connected } from './lab.mjs'
 
 const exposed = ['reader', 'source', 'creator', 'assignee', 'scheduler', 'assignee2']
@@ -15,7 +15,7 @@ export const DUE = '/internal/v1/dispatch-intents/ready?limit=100'
 
 function forService({ clients, ...endpoints }, count) {
   const values = {}
-  for (const name of exposed) {
+  for (const name of count === 5 ? [...exposed,'assignee3','assignee4','assignee5'] : exposed) {
     if (name === 'assignee2' && count === 1) continue
     const { agentId, principalId, clientId } = clients[name]
     values[name] = { agentId, principalId, clientId }
@@ -73,7 +73,7 @@ export function registerCore(lab, identity) {
   const signers = Object.fromEntries(['REQUEST', 'HANDOFF', 'RESPONSE', 'SEAL', 'CANDIDATE']
     .map(name => [name, createSigner(name)]))
   const coreKeys = { REQUEST: signers.REQUEST.publicKey, HANDOFF: signers.HANDOFF.publicKey }
-  const registered = new Set([ 'creator', 'scheduler', 'assignee', 'assignee2' ]
+  const registered = new Set([ 'creator', 'scheduler', ...identity.assignees ]
     .map(name => identity.state.clients[name].principalId))
   const secrets = Object.values(identity.state.clients).map(c => c.secret)
   let on = true
@@ -101,16 +101,16 @@ export function registerCore(lab, identity) {
     stop: () => { on = false; journal.close() } }
 }
 
-export async function startService({ lab, identity, directory, core, cwd, count = 2, transportCase }) {
+export async function startService({ lab, identity, directory, core, cwd, count = 2, profile, transportCase, onBootFailure }) {
   const executable = join(cwd, 'target/debug/wti-svc-isolated')
   const build = hashBytes(readFileSync(executable))
   const { child, result, alive } = launch(lab, {
-    cwd, executable, args: [], stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'], env: { PATH: cleanPath },
+    cwd, executable, args: ['--isolated-pg16'], stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'], env: { PATH: cleanPath },
   })
   const diagnostics = []
   child.stderr.on('data', chunk => {
     for (const line of chunk.toString().split('\n')) {
-      if (/^wti [a-z_]+ (rejected|database SQLSTATE [A-Z0-9]{5})$/.test(line)) diagnostics.push(line)
+      if (/^wti [a-z_]+ (rejected [0-9]{1,2}|column|absent|database SQLSTATE [A-Z0-9]{5})$/.test(line)) diagnostics.push(line)
     }
   })
   const stream = child.stdio[3]
@@ -118,9 +118,13 @@ export async function startService({ lab, identity, directory, core, cwd, count 
   const next = mailbox(stream)
   const ipc = privateHttp(child.stdio[4])
   check(transportCase === undefined || (transportCase === 'FirstTransition' && count === 2))
-  tell(stream, { ...(transportCase ? {transportCase} : {}), op: 'boot', parentPid: process.pid, ...lab.context, ...forService(identity.state, count),
+  check([1,2,5].includes(count) && (count === 5) === (identity.assignees.length === 5))
+  const fixture = profile ? 'AuthorReview' : count === 5 ? 'SerialFive' : undefined
+  check(!profile || (count === 2 && !transportCase && ['AuthorReview','AuthorReturn'].includes(profile)))
+  tell(stream, { ...(fixture ? {fixture} : {}), ...(transportCase ? {transportCase} : {}), op: 'boot', parentPid: process.pid, ...lab.context, ...forService(identity.state, count),
     coreOrigin: directory.origin, coreCaFile: directory.caFile, coreKeys: core.coreKeys })
   const ready = await next(65_000)
+  if (ready.op !== 'ready' || !ready.ok) onBootFailure?.({svcStages:diagnostics.slice(0,3)})
   check(ready.op === 'ready' && ready.ok, 'SVC_STARTUP')
   const control = async op => {
     tell(stream, { op })
@@ -136,7 +140,8 @@ export async function startService({ lab, identity, directory, core, cwd, count 
     } finally { ipc.close() }
   })
   check(build === hashBytes(readFileSync(executable)))
-  check(ready.transitionDefinitionIds.length === count && ready.executionClass === 'BUSINESS')
+  check(ready.transitionDefinitionIds.length === (fixture ? 11 : count) && ready.executionClass === 'BUSINESS')
+  check(ready.fixture === fixture)
   const witness = []
   const { clients } = identity.state
   async function invoke({ name, method, path, raw, token, idempotencyKey, operationId, native, signal }) {
@@ -149,6 +154,18 @@ export async function startService({ lab, identity, directory, core, cwd, count 
     let reply
     try {
       core.journal.requireStart()
+      if (fixture && method === 'POST' && path === CREATE) {
+        const {launchId,operationId,expiresAt,routeId} = handoff.body
+        const inputDigest = hashBytes(bytes)
+        const handoffDigest = hash(handoff)
+        check(name === 'creator' && !witness.length && uuid(idempotencyKey) && handoff.body.inputDigest === inputDigest)
+        const bindingDigest = hash([handoffDigest,inputDigest,actor.principalId,actor.clientId,routeId,idempotencyKey,'application/json'])
+        tell(stream,{op:'pin',launchId,operationId,expiresAt,definitionDigest:ready.definitionDigest,
+          inputDigest,handoffDigest,bindingDigest})
+        const ack = await next()
+        check(ack.op === 'pin' && ack.ok === true,'UNFENCED_ROUTE')
+        core.journal.requireStart()
+      }
       reply = await ipc.send(method, path, headers, bytes, signal)
     }
     catch (error) { reservation.unknown(); throw error }

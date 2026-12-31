@@ -8,7 +8,7 @@ import { verifyGraph, verifyTransfers } from './graph.js'
 import { verifyToolTransfers } from './verify-transport.js'
 import { receiveSource } from './received-source.js'
 import { bundle, exerciseBundle } from './bundle.js'
-import { identical, one } from './facts.js'
+import { actorFor, taskCount, identical, one } from './facts.js'
 import { verifyCensus } from './census.js'
 import { accountForCut, verifyEvidenceView } from '../workflow-trace-consumer/accounting.js'
 import { requirePending, verifyAccounting } from '../workflow-trace-consumer/verdict.js'
@@ -45,24 +45,31 @@ function validateManifest(manifest, binding, scope, trust, clock) {
       expiresAt:Number(expiresAt),clock, classes:permits.classifications }))
   }
   check(snapshotId === hash([vector,closureDigest,entries.map(e => hash(e.seal))]))
-  array(participants,permits.sessions.length)
+  array(permits.sessions,record.agents.length)
+  unique(permits.sessions,s => string(s.agentId))
+  unique(permits.sessions,s => string(s.trajectoryEpoch))
+  check(coverage.sessions === String(permits.sessions.length))
+  array(participants,taskCount(record))
   unique(participants,p => p.nodeVisitId)
   unique(participants,p => p.dispatchIntentId)
-  unique(participants,p => p.trajectoryEpoch)
+  const seen = new Map()
   const turns = participants.flatMap(p => p.turns)
   check(coverage.workflowAttempts === String(turns.length))
   for (const field of ['turnExecutionId','attemptId','messageId']) unique(turns,t => string(t[field]))
   for (const [i,p] of participants.entries()) {
-    const permitted = permits.sessions[i]
+    const actor = actorFor(record,i)
+    const permitted = one(permits.sessions,s => s.agentId === actor.agentId)
+    const start = seen.get(permitted.trajectoryEpoch) ?? 0
     const count = record.model.retryDelayMs && i === 0 ? 2 : 1
     for (const [j,t] of array(p.turns,count).entries()) {
       fields(t,'turn generation attemptId requestId turnExecutionId messageId callId')
-      check(t.turn === String(j+1) && t.generation === t.turn && t.requestId === t.attemptId &&
+      check(t.turn === String(start+j+1) && t.generation === String(j+1) && t.requestId === t.attemptId &&
         t.attemptId === attemptIdFor(p.nodeVisitId,j+1) && (j+1 === count ? string(t.callId) : t.callId === null))
     }
     for (const [key,value] of Object.entries(p.turns.at(-1))) check(p[key] === value)
     check(p.agentId === permitted.agentId && p.sessionId === permitted.sessionId &&
-      p.trajectoryEpoch === permitted.trajectoryEpoch && p.actorPrincipalId === record.agents[i].principalId)
+      p.trajectoryEpoch === permitted.trajectoryEpoch && p.actorPrincipalId === actor.principalId)
+    seen.set(permitted.trajectoryEpoch,start+count)
   }
   return reads
 }
@@ -77,9 +84,12 @@ function verifyIdentities(manifest, sources) {
   for (const p of manifest.participants) {
     const session = sessions.filter(e => e.native.trajectoryEpoch === p.trajectoryEpoch)
     check(session.length && session.every(e => e.native.agentId === p.agentId && e.native.sessionId === p.sessionId))
-    const prompts = array(session.filter(e => e.kind === 'TRANSFER' && e.stage === 'RECEIVE'),p.turns.length)
-    const actions = array(session.filter(e => e.kind === 'TOOL' && e.stage === 'INPUT'),1)
-    for (const [i,turn] of p.turns.entries()) {
+    const stream = manifest.participants.filter(row => row.trajectoryEpoch === p.trajectoryEpoch)
+    const expected = stream.flatMap(row => row.turns)
+    const prompts = array(session.filter(e => e.kind === 'TRANSFER' && e.stage === 'RECEIVE'),expected.length)
+    const actions = array(session.filter(e => e.kind === 'TOOL' && e.stage === 'INPUT'),stream.length)
+    for (const turn of p.turns) {
+      const i = Number(turn.turn)-1
       const t = {...p,...turn}
       const row = one(actual,e => e.native.turnExecutionId === t.turnExecutionId)
       for (const k of ['agentId','nodeVisitId','actorPrincipalId','requestId','attemptId','messageId','trajectoryEpoch','sessionId']) {
@@ -158,7 +168,7 @@ export function createRecipient({ binding, trust, signer, clock = Date.now }) {
     const digest = hash([manifest.barrierVectorDigest,manifest.entries.map(e => hash(e.manifest)),ordered(edges)])
     check(digest === manifest.closureDigest,'DIGEST_MISMATCH')
     verifyIdentities(manifest,sources)
-    const transmissions = verifyToolTransfers(binding.record.svc.transportCase,manifest.root,manifest.participants,handoffs,sources.svc)
+    const transmissions = verifyToolTransfers(binding.record.svc.transportCase,manifest.root,manifest.participants,handoffs,sources.svc,taskCount(binding.record))
     check(String(transmissions) === manifest.coverage.toolTransports)
     const delivery = current
     function bound() {
@@ -166,7 +176,7 @@ export function createRecipient({ binding, trust, signer, clock = Date.now }) {
       check(current === delivery && clock() < deadline,'SNAPSHOT_EXPIRED')
     }
     const proof = accountForCut(cut,edges,handoffs)
-    verifyAccounting(manifest,sources,proof)
+    verifyAccounting(manifest,sources,proof,taskCount(binding.record))
     const view = Object.freeze({...bundle(manifest,sources,bound),evidence:proof.bind(bound)})
     const counts = exerciseBundle(view)
     verifyEvidenceView(view)
@@ -176,7 +186,7 @@ export function createRecipient({ binding, trust, signer, clock = Date.now }) {
     bound()
     const finished = signer.sign(receiptBody(scope,manifest,manifestDigest,randomUUID()))
     const reader = bindReceivedTrace({view,index,finished,scope,trust,live:bound})
-    const reply = consumeDebugTrace(reader,binding.permits.root[2],counts)
+    const reply = consumeDebugTrace(reader,binding.permits.root[2],counts,binding.record.fixture)
     bound()
     previousContent = identity
     current = undefined

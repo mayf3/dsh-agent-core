@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
-import { providerReply } from '../../src/workflow-trace-reader/verify-model.js'
+import { randomUUID, createHash } from 'node:crypto'
+import { providerReply, verifyModels } from '../../src/workflow-trace-reader/verify-model.js'
 import { verifyNativeSequence } from '../../src/workflow-trace-reader/verify-sequence.js'
 
 function sample() {
@@ -52,13 +52,15 @@ function sample() {
       const name = 'workflow_execute'
       const wire = sse({tool_calls:[{index:0,id,function:{name,arguments:'{'}}]})+
         sse({tool_calls:[{index:0,function:{arguments:'}'}}]},'tool_calls')+end
-      item.value = providerReply(Buffer.from(wire))
+      item.response = Buffer.from(wire)
+      item.value = providerReply(item.response)
       row('TOOL','ARGUMENTS')
       block = {type:'tool-call',id,name,arguments:'{}'}
       chunk({type:'block-start',index:0,blockType:block.type})
       for (const argumentsDelta of ['{','}']) chunk({type:'tool-call-delta',index:0,id,name,argumentsDelta})
     } else {
-      item.value = providerReply(Buffer.from(sse({content:'答'})+sse({content:'复'},'stop')+end))
+      item.response = Buffer.from(sse({content:'答'})+sse({content:'复'},'stop')+end)
+      item.value = providerReply(item.response)
       block = {type:'text',text:'答复'}
       chunk({type:'block-start',index:0,blockType:block.type})
       for (const text of ['答','复']) chunk({type:'text-delta',index:0,text})
@@ -147,5 +149,61 @@ test('a continuation carries both the original user message and reply on every p
     const v = second()
     edit(v)
     assert.throws(v.verify)
+  }
+})
+
+function wireReplay() {
+  const {stream,events,calls} = sample()
+  const build = {model:'synthetic',route:'fixture',failures:[1,2]}
+  const job = {prompt:{message:'test',reply:'答复'},tool:{callId:'one'}}
+  const digest = bytes => createHash('sha256').update(bytes).digest('hex')
+  const objects = new Map()
+  const io = {
+    bytes(row,stage) { assert.equal(row.stage,stage); return objects.get(row) },
+    json(row,stage) { return JSON.parse(this.bytes(row,stage)) }
+  }
+  const witnesses = calls.map((call,i) => {
+    const [prepare,send,receive,chunk,settle] = call.rows
+    const ok = call.status === '200'
+    const native = {turn:'1',seq:String(i),step:call.native.step,model:build.model,provider:'deepseek-official',
+      invocationId:randomUUID(),attemptOrdinal:ok?'2':'1',retryOf:ok?calls[i-1].rows[0].native.invocationId:null}
+    for (const [j,event] of call.rows.entries()) event.native = {...native,
+      offset:j===3?'0':null,statusCode:j>1?call.status:null,outcome:j===4?(ok?'OK':'ERROR'):'OPEN'}
+    if (native.step==='2') {
+      call.input.messages[2].tool_calls = [{id:'one',function:{name:'workflow_execute',arguments:'{}'}}]
+      call.input.messages[3].tool_call_id = 'one'
+    }
+    const encode = value => Buffer.from(JSON.stringify(value))
+    const payload = encode({...call.input,stream:true,thinking:{type:'disabled'}})
+    const raw = call.response ?? encode({error:{message:'retry once'}})
+    objects.set(prepare,encode({step:native.step,route:build.route,model:build.model}))
+    objects.set(send,payload)
+    objects.set(receive,encode({status:Number(call.status),headers:{'content-type':ok?'text/event-stream':'application/json'}}))
+    objects.set(chunk,raw)
+    objects.set(settle,encode({byteLength:String(raw.length),eof:true,done:ok,finish:call.value?.finish??null}))
+    return {status:call.status,request:digest(payload),inputLength:String(payload.length),
+      response:digest(raw),outputLength:String(raw.length)}
+  })
+  return {calls,witnesses,objects,verify() {
+    const result = verifyModels(io,stream,events,job,build,witnesses,{offset:0})
+    assert.equal(witnesses.length,0)
+    return result
+  }}
+}
+
+test('the installed profile still checks every earlier send, tool presentation and retry', () => {
+  const result = wireReplay().verify()
+  assert.equal(result.attempts.length,4)
+  assert.equal(result.shown,'test')
+  for (const corrupt of [
+    ({witnesses}) => { witnesses.shift() },
+    ({witnesses}) => { witnesses[0].status = '429' },
+    ({calls}) => { calls[3].rows[0].native.retryOf = calls[0].rows[0].native.invocationId },
+    ({calls,objects}) => { objects.set(calls[0].rows[1],Buffer.from('{}')) },
+    ({calls,objects}) => { objects.set(calls[2].rows[4],Buffer.from('{"eof":false}')) }
+  ]) {
+    const run = wireReplay()
+    corrupt(run)
+    assert.throws(run.verify)
   }
 })

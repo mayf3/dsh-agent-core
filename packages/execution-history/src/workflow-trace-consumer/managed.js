@@ -1,6 +1,7 @@
 /** Receiver-only, synchronous and bound to one completed delivery. No app
  * obtains this capability over IPC. The coordinator still verifies the
  * acknowledgement and persists release outcomes before reporting complete. */
+import { inspectDelivery } from './inspect-five.js'
 import { selector } from '../../../broker/src/capabilities/workflow/trace-access/authority.js'
 import { check, hash, same, TraceError } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
 
@@ -35,22 +36,25 @@ export function bindReceivedTrace({view, index, finished, scope, trust, live}) {
 
 /** Fixed local consumer. Exercise the same access path available to an
  * installed debug program. Only the receipt and checked counts leave it. */
-export function consumeDebugTrace(workflowTrace, workflowInstanceId, counts) {
+export function consumeDebugTrace(workflowTrace, workflowInstanceId, counts, fixture) {
   const trace = workflowTrace.read({workflowInstanceId})
   let submissions = 0
   let attempts = 0
   let requests = 0
   let transmissions = 0
   const epochs = new Set()
+  const visits = new Set()
   for (const row of trace.submissions()) {
     const item = trace.submission(row.submissionId)
     const {session,attempt,model,applied,tool} = item
-    check(item === row && !epochs.has(session.trajectoryEpoch) &&
+    check(item === row && !visits.has(attempt.nodeVisitId) &&
       item.event.native.commandId === item.decision.native.commandId &&
       item.decision.native.entryId === applied.launchId && model.attemptId === attempt.attemptId)
     epochs.add(session.trajectoryEpoch)
+    visits.add(attempt.nodeVisitId)
     let matches = 0
     for (const turn of session.attempts()) {
+      if (turn.nodeVisitId !== attempt.nodeVisitId) continue
       attempts++
       for (const call of turn.modelAttempts()) {
         requests++
@@ -73,5 +77,6 @@ export function consumeDebugTrace(workflowTrace, workflowInstanceId, counts) {
   check(String(epochs.size) === counts.sessions && String(submissions) === counts.toolCalls &&
     String(attempts) === counts.workflowAttempts && String(requests) === counts.modelRequests &&
     String(transmissions) === counts.toolTransports,'INDEX_LAG')
-  return {receipt:trace.finished,counts:{...counts,submissionTraces:String(submissions)}}
+  const checked = ['SerialFive','AuthorReview'].includes(fixture) ? {checked:inspectDelivery(trace,fixture)} : {}
+  return {receipt:trace.finished,counts:{...counts,submissionTraces:String(submissions),...checked}}
 }

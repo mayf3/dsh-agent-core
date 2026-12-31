@@ -26,6 +26,7 @@ export async function startReceiver(lab) {
   let pending = null
   const diagnostics = []
   const submissionCounts = []
+  const checks = []
   function issue(row,beforeWrite) {
     check(!closed && !pending && alive() && fd.writable && !fd.destroyed,'INTERRUPTED')
     const data = encode(row)
@@ -65,7 +66,10 @@ export async function startReceiver(lab) {
         diagnostics.push(reply.where)
         check(false,'RECIPIENT_REJECTED')
       }
-      if (reply.receipt) submissionCounts.push(reply.counts.submissionTraces)
+      if (reply.receipt) {
+        submissionCounts.push(reply.counts.submissionTraces)
+        if (reply.counts.checked) checks.push(reply.counts.checked)
+      }
       return reply
     } finally { pending = null }
   }
@@ -82,5 +86,5 @@ export async function startReceiver(lab) {
     check(!alive() && code === 0 && !pending,'RECEIVER_STOP')
   }
   lab.add(close)
-  return {pid,publicKey,install,accept,confirm,alive,available,close,diagnostics,submissionCounts:() => [...submissionCounts],inFlight:() => Number(!!pending)}
+  return {pid,publicKey,install,accept,confirm,alive,available,close,diagnostics,checks:() => structuredClone(checks),submissionCounts:() => [...submissionCounts],inFlight:() => Number(!!pending)}
 }

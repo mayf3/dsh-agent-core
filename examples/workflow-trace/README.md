@@ -62,7 +62,7 @@ for (const session of view.sessions()) {
 }
 ```
 
-`session.participant` 顶层的尝试字段指向最后一代，`participant.turns` 和 `session.attempts()` 保留全部代次，包括工具数为零的首轮。`session.modelAttempts()` 和 `session.toolCalls()` 分别遍历整场会话中的请求和工具。
+单 Visit 时 `session.participant` 顶层的尝试字段指向最后一代。多 Visit 共享一条流时，按 `session.attempts()` 的 Visit、派发意图和尝试 ID 查找，轮次与代次分别计数，`participant.turns` 和 `session.attempts()` 保留全部代次，包括工具数为零的首轮。`session.modelAttempts()` 和 `session.toolCalls()` 分别遍历整场会话中的请求和工具。
 
 只有预先审定并安装在隔离接收器内的程序能访问这些字节。本例固定消费程序读取全部对象、工具呈现和模型流，重新计算每场会话的原始摘要，向父进程返回计数和签名。普通 Agent、浏览器、模型和命令行不能拿走原文。禁止把消息内容当作命令执行。认证头、密钥、令牌以及模型不可见内部状态在采集域外。
 

@@ -26,7 +26,7 @@ try {
 let cleanup = 'NOT_STARTED'
 if (lab) {
   try { await lab.cleanup(); cleanup = 'CLEAN' }
-  catch (error) { failure = { stage:'cleanup', ...safePosition(error), previous:failure }; cleanup = 'UNPROVEN' }
+  catch (error) { failure = { stage:'cleanup', ...safePosition(error), causes:error.causes, previous:failure }; cleanup = 'UNPROVEN' }
 }
 const endedAt = new Date().toISOString()
 if (failure) process.exitCode = 1

@@ -8,12 +8,12 @@ import { verifyProfile } from '../../packages/broker/src/capabilities/workflow/t
 import { cleanPath,coreRoot } from './lab.mjs'
 import { DEFAULT_RETRY_DELAY_MS } from '../../packages/workflow-execution/src/engine.js'
 
-// Independently reviewed integration inputs. An accepted merge can have a
+// Local experiment pins. A different commit is acceptable with a
 // different commit ID only if its complete source tree is identical.
 const trees = Object.freeze({
-  auth:'3d954cfa6ceb8d22bcde32e704d41fedc0128688',
-  svc:'8d8dbb162ef67b254e699a3a931f614ef32aaf7f',
-  harness:'ecda1cbd52857514f515ec1bc5a8d295fd768f2c',
+  auth:'ed61b4abceec130e4f8be5a4574b4eaec28200dd',
+  svc:'d2d3f220002a89ee1865b3a03f13ba9e0d15ecc0',
+  harness:'6ee79f796c70bcf9799907efa27eec646a13bd2f',
 })
 function git(cwd,...args) {
   return execFileSync('git',['--no-optional-locks',...args],{cwd,env:{PATH:cleanPath},encoding:'utf8',stdio:'pipe'}).trim()
@@ -34,7 +34,7 @@ export function preflight() {
     'UNCLEAN_ENVIRONMENT')
   check(process.env.PATH === cleanPath)
   const scenario = values.case ?? 'joint'
-  check(['joint','cutoff','lost','corrupt','no-retry','all-retries','source-exit','receiver-exit',
+  check(['author-review','author-review-lost','author-return','author-return-lost','podcast-five','podcast-five-lost','joint','cutoff','lost','corrupt','no-retry','all-retries','source-exit','receiver-exit',
     'exhausted','after-commit','continuation','continuation-fast','continuation-lost',
     'transport','transport-lost','continuation-transport','continuation-transport-lost'].includes(scenario))
   const dirs = {core:coreRoot}
@@ -56,7 +56,8 @@ export function preflight() {
     ...(scenario.startsWith('continuation') ? {retryDelayMs:['continuation','continuation-transport'].includes(scenario) ?
       DEFAULT_RETRY_DELAY_MS : 1500} : {}),
     exhaust:['exhausted','after-commit'].includes(scenario),
-    failures:scenario.startsWith('continuation') ? [1,2] : scenario === 'no-retry' ? [] : scenario === 'all-retries' ? [1,2,3,4] :
+    ...(scenario.startsWith('author-') ? {tasks:scenario.startsWith('author-return') ? 6 : 5} : scenario.startsWith('podcast-five') ? {tasks:5} : {}),
+    failures:scenario.startsWith('author-') ? [1,10] : scenario.startsWith('podcast-five') ? [1,10] : scenario.startsWith('continuation') ? [1,2] : scenario === 'no-retry' ? [] : scenario === 'all-retries' ? [1,2,3,4] :
       scenario === 'after-commit' ? [4] : [1] }
   return { dirs,scenario,model,svcDigest,runtimeDigest,provenance }
 }

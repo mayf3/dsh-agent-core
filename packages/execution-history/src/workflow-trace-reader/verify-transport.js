@@ -1,11 +1,13 @@
-import { array, check, hashBytes, same, unique, uuid } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
+import { array, check, hashBytes, unique, uuid } from '../../../broker/src/capabilities/workflow/trace-wire/wire.js'
+import { verifyOperations } from '../workflow-trace-validation/conservation.js'
 import { one, requireMaterials, via } from './facts.js'
 
 const responseDigest = hashBytes(Buffer.from('{"error":{"code":"isolated_retry","message":"one test rejection"}}'))
 
 // Verify from signed physical transfers and their original service decisions.
 // This also runs at the managed receiver, without the caller's broker witness.
-export function verifyToolTransfers(profile,root,participants,pairs,source) {
+export function verifyToolTransfers(profile,root,participants,pairs,source,count = 2) {
+  check(count === 2 || ([5,6].includes(count) && profile === undefined))
   check(profile === undefined || profile === 'FirstTransition')
   const retry = profile === 'FirstTransition'
   const path = '/internal/v1/workflow-instances/' + uuid(root[2])
@@ -20,14 +22,20 @@ export function verifyToolTransfers(profile,root,participants,pairs,source) {
   const operations = new Set()
   const applied = new Set()
   const consumed = new Set()
-  for (const [i,participant] of array(participants,2).entries()) {
+  for (const [i,participant] of array(participants,count).entries()) {
     const { agentId,actorPrincipalId,nodeVisitId,turns } = participant
     const { callId,attemptId,turnExecutionId } = one(turns,t => t.callId !== null)
     const sequence = retry && !i ? ['404','401','200'] : ['404','200']
     const group = array(all.filter(p => p.send.native.turnExecutionId === turnExecutionId),sequence.length)
+    const ids = verifyOperations(group.map(p => p.body))
+    check(ids.size === 2 && group[0].body.operationId !== group[1].body.operationId)
+    for (const id of ids) {
+      check(!operations.has(id),'ATTEMPT_MISMATCH')
+      operations.add(id)
+    }
     for (const [j,pair] of group.entries()) {
       const {body,send,receive,result,reply} = pair
-      const {operationId,launchId,attemptOrdinal,retryOf} = body
+      const {launchId} = body
       check(!consumed.has(launchId) && body.actorPrincipalId === actorPrincipalId &&
         body.routeId === (j ? submit : guard) && result.native.statusCode === sequence[j])
       consumed.add(launchId)
@@ -36,14 +44,6 @@ export function verifyToolTransfers(profile,root,participants,pairs,source) {
           n.turnExecutionId === turnExecutionId && n.callId === callId && n.toolName === 'workflow_execute')
       }
       if (j) via(send,group[j-1].reply)
-      if (j === 2) {
-        const prior = group[1].body
-        check(attemptOrdinal === '2' && retryOf === prior.invocationId && operationId === prior.operationId &&
-          body.inputDigest === prior.inputDigest && !same(prior.senderKey,body.senderKey),'ATTEMPT_MISMATCH')
-      } else {
-        check(attemptOrdinal === '1' && retryOf === null && !operations.has(uuid(operationId)),'ATTEMPT_MISMATCH')
-        operations.add(operationId)
-      }
       const decision = one(decisions,e => e.native.entryId === launchId)
       via(decision,receive)
       via(result,decision)
@@ -61,6 +61,6 @@ export function verifyToolTransfers(profile,root,participants,pairs,source) {
       }
     }
   }
-  check(all.length === consumed.size && applied.size === 2 && operations.size === 4)
+  check(all.length === consumed.size && applied.size === count && operations.size === 2 * count)
   return all.length
 }
