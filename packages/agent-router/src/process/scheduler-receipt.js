@@ -45,14 +45,30 @@ const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const header = new RegExp('^' + tag + ' (' + uuid + ') (' + uuid + ')$')
 const reject = () => ({ ok: false, error: { code: 'invalid_arguments', detail: 'Invalid scheduled workflow binding or repeat create.' } })
 const coords = ['occurrenceId', 'runId', 'requestId']
+// Known state conflicts from the existing workflow command error table.
+// A duplicate idempotency key is a lookup problem, not a proven rejection.
+const refusedConflicts = new Set([
+  'version_not_published', 'assistance_open', 'source_node_terminal', 'definition_version_revoked',
+  'workflow_state_version_conflict', 'transition_not_applicable', 'return_policy_exhausted',
+  'already_cancelled', 'instance_archived', 'instance_not_terminal', 'already_archived', 'active_activation_exists',
+])
+function rejected(error) {
+  const code = error?.code
+  const status = error?.status
+  if (['command_still_processing', 'idempotency_conflict', 'mutation_outcome_unknown'].includes(code)) return false
+  if (status === 409) return refusedConflicts.has(code)
+  if (status === undefined) return code === 'invalid_arguments'
+  return Number.isInteger(status) && status >= 400 && status < 500 && ![408, 425, 429].includes(status)
+}
 
 export function scheduledCommands(req) {
   // Only the first, complete line of the stored job can opt in. Never parse
   // model replies or untrusted tool text, never grant authority from this pin.
   const text = req.message
-  const pin = typeof text === 'string' && text.startsWith(tag)
-    ? header.exec(text.slice(0, text.indexOf('\n'))) : undefined
-  if (pin !== undefined && (!pin || !text.includes('\n') || !text.slice(pin[0].length).trim()
+  const boundary = typeof text === 'string' ? text.indexOf('\n') : -1
+  const pin = typeof text === 'string' && text.split(/\s/, 1)[0] === tag
+    ? header.exec(text.slice(0, boundary).replace(/\r$/, '')) : undefined
+  if (pin !== undefined && (!pin || boundary < 0 || !text.slice(boundary + 1).trim()
     || ![req.agentId, req.sessionId, req.jobId, ...coords.map(k => req[k])].every(x => typeof x === 'string' && x)
     || !/^sha256:[0-9a-f]{64}$/.test(req.payloadHash))) throw new TypeError('Invalid scheduled workflow binding')
   const counters = { toolErrors: 0, attempted: 0, succeeded: 0, rejected: 0, unknown: 0 }
@@ -85,15 +101,13 @@ export function scheduledCommands(req) {
         return result
       } finally {
         if (result?.ok === true) counters.succeeded++
-        else if (result?.ok === false && (result.error?.code === 'invalid_arguments'
-          || (Number.isInteger(result.error?.status) && result.error.status >= 400 &&
-            result.error.status < 500 && ![408, 409, 429].includes(result.error.status)))) counters.rejected++
+        else if (result?.ok === false && rejected(result.error)) counters.rejected++
         else counters.unknown++
       }
     },
   })
   return {
-    token, message: pin ? text.slice(pin[0].length + 1) : text,
+    token, message: pin ? text.slice(boundary + 1) : text,
     finish() {
       closed = true
       scheduled.delete(token)

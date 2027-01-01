@@ -22,7 +22,7 @@ const refusal = { ok: false, error: { code: 'definition_version_not_found', stat
 async function run({ message = header + 'do work', reply = '', answer = () => ok, action = send => send(create()) } = {}) {
   const req = makeRequest(message), evidence = [], writes = []
   const router = { registrySnapshot: () => [], async runTurnWithRouteChain(agentId, args) {
-    assert.equal(args.message, message.startsWith(header) ? 'do work' : message)
+    assert.equal(args.message, message.replace('\r\n','\n').startsWith(header) ? 'do work' : message)
     args.opts.onDispatch()
     const execution = { settled: false }, id = randomUUID()
     const proc = { agentId, state: 'READY', executions: new Map([[id, execution]]) }
@@ -159,4 +159,27 @@ test('a reported wake remains joinable after a negative observation', async () =
   assert.equal(record.result_status, 'FAIL')
   assert.deepEqual(record.result.wake_sent, sent)
   assert.equal(record.result.counters.scanned, 3)
+})
+
+test('processing, duplicate and unknown conflicts require reconciliation while a version refusal is final', async () => {
+  for (const [status, code, refused] of [[425, 'command_still_processing', false],
+    [409, 'idempotency_conflict', false], [409, 'unrecognized', false],
+    [409, 'version_not_published', true], [409, 'workflow_state_version_conflict', true]]) {
+    for (const reply of ['', report('PASS'), report('FAIL')]) {
+      const { outcome, record, writes } = await run({ reply, answer: () => ({ ok: false, error: { code, status } }) })
+      assert.equal(record.result_status, refused || reply === report('FAIL') ? 'FAIL' : 'PARTIAL')
+      assert.equal(outcome.scheduledWorkflow.rejected, Number(refused))
+      assert.equal(outcome.scheduledWorkflow.unknown, Number(!refused))
+      if (!refused && !reply) assert.match(record.result.notes, /Reconcile/)
+      assert.equal(writes.length, 1)
+    }
+  }
+})
+
+test('a CRLF header is canonicalized only at the first boundary, ordinary job text is untouched', async () => {
+  const crlf = await run({ message: header.replace('\n', '\r\n') + 'do work' })
+  assert.deepEqual(crlf.writes, [create(version)])
+  const plain = await run({ message: 'workflow-create/v1.md changelog', action: send => send(create(version)) })
+  assert.equal(plain.outcome.status, 'ok')
+  assert.deepEqual(plain.writes, [create(version)])
 })
