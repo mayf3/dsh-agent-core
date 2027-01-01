@@ -92,6 +92,29 @@ jobs:
         run: python3 -I -B scripts/governance/workflow-trace/verify.py --lean lean --node node --out "$RUNNER_TEMP/formal-proof-evidence/workflow_trace"
       - name: Reject WTI source drift and compare ordered partitions to Lean
         run: python3 -IB scripts/governance/workflow-trace/evolution.py --lean lean --node node
+      - name: Check registered original reads, broker admission, submission preflight and diagnosis
+        shell: bash
+        run: |
+          set -euo pipefail
+          peer="$RUNNER_TEMP/workflow-broker-check"
+          tap="$RUNNER_TEMP/formal-proof-evidence/workflow-contracts.tap"
+          mkdir "$peer"
+          cp formal/ci/workflow-broker/{package.json,npm-shrinkwrap.json} "$peer/"
+          (cd "$peer" && npm ci --ignore-scripts --no-audit --no-fund)
+          test ! -e packages/broker/node_modules
+          ln -s "$peer/node_modules" packages/broker/node_modules
+          trap 'unlink packages/broker/node_modules' EXIT
+          mkdir -p "$(dirname "$tap")"
+          node --test --test-concurrency=1 --test-reporter=tap \
+            packages/production-runtime/test/native-arm64/registered-original.test.js \
+            packages/production-runtime/test/native-arm64/broker-admission.test.js \
+            packages/broker/test/capabilities/workflow-execution/dispatch-keys.test.js \
+            examples/execution-history/diagnose.test.mjs \
+            | tee "$tap"
+          awk '/^# pass [0-9]+$/ && $3 >= 48 { enough=1 } END { exit !enough }' "$tap"
+          for count in fail cancelled skipped todo; do
+            grep -Fxq "# $count 0" "$tap"
+          done
       - name: Preserve verification receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
