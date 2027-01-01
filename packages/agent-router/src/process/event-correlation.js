@@ -1,3 +1,4 @@
+import { noteScheduledToolResult } from './scheduler-receipt.js'
 import { retireAssignment } from '../assignment-profile.js'
 /**
  * @agent-core/agent-router/src/process/event-correlation.js — exact event
@@ -110,6 +111,7 @@ export const eventCorrelationMethods = {
         this.store.updateFinalOutput(execution.handle, execution.hasOutput() ? execution.outputSnapshot() : null)
         return
       }
+      if (type === 'tool/result') noteScheduledToolResult(execution, event)
       if (type === 'turn/end' && execution.currentTurnNumber !== undefined
           && event.data?.turn === execution.currentTurnNumber
           && execution.receiptMessageSeen) {

@@ -44,7 +44,7 @@
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import z from '@deepseek-ai/schemastery'
 
-import { registerCapabilities } from './registry.js'
+import { registerCommandResult, registerCapabilities } from './registry.js'
 import { registerCompleteBodyDelivery } from './capabilities/workflow-definition-read/complete-delivery.js'
 import { createIdentityResolver } from './identity.js'
 import { targets as defaultTargets, buildTargetMap } from './targets.js'
@@ -385,6 +385,7 @@ export function apply(ctx, config = {}) {
 
   const registeredTools = registerCapabilities(ctx, defineTool, registeredCapabilities)
   registerCompleteBodyDelivery(ctx, registeredCapabilities, registeredTools)
+  registerCommandResult(ctx, registeredTools)
 
   // AGENT_CORE_WORKFLOW_AUTHORING_FILE_ENTRY_V1 (candidate): the narrow
   // lossless file entry for the EXISTING replace_draft_graph operation.

@@ -1,0 +1,162 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { randomUUID } from 'node:crypto'
+import { createObservedSchedulerInvoker } from '../../production-runtime/src/scheduler-invoker.js'
+import { createParentRpcHandler, BROKER_RPC_METHOD } from '../../agent-router/src/parent-rpc-relay.js'
+import { scheduledCommands, scheduledCommandBinder } from '../../agent-router/src/process/scheduler-receipt.js'
+import { eventCorrelationMethods } from '../../agent-router/src/process/event-correlation.js'
+import { buildRunRecord } from '../../scheduler/src/history/history-model.js'
+import { registerCommandResult } from '../../broker/src/registry.js'
+
+const domainId = randomUUID(), version = randomUUID()
+const header = 'workflow-create/v1 ' + domainId + ' ' + version + '\n'
+const create = (id = '@scheduled') => ({ capabilityId: 'workflow_execute', operation: 'create_instance',
+  args: { domainId, definitionVersionId: id, contextPayload: { text: 'private original' }, metadata: null } })
+const report = status => '\n```scheduler-result\n' + JSON.stringify({ final_status: status, counters: {} }) + '\n```'
+function makeRequest(message) {
+  return { jobId: randomUUID(), sessionId: randomUUID(), agentId: randomUUID(), occurrenceId: randomUUID(),
+    requestId: randomUUID(), runId: randomUUID(), payloadHash: 'sha256:' + 'a'.repeat(64), message }
+}
+const ok = { ok: true, result: { workflowInstanceId: randomUUID() } }
+const refusal = { ok: false, error: { code: 'definition_version_not_found', status: 404 } }
+async function run({ message = header + 'do work', reply = '', answer = () => ok, action = send => send(create()) } = {}) {
+  const req = makeRequest(message), evidence = [], writes = []
+  const router = { registrySnapshot: () => [], async runTurnWithRouteChain(agentId, args) {
+    assert.equal(args.message, message.startsWith(header) ? 'do work' : message)
+    args.opts.onDispatch()
+    const execution = { settled: false }, id = randomUUID()
+    const proc = { agentId, state: 'READY', executions: new Map([[id, execution]]) }
+    scheduledCommandBinder(proc, args.sessionId, args.opts)(execution)
+    const relay = createParentRpcHandler({ agentId, log: { log() {} }, getProc: () => proc,
+      getBrokerGateway: () => ({ execute(input, context) {
+        assert.equal(context.agentId, agentId)
+        writes.push(input)
+        return answer(input)
+      } }) })
+    await action(input => relay(BROKER_RPC_METHOD, input, { turnExecutionId: id }), execution)
+    execution.settled = true
+    return { reply }
+  } }
+  const invoke = createObservedSchedulerInvoker({ router, writeEvidence: value => evidence.push(value) })
+  const outcome = await invoke(req)
+  const record = buildRunRecord({ occurrence: req, classification: {
+    state: outcome.status === 'ok' ? 'succeeded' : 'failed' }, outcome })
+  return { outcome, writes, evidence, record }
+}
+
+test('a completed turn cannot conceal the rejected create, with or without a PASS block', async () => {
+  for (const reply of ['completed without errors', report('PASS'), report('PARTIAL'), report('FAIL')]) {
+    const { outcome, evidence, record, writes } = await run({ message: 'legacy', reply, answer: () => refusal,
+      action: send => send(create(randomUUID())) })
+    assert.equal(writes.length, 1)
+    assert.equal(outcome.status, 'ok')
+    assert.equal(record.status_view, 'success')
+    assert.equal(record.result_status, 'FAIL')
+    if (!reply.includes('scheduler-result')) assert.equal(record.result.counters.rejected, 1)
+    assert.equal(evidence[0].scheduledWorkflow.rejected, 1)
+    assert.doesNotMatch(JSON.stringify(record), /private original/)
+  }
+})
+
+test('one canonical id, no change of caller, payload or success, no implicit business PASS', async () => {
+  for (const id of [undefined, version]) {
+    const command = create(id)
+    const { writes, record } = await run({ action: async send => assert.deepEqual(await send(command), ok) })
+    assert.deepEqual(writes, [create(version)])
+    assert.equal(command.args.definitionVersionId, id ?? '@scheduled')
+    assert.equal(record.result_status, null)
+  }
+  const { record } = await run({ reply: report('PASS') })
+  assert.equal(record.result_status, 'PASS')
+})
+
+test('reject changed domain/version before any write, refuse concurrent and late repeats', async () => {
+  for (const value of [create(randomUUID()), { ...create(), args: { ...create().args, domainId: randomUUID() } }]) {
+    const { writes, record } = await run({ action: send => send(value) })
+    assert.deepEqual(writes, [])
+    assert.equal(record.result_status, 'FAIL')
+  }
+  const { writes, record } = await run({ action: send => Promise.all([send(create()), send(create())]), reply: report('PASS') })
+  assert.equal(writes.length, 1)
+  assert.equal(record.result_status, 'PARTIAL')
+})
+
+test('unknown effects are not definite rejections and never force a retry', async () => {
+  for (const status of [409, 500, undefined]) {
+    const { writes, record, outcome } = await run({ reply: report('PASS'), answer: () => ({ ok: false, error: { status } }) })
+    assert.equal(writes.length, 1)
+    assert.equal(outcome.scheduledWorkflow.unknown, 1)
+    assert.equal(record.result_status, 'PARTIAL')
+  }
+  const { record } = await run({ action: send => {
+    void send(create())
+  }, answer: () => new Promise(() => {}) })
+  assert.equal(record.result.counters.unresolved, 1)
+})
+
+test('ignore text errors and read failures, preserve invalid report diagnostics', async () => {
+  const { record } = await run({ reply: 'FAIL isError:true 404 ' + report('PASS'), answer: () => refusal,
+    action: send => send({ capabilityId: 'workflow_instance_detail', operation: 'read', args: {} }) })
+  assert.equal(record.result_status, 'PASS')
+  const bad = await run({ reply: '```scheduler-result\n{\n```', answer: () => refusal })
+  assert.equal(bad.record.result_recorded, false)
+  assert.equal(bad.record.result_error_code, 'UNPARSEABLE')
+  assert.equal(bad.evidence[0].scheduledWorkflow.rejected, 1)
+})
+
+test('malformed header, mismatched coordinates and a substituted object cannot bind', () => {
+  assert.throws(() => scheduledCommands(makeRequest(header.replace(version, 'latest') + 'do work')))
+  assert.throws(() => scheduledCommands(makeRequest('workflow-create/v1\nwork')))
+  const req = makeRequest(header + 'do work')
+  const commands = scheduledCommands(req)
+  const opts = { scheduledCommands: commands.token, callerCorrelation: req }
+  assert.throws(() => scheduledCommandBinder(req, req.sessionId, { ...opts, scheduledCommands: {} }))
+  assert.throws(() => scheduledCommandBinder(req, req.sessionId, { ...opts, callerCorrelation: { ...req, runId: 'other' } }))
+  commands.finish()
+  assert.throws(() => scheduledCommandBinder(req, req.sessionId, opts))
+})
+
+test('native errors are surfaced only for the registered command, without replacing policy blocks', async () => {
+  let hook
+  const tool = { name: 'workflow_execute' }
+  registerCommandResult({ tools: { get: () => tool }, on(name, fn) {
+    assert.equal(name, 'tools/post-execute')
+    hook = fn
+  } }, [tool])
+  const accept = { kind: 'accept' }, result = { value: refusal, content: [{ type: 'text', text: 'safe' }] }
+  const dispatch = (exec, response, next = accept) => hook(exec, response, async () => next)
+  assert.equal((await dispatch(tool, result)).kind, 'block')
+  assert.equal(await dispatch(tool, { value: ok }), accept)
+  assert.equal(await dispatch({ ...tool, parent: {} }, result), accept)
+  const prior = { kind: 'block', feedback: ['denied'] }
+  assert.equal(await dispatch(tool, result, prior), prior)
+})
+
+test('a matched native error vetoes a false PASS, excluding other turns, replay and undispatched calls', async () => {
+  const { record, evidence } = await run({ reply: report('PASS'), action: (_send, e) => {
+    Object.assign(e, { currentTurnNumber: 1, terminalEvent: null, lastFedSeq: 0 })
+    const feed = (seq, turn = 1, isError = true) => eventCorrelationMethods.feedExecution.call({}, e,
+      { type: 'tool/result', data: { turn, message: { content: [{ type: 'tool-result', isError }] } } }, seq)
+    feed(1)
+    e.receiptMessageSeen = true
+    feed(2, 2)
+    feed(3, 1, false)
+    feed(4)
+    feed(4)
+    e.laterTurnStartSeen = true
+    feed(5)
+  } })
+  assert.equal(record.result_status, 'PARTIAL')
+  assert.equal(evidence[0].scheduledWorkflow.toolErrors, 1)
+  assert.equal(evidence[0].scheduledWorkflow.attempted, 0)
+})
+
+test('a reported wake remains joinable after a negative observation', async () => {
+  const sent = [{ target_agent_id: randomUUID(), workflow_instance_id: randomUUID(),
+    request_id: randomUUID(), session_id: randomUUID() }]
+  const reply = '```scheduler-result\n' + JSON.stringify({ final_status: 'PASS', counters: { scanned: 3 }, wake_sent: sent }) + '\n```'
+  const { record } = await run({ answer: () => refusal, reply })
+  assert.equal(record.result_status, 'FAIL')
+  assert.deepEqual(record.result.wake_sent, sent)
+  assert.equal(record.result.counters.scanned, 3)
+})

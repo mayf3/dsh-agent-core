@@ -106,12 +106,13 @@ jobs:
           trap 'unlink packages/broker/node_modules' EXIT
           mkdir -p "$(dirname "$tap")"
           node --test --test-concurrency=1 --test-reporter=tap \
+            packages/scheduler-router/test/command-verdict.test.js \
             packages/production-runtime/test/native-arm64/registered-original.test.js \
             packages/production-runtime/test/native-arm64/broker-admission.test.js \
             packages/broker/test/capabilities/workflow-execution/dispatch-keys.test.js \
             examples/execution-history/diagnose.test.mjs \
             | tee "$tap"
-          awk '/^# pass [0-9]+$/ && $3 >= 48 { enough=1 } END { exit !enough }' "$tap"
+          awk '/^# pass [0-9]+$/ && $3 >= 57 { enough=1 } END { exit !enough }' "$tap"
           for count in fail cancelled skipped todo; do
             grep -Fxq "# $count 0" "$tap"
           done

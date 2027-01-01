@@ -42,7 +42,7 @@
 
 import { isLegacyHrPollingJob } from '../../scheduler/src/store/hr-polling.js'
 import { workflowTimerEscalationEnabled } from '../../workflow-execution/src/recovery/timer-escalation.js'
-import { createScheduledReceiptBudget } from '../../agent-router/src/process/scheduler-receipt.js'
+import { scheduledCommands, createScheduledReceiptBudget } from '../../agent-router/src/process/scheduler-receipt.js'
 import {
   EXECUTION_UNRUNNABLE_ERROR_CODES,
   EXECUTION_UNRUNNABLE_PATH,
@@ -232,6 +232,7 @@ export function createRouterInvoker(router, opts = {}) {
     const call = { agentId: request.agentId, sessionId: request.sessionId, requestId: request.requestId, atMs: started }
     let aborted = false
     let turnDispatched = false
+    let commands
     if (request.signal) {
       request.signal.addEventListener('abort', () => { aborted = true }, { once: true })
     }
@@ -241,14 +242,16 @@ export function createRouterInvoker(router, opts = {}) {
       // gets the same single budget (margin so the scheduler's race settles
       // first). Hops consume this budget — no per-hop refresh exists.
       const turnTimeoutMs = request.timeoutMs ? request.timeoutMs + 30_000 : 300_000
+      commands = scheduledCommands(request)
       const turnResult = await router.runTurnWithRouteChain(request.agentId, {
         sessionId: request.sessionId,
-        message: request.message,
+        message: commands.message,
         deadlineMs: turnTimeoutMs,
         // Explicit model => STRICT_CHAIN_MODE (DEC-IMPL-005): exactly one
         // route attempt, zero fallbacks. The model string stays opaque here.
         ...(request.model === undefined ? {} : { strictReason: 'explicit_model_strict' }),
         opts: {
+          scheduledCommands: commands.token,
           ...(request.receiptBudget === undefined ? {} : {
             scheduledReceiptBudget: createScheduledReceiptBudget(request, request.receiptBudget),
           }),
@@ -264,7 +267,9 @@ export function createRouterInvoker(router, opts = {}) {
           },
         },
       })
+      const observed = commands.finish()
       const outcome = {
+        ...(observed && { scheduledWorkflow: observed }),
         status: 'ok',
         summary: turnResult?.reply,
         sessionId: request.sessionId,
@@ -278,6 +283,7 @@ export function createRouterInvoker(router, opts = {}) {
       calls.push(call)
       return outcome
     } catch (error) {
+      const observed = commands?.finish()
       // CTR-WTE-003: deterministic pre-start unavailability of a managed
       // workflow target is reported to Svc immediately (bounded retry/timeout
       // inside the reporter). Reporting never rewrites the scheduler outcome.
@@ -324,6 +330,7 @@ export function createRouterInvoker(router, opts = {}) {
         ? true
         : !(routerNotAdmitted || routerFailed) && turnDispatched && !provenTerminal
       const outcome = {
+        ...(observed && { scheduledWorkflow: observed }),
         status: unknown ? 'outcome_unknown' : 'error',
         error: executionUnrunnableReport ? error.code : error?.message ?? String(error),
         sessionId: request.sessionId,

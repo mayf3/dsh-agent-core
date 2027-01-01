@@ -18,7 +18,7 @@ import { redactSensitiveText } from './provider-errors.js'
 import { PROCESS_EVIDENCE_CAPS } from './evidence-buffer.js'
 import { promptWrite } from './prompt-write.js'
 import { DELIVERY_COMPLETION } from './delivery-resilience.js'
-import { scheduledReceiptDeadline } from './scheduler-receipt.js'
+import { scheduledCommandBinder, scheduledReceiptDeadline } from './scheduler-receipt.js'
 
 export class TurnExecution {
   constructor({ handle, sessionId, mode, watermarkSeq, startMono, hardDeadlineAt, deadlines, bindingContext }) {
@@ -265,8 +265,9 @@ export const turnExecutionMethods = {
       reject(gate)
       return
     }
-    let handle
+    let handle, bindCommands
     try {
+      if (mode === 'turn') bindCommands = scheduledCommandBinder(this, sessionId, opts)
       // C-010: handle minted by the Router reconciliation store BEFORE the
       // watermark and any prompt bytes; capacity fails loud pre-reservation.
       handle = this.store.mintTurnExecution({
@@ -295,6 +296,7 @@ export const turnExecutionMethods = {
         promptReceiptTimeoutMs: scheduledReceiptDeadline(this, sessionId, opts) } : this.deadlines,
       bindingContext: opts?.bindingContext,
     })
+    bindCommands?.(execution)
     // Capture the ingress-validated origin before prompt write: the first RPC
     // can precede deliver()'s receipt and the runtime's bounded cache entry.
     if (opts?.messageOrigin?.kind === 'workflow_execution') Object.defineProperty(execution, 'workflowProvenance', {

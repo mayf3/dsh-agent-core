@@ -1,5 +1,5 @@
 import { createRouterInvoker } from '../../scheduler-router/src/index.js'
-import { attachSchedulerResult } from './scheduler-result.js'
+import { attachCommandVerdict, attachSchedulerResult } from './scheduler-result.js'
 import { POSTDEPLOY_CANARY_AGENT_ID, POSTDEPLOY_CANARY_MARKER, postdeployCanaryMessage } from './scheduler/deployment-canary-control.js'
 
 /** Add production evidence and trusted result ingestion around the Router seam. */
@@ -21,6 +21,7 @@ export function createObservedSchedulerInvoker({ router, definition, writeEviden
         marker: POSTDEPLOY_CANARY_MARKER, toolCalls: 0, externalEffects: 0 },
     } : await rawInvoker(request)
     attachSchedulerResult(outcome)
+    attachCommandVerdict(outcome)
     const proc = isCanary ? null : router.registrySnapshot().find((entry) => entry.agentId === request.agentId)
     writeEvidence({
       kind: 'invocation',
@@ -39,6 +40,7 @@ export function createObservedSchedulerInvoker({ router, definition, writeEviden
       reconciliationHandle: outcome.reconciliationHandle ?? null,
       deadlineAtWallMs: outcome.deadlineAtWallMs ?? null,
       evidence: outcome.evidence ?? null,
+      ...(outcome.scheduledWorkflow && { scheduledWorkflow: outcome.scheduledWorkflow }),
       ...(outcome.executionUnrunnable?.audit ? { executionUnrunnable: outcome.executionUnrunnable.audit } : {}),
       durationMs: Date.now() - started,
       routerProcessPid: proc?.pid ?? null,
