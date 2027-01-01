@@ -38,9 +38,12 @@ function cut(page, viewer, workflowInstanceId) {
   return { reportId, sourceGenerationToken, sources, totalRecords, gaps, args, outcome: result.businessOutcome }
 }
 
+function validViewer(value) {
+  return typeof value === 'string' && /^agt_[A-Za-z0-9_-]+$/.test(value)
+}
+
 function serviceRows(pages, agentId, workflowInstanceId) {
-  requireFact(Array.isArray(pages) && pages.length && uuid.test(workflowInstanceId)
-    && typeof agentId === 'string' && /^agt_[A-Za-z0-9_-]+$/.test(agentId))
+  requireFact(Array.isArray(pages) && pages.length && uuid.test(workflowInstanceId) && validViewer(agentId))
   const viewer = { agentId, scope: 'self' }
   const first = pageOf(pages[0])
   const origin = cut(first, viewer, workflowInstanceId)

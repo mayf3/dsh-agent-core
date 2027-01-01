@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import { sourceReadRevision as hash } from '../../packages/execution-history/src/boundary.js'
 import { assembleResult } from '../../packages/execution-history/src/report.js'
 import { timelineToRecords } from '../../packages/execution-history/src/loaders/svc-facts.js'
@@ -7,11 +8,12 @@ import { diagnose, evidenceDigest } from './diagnose.mjs'
 
 const id = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0')
 const workflowInstanceId = id(1)
-const agentId = 'agt_' + id(2)
+const newViewer = () => `agt_${randomUUID()}`
 const fixed = { input: hash(1), demand: hash(2), material: hash(3), gate: hash(4) }
 
 // Synthetic JSON only. Exercise the real EH page assembler, not a run or replay.
 function sample({ stop = true, mutate = () => {} } = {}) {
+  const agentId = newViewer()
   const items = []
   const events = [null, { requirementSha256: fixed.demand }, { artifactSha256: fixed.material }].map((payload, n) => {
     const event = {
@@ -128,7 +130,7 @@ test('loss, mixed roots, page corruption or wrong scope stay unverified even wit
   for (const change of [
     x => { delete x.pages }, x => x.pages.pop(), x => x.pages.shift(),
     x => x.pages.splice(1, 1), x => x.pages.reverse(), x => x.pages.push(x.pages[0]),
-    x => { x.pages[1] = { ok: false } }, x => { x.agentId = 'agt_other' },
+    x => { x.pages[1] = { ok: false } }, x => { x.agentId = newViewer() },
     x => { x.workflowInstanceId = id(200) }, x => { x.pages[1].viewer.scope = 'audit' },
     x => { x.pages[1].queryRoot.workflowInstanceId = id(900) },
     x => { x.pages[1].readBoundary.sourceGenerationToken.svc_timeline.rows++ },
@@ -142,6 +144,15 @@ test('loss, mixed roots, page corruption or wrong scope stay unverified even wit
   ]) {
     const input = sample()
     change(input)
+    held(input, review(input), 'UNVERIFIED_TRACE')
+  }
+})
+
+test('matching malformed viewer identities fail the type and format checks', () => {
+  for (const value of [[newViewer()], randomUUID(), newViewer() + '/']) {
+    const input = sample()
+    input.agentId = value
+    for (const page of input.pages) page.viewer.agentId = value
     held(input, review(input), 'UNVERIFIED_TRACE')
   }
 })
