@@ -61,6 +61,31 @@ function rejected(error) {
   return Number.isInteger(status) && status >= 400 && status < 500 && ![408, 425, 429].includes(status)
 }
 
+// The gateway forwards Svc JSON verbatim. Transport success cannot
+// acknowledge a different operation, an incomplete reply or a wrong instance.
+const canonicalId = new RegExp('^' + uuid + '$')
+const isId = x => typeof x === 'string' && canonicalId.test(x)
+const positive = x => Number.isSafeInteger(x) && x > 0 && x <= 2147483647
+function acknowledged({ operation, args }, reply) {
+  const r = reply?.result
+  if (reply?.ok !== true || reply.error != null || !r || typeof r !== 'object' || Array.isArray(r)
+    || !isId(r.workflowInstanceId) || !positive(r.workflowStateVersion) || !positive(r.eventSequence)) return false
+  if (operation === 'create_instance') {
+    return r.workflowStateVersion === 1 && r.eventSequence === 1
+      && isId(r.currentContextRevisionId) && isId(r.currentNodeVisitId)
+      && r.returnPolicyEscalation == null && r.sourceNodeVisitId == null && r.submissionId == null
+  }
+  if (r.workflowInstanceId !== args?.workflowInstanceId) return false
+  if (operation === 'cancel_instance' || operation === 'archive_instance') return typeof r.replayed === 'boolean'
+  if (operation !== 'transition' || !positive(args.expectedWorkflowStateVersion)) return false
+  // A limit-reaching RETURN atomically adds an assistance event on the new visit.
+  const extra = r.returnPolicyEscalation
+  return isId(r.currentContextRevisionId) && isId(r.currentNodeVisitId) && isId(r.sourceNodeVisitId)
+    && r.sourceNodeVisitId !== r.currentNodeVisitId && (r.submissionId == null || isId(r.submissionId))
+    && (extra == null || (isId(extra.assistanceCaseId) && extra.reason === 'RETURN_POLICY_EXHAUSTED'))
+    && r.workflowStateVersion === args.expectedWorkflowStateVersion + (extra == null ? 1 : 2)
+}
+
 export function scheduledCommands(req) {
   // Only the first, complete line of the stored job can opt in. Never parse
   // model replies or untrusted tool text, never grant authority from this pin.
@@ -100,8 +125,8 @@ export function scheduledCommands(req) {
         result = await send(request)
         return result
       } finally {
-        if (result?.ok === true) counters.succeeded++
-        else if (result?.ok === false && rejected(result.error)) counters.rejected++
+        if (acknowledged(request, result)) counters.succeeded++
+        else if (result?.ok === false && result.result == null && rejected(result.error)) counters.rejected++
         else counters.unknown++
       }
     },
@@ -111,9 +136,9 @@ export function scheduledCommands(req) {
     finish() {
       closed = true
       scheduled.delete(token)
-      if (!counters.attempted && !counters.toolErrors) return undefined
+      if (!pin && !counters.attempted && !counters.toolErrors) return undefined
       const pending = counters.attempted - counters.succeeded - counters.rejected - counters.unknown
-      return Object.freeze({ ...counters, unknown: counters.unknown + pending })
+      return Object.freeze({ ...counters, unknown: counters.unknown + pending, ...(pin && { launchOnly: true }) })
     },
   }
 }

@@ -118,9 +118,11 @@ export function attachSchedulerResult(outcome) {
 // promote a run to PASS, infer success from a write, or force a re-dispatch.
 export function attachCommandVerdict(outcome) {
   const facts = outcome.scheduledWorkflow
-  if (outcome.status !== 'ok' || !facts || !(facts.rejected || facts.unknown || facts.toolErrors)
-    || outcome.result_error_code) return
+  if (outcome.status !== 'ok' || !facts || outcome.result_error_code) return
   const claimed = outcome.result?.final_status
+  // Launchers only establish creation. Independent acceptance is read outside
+  // this invocation, never inferred from a model's report or from the POST.
+  if (!(facts.rejected || facts.unknown || facts.toolErrors || (facts.launchOnly && claimed === 'PASS'))) return
   const failed = claimed === 'FAIL' || (facts.rejected > 0 && !facts.succeeded && !facts.unknown)
   // An existing valid report keeps its counters and wake join, with raw
   // status preserved in the original reply. Never turn a rejection into PASS.

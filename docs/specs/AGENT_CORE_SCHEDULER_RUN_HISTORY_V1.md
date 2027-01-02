@@ -577,9 +577,22 @@ record separate mechanical counts. Never derive PASS from execution or
 absence of errors. Never change occurrence state, fences or dispatch based
 on this observation. The raw report remains distinct from this assessment.
 
+A successful transport envelope acknowledges a command only with the
+operation's typed Svc receipt. Validate the instance and initial counters
+on creation, the request instance and version increment on transition
+(including an atomic limit escalation), and the request instance and replay
+flag for cancellation and archival. Missing or contradictory evidence is
+unknown and cannot authorize another create. A version-bound job is a launch
+only. Its submitted PASS is at most PARTIAL, including when there is no
+command. Preserve the raw report and acknowledgement counts. The business
+consumer must independently verify delivery. Unbound jobs keep their
+existing interpretation when there is no negative evidence.
+
 Acceptance requires one legitimate bound create, no duplicate after concurrent
 submission or lost response, no send on mismatched coordinates, and a
 rejected write with a completed turn visible as a failed business result.
+Test incomplete, empty and mismatched receipts, late replies and the
+distinction between successful creation and downstream acceptance.
 
 ### R5 — deleteAfterRun 语义（冻结）
 

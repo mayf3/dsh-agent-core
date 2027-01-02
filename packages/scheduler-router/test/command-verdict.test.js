@@ -17,7 +17,9 @@ function makeRequest(message) {
   return { jobId: randomUUID(), sessionId: randomUUID(), agentId: randomUUID(), occurrenceId: randomUUID(),
     requestId: randomUUID(), runId: randomUUID(), payloadHash: 'sha256:' + 'a'.repeat(64), message }
 }
-const ok = { ok: true, result: { workflowInstanceId: randomUUID() } }
+const created = { workflowInstanceId: randomUUID(), currentNodeVisitId: randomUUID(),
+  currentContextRevisionId: randomUUID(), workflowStateVersion: 1, eventSequence: 1 }
+const ok = { ok: true, result: created }
 const refusal = { ok: false, error: { code: 'definition_version_not_found', status: 404 } }
 async function run({ message = header + 'do work', reply = '', answer = () => ok, action = send => send(create()) } = {}) {
   const req = makeRequest(message), evidence = [], writes = []
@@ -66,8 +68,15 @@ test('one canonical id, no change of caller, payload or success, no implicit bus
     assert.equal(command.args.definitionVersionId, id ?? '@scheduled')
     assert.equal(record.result_status, null)
   }
-  const { record } = await run({ reply: report('PASS') })
-  assert.equal(record.result_status, 'PASS')
+  const { record, outcome } = await run({ reply: report('PASS') })
+  assert.equal(outcome.scheduledWorkflow.succeeded, 1)
+  assert.equal(outcome.scheduledWorkflow.unknown, 0)
+  assert.equal(record.result_status, 'PARTIAL')
+  assert.equal(outcome.summary, report('PASS'))
+  const noCall = await run({ reply: report('PASS'), action: () => {} })
+  assert.equal(noCall.record.result_status, 'PARTIAL')
+  const legacy = await run({ message: 'legacy', reply: report('PASS'), action: () => {} })
+  assert.equal(legacy.record.result_status, 'PASS')
 })
 
 test('reject changed domain/version before any write, refuse concurrent and late repeats', async () => {
@@ -95,7 +104,7 @@ test('unknown effects are not definite rejections and never force a retry', asyn
 })
 
 test('ignore text errors and read failures, preserve invalid report diagnostics', async () => {
-  const { record } = await run({ reply: 'FAIL isError:true 404 ' + report('PASS'), answer: () => refusal,
+  const { record } = await run({ message: 'legacy', reply: 'FAIL isError:true 404 ' + report('PASS'), answer: () => refusal,
     action: send => send({ capabilityId: 'workflow_instance_detail', operation: 'read', args: {} }) })
   assert.equal(record.result_status, 'PASS')
   const bad = await run({ reply: '```scheduler-result\n{\n```', answer: () => refusal })
@@ -201,5 +210,74 @@ test('revalidate the serialized report after a PASS veto, retaining evidence on 
     assert.equal(record.result_error_code, overflow ? 'OVERSIZE' : null)
     assert.equal(record.result_status, overflow ? null : 'PARTIAL')
     assert.equal(overflow ? record.result : Buffer.byteLength(JSON.stringify(record.result)), overflow ? null : 16384)
+  }
+})
+
+test('malformed or contradictory create acknowledgements cannot seal the command', async () => {
+  for (const ack of [null, [], {}, { workflowInstanceId: randomUUID() },
+    ...Object.keys(created).map(k => ({ ...created, [k]: undefined })),
+    { ...created, currentNodeVisitId: 1 }, { ...created, workflowStateVersion: '1' },
+    { ...created, workflowStateVersion: 2 }, { ...created, eventSequence: 2 }]) {
+    const { outcome, record } = await run({ reply: report('PASS'), answer: () => ({ ok: true, result: ack }) })
+    assert.equal(outcome.scheduledWorkflow.unknown, 1)
+    assert.equal(outcome.scheduledWorkflow.succeeded, 0)
+    assert.equal(record.result_status, 'PARTIAL')
+  }
+  const mixed = await run({ answer: () => ({ ...ok, error: refusal.error }) })
+  assert.equal(mixed.outcome.scheduledWorkflow.unknown, 1)
+})
+
+test('a valid command receipt must match the operation, the instance and its version', async () => {
+  const iid = created.workflowInstanceId
+  const change = { ...created, workflowStateVersion: 2, eventSequence: 2,
+    submissionId: randomUUID(), sourceNodeVisitId: randomUUID() }
+  const governance = { workflowInstanceId: iid, workflowStateVersion: 2, eventSequence: 2, replayed: false }
+  const escalation = { assistanceCaseId: randomUUID(), reason: 'RETURN_POLICY_EXHAUSTED' }
+  for (const [operation, result, valid] of [
+    ['transition', change, true], ['transition', { ...change, submissionId: null }, true],
+    ['transition', { ...change, returnPolicyEscalation: escalation, workflowStateVersion: 3, eventSequence: 3 }, true],
+    ['transition', { ...change, workflowInstanceId: randomUUID() }, false],
+    ['transition', { ...change, sourceNodeVisitId: change.currentNodeVisitId }, false],
+    ['transition', { ...change, workflowStateVersion: 3 }, false],
+    ['transition', { ...change, returnPolicyEscalation: escalation }, false],
+    ['cancel_instance', governance, true], ['archive_instance', governance, true],
+    ['cancel_instance', { ...governance, replayed: 'true' }, false],
+    ['archive_instance', { ...governance, workflowInstanceId: randomUUID() }, false],
+  ]) {
+    const { outcome } = await run({ message: 'legacy', answer: () => ({ ok: true, result }),
+      action: send => send({ capabilityId: 'workflow_execute', operation,
+        args: { workflowInstanceId: iid, expectedWorkflowStateVersion: 1 } }) })
+    assert.equal(outcome.scheduledWorkflow.succeeded, Number(valid))
+    assert.equal(outcome.scheduledWorkflow.unknown, Number(!valid))
+  }
+})
+
+test('a lost response after commit cannot send a second create or change a frozen result', async () => {
+  for (const late of [false, true]) {
+    const reply = Promise.withResolvers()
+    let accepted = 0, pending
+    const { record, writes, outcome } = await run({ reply: report('PASS'),
+      answer: () => { accepted++; return reply.promise },
+      action: async send => {
+        pending = send(create())
+        assert.equal(accepted, 1)
+        if (!late) {
+          reply.reject(new Error('response lost'))
+          await assert.rejects(pending, /response lost/)
+        }
+        assert.equal((await send(create())).ok, false)
+      } })
+    assert.equal(writes.length, 1)
+    assert.equal(accepted, 1)
+    assert.equal(record.result_status, 'PARTIAL')
+    assert.equal(outcome.scheduledWorkflow.unknown, 1)
+    assert.equal(outcome.scheduledWorkflow.rejected, 1)
+    if (late) {
+      reply.resolve(ok)
+      await pending
+      assert.equal(outcome.scheduledWorkflow.succeeded, 0)
+      assert.equal(outcome.scheduledWorkflow.unknown, 1)
+      assert.equal(record.result_status, 'PARTIAL')
+    }
   }
 })
