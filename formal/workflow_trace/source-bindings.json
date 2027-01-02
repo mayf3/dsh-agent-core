@@ -373,7 +373,7 @@
     }
   },
   "evolution": {
-    ".github/workflows/formal-proofs.yml": "26eb4648fc84dbba042e78f2645d196ba14a2c32ee1a3e888316af1b150ab365",
+    ".github/workflows/formal-proofs.yml": "f0e24b5952e7b492ae040659281a1ec379fadf309ddee854daed29ff2e0c9b18",
     "examples/workflow-trace/README.md": "23c2da0d79f3fa0037916fd44e0c5acc0b0d69271d72ce650d218551d7ff48c5",
     "examples/workflow-trace/audit.mjs": "245067bf3540c5571908b4a900757ecb91a231f5ff8b8bb55cbc97aa987537ba",
     "examples/workflow-trace/continuation.mjs": "6d1ca257b2aa2a0133b169c76694c8d81cfa4c34e8465be9e75d1213fcac46d1",

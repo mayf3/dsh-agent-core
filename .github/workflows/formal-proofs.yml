@@ -103,7 +103,9 @@ jobs:
           (cd "$peer" && npm ci --ignore-scripts --no-audit --no-fund)
           test ! -e packages/broker/node_modules
           ln -s "$peer/node_modules" packages/broker/node_modules
-          trap 'unlink packages/broker/node_modules' EXIT
+          test ! -e packages/scheduler/node_modules
+          ln -s "$peer/node_modules" packages/scheduler/node_modules
+          trap 'unlink packages/broker/node_modules; unlink packages/scheduler/node_modules' EXIT
           mkdir -p "$(dirname "$tap")"
           node --test --test-concurrency=1 --test-reporter=tap \
             packages/scheduler-router/test/command-verdict.test.js \
