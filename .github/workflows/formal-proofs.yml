@@ -112,7 +112,7 @@ jobs:
             packages/broker/test/capabilities/workflow-execution/dispatch-keys.test.js \
             examples/execution-history/diagnose.test.mjs \
             | tee "$tap"
-          awk '/^# pass [0-9]+$/ && $3 >= 59 { enough=1 } END { exit !enough }' "$tap"
+          awk '/^# pass [0-9]+$/ && $3 >= 60 { enough=1 } END { exit !enough }' "$tap"
           for count in fail cancelled skipped todo; do
             grep -Fxq "# $count 0" "$tap"
           done

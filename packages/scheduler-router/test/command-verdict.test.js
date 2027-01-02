@@ -183,3 +183,23 @@ test('a CRLF header is canonicalized only at the first boundary, ordinary job te
   assert.equal(plain.outcome.status, 'ok')
   assert.deepEqual(plain.writes, [create(version)])
 })
+
+test('revalidate the serialized report after a PASS veto, retaining evidence on overflow', async () => {
+  const empty = JSON.stringify({ final_status: 'PASS', counters: { '': 1 } })
+  for (const [bytes, overflow] of [[16381, false], [16383, true]]) {
+    const padding = 'x'.repeat(bytes - Buffer.byteLength(empty))
+    const body = JSON.stringify({ final_status: 'PASS', counters: { [padding]: 1 } })
+    assert.equal(Buffer.byteLength(body), bytes)
+    const reply = '```scheduler-result\n' + body + '\n```'
+    const { outcome, evidence, record, writes } = await run({ reply,
+      answer: () => ({ ok: false, error: { code: 'command_still_processing', status: 425 } }) })
+    assert.equal(writes.length, 1)
+    assert.equal(outcome.status, 'ok')
+    assert.equal(evidence[0].summary, reply)
+    assert.equal(evidence[0].scheduledWorkflow.unknown, 1)
+    assert.equal(record.result_recorded, !overflow)
+    assert.equal(record.result_error_code, overflow ? 'OVERSIZE' : null)
+    assert.equal(record.result_status, overflow ? null : 'PARTIAL')
+    assert.equal(overflow ? record.result : Buffer.byteLength(JSON.stringify(record.result)), overflow ? null : 16384)
+  }
+})

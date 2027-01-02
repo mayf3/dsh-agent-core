@@ -125,7 +125,11 @@ export function attachCommandVerdict(outcome) {
   // An existing valid report keeps its counters and wake join, with raw
   // status preserved in the original reply. Never turn a rejection into PASS.
   if (claimed) {
-    outcome.result = { ...outcome.result, final_status: failed ? 'FAIL' : 'PARTIAL' }
+    const result = { ...outcome.result, final_status: failed ? 'FAIL' : 'PARTIAL' }
+    if (Buffer.byteLength(JSON.stringify(result), 'utf8') > SCHEDULER_RESULT_BLOCK_LIMIT_BYTES) {
+      delete outcome.result
+      outcome.result_error_code = 'OVERSIZE'
+    } else outcome.result = result
     return
   }
   // Emit a fixed-size envelope, without copying any request or model text.
