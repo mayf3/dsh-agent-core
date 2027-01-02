@@ -103,15 +103,18 @@ jobs:
           (cd "$peer" && npm ci --ignore-scripts --no-audit --no-fund)
           test ! -e packages/broker/node_modules
           ln -s "$peer/node_modules" packages/broker/node_modules
-          trap 'unlink packages/broker/node_modules' EXIT
+          test ! -e packages/scheduler/node_modules
+          ln -s "$peer/node_modules" packages/scheduler/node_modules
+          trap 'unlink packages/broker/node_modules; unlink packages/scheduler/node_modules' EXIT
           mkdir -p "$(dirname "$tap")"
           node --test --test-concurrency=1 --test-reporter=tap \
+            packages/scheduler-router/test/command-verdict.test.js \
             packages/production-runtime/test/native-arm64/registered-original.test.js \
             packages/production-runtime/test/native-arm64/broker-admission.test.js \
             packages/broker/test/capabilities/workflow-execution/dispatch-keys.test.js \
             examples/execution-history/diagnose.test.mjs \
             | tee "$tap"
-          awk '/^# pass [0-9]+$/ && $3 >= 48 { enough=1 } END { exit !enough }' "$tap"
+          awk '/^# pass [0-9]+$/ && $3 >= 60 { enough=1 } END { exit !enough }' "$tap"
           for count in fail cancelled skipped todo; do
             grep -Fxq "# $count 0" "$tap"
           done

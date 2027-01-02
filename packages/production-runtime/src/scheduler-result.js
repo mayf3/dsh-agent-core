@@ -113,3 +113,33 @@ export function attachSchedulerResult(outcome) {
   else if (ingested.result_error_code !== undefined) outcome.result_error_code = ingested.result_error_code
   return outcome
 }
+
+// Only trusted per-turn counters can veto a green business result. Never
+// promote a run to PASS, infer success from a write, or force a re-dispatch.
+export function attachCommandVerdict(outcome) {
+  const facts = outcome.scheduledWorkflow
+  if (outcome.status !== 'ok' || !facts || outcome.result_error_code) return
+  const claimed = outcome.result?.final_status
+  // Launchers only establish creation. Independent acceptance is read outside
+  // this invocation, never inferred from a model's report or from the POST.
+  if (!(facts.rejected || facts.unknown || facts.toolErrors || (facts.launchOnly && claimed === 'PASS'))) return
+  const failed = claimed === 'FAIL' || (facts.rejected > 0 && !facts.succeeded && !facts.unknown)
+  // An existing valid report keeps its counters and wake join, with raw
+  // status preserved in the original reply. Never turn a rejection into PASS.
+  if (claimed) {
+    const result = { ...outcome.result, final_status: failed ? 'FAIL' : 'PARTIAL' }
+    if (Buffer.byteLength(JSON.stringify(result), 'utf8') > SCHEDULER_RESULT_BLOCK_LIMIT_BYTES) {
+      delete outcome.result
+      outcome.result_error_code = 'OVERSIZE'
+    } else outcome.result = result
+    return
+  }
+  // Emit a fixed-size envelope, without copying any request or model text.
+  outcome.result = {
+    final_status: failed ? 'FAIL' : 'PARTIAL',
+    counters: { commands: facts.attempted, acknowledged: facts.succeeded, rejected: facts.rejected,
+      unresolved: facts.unknown, native_errors: facts.toolErrors },
+    notes: 'Scheduled tool evidence. No submitted report'
+      + (facts.unknown ? '. Reconcile the original receipt before any further action.' : '.'),
+  }
+}

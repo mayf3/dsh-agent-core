@@ -1,3 +1,4 @@
+import { relayScheduledCommand } from './process/scheduler-receipt.js'
 import { hasAssignment, invokeAssignment } from './assignment-profile.js'
 /**
  * @agent-core/agent-router/src/parent-rpc-relay.js — the parent-RPC relay
@@ -141,9 +142,6 @@ export function createParentRpcHandler({ agentId, log, getProc, getBrokerGateway
         ? active
         : undefined
       const gateway = getBrokerGateway()
-      if (gateway === undefined || typeof gateway.execute !== 'function') {
-        return { ok: false, error: { code: 'invalid_arguments', detail: 'broker gateway unavailable in the control plane' } }
-      }
       log.log(`[broker] execute as agent ${agentId} (capability ${params?.capabilityId})`)
       // Return the gateway's INVOKE-SHAPED envelope ({ok:true,result} |
       // {ok:false,error}) VERBATIM. The transport envelope is built for us by
@@ -157,29 +155,34 @@ export function createParentRpcHandler({ agentId, log, getProc, getBrokerGateway
       // every scheduler create returning mutation_outcome_unknown while the
       // store had committed (reads only leaked an extra {ok,result} layer).
       const input = { capabilityId: params?.capabilityId, operation: params?.operation, args: params?.args }
-      return invokeAssignment(proc, execution, input, permit => gateway.execute(
-        input,
-        withRpcSource({
-          agentId, // ACTUAL identity — decided here, never from params
-          // Re-verify the Router-owned process/generation/execution binding
-          // at RPC receipt; stale/cleared/replaced contexts become absent and
-          // Scheduler fails before any credential or store access.
-          ingressContext: boundIngressContext,
-          // R3 exact source-turn correlation for the messaging capability —
-          // proven against the execution map above, absent when stale.
-          sourceTurnExecutionId,
-          ...(workflowProvenance === undefined ? {} : { workflowProvenance }),
-          // Trusted-channel-only logical invocation anchor. It correlates a
-          // lost response to this gateway-derived caller; it never supplies
-          // identity and is never taken from model arguments.
-          ...(typeof params?.invocationCorrelation === 'string'
-            && params.invocationCorrelation.length >= 8
-            && params.invocationCorrelation.length <= 128
-            && /^[\x21-\x7e]+$/.test(params.invocationCorrelation)
-            ? { invocationCorrelation: params.invocationCorrelation }
-            : {}),
-        }, proc, getProc, execution, rpcMeta.signal, permit),
-      ))
+      return relayScheduledCommand(proc, execution, input, command => {
+        if (gateway === undefined || typeof gateway.execute !== 'function') {
+          return { ok: false, error: { code: 'invalid_arguments', detail: 'broker gateway unavailable in the control plane' } }
+        }
+        return invokeAssignment(proc, execution, command, permit => gateway.execute(
+          command,
+          withRpcSource({
+            agentId, // ACTUAL identity — decided here, never from params
+            // Re-verify the Router-owned process/generation/execution binding
+            // at RPC receipt; stale/cleared/replaced contexts become absent and
+            // Scheduler fails before any credential or store access.
+            ingressContext: boundIngressContext,
+            // R3 exact source-turn correlation for the messaging capability —
+            // proven against the execution map above, absent when stale.
+            sourceTurnExecutionId,
+            ...(workflowProvenance === undefined ? {} : { workflowProvenance }),
+            // Trusted-channel-only logical invocation anchor. It correlates a
+            // lost response to this gateway-derived caller; it never supplies
+            // identity and is never taken from model arguments.
+            ...(typeof params?.invocationCorrelation === 'string'
+              && params.invocationCorrelation.length >= 8
+              && params.invocationCorrelation.length <= 128
+              && /^[\x21-\x7e]+$/.test(params.invocationCorrelation)
+              ? { invocationCorrelation: params.invocationCorrelation }
+              : {}),
+          }, proc, getProc, execution, rpcMeta.signal, permit),
+        ))
+      })
     }
     if (method !== SWITCH_RPC_METHOD) {
       throw new Error(`agent-router: unknown parent-RPC method ${method}`)

@@ -5,6 +5,7 @@
   "dependencies": {
     "@deepseek-ai/dsh-tools": "0.1.0-rc.8",
     "@deepseek-ai/schemastery": "3.18.5",
-    "@deepseek-ai/cordis": "4.0.5"
+    "@deepseek-ai/cordis": "4.0.5",
+    "croner": "10.0.1"
   }
 }

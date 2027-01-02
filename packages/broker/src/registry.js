@@ -211,6 +211,8 @@ export function buildToolDefinition({ manifest: rawManifest, handlers, deps = {}
             ? [{ type: 'text', text: JSON.stringify(value?.ok === true ? value : completeFailure(value?.error, manifest)) }]
             : value && value.ok === true
             ? [{ type: 'text', text: `${wireId}: ${args[selector]}(${renderArgs(args)}) = ${JSON.stringify(value.result)} (ok: true)` }]
+            : wireId === 'workflow_execute'
+            ? [{ type: 'text', text: `${wireId} failed: ${renderError(value?.error, args[selector])}` }]
             : [{ type: 'text', text: `${wireId}: ${args[selector]}(${renderArgs(args)}) failed: ${renderError(value?.error, args[selector])}` }],
       },
       async execute(args) {
@@ -272,4 +274,19 @@ export function registerCapabilities(ctx, defineTool, capabilities) {
   return capabilities
     .filter((capability) => capability?.manifest?.infrastructure !== true)
     .map((capability) => registerCapability(capability, ctx.tools, (def) => defineTool(def)))
+}
+
+// A successful relay can carry a rejected command. Only convert the original
+// Broker result, never a tool override, policy block or nested invocation.
+export function registerCommandResult(ctx, registered) {
+  const tool = registered.find(t => t.name === 'workflow_execute')
+  if (!tool || typeof ctx.on !== 'function' || typeof ctx.tools.get !== 'function') return
+  ctx.on('tools/post-execute', async (exec, result, next) => {
+    const decision = await next()
+    if (decision.kind !== 'accept' || Object.hasOwn(decision, 'content') || Object.hasOwn(decision, 'value')
+      || exec.parent !== undefined || exec.name !== tool.name || ctx.tools.get(exec.name, exec.agent) !== tool
+      || result.isError || result.value?.ok !== false || typeof result.value.error?.code !== 'string') return decision
+    // Preserve the existing sanitized diagnostics, including downstream request id.
+    return { kind: 'block', feedback: result.content, additionalContexts: decision.additionalContexts }
+  })
 }

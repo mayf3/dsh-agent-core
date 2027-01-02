@@ -553,6 +553,47 @@ Spec 自行冻结——本 Spec 只冻结信封与 final_status 语义：
             outcome 是机制事实，final_status 是业务事实）
 ```
 
+### CTR-SRH-011 — Scheduled command evidence
+
+A job may opt in to a single version-bound create with a first line of
+`workflow-create/v1 <domain UUID> <published version UUID>` and a nonempty
+message on the following lines. Both identifiers use canonical lowercase
+UUIDs. The stored message, including the line, stays in the existing payload
+hash. Remove the line before inference. Bind only the current Scheduler
+invocation and its actual Router turns. Resolve `@scheduled` in the version
+slot to the pinned UUID before ordinary dispatch. Reject other explicit
+versions, other domains and subsequent creates in that invocation before
+dispatch. No credential, command identity or privilege is derived from text.
+Retain the existing command, caller, delivery, reconciliation and retry rules.
+
+On the native command tool expose the original sanitized rejection as a tool
+error without echoing arguments. Count exact-turn tool errors separately from
+command replies. The trusted wrapper may only lower a submitted business
+verdict or supply negative evidence when no report was submitted. A definite
+rejection with no acknowledged or uncertain command means FAIL. A mixed,
+uncertain or tool-only error means at most PARTIAL. Retain a submitted FAIL
+and its original wake references. Preserve invalid-block diagnostics and
+record separate mechanical counts. Never derive PASS from execution or
+absence of errors. Never change occurrence state, fences or dispatch based
+on this observation. The raw report remains distinct from this assessment.
+
+A successful transport envelope acknowledges a command only with the
+operation's typed Svc receipt. Validate the instance and initial counters
+on creation, the request instance and version increment on transition
+(including an atomic limit escalation), and the request instance and replay
+flag for cancellation and archival. Missing or contradictory evidence is
+unknown and cannot authorize another create. A version-bound job is a launch
+only. Its submitted PASS is at most PARTIAL, including when there is no
+command. Preserve the raw report and acknowledgement counts. The business
+consumer must independently verify delivery. Unbound jobs keep their
+existing interpretation when there is no negative evidence.
+
+Acceptance requires one legitimate bound create, no duplicate after concurrent
+submission or lost response, no send on mismatched coordinates, and a
+rejected write with a completed turn visible as a failed business result.
+Test incomplete, empty and mismatched receipts, late replies and the
+distinction between successful creation and downstream acceptance.
+
 ### R5 — deleteAfterRun 语义（冻结）
 
 ```text
